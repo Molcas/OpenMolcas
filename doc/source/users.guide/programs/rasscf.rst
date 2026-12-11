@@ -23,16 +23,25 @@
             or from the GUESSORB facility.
             The RASSCF module can be used also for Multiconfiguration
             Pair-Density Functional Theory (MC-PDFT) calculations.
-            The resulting orbitals can be visualized, e.g. by LUSCUS.
+            The resulting orbitals can be visualized, e.g. by LUSCUS or pegamoid.
             </HELP>
 
 The :program:`RASSCF` program in |molcas| performs
 multiconfigurational SCF calculations using the Complete Active Space (CAS) :cite:`caspek1,Roos:87`, Restricted Active
 Space (RAS) :cite:`raspek` or the Generalized Active Space (GAS) :cite:`gas2011` SCF construction of the wave function.
 
-Within the :program:`RASSCF` program in |molcas| Stochastic-CASSCF calculations can be performed :cite:`limanni2016`.
-The Stochastic-CASSCF method allows for CASSCF calculations with a large active space selection (calculations with about
-40 electrons and 40 orbitals have been reported) :cite:`limanni2016,limanni2018,limanni2019`.
+Within the :program:`RASSCF` program in |molcas| Stochastic-CASSCF
+:cite:`limanni2016` and Stochastic-GASSCF :cite:`weser2022` calculations can be
+performed.
+The Stochastic-CASSCF method allows for CASSCF calculations with a large active
+space selection (calculations with about 40 electrons and 40 orbitals have been
+reported) :cite:`limanni2016,limanni2018,limanni2019`.
+The same program interface is now also used to perform stochastic Multi-Reference
+Perturbation Theory Based on the Imaginary-Time Evolution of Effective Hamiltonians
+(Stochastic-SplitGAS),:cite:`bonfirraro2025`, Stochasti Difference-Dedicated
+Configuration Interaction (Stochastic-DDCI) :cite:`bonfirraro2026`, and
+Spin-Adapted Restricted Open-Shell Hartree–Fock and Its Dynamic Correlation
+Extension (single-CSF-SCF) :cite:`song2026` calculations.
 
 The RASSCF method is based on a partitioning of the occupied molecular
 orbitals into the following groups:
@@ -59,16 +68,21 @@ A single reference SDCI wave function is obtained by allowing a maximum of 2 hol
 2 electrons in RAS3, while RAS2 is empty (the extension to SDT- and SDTQ-CI is
 obvious). Multireference CI wave functions can be constructed by adding orbitals also in RAS2.
 
-The :program:`RASSCF` program is based on the split GUGA formalism.
+In its conventional form, the :program:`RASSCF` program is based on the split GUGA formalism.
 However, it uses determinant based algorithms to solve the configuration
 interaction problem :cite:`rasdet`. To ensure a proper spin function,
 the transformation to a determinant basis is only performed in the
 innermost loops of the program to evaluate the :math:`\sigma`\-vectors in the
 Davidson procedure and to compute the two-body density matrices.
 The upper limit to the size of the CASSCF wave function that can be
-handled with the present program is about :math:`10^7` CSFs and is,
-in general, limited by the dynamic work array available to the
-program. The GUGA formalism is available both for CAS, RAS and GAS wave functions.
+handled with the present conventional program is about :math:`10^7` CSFs and is,
+in general, limited by the dynamic work array available to the program.
+In practical terms, this set the limit to about a CAS(18,18) for a singlet spin
+state CASSCF calculation. This limit is increased via truncation of the CI
+space, for example by using the RAS or GAS formalism, or by using the available
+stochastic methods.
+The GUGA formalism is available both for CAS, RAS and GAS wave functions, both
+in their conventional and stochastic variants.
 
 The orbital optimization in the :program:`RASSCF` program is performed
 using the super-CI method. The reader is referred to the
@@ -77,6 +91,7 @@ A quasi-Newton (QN) update method is used in order to improve
 convergence. No explicit CI-orbital coupling is used in the present
 version of the program, except for the coupling introduced in the QN
 update.
+The same algorithm is used for the Single-CSF-SCF method.:cite:`song2026`
 
 Convergence of the orbital optimization procedure is normally good for
 CASSCF type wave functions, but problems can occur in calculations on
@@ -86,7 +101,12 @@ average energy of several electronic states.
 Further, convergence can be slower in some cases when orbitals in RAS1
 and RAS3 are included. The program is not optimal for SDCI
 calculations with a large number of orbitals in RAS1 and RAS3.
-Also for the GASSCF variant a slower convergence might occur.
+Also for the GASSCF variant a slower convergence may occur.
+This limitation is related to the fact that in truncated RAS and GAS CI space,
+interspace orbital rotations between the different RAS/GAS subspaces are not
+redundant as in the CAS case. These rotations are therefore included in the
+orbital optimization procedure, while being in part present in the CI space.
+This redundancy is at the core of the slower convergence.
 
 As with other program modules, please observe that the input is preprocessed
 and may therefore differ in some respects to the input file prepared by the
@@ -380,6 +400,12 @@ Output files
   symmetrized transition density matrices. A subsequent L-PDFT calculation
   in :program:`MCPDFT` reads this file. HDF5 support is required.
 
+:file:`FCIDMP`
+  MO integral files (:file:`$Project.FciDmp` and :file:`$Project.FciDmp.h5`).
+  Produced when the ``DMPO`` keyword is used (only to dump the integrals for
+  further use with external packages) or the ``NECI`` keyword is used (to
+  perform Stochastic-CASSCF or Stochastic-GASSCF calculations).
+
 .. _UG\:sec\:rasscf_inp:
 
 Input
@@ -416,7 +442,8 @@ A list of these keywords is given below:
 .. class:: keywordlist
 
 :kword:`DMPO`
-  This keyword is used to produce the FCIDUMP file only. The program will deallocate memory and quit in a clean manner.
+  This keyword is used to produce the FCIDUMP file only.
+  The program will deallocate memory and quit in a clean manner.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPO" APPEAR="Dump only" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: DMPO <advanced>
@@ -769,10 +796,10 @@ A list of these keywords is given below:
   from filling the core hole. In order to make the calculation in a way that is stable, also across
   calculations with changing geometry, there is a special input to :program:`RASSCF`.
   The option :kword:`CRPR` stands for "core projection", and is followed by two numbers, e.g. as ::
-  
+
       CRPR
         1   33.0
-  
+
   which has the effect of selecting one orbital, in this case orbital nr. 1, from the starting orbitals.
   This orbital should be in symmetry 1, a non-degenerate orbital, doubly occupied in the state without
   core hole. A projection operator is constructed from the AO basis set, and in the subsequent
@@ -783,7 +810,7 @@ A list of these keywords is given below:
   prevented from playing any role in the calculation. The converged solution(s) are used in a
   subsequent RASSI, for instance (then with the unperturbed Hamiltonian, of course), where it is
   combined with states without core hole, for energies and transition properties.
-              
+
   The perturbation on the core hole states by the projection shift is small, provided that the
   basis set is able to to include the core relaxation effect, and the subsequent RASSI is
   helpful in correcting for any effects of the perturbation since it will anyway compute
@@ -794,7 +821,7 @@ A list of these keywords is given below:
               <HELP>
               This keyword is followed by two numbers, which define a Hamiltonian shift by a
               projection operator times a scalar number. For choosing these numbers (integer
-              and real), please read the section about core hole states in the manual for
+              and real), please read the section about CRPR in the manual for
               the RASSCF program.
               </HELP>
               </KEYWORD>
@@ -1012,7 +1039,7 @@ A list of these keywords is given below:
     With :kword:`RFROOT` = 0, the reaction-field is generated for the state-averaged density (this is unphysical).
     More flexible state-averaging can be defined using the :kword:`CIROOT`-style input; e.g. ::
 
-      RFROOT = 3 3 ; 1 2 3 ; 1 1 0 
+      RFROOT = 3 3 ; 1 2 3 ; 1 1 0
 
     specifies the generation of a reaction-field using the averaged density of :math:`S_0` and :math:`S_1` from a three-state averaged MCSCF calculation.
 
@@ -1148,8 +1175,8 @@ A list of these keywords is given below:
   Needed to perform a Generalized Active Space (GASSCF) calculation.
   It is followed by an integer that defines the number of active subspaces,
   and two lines for each subspace. The first line gives the number of orbitals
-  in each symmetry, the second gives the minimum and maximum number of
-  electrons in the accumulated active space.
+  in each symmetry, the second gives the minimum and maximum cumulative number
+  of electrons in consecutive active spaces.
 
   An example of an input that uses this keyword is the following: ::
 
@@ -1166,8 +1193,10 @@ A list of these keywords is given below:
      4 2 2 1 4 2 2 1
      20 20
 
-  In the example above (20in32), excitations from one subspace to another are not allowed since
-  the values of MIN and MAX for GSOC are identical for each of the five subspaces.
+  In the example above (20in32), excitations from one subspace to another are
+  not allowed (disconnected GAS spaces) since the values of MIN and MAX are
+  identical for each of the five subspaces (the number of electrons in each GAS
+  space is conserved, no hoppings allowed).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="GASSCF" APPEAR="GASSCF" KIND="CUSTOM" LEVEL="ADVANCED">
               %%Keyword: GASSCF <advanced>
@@ -1175,8 +1204,8 @@ A list of these keywords is given below:
               Needed to perform a Generalized Active Space (GASSCF) calculation.
               It is followed by an integer that defines the number of active subspaces,
               and two lines for each subspace. The first line gives the number of orbitals
-              in each symmetry, the second gives the minimum and maximum number of
-              electrons in the accumulated active space.
+              in each symmetry, the second gives the minimum and maximum
+              cumulative number of electrons in consecutive GAS subspaces.
               </HELP>
               </KEYWORD>
 
@@ -2642,12 +2671,24 @@ CI solver keywords
 ..................
 
 The CI step of RASSCF is done by a *CI solver*: the CI of RASSCF itself
-(the default), or one of the external programs QCMaquis, Block and CheMPS2
-(DMRG) and Dice (heat-bath CI), when OpenMolcas was configured with them
-(CMake options ``DMRG``, ``BLOCK``, ``CHEMPS2``, ``DICE``; any of them can be
-enabled together). RASSCF passes the integrals to the solver and gets back
+(the default), or one of the external programs NECI (stochastic methods),
+QCMaquis, Block and CheMPS2 (DMRG) and Dice (heat-bath CI), when OpenMolcas was
+configured with them (CMake options ``DMRG``, ``BLOCK``, ``CHEMPS2``, ``DICE``;
+any of them can be enabled together). While an integrated interface with
+``NECI`` also exists, the developers strongly encourage users to use an
+external ``NECI`` implementation, owing to its more flexible management of
+condition for convergence.
+RASSCF passes the integrals to the solver and gets back
 energies and density matrices; the solver's own settings go in the
 :kword:`RGINput` block, which RASSCF passes on unchanged.
+For highly compressed wave functions, for example in polynuclear transition
+metal clusters where Li Manni Quantum Anamorphosis applies
+:cite:`limanni2020,limanni2021,song2024,song2025`, and it makes sense to
+describe the system with a single CSF (as it is vastily dominating the many-body
+wave function), the single-/oligo-CSF-SCF method :cite:`song2026` can be used, where the
+CI solver is not needed, instead one- and two-body reduced density matrices are
+computed from the fixed single-CSF wave function and kept constant during the
+orbital optimization.
 
 .. class:: keywordlist
 
@@ -2955,7 +2996,7 @@ Input example for HCI-CASSCF with Dice--|molcas| interface: ::
 
 .. _UG\:sec\:StochasticCAS:
 
-Stochastic-CASSCF method
+Stochastic methods
 ------------------------
 
 .. warning::
@@ -2973,34 +3014,49 @@ The method is compatible with density fitting techniques available within
 |openmolcas|, subsequent MC-PDFT calculations to recover correlation
 outside the active space and state-averaging across multiple multiplicities.
 
+The method has been gradually expanded and to include also
+Stochastic-GASSCF,:cite:`weser2022` Stochastic-SplitGAS:cite:`bonfirraro2025`
+and Stochastic-DDCI.:cite:`bonfirraro2026`
+
 .. _UG\:sec\:StochCAS_dependencies:
 
 Dependencies
 ............
 
-In addition to the normal :program:`RASSCF` dependencies, the Stochastic-CASSCF requires that the :program:`NECI` program is installed externally
-(the :program:`NECI` program can also be embedded into |openmolcas|. This form of installation is however not fully developed and not suggested).
-For the :program:`NECI` program a parallel installation (using MPI) is assumed as well as the use of hdf5 libraries to store and process
-the walker population. Using the FCIQMC algorithm the user will produce one- and two-body density matrix files (:file:`ONERDM`, :file:`TwoRDM_XXXX`), that are required for the subsequent orbital optimization step.
+In addition to the normal :program:`RASSCF` dependencies, the Stochastic-CASSCF
+requires that the :program:`NECI` program is installed externally
+(the :program:`NECI` program can also be embedded into |openmolcas|.
+This form of installation is however not fully developed and not suggested).
+For the :program:`NECI` program a parallel installation (using MPI) is assumed
+as well as the use of hdf5 libraries to store and process the walker population.
+Using the FCIQMC algorithm the user will produce one- and two-body density
+matrix files (:file:`ONERDM`, :file:`TwoRDM_XXXX`), that are required for the
+subsequent orbital optimization step.
 
 .. _UG\:sec\:StochCAS_InpOutFiles:
 
 Input/Output Files
 ..................
 
-Two files are produced by the :program:`RASSCF` module at each MCSCF macro-iteration when the Stochastic-CASSCF method is used (in addition to the one produced by default by :program:`RASSCF`). These files are:
+Two files are produced by the :program:`RASSCF` module at each MCSCF
+macro-iteration when the Stochastic-CASSCF method is used (in addition to the
+one produced by default by :program:`RASSCF`). These files are:
 
 .. class:: filelist
 
 :file:`FCIINP`
-  The :file:`$Project.FciInp` (or :file:`FCIINP`) file contains input keywords for the :program:`NECI` code.
-  These keywords need to be adjusted depending on the chemical system under investigation for an optimal FCIQMC dynamics.
+  The :file:`$Project.FciInp` (or :file:`FCIINP`) file contains input keywords
+  for the :program:`NECI` code.
+  These keywords need to be adjusted depending on the chemical system under
+  investigation for an optimal FCIQMC dynamics.
 
 :file:`FCIDMP`
-  The :file:`$Project.FciDmp` (or :file:`FCIDMP`), also know as FCIDUMP, contains the MO integrals in the active space.
+  The :file:`$Project.FciDmp` (or :file:`FCIDMP`), also know as FCIDUMP,
+  contains the MO integrals in the active space.
   It is a ASCII formatted file. Indices are sorted by symmetry (Irrep).
 
-The Input and the FCIDUMP files are the only files necessary to :program:`NECI` to run a FCIQMC simulation from scratch.
+The Input and the FCIDUMP files are the only files necessary to :program:`NECI`
+to run a FCIQMC simulation from scratch.
 For questions about the FCIQMC dynamics we invite to contact its developers.
 
 As accurate density matrices are necessary for a successful Stochastic-CASSCF
@@ -3070,7 +3126,8 @@ Input keywords
 ..............
 
 This section describes the input to the Stochastic-CASSCF method in the |openmolcas| program.
-`NECI` input keywords are strictly required in the :program:`RASSCF` module for activating the Stochastic-CASSCF:
+`NECI` input keywords are strictly required in the :program:`RASSCF` module for
+activating the Stochastic-CASSCF:
 
 .. class:: keywordlist
 
@@ -3103,6 +3160,15 @@ This section describes the input to the Stochastic-CASSCF method in the |openmol
        calcrdmonfly= 3 500 500
 
 Optional important keywords are:
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" APPEAR="NECI" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: NECI <advanced>
+              <HELP>
+              This keyword is used in the context of stochastic methods,
+              to enable Stochastic-CASSSCF and Stochastic-GASSCF,
+              calculations, where the NECI program is executed externally.
+              </HELP>
+              </KEYWORD>
 
 .. class:: keywordlist
 
@@ -3319,46 +3385,83 @@ wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2
 :program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
 when they are given a GASSCF wave function.
 
-The GASSCF method is compatible with stochastic CASSCF. The setup within OpenMolcas can be used to
+The GASSCF method is compatible with stochastic strategies. The setup within OpenMolcas can be used to
 define the partitioning of the active space into subspaces and to perform the required orbital
 rotations. However, the setup and configuration of the CI problem, which is handled by NECI,
-require consulting the NECI documentation for further details.
+require consulting the NECI documentation for further details
+(https://www2.fkf.mpg.de/alavi/neci/devel/page/01_user_doc/03_calculation_inputs.html).
 
 .. _UG\:sec\:PTSpinAdadtedHF:
 
-perturbatively corrected spin-adapted Hartree–Fock
+Perturbatively Corrected Spin-Adapted Hartree–Fock
 --------------------------------------------------
 
 .. warning::
 
    This program requires external RDMs.
 
-In spin-adapted bases, such as GUGA, an appropriate ordering of orbitals associated with magnetic sites can lead to
-a compact representation of the wavefunction, in accordance with the concept of quantum anamorphosis.
-In the collinear states, where the local spins are aligned either parallel or antiparallel across different magnetic centers,
-the spin configuration can be represented by a single spin-adapted configuration state function (CSF). In contrast,
-non-collinear states require a linear combination of multiple spin-adapted configuration state function (CSFs) for an appropriate description of the electronic state.
+Another recent development in the RASSCF module is the implementation of a
+perturbatively corrected spin-adapted Hartrees-Fock method, able to relax the
+orbitals for a unique (or several) GUGA Configuration State Function (CSF),
+and if desired, also a perturbative correction can be added.:cite:`song2026`
 
-To address this, we introduce a perturbatively corrected spin-adapted Hartree–Fock method, in which the reference wave function
-is described by either a single GUGA-CSF or a linear combination of multiple GUGA-CSFs, depending on the electronic state under
-consideration. Contributions from additional CSFs are accounted for through an uncontracted multireference second-order
-perturbative correction (PT2).
+In spin-adapted bases, such as GUGA, an appropriate ordering of orbitals
+associated with magnetic sites can lead to a compact representation of the
+wavefunction, in accordance with the concept of Quantum Anamorphosis.
+:cite:`limanni2020,limanni2021,song2024,song2025`
 
-The method requires reduced density matrices (RDMs) to be supplied to OpenMolcas from an external source.
-In our implementation, these RDMs are obtained from stochastic calculations performed with NECI and are kept fixed during orbital
-optimization. We also implement a state-averaged formulation, in which RDMs from multiple electronic states are combined to optimize
-a common set of molecular orbitals.
+For collinear states, where the local spins are aligned either parallel or
+antiparallel across different magnetic centers, if the Quantum Anamorphosis
+conditions are met the electronic state can be well represented by a single
+GUGA CSF. In contrast, non-collinear states require a linear combination of
+several GUGA CSFs for an appropriate description of the electronic state.
+
+As an example, one can think of the Fe(III) dimer model, where each center is
+locally in its high spin (obeying the first Hund rule), but they couple
+antiferromagnetically. For localized orbitals and site-separated orbitals, the
+lowest singlet state can be represented by a single GUGA CSF, namely
+{uuuuu,ddddd}, where u and d represent the spin-up and spin-down cumulative
+electron coupling, respectively and the comma separate the electrons of the two
+centers.
+For larger clusters (e.g., cubanes, P-clusters) the ordering that maximally
+compactify the many-body wave function can be identified by our
+Genetic-Algorithm-driven Quantum Anamorphosis paradigm,:cite:`song2025` available
+in the Tools folder of |openmolcas| as a compact python script.
+
+Once the target CSF is identified, the orbitals can be relaxed using the
+single-CSF SCF method. The unique feature of |openmolcas| is that the one- and
+two-electron reduced density matrices (RDMs) of the chosen CSF can be further
+dressed by a perturbative correction (in the form of SplitGAS :cite:`bonfirraro2025`),
+which accounts for the contributions of additional CSFs that are not included in the
+reference wave function. This allows for a more accurate description of the electronic
+state while still maintaining the computational efficiency of a single-CSF SCF
+calculation.
+Depending on the electronic state under consideration, multiple GUGA CSF can
+also be chosen as reference, further dressed by the perturbative correction.
+
+The method requires reduced density matrices (RDMs) to be supplied to OpenMolcas
+from an external source. In our implementation, these RDMs are obtained from
+stochastic calculations performed with ``NECI`` and are kept fixed during the
+orbital optimization.
+We also implement a state-averaged formulation, in which RDMs from multiple
+electronic states are combined to optimize a common set of molecular orbitals.
 
 .. _UG\:sec\:PTSHF_dependencies:
 
 Dependencies
 ............
 
-The implementation requires the external calculation of reduced density matrices (RDMs), which, in our case, are
-generated using the NECI program. In addition, the GASSCF module is employed, with the active space partitioned
-into as many GAS subspaces as there are active orbitals, each containing a single orbital. This partitioning allows
-all possible orbital rotations between different active orbitals to be considered during orbital optimization,
-as illustrated in the example below.
+The implementation requires the external calculation of reduced density matrices
+(RDMs), which, in our case, are generated using the ``NECI`` program. In
+addition, the GASSCF module is employed, with the active space partitioned into
+as many GAS subspaces as there are active orbitals, each containing a single
+orbital. This partitioning allows all possible orbital rotations between
+different active orbitals to be considered during orbital optimization.
+Some of the redundant rotations (for example
+between parallel spins on one magnetic center) can be removed by combining
+the orbitals of the same metal center in the same GAS subspace.
+
+An example of the single-CSF-SCF is given below.
 
 .. _UG\:sec\:PTSHF_Keywords:
 
@@ -3366,15 +3469,17 @@ Input keywords
 ..............
 
 :kword:`ENEX`
-  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
-  these RDMs fixed during the Super-CI procedure.
+  This keyword enables the single-CSF-SCF method. It calculates the energy
+  expectation value using user-provided reduced density matrices (RDMs) and
+  keeps these RDMs fixed during the Super-CI procedure.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: ENEX <advanced>
               <HELP>
-              This keyword enables the calculation of the energy expectation
-              value using user-provided reduced density matrices (RDMs).
-              The RDMs are kept fixed during the Super-CI procedure.
+              This keyword enables the single-CSF-SCF method. It calculates the
+              energy expectation value using user-provided reduced density
+              matrices (RDMs), and keep them fixed during the orbital
+              optimization procedure.
               </HELP>
               </KEYWORD>
 
@@ -3416,12 +3521,12 @@ A minimal input example for using state-averaged Perturbatiavely corrected spin 
      6 7
    Spin
     2
+   CIROOT
+    3 3 1
    Levshft
     1.0
    ITERation
     200 100
-   CIROOT
-    3 3 1
 
 MC-PDFT method
 --------------
