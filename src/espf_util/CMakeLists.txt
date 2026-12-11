@@ -33,7 +33,6 @@ set (sources
      lebgrid.F90
      mkgrid.F90
      mmcount.F90
-     pcm_cavity.F90
      pnt.F90
      potintd.F90
      prepare.F90

@@ -51,7 +51,7 @@ character(len=180), external :: Get_Ln
 ! 3 cases:
 !   1) ESPF.DATA does not exist:
 !      MULT: MltOrd = 0 (monopole)
-!      GRID: Type = PNT ; iRMax = 4 shells ; DeltaR = 1 angstrom
+!      GRID: Type = LEBEDEV (default) ; iRMax = 3 spheres ; DeltaR = 1 angstrom ; nLebPt = 110
 !      EXTE: MANDATORY
 !   2) ESPF.DATA exists:
 !      Get back all values from ESPF.DATA
@@ -67,10 +67,8 @@ write(ExtPotFormat,'(a4,i2,a6)') '(I4,',MxExtPotComp,'F10.5)'
 MltOrd = 1
 MltOrd_old = MltOrd
 nChg = -1
-iGrdTyp = 1
-iRMax = 4
-!iGrdTyp = 2
-!iRMax = 1
+iGrdTyp = 3
+iRMax = 3
 DeltaR = One/Angstrom
 nLebPt_old = nLebPt
 Convert = .false.
@@ -287,14 +285,7 @@ if (StandAlone) then
         !>>>>>>>>>>>>> GRID <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         Key = Get_Ln(LuSpool)
         call Upcase(Key)
-        if (index(Key,'GEPOL',kind=iwp) /= 0) then
-          iGrdTyp = 2
-          call Get_I1(2,iRMax)
-          if ((iRMax <= 0) .or. (iRMax > 4)) then
-            write(u6,'(A)') 'Error in readin_espf: 1 <= iRMax <= 4!'
-            call Quit_OnUserError()
-          end if
-        else if (index(Key,'PNT',kind=iwp) /= 0) then
+        if (index(Key,'PNT',kind=iwp) /= 0) then
           iGrdTyp = 1
           call Get_I1(2,iRMax)
           if (iRMax <= 0) then
@@ -335,7 +326,7 @@ if (StandAlone) then
           if (Convert) DeltaR = DeltaR/Angstrom
           Convert = .false.
         else
-          write(u6,'(A)') 'Unrecognized GRID: GEPOL, PNT(default) or LEBEDEV'
+          write(u6,'(A)') 'Unrecognized GRID: PNT or LEBEDEV (default)'
           call Quit_OnUserError()
         end if
 
