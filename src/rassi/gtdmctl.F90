@@ -743,7 +743,12 @@ job2_loop: do JST=1,NSTAT(JOB2)
       BEij = abs(BEi-BEj)*auToEV
       call mma_allocate(DCHSM,nDCHSM,Label='DCHSM')
       DCHSM(:) = Zero
-      call MKDCHS(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF20,IF02,NDCHSM,DCHSM,OrbTab)
+      ! MKDCHS needs the state with N-2 electrons first
+      if (IF02) then
+        call MKDCHS(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,.false.,.true.,NDCHSM,DCHSM,OrbTab)
+      else
+        call MKDCHS(FSBTAB2,FSBTAB1,SSTAB,OMAP,DET2,DET1,.false.,.true.,NDCHSM,DCHSM,OrbTab)
+      end if
       write(u6,'(A,I5,I5,A,F14.5,ES23.14)') '  RASSI Pair States:',JSTATE,ISTATE,'  ssDCH BE(eV) and Norm:  ',BEij,DCHSM(DCHIJ)
       call mma_deallocate(DCHSM)
     end if
