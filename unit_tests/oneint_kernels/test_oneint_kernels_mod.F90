@@ -262,7 +262,7 @@ function S1D(i,j,k,a,b,RA,RB,RC)
   do s=0,i
     do t=0,j
       do u=0,k
-        S1D = S1D+Binom(i,s)*Binom(j,t)*Binom(k,u)*PA**(i-s)*PB**(j-t)*PC**(k-u)*GMom(s+t+u,p)
+        S1D = S1D+Binom(i,s)*Binom(j,t)*Binom(k,u)*Pow(PA,i-s)*Pow(PB,j-t)*Pow(PC,k-u)*GMom(s+t+u,p)
       end do
     end do
   end do
@@ -311,5 +311,19 @@ function Binom(n,k)
   end do
 
 end function Binom
+
+!> x^n, with x^0 = 1 also for x = 0 (0.0**0 is not allowed in Fortran)
+function Pow(x,n)
+  real(kind=wp) :: Pow
+  real(kind=wp), intent(in) :: x
+  integer(kind=iwp), intent(in) :: n
+
+  if (n == 0) then
+    Pow = One
+  else
+    Pow = x**n
+  end if
+
+end function Pow
 
 end module test_oneint_kernels_mod
