@@ -1395,6 +1395,8 @@ Keywords
   Computes spectral intensity of double-core hole states similar to Dyson norm (see :cite:`Tenorio:2021jcp`).
   Double core hole wave functions are generated with the DEXS keyword on RASSCF input (See :kword:`DEXS` keyword).
   The next line specifies the orbital number of the double-core hole (normally it is 1, that is, the first active orbital).
+  The pair amplitudes :math:`\langle N-2|a_{i\alpha} a_{i\beta}|N\rangle` come from the CI library of :kword:`CILIbrary`.
+  The JobIph files with :math:`N` and :math:`N-2` electrons may come in either order.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="DCHS" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: DCHS <advanced>

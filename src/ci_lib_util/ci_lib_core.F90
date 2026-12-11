@@ -129,6 +129,9 @@ type CI_Dys_Side_Type
 end type CI_Dys_Side_Type
 type(CI_Dys_Side_Type) :: CI_Dys(2)
 real(kind=wp), allocatable :: CI_Dys_AmpA(:,:,:), CI_Dys_AmpB(:,:,:)
+! SGUGA, the pair amplitudes (CI_Lib_DCHS) of all pairs of states with N-2
+! and N electrons: CI_Dys_P(level, state of the N-2 side, state of the N side)
+real(kind=wp), allocatable :: CI_Dys_P(:,:,:)
 ! SGUGA and Faroald, the 2h1p amplitudes (CI_Lib_Dyson_R2) of the states of
 ! the N side with all states of the N-1 side: CI_Dys_R2(i,j,l,state of the
 ! N-1 side,slot), the slot k holding the ket state CI_Dys_R2_Ket(k) (0:
@@ -205,13 +208,13 @@ logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
 public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, &
           CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
-          CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, CI_Lib_Det_List, &
-          CI_Lib_Det_nDet, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, &
-          CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, &
-          CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
-          CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, &
-          CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
-          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+          CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, &
+          CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, &
+          CI_Lib_Dyson_Side, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, &
+          CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, &
+          CI_Lib_Selected, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
+          CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, &
+          CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -2658,7 +2661,7 @@ subroutine CI_Lib_Dyson(iSt1,iSt2,nLev,AmpA,AmpB)
   integer(kind=iwp), intent(in) :: iSt1, iSt2, nLev
   real(kind=wp), intent(out) :: AmpA(nLev), AmpB(nLev)
   integer(kind=iwp) :: i1, i2, iB, iK, j1, j2, kB, kK
-  call Dys_Pair('CI_Lib_Dyson',iSt1,iSt2,kB,kK,iB,iK)
+  call Dys_Pair('CI_Lib_Dyson',1,iSt1,iSt2,kB,kK,iB,iK)
   if (CI_Lib_Selected == CI_Lib_SGUGA) then
     if (.not. allocated(CI_Dys_AmpA)) call Dys_Uni_Table(kB,kK,nLev)
     AmpA(:) = CI_Dys_AmpA(1:nLev,iB,iK)
@@ -2670,18 +2673,142 @@ subroutine CI_Lib_Dyson(iSt1,iSt2,nLev,AmpA,AmpB)
   end if
 end subroutine CI_Lib_Dyson
 
+!> The pair amplitudes of the state iSt1 of side 1 and iSt2 of side 2
+!> (CI_Lib_Dyson_Side/Add), with |N-2> the state of the side with fewer
+!> electrons and |N> the other, both at M_S = S (RASSI's double-core-hole
+!> intensities, MKDCHS):
+!>   P(l) = <N-2|a_(l,alpha) a_(l,beta)|N>
+!> for the nLev levels, in the phase of CI_Lib_Dyson. a_(l,alpha) a_(l,beta)
+!> is a singlet pair operator: P = 0 unless both states have the same spin
+!> and symmetry (then no work). SGUGA: through the intermediate states with
+!> N-1 electrons (DCH_Uni_Table, all pairs at the first call); Faroald: from
+!> the determinant lists (DCH_Det_Amp).
+subroutine CI_Lib_DCHS(iSt1,iSt2,nLev,P)
+  integer(kind=iwp), intent(in) :: iSt1, iSt2, nLev
+  real(kind=wp), intent(out) :: P(nLev)
+  integer(kind=iwp) :: i1, i2, iB, iK, j1, j2, kB, kK
+  call Dys_Pair('CI_Lib_DCHS',2,iSt1,iSt2,kB,kK,iB,iK)
+  P(:) = Zero
+  ! (RASSI gives both sides the same M_S: compare the spins)
+  if ((CI_Lib_Space(CI_Dys(kB)%iState)%iSpin /= CI_Lib_Space(CI_Dys(kK)%iState)%iSpin) .or. &
+      (CI_Dys(kB)%LSym /= CI_Dys(kK)%LSym)) return
+  if (CI_Lib_Selected == CI_Lib_SGUGA) then
+    if (.not. allocated(CI_Dys_P)) call DCH_Uni_Table(kB,kK,nLev)
+    P(:) = CI_Dys_P(1:nLev,iB,iK)
+  else
+    call Dys_Det_Range(kB,kK,iB,iK,i1,i2,j1,j2)
+    call DCH_Det_Amp(i2-i1+1,CI_Dys(kB)%DA(i1:i2),CI_Dys(kB)%DB(i1:i2),CI_Dys(kB)%DC(i1:i2),j2-j1+1,CI_Dys(kK)%DA(j1:j2), &
+                     CI_Dys(kK)%DB(j1:j2),CI_Dys(kK)%DC(j1:j2),nLev,P)
+  end if
+end subroutine CI_Lib_DCHS
+
+!> SGUGA: the pair amplitudes of CI_Lib_DCHS of all pairs of states of the
+!> sides kB (N-2 electrons, spin S) and kK (N, S), into CI_Dys_P. At M_S = S,
+!> a_(l,beta)|S S> has M_S = S+1/2, so only the intermediate spin S+1/2
+!> contributes, and both factors are the highest-M_S doublet amplitudes of
+!> SG_ap_Psi (as in Dys_Uni_Table: a_(l,beta) = a~_(l,+1/2) from S to S+1/2,
+!> a_(l,alpha) = -a~_(l,-1/2) from S+1/2 to S):
+!>   P(l) = -<N-2| a~_l X_l>,  X_l = a~_l|N>
+!> in one group with the heads N (ket), N-1 with spin S+1/2 (intermediate)
+!> and N-2 (bra) over the outer RAS bounds of bra and ket (Pair_Group_Setup).
+subroutine DCH_Uni_Table(kB,kK,nLev)
+  integer(kind=iwp), intent(in) :: kB, kK, nLev
+  integer(kind=iwp) :: b, I, iB, iK, j, LSymB, LSymK, MaxX, nB, nGB, nGK, nK, q, SymX
+  integer(kind=iwp), allocatable :: MapB(:), MapK(:)
+  real(kind=wp), allocatable :: VB(:,:), VK(:), VS(:), X(:)
+  iB = CI_Dys(kB)%iState
+  iK = CI_Dys(kK)%iState
+  LSymB = CI_Dys(kB)%LSym
+  LSymK = CI_Dys(kK)%LSym
+  ! the group states are shared with the 2h1p table (R2_Ket_Table)
+  call R2_Group_Free()
+  call Pair_Group_Setup(iB,iK,LSymB,LSymK,size(CI_Dys(kB)%CI,1,kind=iwp),size(CI_Dys(kK)%CI,1,kind=iwp),nLev,2,0,.false., &
+                        SGS(iK)%iSpin+1,MapB,MapK)
+  nB = CIS(iB)%NCSF(LSymB)
+  nK = CIS(iK)%NCSF(LSymK)
+  nGB = CIS(CI_SG_Dys_Bra)%NCSF(LSymB)
+  nGK = CIS(CI_SG_Dys_Ket)%NCSF(LSymK)
+  write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A)') 'Pair amplitudes in a universal graph: ',nGK,' + ',nGB,' CSFs (ket ',nK,', bra ',nB,')'
+  call mma_allocate(CI_Dys_P,nLev,CI_Dys(kB)%nSt,CI_Dys(kK)%nSt,Label='CI_Dys_P')
+  CI_Dys_P(:,:,:) = Zero
+  MaxX = max(1,maxval(CIS(CI_SG_Spn_Mid)%NCSF(:)))
+  call mma_allocate(VB,max(1,nGB),CI_Dys(kB)%nSt,Label='DCH_VB')
+  call mma_allocate(VK,max(1,nGK),Label='DCH_VK')
+  call mma_allocate(VS,max(1,nGB),Label='DCH_VS')
+  call mma_allocate(X,MaxX,Label='DCH_X')
+  VB(:,:) = Zero
+  do b=1,CI_Dys(kB)%nSt
+    do I=1,nB
+      VB(MapB(I),b) = CI_Dys(kB)%CI(I,b)
+    end do
+  end do
+  do j=1,CI_Dys(kK)%nSt
+    VK(:) = Zero
+    do I=1,nK
+      VK(MapK(I)) = CI_Dys(kK)%CI(I,j)
+    end do
+    do q=1,nLev
+      SymX = Mul(SGS(CI_SG_Spn_Mid)%ISm(q),LSymK)
+      if (CIS(CI_SG_Spn_Mid)%NCSF(SymX) == 0) cycle
+      X(:) = Zero
+      call SG_ap_Psi(CI_SG_Dys_Ket,CI_SG_Spn_Mid,q,One,LSymK,VK,X,.false.)
+      VS(:) = Zero
+      call SG_ap_Psi(CI_SG_Spn_Mid,CI_SG_Dys_Bra,q,One,SymX,X,VS,.false.)
+      do b=1,CI_Dys(kB)%nSt
+        CI_Dys_P(q,b,j) = -dot_product(VB(1:nGB,b),VS(1:nGB))
+      end do
+    end do
+  end do
+  call mma_deallocate(X)
+  call mma_deallocate(VS)
+  call mma_deallocate(VK)
+  call mma_deallocate(VB)
+  call mma_deallocate(MapK)
+  call mma_deallocate(MapB)
+  call CI_Free_State(CI_SG_Spn_Mid)
+  call CI_Free_State(CI_SG_Dys_Bra)
+  call CI_Free_State(CI_SG_Dys_Ket)
+end subroutine DCH_Uni_Table
+
+!> Faroald: the pair amplitudes of CI_Lib_DCHS from two determinant lists of
+!> CI_Lib_Det_List (Bra with two electrons less than Ket, both sorted, the
+!> same levels): P(l) = <Bra|a_(l,alpha) a_(l,beta)|Ket>, each operator with
+!> the sign of the operators left of it (Det_nLeft), the result located by
+!> binary search (Det_Alpha_Range, Det_Find_B).
+subroutine DCH_Det_Amp(nB,BA,BB,BC,nK,KA,KB,KC,nLev,P)
+  integer(kind=iwp), intent(in) :: nB, BA(nB), BB(nB), nK, KA(nK), KB(nK), nLev
+  real(kind=wp), intent(in) :: BC(nB), KC(nK)
+  real(kind=wp), intent(out) :: P(nLev)
+  integer(kind=iwp) :: a1, a2, b1, b2, Hi, k, l, Lo, m, n1, n2
+  P(:) = Zero
+  do k=1,nK
+    if (KC(k) == Zero) cycle
+    do l=1,nLev
+      if (.not. (Det_Occ(KA(k),KB(k),l,1) .and. Det_Occ(KA(k),KB(k),l,2))) cycle
+      n1 = Det_nLeft(KA(k),KB(k),l,2)
+      call Det_Flip(KA(k),KB(k),l,2,a1,b1)
+      n2 = Det_nLeft(a1,b1,l,1)
+      call Det_Flip(a1,b1,l,1,a2,b2)
+      call Det_Alpha_Range(nB,BA,a2,Lo,Hi)
+      m = Det_Find_B(Lo,Hi,BB,b2)
+      if (m > 0) P(l) = P(l)+real(1-2*mod(n1+n2,2),kind=wp)*BC(m)*KC(k)
+    end do
+  end do
+end subroutine DCH_Det_Amp
+
 !> The sides of a pair of states iSt1 (side 1) and iSt2 (side 2) of
-!> CI_Lib_Dyson_Side: kK the side with N electrons, kB the one with N-1, iK
-!> and iB the states there (Caller for the message)
-subroutine Dys_Pair(Caller,iSt1,iSt2,kB,kK,iB,iK)
+!> CI_Lib_Dyson_Side: kK the side with N electrons, kB the one with N-dN
+!> (dN = 1: Dyson and 2h1p amplitudes, 2: pair amplitudes), iK and iB the
+!> states there (Caller for the message)
+subroutine Dys_Pair(Caller,dN,iSt1,iSt2,kB,kK,iB,iK)
   character(len=*), intent(in) :: Caller
-  integer(kind=iwp), intent(in) :: iSt1, iSt2
+  integer(kind=iwp), intent(in) :: dN, iSt1, iSt2
   integer(kind=iwp), intent(out) :: kB, kK, iB, iK
   kK = 1
   if (CI_Lib_Space(CI_Dys(2)%iState)%nActEl > CI_Lib_Space(CI_Dys(1)%iState)%nActEl) kK = 2
   kB = 3-kK
-  if (CI_Lib_Space(CI_Dys(kK)%iState)%nActEl /= CI_Lib_Space(CI_Dys(kB)%iState)%nActEl+1) &
-    call SysAbendMsg(Caller,'the two sides do not have N and N-1 electrons','')
+  if (CI_Lib_Space(CI_Dys(kK)%iState)%nActEl /= CI_Lib_Space(CI_Dys(kB)%iState)%nActEl+dN) &
+    call SysAbendMsg(Caller,'the two sides do not have N and N-dN electrons','')
   iK = iSt2
   iB = iSt1
   if (kK == 1) then
@@ -2716,10 +2843,10 @@ subroutine CI_Lib_Dyson_R2(iSt1,iSt2,nLev,R2A,R2B)
   integer(kind=iwp), intent(in) :: iSt1, iSt2, nLev
   real(kind=wp), intent(out) :: R2A(nLev,nLev,nLev), R2B(nLev,nLev,nLev)
   integer(kind=iwp) :: iB, iK, iSl, kB, kK
-  call Dys_Pair('CI_Lib_Dyson_R2',iSt1,iSt2,kB,kK,iB,iK)
+  call Dys_Pair('CI_Lib_Dyson_R2',1,iSt1,iSt2,kB,kK,iB,iK)
   if (.not. allocated(CI_Dys_R2)) call R2_Slots(kB,kK,nLev)
   iSl = 1
-  if (size(CI_Dys_R2_Ket) > 1) iSl = iK
+  if (size(CI_Dys_R2_Ket,kind=iwp) > 1) iSl = iK
   R2A(:,:,:) = Zero
   R2B(:,:,:) = Zero
   if (CI_Dys_R2_Ket(iSl) /= iK) then
@@ -2756,15 +2883,17 @@ end subroutine R2_Slots
 
 !> SGUGA: the universal graph of two CI states, iB (the bra: N-dN
 !> electrons, spin S') and iK (the ket: N, S), with dN = 1 (Dyson
-!> amplitudes, S' = S+-1/2) or 0 (spin pairs, S' = S+-1): the two as two
+!> amplitudes, S' = S+-1/2), 0 (spin pairs, S' = S+-1) or 2 (pair
+!> amplitudes, S' = S, with the intermediate head): the two as two
 !> heads of one group (CI_Setup_Group, states CI_SG_Dys_Ket and
 !> CI_SG_Dys_Bra) over the outer bounds of their partitions (bra and ket may
 !> have different RAS restrictions; the extra CSFs carry zero
 !> coefficients). nW = 1: the bounds are widened by one electron at every
 !> partition boundary (for intermediates outside the bounds of either
 !> state); Full: the bra head gets the E_pq tables (R2_Ket_Table).
-!> iSpMid > 0 (spin pairs only): a third head CI_SG_Spn_Mid with N-1
-!> electrons and multiplicity iSpMid (CI_Lib_Spin_Setup). LSymB, LSymK:
+!> iSpMid > 0 (spin pairs, and pairs with dN = 2, DCH_Uni_Table): a third
+!> head CI_SG_Spn_Mid with N-1 electrons and multiplicity iSpMid
+!> (CI_Lib_Spin_Setup). LSymB, LSymK:
 !> the symmetries of the CI vectors, nCB, nCK their lengths; MapB, MapK:
 !> their CSFs in the group (all must be there).
 subroutine Pair_Group_Setup(iB,iK,LSymB,LSymK,nCB,nCK,nLev,dN,nW,Full,iSpMid,MapB,MapK)
@@ -2777,12 +2906,14 @@ subroutine Pair_Group_Setup(iB,iK,LSymB,LSymK,nCB,nCK,nLev,dN,nW,Full,iSpMid,Map
   nN = SGS(iK)%nActEl
   iSpK = SGS(iK)%iSpin
   iSpB = SGS(iB)%iSpin
-  if ((dN /= 0) .and. (dN /= 1)) call SysAbendMsg('Pair_Group_Setup','the electrons of bra and ket differ by 0 or 1','')
-  if ((iSpMid > 0) .and. ((dN /= 0) .or. (nN < 1) .or. (abs(iSpMid-iSpK) /= 1) .or. (abs(iSpMid-iSpB) /= 1))) &
-    call SysAbendMsg('Pair_Group_Setup','the intermediate head needs a spin pair and spin S+-1/2 to both','')
+  if ((dN < 0) .or. (dN > 2)) call SysAbendMsg('Pair_Group_Setup','the electrons of bra and ket differ by 0, 1 or 2','')
+  if ((dN == 2) .and. (iSpMid == 0)) call SysAbendMsg('Pair_Group_Setup','a pair with N-2 electrons needs the intermediate head','')
+  if ((iSpMid > 0) .and. ((dN == 1) .or. (nN < dN) .or. (abs(iSpMid-iSpK) /= 1) .or. (abs(iSpMid-iSpB) /= 1))) &
+    call SysAbendMsg('Pair_Group_Setup','the intermediate head needs a spin or N-2 pair and spin S+-1/2 to both','')
   if ((SGS(iB)%nLev /= nLev) .or. (SGS(iK)%nLev /= nLev) .or. (SGS(iB)%nRsPrt /= nP) .or. (SGS(iB)%nActEl /= nN-dN) .or. &
       (abs(iSpB-iSpK) /= 2-dN)) &
-    call SysAbendMsg('Pair_Group_Setup','no pair of N and N-1 electrons, S and S+-1/2, or N, S and S+-1,','on the same levels')
+    call SysAbendMsg('Pair_Group_Setup','no pair of N and N-1 electrons, S and S+-1/2, N, S and S+-1, or N and N-2, S', &
+                     'on the same levels')
   if (any(SGS(iB)%nRas(:,1:nP) /= SGS(iK)%nRas(:,1:nP)) .or. &
       any(SGS(iB)%ISm(1:nLev) /= SGS(iK)%ISm(1:nLev))) &
     call SysAbendMsg('Pair_Group_Setup','the bra and ket graphs have different partitions or levels','')
@@ -2790,16 +2921,18 @@ subroutine Pair_Group_Setup(iB,iK,LSymB,LSymK,nCB,nCK,nLev,dN,nW,Full,iSpMid,Map
   ! the heads
   call mma_allocate(MinG,nP,Label='MinG')
   call mma_allocate(MaxG,nP,Label='MaxG')
-  ! a_q|K> and a_p|B> may both leave the lower RAS bounds and still overlap:
-  ! the intermediate head needs them one lower
+  ! spin pairs: a_q|K> and a_p|B> may both leave the lower RAS bounds and
+  ! still overlap: the intermediate head needs them one lower. Pairs with
+  ! N-2 electrons (|B> = a a|K>) need no widening: the intermediate a|K>
+  ! keeps at least the electrons of the bra in every set of partitions
   nWMin = nW
-  if (iSpMid > 0) nWMin = nW+1
+  if ((iSpMid > 0) .and. (dN == 0)) nWMin = nW+1
   do iP=1,nP-1
     MinG(iP) = max(0,min(SGS(iB)%nRasEl(iP),SGS(iK)%nRasEl(iP))-nWMin)
     MaxG(iP) = min(nN,max(Dys_Upper(iB,iP),Dys_Upper(iK,iP))+nW)
   end do
   MinG(nP) = nN-dN
-  if (iSpMid > 0) MinG(nP) = nN-1
+  if (iSpMid > 0) MinG(nP) = min(nN-1,nN-dN)
   MaxG(nP) = nN
   LevelG(:) = [(I,I=1,MxLev)]
   L2ActG(:) = [(I,I=1,MxLev)]
@@ -3009,6 +3142,7 @@ subroutine CI_Lib_Dyson_Close()
   end do
   call mma_deallocate(CI_Dys_AmpA,safe='*')
   call mma_deallocate(CI_Dys_AmpB,safe='*')
+  call mma_deallocate(CI_Dys_P,safe='*')
   call R2_Group_Free()
 end subroutine CI_Lib_Dyson_Close
 

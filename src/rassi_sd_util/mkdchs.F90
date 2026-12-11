@@ -11,12 +11,14 @@
 ! Copyright (C) 2021, Bruno Tenorio                                    *
 !***********************************************************************
 
-subroutine MKDCHS(IFSBTAB1,IFSBTAB2,ISSTAB,MAPORB,DET1,DET2,IF20,IF02,NDCHSM,DCHSM,OrbTab)
+subroutine MKDCHS(IFSBTAB1,IFSBTAB2,ISSTAB,MAPORB,DET1,DET2,IF20,IF02,NDCHSM,DCHSM,DCHSA,OrbTab)
 ! Given two CI expansions, using a biorthonormal set of SD's,
 ! calculate the matrix elements relevant to DCH state intensities
 ! in the biorthonormal active orbital basis.
 !
 !  'I,J,|< N-2 | anni_right anni_right | N >|**2'
+! DCHSA(I): the signed amplitude of the diagonal element I,I (the reference
+! of the CI library, RASSI_CI_DCHS).
 
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -27,7 +29,7 @@ implicit none
 integer(kind=iwp), intent(in) :: IFSBTAB1(*), IFSBTAB2(*), ISSTAB(*), MAPORB(*), NDCHSM, OrbTab(*)
 real(kind=wp), intent(in) :: DET1(*), DET2(*)
 logical(kind=iwp), intent(in) :: IF20, IF02
-real(kind=wp), intent(out) :: DCHSM(NDCHSM)
+real(kind=wp), intent(out) :: DCHSM(NDCHSM), DCHSA(ORBTAB(4)/2)
 integer(kind=iwp) :: IAJB, IBJA, IJTABS, IORB, IORBA, IORBB, ITABS, JORB, JORBA, JORBB, JTABS, NASHT, NASORB, NSDCHSM
 real(kind=wp) :: GAB, GBA, GVAL
 real(kind=wp), allocatable :: SDCHSM(:)
@@ -74,6 +76,7 @@ do IORB=1,NASHT
     end if
     IJTABS = JTABS+NASHT*(ITABS-1)
     DCHSM(IJTABS) = GVAL**2
+    if (JORB == IORB) DCHSA(ITABS) = GVAL
   end do
 end do
 
