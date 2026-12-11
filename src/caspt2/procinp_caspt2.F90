@@ -40,7 +40,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iSym, J, nCore(mxSym), nDiff, NFI, NSD
-logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, RootOK
+logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RootOK
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
@@ -49,6 +49,7 @@ logical(kind=iwp), external :: F12_On, RF_On
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
 ! RootOK: with ONLY, the relaxation root is the ONLY root
+! OrderOK: the CASPT2 states are the RASSCF roots in RASSCF order (needed by analytic gradients)
 ! Env: Environment
 ! mstate1: NAC or not
 ! iGroup: State selection
@@ -714,11 +715,7 @@ if (F12_On()) then
   end if
 end if
 
-! compute full unrelaxed density for gradients
-if (do_grad) ifDens = .true.
-
 if (do_grad) then
-  call put_iScalar('mp2prpt',2)
   do_nac = input%NAC
 
   !! If states to be computed are requested by ALASKA
@@ -749,6 +746,34 @@ if (do_grad) then
       iRoot2 = input%iNACRoot2
     end if
   end if
+
+  ! The gradient interface works in RASSCF root order: CASPT2 writes the CI and state Lagrangians (PT2_Lag) with one
+  ! column per state, which MCLR reads as one column per state-averaged root, and the roots of the gradient or NAC
+  ! ('Relax CASSCF root', iRoot1, iRoot2) are passed on as state numbers, which MCLR takes as root numbers. Both are
+  ! right only if the states are all the state-averaged roots in the CIRoot order (MSTATE = IROOT) and the requested
+  ! roots have the same number in both lists. Otherwise an explicit request is an input error, and the implicit one of
+  ! a geometry optimization falls back to numerical gradients.
+  OrderOK = nState == nRoots
+  if (OrderOK) OrderOK = all(mState(1:nState) == iRoot(1:nState))
+  if (OrderOK) OrderOK = (min(iRoot1,iRoot2) >= 1) .and. (max(iRoot1,iRoot2) <= nState)
+  if (OrderOK) OrderOK = (iRoot(iRoot1) == iRoot1) .and. (iRoot(iRoot2) == iRoot2)
+  if (.not. OrderOK) then
+    if (input%GRDT .or. input%NAC) then
+      call warningMessage(2,'Analytic gradients and NAC need all the CASSCF roots as CASPT2 states, in the order of '// &
+                          'the CIRoot list of RASSCF, and a relaxed root (or NAC roots) numbered as in RASSCF.')
+      call quit_onUserError()
+    end if
+    do_grad = .false.
+    do_nac = .false.
+    iRoot1 = 0
+    iRoot2 = 0
+  end if
+end if
+
+! compute full unrelaxed density for gradients
+if (do_grad) then
+  ifDens = .true.
+  call put_iScalar('mp2prpt',2)
 end if
 
 ! Without MS coupling, ONLY computes one state (state NLYROOT, root MSTATE(NLYROOT)); its gradient is the only one that
@@ -768,6 +793,15 @@ if (do_nac) then
   if (isStructure() == 1) do_csf = .false. !! omit the CSF term during (any) geometry optimizations
 end if
 
+! The state-averaged density of SADREF (also set for XMULtistate with NEVPT2) is built from the densities of the CASPT2
+! states, with the weight of root K for state K (GRPINI, DENS, GRDINI), so it is the RASSCF state-averaged density only
+! if the states are all the state-averaged roots in the CIRoot order; with fewer states it holds too few electrons and
+! the H0 is wrong
+if (input%SADREF .and. ((nState /= nRoots) .or. any(mState(1:nState) /= iRoot(1:nState)))) then
+  call warningMessage(2,'SADRef (and XMULtistate with NEVPT2) needs all the CASSCF roots of the state average as CASPT2 '// &
+                      'states, in the order of the CIRoot list of RASSCF.')
+  call quit_onUserError()
+end if
 IFSADREF = input%SADREF
 IFDORTHO = input%DORTHO
 do_lindep = do_grad ! Adding this contribution improves the accuracy

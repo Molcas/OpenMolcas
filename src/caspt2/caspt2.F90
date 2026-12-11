@@ -295,6 +295,8 @@ STATELOOP: do IGROUP=1,NGROUP
     ! for that the serial LUSOLV file is needed, in that case copy
     ! the distributed LURHS() to LUSOLV here.
     ! Only PRPCTL below reads it, and only for the properties.
+    ! iRlxRoot is a state number; with gradients PROCINP ensures that the relaxed state is the root of that number
+    ! (MSTATE(iRlxRoot) = iRlxRoot), so comparing it with MSTATE(JSTATE) here and below is the same as with JSTATE
     if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= MSTATE(JSTATE)))) then
       if (do_FIC) then
         call PCOLLVEC(IRHS,0)

@@ -16,7 +16,7 @@ subroutine ModDip()
 ! mclr/out_pt2
 ! Note that Last Dipole Moments are actually not used anywhere
 
-use caspt2_module, only: LROOTS, NROOTS, NSTATE, ROOT2STATE
+use caspt2_module, only: LROOTS, NSTATE, ROOT2STATE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -36,7 +36,7 @@ if ((.not. Found) .or. (nData /= 3*lRoots)) then
   call abend()
 end if
 
-call mma_allocate(DMs1,3,nRoots,Label='DMs1')
+call mma_allocate(DMs1,3,NSTATE,Label='DMs1')
 DMs1(:,:) = Zero
 call mma_allocate(DMs2,3,lRoots,Label='DMs2')
 DMs2(:,:) = Zero
@@ -47,7 +47,7 @@ do i=1,lRoots
   if (j == 0) cycle
   DMs1(:,j) = DMs2(:,i)
 end do
-call Put_dArray('Last Dipole Moments',DMs1,3*nRoots)
+call Put_dArray('Last Dipole Moments',DMs1,3*NSTATE)
 call mma_deallocate(DMs1)
 call mma_deallocate(DMs2)
 
