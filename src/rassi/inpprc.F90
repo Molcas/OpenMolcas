@@ -20,11 +20,11 @@ use rassi_data, only: NASH, NASHT, NBASF, NBMX, NBSQ, NBSQPR, NBST, NBTRI, NCMO,
 use kVectors, only: nk_Vector
 use Lebedev_quadrature, only: order_table
 use OneDat, only: sOpSiz, sRdFst, sRdNxt
-use Cntrl, only: BINA, Coor, Do_SK, DO_TMOM, DQVD, FORCE_NON_AO_TDM, HAVE_DIAG, HAVE_HEFF, HEff, IBINA, ICOMP, IFDCPL, IFEJOB, &
-                 IFGCAL, IFHAM, IFHCOM, IFHDIA, IFHEFF, IFHEXT, IFJ2, IFJZ, IFMCAL, IFSHFT, IFSO, IFTDM, IFTRD1, IFXCAL, IPUSED, &
-                 IRREP, ISOCMP, L_Eff, LuTDM, MLTPLT, MXPROP, NATO, nAtoms, NBINA, NJOB, NOHAM, NPROP, NQUAD, NrNATO, NSOPR, &
-                 nSOThr_PRT, nState, ONLY_OVERLAPS, PNAME, PRCI, PRMEE, PRMER, PRMES, PRORB, PRSXY, PRTRA, PRXVE, PRXVR, PRXVS, &
-                 PTYPE, RefEne, RFPert, SAVEDENS, SONATNSTATE, SONTOSTATES, SOPRNM, SOPRTP, SOThr_PRT, ToFile, TRACK
+use Cntrl, only: BINA, Coor, DIAG_MISSING, Do_SK, DO_TMOM, DQVD, FORCE_NON_AO_TDM, HAVE_DIAG, HAVE_HEFF, HEff, IBINA, ICOMP, &
+                 IFDCPL, IFEJOB, IFGCAL, IFHAM, IFHCOM, IFHDIA, IFHEFF, IFHEXT, IFJ2, IFJZ, IFMCAL, IFSHFT, IFSO, IFTDM, IFTRD1, &
+                 IFXCAL, IPUSED, IRREP, ISOCMP, L_Eff, LuTDM, MLTPLT, MXPROP, NATO, nAtoms, NBINA, NJOB, NOHAM, NPROP, NQUAD, &
+                 NrNATO, NSOPR, nSOThr_PRT, nState, ONLY_OVERLAPS, PNAME, PRCI, PRMEE, PRMER, PRMES, PRORB, PRSXY, PRTRA, PRXVE, &
+                 PRXVR, PRXVS, PTYPE, RefEne, RFPert, SAVEDENS, SONATNSTATE, SONTOSTATES, SOPRNM, SOPRTP, SOThr_PRT, ToFile, TRACK
 use Symmetry_Info, only: nIrrep
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, One, Half
@@ -805,7 +805,7 @@ else if (.not. (ifhext .or. ifhdia .or. ifshft .or. ifhcom)) then
         HAM(j,i) = HAM(i,j)
       end do
     end do
-  else if (have_diag) then
+  else if (have_diag .and. (.not. DIAG_MISSING)) then
     ifhdia = .true.
     HDIAG(1:NSTATE) = REFENE(1:NSTATE)
   end if
