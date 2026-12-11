@@ -51,10 +51,10 @@ real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), OVLP(NSTATE,NSTATE), 
 integer(kind=iwp), intent(in) :: JOB1, JOB2, NZ
 integer(kind=iwp), intent(inout) :: IDISK
 integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, &
-                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPLET1, &
-                     MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, NDET1, NDET2, &
-                     nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, &
-                     NTRAD, Tra_Lib
+                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPBra, &
+                     MPKet, MPLET1, MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, &
+                     NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, &
+                     NTDM1, NTDM2, NTRAD, Tra_Lib
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
                  HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
@@ -456,10 +456,10 @@ if (Use_Det_Lib) Use_Spn_Lib = RASSI_CI_Spin_Lib()
 if (Use_Spn_Lib) Use_Det_Lib = .false.
 ! The pairs with N and N-1 electrons: their Dyson orbitals from the CI
 ! library (both JobIphs at M_S = S; RASSI_CI_Dys_*, CI_Lib_Dyson_*), and
-! their 2h1p amplitudes (TDYS) if JobIph 1 has N-1 electrons (IF12: the
-! only order of RASSI's determinant code, MKRTDM2; for IF21 it stays).
+! their 2h1p amplitudes (TDYS), with N-1 electrons in either JobIph (IF12,
+! IF21; the library finds the side with N-1 electrons).
 Use_Dys_Lib = (.not. doDMRG) .and. (IF10 .or. IF01) .and. DYSO .and. (WFTP1 == 'GENERAL') .and. (WFTP2 == 'GENERAL')
-Use_R2_Lib = Use_Dys_Lib .and. IF12 .and. TDYS
+Use_R2_Lib = Use_Dys_Lib .and. (IF12 .or. IF21) .and. TDYS
 Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib) .and. CI_Verify('SIGMA')
 Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. &
                   (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) .or. Chk_CI_Lib .or. CIH5 .or. &
@@ -687,29 +687,47 @@ job2_loop: do JST=1,NSTAT(JOB2)
       BEj = HAM(JSTATE,JSTATE)
       BEij = abs(BEi-BEj)*auToEV
 
+      ! the bra |N-1> is the state of JobIph 1 (IF12) or of JobIph 2 (IF21)
+      MPBra = MPLET1
+      MPKet = MPLET2
+      if (IF21) then
+        MPBra = MPLET2
+        MPKet = MPLET1
+      end if
       ! the spin cases: K-2V (AUGSPIN = 1, a_(l,beta)) for a bra with the
       ! larger multiplicity, SDA (-1, a_(l,alpha)) for the smaller one
       nAug = 1
       AugList(1) = 1
-      if (MPLET1-MPLET2 == -1) AugList(1) = -1
-      if (abs(MPLET1-MPLET2) /= 1) then
+      if (MPBra-MPKet == -1) AugList(1) = -1
+      if (abs(MPBra-MPKet) /= 1) then
         nAug = 2
         AugList(2) = -1
       end if
       do iAug=1,nAug
         AUGSPIN = AugList(iAug)
-        if (Use_R2_Lib) then
-          call RASSI_CI_RT2M(IST,JST,AUGSPIN,NASHT,Level(1:NASHT),RT2M)
-          if (Chk_CI_Lib) then
-            call mma_allocate(RT2MRef,nRT2M,Label='RT2MRef')
-            call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2MRef,AUGSPIN,OrbTab)
-            call RASSI_CI_Check_Amp(2,nRT2M,RT2M,RT2MRef)
-            call mma_deallocate(RT2MRef)
+        if (Use_R2_Lib) call RASSI_CI_RT2M(IST,JST,AUGSPIN,NASHT,Level(1:NASHT),RT2M)
+        if ((.not. Use_R2_Lib) .or. Chk_CI_Lib) then
+          ! RASSI's determinant code (MKRTDM2) takes the state with N-1
+          ! electrons first
+          call mma_allocate(RT2MRef,nRT2M,Label='RT2MRef')
+          if (IF12) then
+            call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,.false.,.true.,NRT2M,RT2MRef,AUGSPIN,OrbTab)
+          else
+            call MKRTDM2(FSBTAB2,FSBTAB1,SSTAB,OMAP,DET2,DET1,.false.,.true.,NRT2M,RT2MRef,AUGSPIN,OrbTab)
           end if
-        else
-          call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
+          if (Use_R2_Lib) then
+            call RASSI_CI_Check_Amp(2,nRT2M,RT2M,RT2MRef)
+          else
+            RT2M(:) = RT2MRef(:)
+          end if
+          call mma_deallocate(RT2MRef)
         end if
-        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
+        ! the file: the state with N-1 electrons and its orbitals first
+        if (IF12) then
+          call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
+        else
+          call RTDM2_PRINT(JSTATE,ISTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO2,CMO1,AUGSPIN)
+        end if
       end do
       call mma_deallocate(RT2M)
       call mma_deallocate(RT2MAB)

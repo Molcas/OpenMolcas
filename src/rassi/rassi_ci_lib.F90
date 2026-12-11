@@ -612,9 +612,10 @@ subroutine RASSI_CI_Check_Amp(What,n,V,Ref)
 
 end subroutine RASSI_CI_Check_Amp
 
-!> The 2h1p amplitudes of the states IST (JobIph 1, N-1 electrons) and JST
-!> (JobIph 2, N) in RASSI's layout (as MKRTDM2): with the spin of i and j
-!> summed, for AugSpin = 1 (K-2V)
+!> The 2h1p amplitudes of the states IST (JobIph 1) and JST (JobIph 2), one
+!> with N-1 electrons and one with N (either order; the CI library finds
+!> the side with N-1), in RASSI's layout (as MKRTDM2): with the spin of i
+!> and j summed, for AugSpin = 1 (K-2V)
 !>   RT2M(i+nAsh*(l-1)+nAsh**2*(j-1)) = Sum_s <N-1|a+_(i,s) a_(l,beta) a_(j,s)|N>,
 !> for AugSpin = -1 (SDA) the same with a_(l,alpha), over the active
 !> orbitals in symmetry order (level Lev(i) of orbital i). From the CI

@@ -129,13 +129,15 @@ type CI_Dys_Side_Type
 end type CI_Dys_Side_Type
 type(CI_Dys_Side_Type) :: CI_Dys(2)
 real(kind=wp), allocatable :: CI_Dys_AmpA(:,:,:), CI_Dys_AmpB(:,:,:)
-! SGUGA and Faroald, the 2h1p amplitudes (CI_Lib_Dyson_R2) of the ket state
-! CI_Dys_R2_Ket of the N side with all states of the N-1 side:
-! CI_Dys_R2(i,j,l,state of the N-1 side); CI_Dys_R2_Alpha: the annihilated
-! spin of l (alpha for S' = S-1/2)
-integer(kind=iwp) :: CI_Dys_R2_Ket = 0
+! SGUGA and Faroald, the 2h1p amplitudes (CI_Lib_Dyson_R2) of the states of
+! the N side with all states of the N-1 side: CI_Dys_R2(i,j,l,state of the
+! N-1 side,slot), the slot k holding the ket state CI_Dys_R2_Ket(k) (0:
+! empty); one slot per state of the N side if they fit, else one slot
+! (R2_Slots). CI_Dys_R2_Alpha: the annihilated spin of l (alpha for
+! S' = S-1/2)
+integer(kind=iwp), allocatable :: CI_Dys_R2_Ket(:)
 logical(kind=iwp) :: CI_Dys_R2_Alpha = .false.
-real(kind=wp), allocatable :: CI_Dys_R2(:,:,:,:)
+real(kind=wp), allocatable :: CI_Dys_R2(:,:,:,:,:)
 ! the widened universal group of CI_Dys_R2, kept for all ket states of the
 ! pair (allocated while it exists): the states of the N-1 side and the map
 ! of the N side into the group
@@ -2706,26 +2708,51 @@ end subroutine Dys_Det_Range
 !>   R2B(i,j,l) = Sum_s <N-1|a+_(i,s) a_(l,beta) a_(j,s)|N>
 !> over the levels (RASSI's Auger densities, MKRTDM2). Only one is nonzero:
 !> R2A for S' = S-1/2, R2B for S' = S+1/2. SGUGA: R2_Ket_Table, Faroald:
-!> R2_Det_Table (all states of the N-1 side at once, kept while the state of
-!> the N side is the same).
+!> R2_Det_Table (all states of the N-1 side at once for one state of the N
+!> side), kept in the slots of R2_Slots, so that the pairs may come in any
+!> order (RASSI loops over the states of JobIph 1 inside those of JobIph 2,
+!> and either JobIph may hold the N side).
 subroutine CI_Lib_Dyson_R2(iSt1,iSt2,nLev,R2A,R2B)
   integer(kind=iwp), intent(in) :: iSt1, iSt2, nLev
   real(kind=wp), intent(out) :: R2A(nLev,nLev,nLev), R2B(nLev,nLev,nLev)
-  integer(kind=iwp) :: iB, iK, kB, kK
+  integer(kind=iwp) :: iB, iK, iSl, kB, kK
   call Dys_Pair('CI_Lib_Dyson_R2',iSt1,iSt2,kB,kK,iB,iK)
+  if (.not. allocated(CI_Dys_R2)) call R2_Slots(kB,kK,nLev)
+  iSl = 1
+  if (size(CI_Dys_R2_Ket) > 1) iSl = iK
   R2A(:,:,:) = Zero
   R2B(:,:,:) = Zero
-  if (CI_Lib_Selected == CI_Lib_SGUGA) then
-    if (CI_Dys_R2_Ket /= iK) call R2_Ket_Table(kB,kK,iK,nLev)
-  else
-    if (CI_Dys_R2_Ket /= iK) call R2_Det_Table(kB,kK,iK,nLev)
+  if (CI_Dys_R2_Ket(iSl) /= iK) then
+    if (CI_Lib_Selected == CI_Lib_SGUGA) then
+      call R2_Ket_Table(kB,kK,iK,iSl,nLev)
+    else
+      call R2_Det_Table(kB,kK,iK,iSl,nLev)
+    end if
   end if
   if (CI_Dys_R2_Alpha) then
-    R2A(:,:,:) = CI_Dys_R2(:,:,:,iB)
+    R2A(:,:,:) = CI_Dys_R2(:,:,:,iB,iSl)
   else
-    R2B(:,:,:) = CI_Dys_R2(:,:,:,iB)
+    R2B(:,:,:) = CI_Dys_R2(:,:,:,iB,iSl)
   end if
 end subroutine CI_Lib_Dyson_R2
+
+!> The table of CI_Lib_Dyson_R2 (sides kB with N-1 electrons, kK with N):
+!> one slot per state of the N side if all fit in a quarter of the free
+!> memory, else one slot (then a table is made again whenever the state of
+!> the N side changes, and a line is printed)
+subroutine R2_Slots(kB,kK,nLev)
+  integer(kind=iwp), intent(in) :: kB, kK, nLev
+  integer(kind=iwp) :: MaxMem, nSl
+  call mma_maxDBLE(MaxMem)
+  nSl = CI_Dys(kK)%nSt
+  if (nLev**3*CI_Dys(kB)%nSt*nSl > MaxMem/4) then
+    nSl = 1
+    write(u6,'(1X,A)') '2h1p amplitudes: the tables of all states with N electrons do not fit, one at a time'
+  end if
+  call mma_allocate(CI_Dys_R2,nLev,nLev,nLev,CI_Dys(kB)%nSt,nSl,Label='CI_Dys_R2')
+  call mma_allocate(CI_Dys_R2_Ket,nSl,Label='CI_Dys_R2_Ket')
+  CI_Dys_R2_Ket(:) = 0
+end subroutine R2_Slots
 
 !> SGUGA: the universal graph of two CI states, iB (the bra: N-dN
 !> electrons, spin S') and iK (the ket: N, S), with dN = 1 (Dyson
@@ -2868,7 +2895,7 @@ end subroutine Dys_Uni_Table
 
 !> SGUGA: the 2h1p amplitudes of the state iK of side kK (N electrons, spin
 !> S) with all states b of side kB (N-1, S') (CI_Lib_Dyson_R2), into
-!> CI_Dys_R2(i,j,l,b) = Sum_s <b|a+_(i,s) a_(l,t) a_(j,s)|iK>, t = alpha for
+!> CI_Dys_R2(i,j,l,b,iSl) = Sum_s <b|a+_(i,s) a_(l,t) a_(j,s)|iK>, t = alpha for
 !> S' = S-1/2, beta for S' = S+1/2. Summed over s, the two annihilators
 !> anticommute: Sum_s a+_(i,s) a_(l,t) a_(j,s) = -E_ij a_(l,t), and between
 !> the M_S = S components a_(l,alpha) = -a~_(l,-1/2), a_(l,beta) =
@@ -2880,8 +2907,8 @@ end subroutine Dys_Uni_Table
 !> the bra filled by i): it is made in the universal graph widened by one
 !> electron at every partition boundary (Pair_Group_Setup with Relax), and
 !> E_ij X_l (CI_Epq_Psi on the bra head) is contracted with all bras.
-subroutine R2_Ket_Table(kB,kK,iK,nLev)
-  integer(kind=iwp), intent(in) :: kB, kK, iK, nLev
+subroutine R2_Ket_Table(kB,kK,iK,iSl,nLev)
+  integer(kind=iwp), intent(in) :: kB, kK, iK, iSl, nLev
   integer(kind=iwp) :: b, I, iBS, iKS, iOp, iTag, j, l, LSymB, LSymK, MaxB, nB, nGB, nGK, nK, nX, SymX
   real(kind=wp) :: Sgn
   integer(kind=iwp), allocatable :: MapB(:)
@@ -2908,13 +2935,12 @@ subroutine R2_Ket_Table(kB,kK,iK,nLev)
       end do
     end do
     call mma_deallocate(MapB)
-    call mma_allocate(CI_Dys_R2,nLev,nLev,nLev,CI_Dys(kB)%nSt,Label='CI_Dys_R2')
     CI_Dys_R2_Alpha = SGS(iBS)%iSpin < SGS(iKS)%iSpin
   end if
   nGB = CIS(CI_SG_Dys_Bra)%NCSF(LSymB)
   nGK = CIS(CI_SG_Dys_Ket)%NCSF(LSymK)
   MaxB = max(1,maxval(CIS(CI_SG_Dys_Bra)%NCSF(:)))
-  CI_Dys_R2(:,:,:,:) = Zero
+  CI_Dys_R2(:,:,:,:,iSl) = Zero
   ! -E_ij a_(l,alpha) = E_ij a~_l, -E_ij a_(l,beta) = -E_ij a~_l
   Sgn = -One
   if (CI_Dys_R2_Alpha) Sgn = One
@@ -2939,12 +2965,12 @@ subroutine R2_Ket_Table(kB,kK,iK,nLev)
         Sgm(1:nGB) = Zero
         call CI_Epq_Psi(CI_SG_Dys_Bra,I,j,One,SymX,X,Sgm,CI_Tag=iTag)
         do b=1,CI_Dys(kB)%nSt
-          CI_Dys_R2(I,j,l,b) = Sgn*dot_product(CI_Dys_R2_VB(1:nGB,b),Sgm(1:nGB))
+          CI_Dys_R2(I,j,l,b,iSl) = Sgn*dot_product(CI_Dys_R2_VB(1:nGB,b),Sgm(1:nGB))
         end do
       end do
     end do
   end do
-  CI_Dys_R2_Ket = iK
+  CI_Dys_R2_Ket(iSl) = iK
   call mma_deallocate(Sgm)
   call mma_deallocate(X)
   call mma_deallocate(VK)
@@ -2959,7 +2985,7 @@ subroutine R2_Group_Free()
     call mma_deallocate(CI_Dys_R2_MapK)
   end if
   call mma_deallocate(CI_Dys_R2,safe='*')
-  CI_Dys_R2_Ket = 0
+  call mma_deallocate(CI_Dys_R2_Ket,safe='*')
 end subroutine R2_Group_Free
 
 !> Free the states of CI_Lib_Dyson_Side (and Faroald's determinant spaces)
@@ -3461,15 +3487,15 @@ end subroutine CI_Lib_Det_Ann
 !> Faroald: the 2h1p amplitudes of the state iK of side kK (N electrons, at
 !> M_S = S) with all states b of side kB (N-1, M_S = S') from the
 !> determinant lists of CI_Lib_Det_List (CI_Lib_Dyson_R2), into
-!> CI_Dys_R2(i,j,l,b) = Sum_s <b|a+_(i,s) a_(l,t) a_(j,s)|iK>, with t the
+!> CI_Dys_R2(i,j,l,b,iSl) = Sum_s <b|a+_(i,s) a_(l,t) a_(j,s)|iK>, with t the
 !> only spin that connects the two M_S (alpha for S' = S-1/2). The three
 !> operators act on each ket determinant in turn (a_(j,s) first), each with
 !> the sign of the operators left of it (Det_nLeft); the result is located
 !> in the bra list by a hash table (Det_Hash_*). All states of a side have
 !> the same determinant list (the determinant space of its symmetry), so
 !> one location serves all bras.
-subroutine R2_Det_Table(kB,kK,iK,nLev)
-  integer(kind=iwp), intent(in) :: kB, kK, iK, nLev
+subroutine R2_Det_Table(kB,kK,iK,iSl,nLev)
+  integer(kind=iwp), intent(in) :: kB, kK, iK, iSl, nLev
   integer(kind=iwp) :: a0, a1, a2, a3, b, b0, b1, b2, b3, i, i1, i2, j, j1, j2, k, l, m, Mask, n1, n2, n3, nB, nSt, s, t
   real(kind=wp) :: C
   integer(kind=iwp), allocatable :: BA(:), BB(:), HTab(:)
@@ -3485,8 +3511,7 @@ subroutine R2_Det_Table(kB,kK,iK,nLev)
         any(CI_Dys(kB)%DB(CI_Dys(kB)%Off(b)+1:CI_Dys(kB)%Off(b+1)) /= CI_Dys(kB)%DB(i1:i2))) &
       call SysAbendMsg('R2_Det_Table','the states of a side differ','in their determinants')
   end do
-  if (.not. allocated(CI_Dys_R2)) call mma_allocate(CI_Dys_R2,nLev,nLev,nLev,nSt,Label='CI_Dys_R2')
-  CI_Dys_R2(:,:,:,:) = Zero
+  CI_Dys_R2(:,:,:,:,iSl) = Zero
   CI_Dys_R2_Alpha = CI_Dys(kB)%MS2 < CI_Dys(kK)%MS2
   t = 2
   if (CI_Dys_R2_Alpha) t = 1
@@ -3529,9 +3554,9 @@ subroutine R2_Det_Table(kB,kK,iK,nLev)
     end do
   end do
   do b=1,nSt
-    CI_Dys_R2(:,:,:,b) = R(b,:,:,:)
+    CI_Dys_R2(:,:,:,b,iSl) = R(b,:,:,:)
   end do
-  CI_Dys_R2_Ket = iK
+  CI_Dys_R2_Ket(iSl) = iK
   call mma_deallocate(R)
   call mma_deallocate(HTab)
   call mma_deallocate(BC)
