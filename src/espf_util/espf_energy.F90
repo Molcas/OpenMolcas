@@ -74,7 +74,7 @@ if (iPL >= 4) then
     write(u6,1234) i,Grid(:,i),B(i)
   end do
 end if
-call DrvPot(Grid,opnuc,ncmp,B,nGrdPt,iAddPot)
+call DrvPot(Grid,opnuc,ncmp,B,nGrdPt,iAddPot,0)
 Label = 'Pot     '
 iComp = 1
 iSyLbl = 1

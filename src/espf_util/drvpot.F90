@@ -12,7 +12,7 @@
 !               2001, Hans-Joachim Werner                              *
 !***********************************************************************
 
-subroutine Drvpot(CCoor,opnuc,ncmp,ptchrg,ngrid,iaddpot)
+subroutine Drvpot(CCoor,opnuc,ncmp,ptchrg,ngrid,iaddpot,nordop)
 !***********************************************************************
 !                                                                      *
 ! Object: driver for computation of one-electron property matrices     *
@@ -25,7 +25,7 @@ subroutine Drvpot(CCoor,opnuc,ncmp,ptchrg,ngrid,iaddpot)
 !     Restricted to POT: Ignacio Fdez. Galvan, March 2019              *
 !***********************************************************************
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Basis_Info, only: dbsc, nBas, nCnttp
 use Center_Info, only: dc
 use Sizes_of_Seward, only: S
@@ -38,11 +38,11 @@ use Definitions, only: wp, iwp
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: ncmp, ngrid, iaddpot
+integer(kind=iwp), intent(in) :: ncmp, ngrid, iaddpot, nordop
 real(kind=wp), intent(in) :: CCoor(3,ngrid)
 real(kind=wp), intent(_OUT_) :: opnuc(*)
 real(kind=wp), intent(inout) :: ptchrg(*)
-integer(kind=iwp) :: i, iIrrep, jCnt, jCnttp, jxyz, mCnt, nc, nComp, ndc, nDiff, nOrdOp, nSym, ntdg
+integer(kind=iwp) :: i, iIrrep, jCnt, jCnttp, jxyz, mCnt, nc, nComp, ndc, nDiff, nSym, ntdg
 real(kind=wp) :: rHrmt
 logical(kind=iwp) :: Do_ESPF
 character(len=8) :: Label
@@ -84,8 +84,7 @@ do jCnttp=1,nCnttp
 end do
 nc = nc-1
 
-nComp = 1
-nOrdOp = 0
+nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(ip,nComp,label='ip')
 call mma_allocate(lOper,nComp,label='lOper')
 call mma_allocate(kOper,nComp,label='kOper')
@@ -107,7 +106,7 @@ if (iaddpot < 0) then
   else
     call Get_dArray_chk('D1ao',Dens,ntdg)
   end if
-  call Drv1_Pot(Dens,CCoor,ptchrg,ngrid,1,0)
+  call Drv1_Pot(Dens,CCoor,ptchrg,ngrid,ncmp,nOrdOp)
   call mma_deallocate(Dens)
 
   if (.not. Do_ESPF) then

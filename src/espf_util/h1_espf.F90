@@ -13,7 +13,7 @@ subroutine h1_espf(h1,RepNuc,nh1,First,Do_DFT)
 ! Driver for computing the ESPF one-electron modification
 ! of the core hamiltonian
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: nBas
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
@@ -70,6 +70,8 @@ if (Exists) then
       call Get_F1(2,DeltaR)
     else if (ESPFKey == 'GRIDTYPE  ') then
       call Get_I1(2,iGrdTyp)
+    else if (ESPFKey == 'LEBORD    ') then
+      call Get_I1(2,nLebPt)
     else if (ESPFKey == 'TINKER    ') then
       DoTinker = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
@@ -242,7 +244,7 @@ end if
 
 ! Save data in the ESPF.DATA file
 
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoCEFld)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoCEFld)
 
 ! The end
 

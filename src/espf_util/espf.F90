@@ -11,7 +11,7 @@
 
 subroutine espf(ireturn,StandAlone)
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
@@ -91,6 +91,12 @@ if (iGrdTyp == 1) then
     write(u6,'(A)') ' (C. Chipot and J. Angyan, Henri Poincare University, Nancy, France)'
     write(u6,'(5X,I5,A)') nGrdPt,' grid points'
   end if
+else if (iGrdTyp == 3) then
+  call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
+  if (iPL >= 2) then
+    write(u6,'(A)') ' LEBEDEV Grid, atom-centered Lebedev spheres (grid derivatives included in the gradient)'
+    write(u6,'(5X,I5,A)') nGrdPt,' grid points'
+  end if
 else
   call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
   if (iPL >= 2) then
@@ -115,7 +121,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
   call mma_allocate(B,nGrdPt,label='ExtPot*TTT')
   call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
   call mma_allocate(DB,nGrdPt,3,nAtQM,label='DerivB')
-  call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM)
+  call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM,iGrdTyp,DGrid)
 
   ! Here we must distinguish between an energy run and a gradient run
 
@@ -159,7 +165,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
   else
     call StatusLine('espf: ','Computing gradient components')
     call mma_allocate(GradCl%A,0,0,label='GradCl',safe='*')
-    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker)
+    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker,iGrdTyp,DGrid)
     call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
     call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
   end if
@@ -173,7 +179,7 @@ if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
 end if
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
 
 ! Exit
 

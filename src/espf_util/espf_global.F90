@@ -16,12 +16,9 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: MMIterMax
-real(kind=wp) :: ConvF
-integer(kind=iwp), parameter :: MxExtPotComp = 10, &
-                                QM = 0, MMI = 1, MMO = 2
-character(len=*), parameter :: TPRDefName = 'topol.tpr'
+integer(kind=iwp) :: nLebPt = 110
+integer(kind=iwp), parameter :: MxExtPotComp = 10
 
-public :: ConvF, MMI, MMIterMax, MMO, MxExtPotComp, QM, TPRDefName
+public :: MxExtPotComp, nLebPt
 
 end module espf_global

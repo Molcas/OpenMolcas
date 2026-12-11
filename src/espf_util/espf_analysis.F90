@@ -11,7 +11,7 @@
 
 subroutine espf_analysis(lSave)
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt
 use Index_Functions, only: nTri_Elem1
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -70,6 +70,8 @@ if (Exists) then
       call Get_F1(2,DeltaR)
     else if (ESPFKey == 'GRIDTYPE  ') then
       call Get_I1(2,iGrdTyp)
+    else if (ESPFKey == 'LEBORD    ') then
+      call Get_I1(2,nLebPt)
     else if (ESPFKey == 'GRID      ') then
       call Get_I1(2,nGrdPt)
     else if (ESPFKey == 'TINKER    ') then
@@ -140,7 +142,7 @@ call Add_Info('ESPF multipoles',Mltp,nMult,6)
 ! Save some data
 
 if (lSave) &
-  call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
+  call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
   DoCEFld)
 
 ! The end

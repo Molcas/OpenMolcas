@@ -9,10 +9,11 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,GradCl,DoTinker)
+subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,GradCl,DoTinker,iGrdTyp,DGrid)
 ! Gradient due to the external potential
 
 use espf_global, only: MxExtPotComp
+use Data_Structures, only: Alloc4DArray_Type
 use Index_Functions, only: nTri_Elem
 use Disp, only: lDisp
 use NAC, only: isNAC
@@ -21,15 +22,16 @@ use Constants, only: Zero, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom)
+integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom), iGrdTyp
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM), GradCl(3,natom)
 logical(kind=iwp), intent(in) :: DoTinker
+type(Alloc4DArray_Type), intent(in) :: DGrid
 integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iCur, iNumb, iPL, iPnt, iQM, iStep, ITkQMMM, iXYZ, jAtom, jPnt, jXYZ, nAtMM, ncmp, &
-                     nData, nDiff, nGrad
+                     nData, nDiff, nGrad, nOrdOp
 real(kind=wp) :: FX(4), opnuc(1)
 logical(kind=iwp) :: DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
-real(kind=wp), allocatable :: D2(:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Temp(:), XC(:)
+real(kind=wp), allocatable :: D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Temp(:), XC(:)
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit, LHR
 character(len=180), external :: Get_Ln
 
@@ -184,7 +186,7 @@ ncmp = 1
 iAddPot = -1
 iAddPot = -2
 call mma_allocate(D2,nGrdPt,label='D2')
-call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot)
+call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot,0)
 if (iPL >= 4) then
   write(u6,'(/,A,/)') ' PV = '
   do iPnt=1,nGrdPt
@@ -199,6 +201,31 @@ do iAt=1,natom
     Grad(:,iAt) = Grad(:,iAt)+DB(jPnt,:,iQM)*D2(jPnt)
   end do
 end do
+call mma_deallocate(D2)
+
+! Contribution of the grid derivatives (LEBEDEV grid): the grid points move
+! together with the QM nuclei, so that
+! dE/dq += Sum_p B_p * (dV_p/dr_p) . (dr_p/dq)
+! where dV_p/dr_p is the electric field on grid point p due to the electron
+! density (nOrdOp = 1) and dr_p/dq = DGrid
+
+if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
+  ncmp = 3
+  nOrdOp = 1
+  iAddPot = -2
+  call mma_allocate(Fld,ncmp,nGrdPt,label='ESPF_Fld')
+  call DrvPot(Grid,opnuc,ncmp,Fld,nGrdPt,iAddPot,nOrdOp)
+  iQM = 0
+  do iAt=1,natom
+    if (IsMM(iAt) == 1) cycle
+    iQM = iQM+1
+    do jPnt=1,NGrdPt
+      call DGEMV_('T',3,3,B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
+    end do
+  end do
+  call mma_deallocate(Fld)
+  if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF grid-point derivatives',Grad,lDisp(0))
+end if
 
 ! Apply Morokuma's scheme if needed
 
@@ -207,7 +234,6 @@ if (Exists .and. DoTinker) call LA_Morok(natom,Grad,1)
 ! Finally
 
 call Put_dArray('GRAD',Grad,3*natom)
-call mma_deallocate(D2)
 if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF',Grad,lDisp(0))
 call Add_Info('Grad',Grad,3*natom,6)
 call mma_deallocate(Grad)

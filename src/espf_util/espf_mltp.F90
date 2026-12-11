@@ -49,7 +49,7 @@ molecular_dipole(:) = Zero
 ncmp = 1
 iAddPot = -2
 call mma_allocate(D2,nGrdPt,label='dESPF2')
-call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot)
+call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot,0)
 if (iPL >= 5) call RecPrt('PV',' ',D2,nGrdPt,1)
 do jMlt=1,nMult
   do kPnt=1,nGrdPt

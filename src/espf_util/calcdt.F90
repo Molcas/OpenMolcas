@@ -9,9 +9,9 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Coord,Grid,T,TT,DT,DTT,DTTTT,DTTT)
+subroutine CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Coord,Grid,T,TT,DT,DTT,DTTTT,DTTT,iGrdTyp,DGrid)
 ! The dependency of T with respect to grid points is taken
-! into account if the GEPOL grid is used (iGrdTyp == 2)
+! into account if the LEBEDEV grid is used (iGrdTyp == 3)
 !
 ! 1) dT    = dT/dx + Sum_k dT/dq_k * dq_k/dx
 ! 2) dTT   = (dTt.T+Tt.dT)
@@ -19,14 +19,16 @@ subroutine CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Coord,Grid,T,TT,DT,DTT,DTTTT,DTT
 ! 4) dTT   = d((TtT)**-1) = -((TtT)**-1)(dTt.T+Tt.dT)((TtT)**-1)
 ! 5) dTTT = d((TtT)**-1)*Tt + ((TtT)**-1)*dTt
 
+use Data_Structures, only: Alloc4DArray_Type
 use Constants, only: Zero, One, Three
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nMult, nGrdPt, natom, nAtQM, IsMM(natom)
+integer(kind=iwp), intent(in) :: nMult, nGrdPt, natom, nAtQM, IsMM(natom), iGrdTyp
 real(kind=wp), intent(in) :: Coord(3,natom), Grid(3,nGrdPt), T(nMult,nGrdPt), TT(nMult,nMult)
 real(kind=wp), intent(out) :: DT(nMult,nGrdPt,3,nAtQM), DTT(nMult,nMult,3,nAtQM), DTTTT(nMult,nMult,3,nAtQM), &
                               DTTT(nMult,nGrdPt,3,nAtQM)
+type(Alloc4DArray_Type), intent(in) :: DGrid
 integer(kind=iwp) :: iAt, iMlt, iPL, iPnt, iQM, jMlt, jPnt, jQM, kMlt, nOrd
 real(kind=wp) :: DG(3,3), dIJ, R, R2, R3, R5, X, Y, Z
 integer(kind=iwp), external :: iPL_espf
@@ -52,8 +54,7 @@ do iPnt=1,nGrdPt
     R5 = R2*R3
     do jQM=1,nAtQM
       DG(:,:) = Zero
-      ! This is commented out since the derivative of the GEPOL grid points look ugly
-      !if (iGrdTyp == 2) DG(:,:) = DGrid(iPnt,jQM,:,:)
+      if ((iGrdTyp == 3) .and. allocated(DGrid%A)) DG(:,:) = DGrid%A(iPnt,jQM,:,:)
       dIJ = Zero
       if (iQM == jQM) dIJ = One
       if (nOrd == 1) then

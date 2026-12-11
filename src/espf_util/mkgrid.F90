@@ -13,6 +13,7 @@ subroutine MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,
 
 use PCM_arrays, only: Centr, dCntr, DPnt, dRad, dTes, IntSph, NewSph, NVert, PCM_N, PCM_SQ, PCMDM, PCMiSph, PCMSph, PCMTess, SSph, &
                       Vert
+use espf_global, only: nLebPt
 use external_centers, only: iXPolType
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
 use rctfld_module, only: DoDeriv, nPCM_Info, nTS, PCM
@@ -28,7 +29,7 @@ integer(kind=iwp), intent(inout) :: nGrdPt
 logical(kind=iwp), intent(in) :: Forces
 type(Alloc4DArray_Type), intent(out) :: DGrid
 integer(kind=iwp) :: ibla, iPL, iPnt, iPrint, iPt, J, jPnt, New_nGrdPt, nGrdPt_old, nTmp
-real(kind=wp) :: Dum(1), R, X, Y, Z
+real(kind=wp) :: Dum(1), DumDG(1,1,3,3), R, X, Y, Z
 logical(kind=iwp) :: Dirty, Process
 integer(kind=iwp), allocatable :: AN(:), Keep(:), LcANr(:)
 real(kind=wp), allocatable :: Bla(:,:), Chrg(:), LcCoor(:,:), Tmp(:,:), TmpDG(:,:,:,:), TmpG(:,:)
@@ -69,6 +70,26 @@ if (abs(iGrdTyp) == 1) then
       do iPt=1,nGrdPt
         write(u6,'(A4,3F15.6)') ' X  ',Grid%A(:,iPt)*Angstrom
       end do
+    end if
+  end if
+
+else if (abs(iGrdTyp) == 3) then
+
+  ! LEBEDEV grid (atom-centered Lebedev spheres, with analytic grid derivatives)
+
+  Process = (iGrdTyp == 3)
+  call LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Dum,DumDG,nAtQM,.false.,.false.)
+  if (nGrdPt <= 0) then
+    write(u6,'(A)') ' Error in espf/mkgrid: nGrdPt < 0 !!!'
+    call Quit_OnUserError()
+  end if
+  if (Process) then
+    call mma_allocate(Grid%A,3,nGrdPt,label='ESPF_Grid')
+    if (Forces) then
+      call mma_allocate(DGrid%A,nGrdPt,nAtQM,3,3,label='ESPF_DGrid')
+      call LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Grid%A,DGrid%A,nAtQM,.true.,.true.)
+    else
+      call LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Grid%A,DumDG,nAtQM,.false.,.true.)
     end if
   end if
 

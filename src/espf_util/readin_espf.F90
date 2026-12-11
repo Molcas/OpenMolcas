@@ -12,7 +12,7 @@
 subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp, &
                        nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
 
-use espf_global, only: MMIterMax, MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt
 use Index_Functions, only: nTri_Elem1
 use external_centers, only: iXPolType, nData_XF, nOrd_XF, nXF, nXMolnr, XF
 use Data_Structures, only: Alloc1DArray_Type, Alloc2DArray_Type
@@ -32,7 +32,7 @@ logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
 type(Alloc2DArray_Type), intent(out) :: GradCl
 integer(kind=iwp) :: iAt, ibla, iChg, iErr, iGrdTyp_old, ii, iMlt, iPL, IPotFl, iQMChg, iRMax_old, iShift, jAt, LuSpool, &
-                     MltOrd_old, nChg, nMult, nOrd_ext, nWords
+                     MltOrd_old, nChg, nLebPt_old, nMult, nOrd_ext, nWords
 real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC3, rAC5, rAC7, rAtChg
 logical(kind=iwp) :: Convert, DoFirst, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
 character(len=180) :: Key, Line, PotFile, UpKey
@@ -72,6 +72,7 @@ iRMax = 4
 !iGrdTyp = 2
 !iRMax = 1
 DeltaR = One/Angstrom
+nLebPt_old = nLebPt
 Convert = .false.
 DoTinker = .false.
 DoTinker_old = DoTinker
@@ -88,7 +89,6 @@ DoCEFld = .false.
 DoCEFld_old = DoCEFld
 CEFld = 0.0e0_wp
 nOrd_ext = 0
-MMIterMax = 0
 
 ! Print level
 
@@ -119,6 +119,8 @@ if (Exists) then
       call Get_F1(2,DeltaR_old)
     else if (ESPFKey == 'GRIDTYPE  ') then
       call Get_I1(2,iGrdTyp_old)
+    else if (ESPFKey == 'LEBORD    ') then
+      call Get_I1(2,nLebPt_old)
     else if (ESPFKey == 'MULTIPOLE ') then
       call Get_I1(2,nMult)
       call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
@@ -142,6 +144,7 @@ if (Exists) then
   DeltaR = DeltaR_old
   MltOrd = MltOrd_old
   iGrdTyp = iGrdTyp_old
+  nLebPt = nLebPt_old
   DoTinker = DoTinker_old
   lMorok = lMorok_old
   DoCEFld = DoCEFld_old
@@ -306,8 +309,33 @@ if (StandAlone) then
           if (index(Key,'ANGSTROM') /= 0) Convert = .true.
           if (Convert) DeltaR = DeltaR/Angstrom
           Convert = .false.
+        else if (index(Key,'LEBEDEV') /= 0) then
+          iGrdTyp = 3
+          call Get_I1(2,iRMax)
+          if (iRMax <= 0) then
+            write(u6,'(A)') 'Error in readin_espf: iRMax < 1 !!!'
+            call Quit_OnUserError()
+          end if
+          call Pick_Words(Key,7,nWords,Words)
+          if (nWords >= 3) then
+            call Get_iNumber(Words(3),nLebPt,iErr)
+            if ((iErr /= 0) .or. (nLebPt < 6)) then
+              write(u6,'(A)') 'Error in readin_espf: invalid number of Lebedev points!'
+              call Quit_OnUserError()
+            end if
+          end if
+          if ((nWords >= 4) .and. (Words(4) /= 'ANGSTROM')) then
+            call Get_F1(4,DeltaR)
+            if (DeltaR <= Zero) then
+              write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0 !!!'
+              call Quit_OnUserError()
+            end if
+          end if
+          if (index(Key,'ANGSTROM') /= 0) Convert = .true.
+          if (Convert) DeltaR = DeltaR/Angstrom
+          Convert = .false.
         else
-          write(u6,'(A)') 'Unrecognized GRID: GEPOL or PNT(default)'
+          write(u6,'(A)') 'Unrecognized GRID: GEPOL, PNT(default) or LEBEDEV'
           call Quit_OnUserError()
         end if
 
@@ -365,6 +393,7 @@ if (Forces) then
   iRMax = iRMax_old
   DeltaR = DeltaR_old
   iGrdTyp = iGrdTyp_old
+  nLebPt = nLebPt_old
   DoTinker = DoTinker_old
   DoCEFld = DoCEFld_old
   iQMChg = 0
