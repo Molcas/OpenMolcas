@@ -57,10 +57,10 @@ NROOTS = 1
 ! number of roots actually used in CI-DAVIDSON
 LROOTS = 1
 ! sequence numbers for roots in CI counted from lowest energy.
-iRoot = 0
+iRoot(:) = 0
 IROOT(1) = 1
 ! weights used for average energy calculations
-WEIGHT = Zero
+WEIGHT(:) = Zero
 WEIGHT(1) = One
 
 ! Default value for type of CASSCF (used for DFT)

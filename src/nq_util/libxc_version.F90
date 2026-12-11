@@ -18,7 +18,7 @@ use xc_f03_lib_m, only: xc_f03_reference, xc_f03_reference_doi, xc_f03_version
 use Definitions, only: iwp, LibxcInt, u6
 
 implicit none
-integer(kind=LibxcInt) :: vmajor, vminor, vmicro
+integer(kind=LibxcInt) :: vmajor, vmicro, vminor
 character(len=128) :: libxc_reference, libxc_reference_doi
 logical(kind=iwp), external :: Reduce_Prt
 

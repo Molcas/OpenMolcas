@@ -26,12 +26,13 @@ subroutine Even2r(idbg,N,V,G,E,A,R,TT,AUXF,AUXG,AUXH,W1W1)
 !     TT      NONREL. KINETIC ENERGY (DIAGONAL)
 !     AUXF,AUXG,AUXH  SCRATCH ARAYS
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: idbg, N
-real(kind=wp), intent(inout) :: V(N*(N+1)/2), G(N*(N+1)/2)
+real(kind=wp), intent(inout) :: V(nTri_Elem(N)), G(nTri_Elem(N))
 real(kind=wp), intent(in) :: E(N), A(N), R(N), TT(N)
 real(kind=wp), intent(out) :: AUXF(N,N), AUXG(N,N), AUXH(N,N), W1W1(N,N)
 integer(kind=iwp) :: I, IE, IJ, J, M
@@ -63,7 +64,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXF(I,J) = A(I)*R(I)*G(IJ)*A(J)*A(J)
@@ -95,7 +96,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = -Half/TT(I)*G(IJ)*A(J)*R(J)
@@ -117,7 +118,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXF(I,J) = A(I)*V(IJ)*A(J)*A(J)*R(J)
@@ -131,7 +132,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = -Two*TT(I)*R(I)*V(IJ)*A(J)
@@ -153,7 +154,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = G(IJ)*A(J)*R(J)
@@ -166,7 +167,7 @@ call CpLabr(AUXF,AUXG,N,N,N,M,M,AUXH,M,IE)
 
 ! KEEP W1*W1 FOR HIGHER-ORDER DK
 
-W1W1(:,:) = AuxH
+W1W1(:,:) = AuxH(:,:)
 
 !ulf
 #ifdef _DEBUGPRINT_
@@ -194,7 +195,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXF(I,J) = A(I)*R(I)*G(IJ)*A(J)*E(J)*A(J)
@@ -214,7 +215,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = -Half/TT(I)*G(IJ)*A(J)*R(J)
@@ -233,7 +234,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXF(I,J) = A(I)*V(IJ)*R(J)*A(J)*E(J)*A(J)
@@ -247,7 +248,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = -Two*TT(I)*R(I)*V(IJ)*A(J)
@@ -266,7 +267,7 @@ do I=1,N
   end do
 end do
 do J=1,N
-  IJ = J*(J-1)/2+1
+  IJ = nTri_Elem(J-1)+1
   do I=J,N
     IJ = IJ+I-1
     AUXG(I,J) = G(IJ)*A(J)*R(J)
@@ -288,7 +289,5 @@ do I=1,N
   end do
 end do
 !call PRM('OUTPUT  ',G,N)
-
-return
 
 end subroutine Even2r

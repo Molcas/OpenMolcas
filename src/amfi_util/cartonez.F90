@@ -12,7 +12,7 @@
 subroutine cartoneZ(L,Lmax,onecontr,ncontrac,MxcontL,onecartZ)
 !bs arranges the cartesian one-electron integrals for Z on a square matrix
 
-use index_functions, only: iTri
+use Index_Functions, only: iTri
 use Constants, only: Half
 use Definitions, only: wp, iwp
 
@@ -28,7 +28,5 @@ do Mprime=1,L
   onecartZ(1:ncontrac,1:ncontrac,iaddr) = onecartZ(1:ncontrac,1:ncontrac,iaddr)+ &
                                           Half*(onecontr(1:ncontrac,1:ncontrac,Mprime,2)-onecontr(1:ncontrac,1:ncontrac,-Mprime,2))
 end do
-
-return
 
 end subroutine cartoneZ

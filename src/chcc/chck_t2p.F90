@@ -64,6 +64,4 @@ else
   write(u6,*) ' Chck T2+ Bug !!!!!!! ',bad
 end if
 
-return
-
 end subroutine Chck_T2p

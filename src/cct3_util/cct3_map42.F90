@@ -43,7 +43,7 @@ if (nfact == 1) then
       !12**
       if (r == 3) then
         !123* (4)
-        b(1:dimp,1:dimq,1:dimr,1:dims) = a
+        b(1:dimp,1:dimq,1:dimr,1:dims) = a(:,:,:,:)
       else
         !124* (3)
         do rr=1,dimr
@@ -263,7 +263,7 @@ else
       !12**
       if (r == 3) then
         !123* (4)
-        b(1:dimp,1:dimq,1:dimr,1:dims) = -a
+        b(1:dimp,1:dimq,1:dimr,1:dims) = -a(:,:,:,:)
       else
         !124* (3)
         do rr=1,dimr
@@ -460,7 +460,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine cct3_map42

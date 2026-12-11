@@ -20,8 +20,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: IOut, MxBond, NAtoms, IAn(NAtoms)
 logical(kind=iwp), intent(in) :: AlBond
-integer(kind=iwp), intent(out) :: Nbond(NAtoms), IBond(MxBond,NAtoms), IBType(MxBond,NAtoms)
 real(kind=wp), intent(in) :: C(3,NAtoms)
+integer(kind=iwp), intent(out) :: Nbond(NAtoms), IBond(MxBond,NAtoms), IBType(MxBond,NAtoms)
 real(kind=wp), intent(out) :: PBO(MxBond,NAtoms)
 integer(kind=iwp) :: I, IbondO, J
 real(kind=wp) :: BondOr, RIJ
@@ -48,8 +48,6 @@ do I=1,NAtoms
     end if
   end do
 end do
-
-return
 
 1000 format(' Maximum number of bonds=',I3,' exceeded for atom',I4,'.')
 

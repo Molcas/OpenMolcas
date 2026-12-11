@@ -34,18 +34,16 @@ if (ns == 1) then
   ! phase +1
 
   do bc=1,dimbc
-    w(:,bc) = w(:,bc)+s1*d1(bc)
+    w(:,bc) = w(:,bc)+s1(:)*d1(bc)
   end do
 
 else
   ! phase - 1
 
   do bc=1,dimbc
-    w(:,bc) = w(:,bc)-s1*d1(bc)
+    w(:,bc) = w(:,bc)-s1(:)*d1(bc)
   end do
 
 end if
-
-return
 
 end subroutine t3sglh312

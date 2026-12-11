@@ -99,6 +99,4 @@ end if
 call RecPrt(' In SymAd1: SOInt',' ',SOInt,iBas*jBas,nSOInt)
 #endif
 
-return
-
 end subroutine SymAd1

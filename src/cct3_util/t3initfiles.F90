@@ -166,52 +166,36 @@ do nhelp1=1,nsym
   ! W,V files
   call cct3_t3grc0(3,2,4,4,4,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizew) then
-    sizew = nhelp2
-  end if
+  if (nhelp2 > sizew) sizew = nhelp2
 
   ! L files
   call cct3_t3grc0(3,0,4,4,4,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizel) then
-    sizel = nhelp2
-  end if
+  if (nhelp2 > sizel) sizel = nhelp2
   call cct3_t3grc0(3,0,1,4,4,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizel) then
-    sizel = nhelp2
-  end if
+  if (nhelp2 > sizel) sizel = nhelp2
 
   ! R files
   call cct3_t3grc0(3,8,4,4,4,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizer) then
-    sizer = nhelp2
-  end if
+  if (nhelp2 > sizer) sizer = nhelp2
 
   ! M files
   call cct3_t3grc0(2,0,4,4,0,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizem) then
-    sizem = nhelp2
-  end if
+  if (nhelp2 > sizem) sizem = nhelp2
   call cct3_t3grc0(2,0,1,4,0,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizem) then
-    sizem = nhelp2
-  end if
+  if (nhelp2 > sizem) sizem = nhelp2
 
   ! H files
   call cct3_t3grc0(1,0,4,0,0,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizeh) then
-    sizeh = nhelp2
-  end if
+  if (nhelp2 > sizeh) sizeh = nhelp2
   call cct3_t3grc0(1,0,1,0,0,0,nhelp1,wx,post)
   nhelp2 = post-wx%pos0
-  if (nhelp2 > sizeh) then
-    sizeh = nhelp2
-  end if
+  if (nhelp2 > sizeh) sizeh = nhelp2
 
 end do
 
@@ -296,7 +280,5 @@ if (mchntyp == 2) then
 end if
 
 length = post-1
-
-return
 
 end subroutine t3initfiles

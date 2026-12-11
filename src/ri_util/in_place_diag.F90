@@ -26,6 +26,4 @@ do j=iBs,iBe
 end do
 !call RecPrt('Buff',' ',Buff,nBuff,iBe-iBs+1)
 
-return
-
 end subroutine In_place_Diag

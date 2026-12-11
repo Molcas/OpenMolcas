@@ -42,6 +42,4 @@ if (ndiis > 3) then
   call filemanager(2,lun,rc)
 end if
 
-return
-
 end subroutine diisrf

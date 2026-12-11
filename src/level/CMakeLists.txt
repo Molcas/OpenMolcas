@@ -28,7 +28,7 @@ set (sources
      potgen.F90
      prepot.F90
      qboundas.F90
-     scattlendet.F90
+     scattlen.F90
      scecoras.F90
      schrqas.F90
      splint.F90

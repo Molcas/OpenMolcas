@@ -13,13 +13,14 @@
 
 set (sources
      main.F90
-     eda_data.F90
-     eda_parallel.F90
-     eda_input.F90
-     eda_reference.F90
-     eda_integrals.F90
-     eda_energy.F90
      eda.F90
+     eda_data.F90
+     eda_energy.F90
+     eda_read_input.F90
+     eda_read_oneelectron.F90
+     eda_reference.F90
+     eda_sync_error.F90
+     eda_twoelectron_energies.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/prog_template.cmake)

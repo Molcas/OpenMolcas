@@ -20,6 +20,7 @@ subroutine DIAFCK(NO,FOCK,IOSTA,IOEND,TSCT,NB,CMO1SCT,CMO2SCT)
 ! transformation matrix, CMO1SCT is a section of the CMO array (in)
 ! and CMO2SCT the same, transformed.
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

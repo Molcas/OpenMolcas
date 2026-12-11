@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: A(*)
-integer(kind=iwp), intent(in) :: idSym, nbas2(nsym), nbas1(nsym)
+integer(kind=iwp), intent(in) :: idSym, nbas1(nsym), nbas2(nsym)
 integer(kind=iwp) :: iS, j, jS, m, n1, n2
 real(kind=wp), allocatable :: ATemp(:)
 

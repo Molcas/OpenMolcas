@@ -26,6 +26,4 @@ do I=1,NDIM
   VECO(I) = VECI(abs(IDX(I)))*real(sign(1,IDX(I)),kind=wp)
 end do
 
-return
-
 end subroutine GATVCS

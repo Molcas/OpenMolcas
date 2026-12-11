@@ -41,10 +41,10 @@ real(kind=wp), intent(out) :: YY(NPP)
 integer(kind=iwp), intent(inout) :: ILR, NCN
 real(kind=wp), intent(inout) :: CNN
 integer(kind=iwp) :: I, IDER, IFXCN, J, MBEG, MF(10), MFIN, MI(10), MINNER, NCN2, NCN4, NN, NORD, NUST
-real(kind=wp) :: ADCSR, DCSR, DUMM(20), DX1, DX2, DX3, EX1, EX2, EX3, PDCSR, VRAT, X1, X2, X3, XJ(20), Y1, Y2, Y3, YJ(20)
-logical(kind=iwp) :: DoPrint
 integer(kind=iwp), save :: IMX1, ISR, JMAX, JR2, NMX
+real(kind=wp) :: ADCSR, DCSR, DUMM(20), DX1, DX2, DX3, EX1, EX2, EX3, PDCSR, VRAT, X1, X2, X3, XJ(20), Y1, Y2, Y3, YJ(20)
 real(kind=wp), save :: ALR, ASR, BLR, BSR, CLR, CSR
+logical(kind=iwp) :: DoPrint
 
 Y3 = 0
 Y2 = 0
@@ -295,7 +295,7 @@ if (ILR == 1) then
   if (LNPT > 0) then
     BLR = log((VLIM-Y2)/(VLIM-Y1))/log(X1/X2)
     ALR = (Y1-VLIM)*X1**BLR
-    NCN = nint(BLR)
+    NCN = nint(BLR,kind=iwp)
     write(u6,618) X2,VLIM,ALR,BLR,NCN
   end if
   YY(MBEG:NPP) = VLIM+ALR/XX(MBEG:NPP)**BLR
@@ -382,8 +382,6 @@ end if
 !  write(u6,627) X2,((XX(I),YY(I),I=J,MFN,3),J=MST,MST+2)
 !  627 format('     Verify smoothness of outer join at   X=',F9.5/(3X,3(F10.5,G15.7)))
 !end if
-
-return
 
 612 format('  *** BUT *** since exponent has positive coefficient, switch form ...')
 614 format(' Function for  X >=',F8.4,'   generated as'/'   Y=',F12.4,' - (',ES13.6,') * exp{-',F10.6,' * (r -',F9.6,')**2}')

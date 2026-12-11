@@ -11,13 +11,14 @@
 
 subroutine StoreMpAsLop(nAtoms,ANr,nB,T,Ti,MP,lMax,EC)
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem1
 use MPProp_globals, only: AtBoMltPl, Cor
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nAtoms, nB, lMax
 integer(kind=iwp), intent(out) :: ANr(nAtoms)
-real(kind=wp), intent(out) :: T(nB,nB), Ti(nB,nB), MP(nAtoms*(nAtoms+1)/2,(lMax+1)*(lMax+2)*(lMax+3)/6), EC(3,nAtoms*(nAtoms+1)/2)
+real(kind=wp), intent(out) :: T(nB,nB), Ti(nB,nB), MP(nTri_Elem(nAtoms),nTri3_Elem1(lMax)), EC(3,nTri_Elem(nAtoms))
 integer(kind=iwp) :: i, iAt1, iAt2, iAtK, iMu, ix, iy, j, kaunter, kompost, l
 
 !-- Let's fix the ANr.
@@ -56,14 +57,10 @@ do l=0,lMax
           iAtK = iAtK+1
           MP(iAtK,iMu) = AtBoMltPl(l)%A(kompost,iAtK)
         end do
-        if (l == 0) then
-          MP(iAtK,iMu) = MP(iAtK,iMu)-real(ANr(iAt1),kind=wp)
-        end if
+        if (l == 0) MP(iAtK,iMu) = MP(iAtK,iMu)-real(ANr(iAt1),kind=wp)
       end do
     end do
   end do
 end do
-
-return
 
 end subroutine StoreMpAsLop

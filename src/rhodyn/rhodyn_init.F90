@@ -17,13 +17,12 @@ subroutine rhodyn_init()
 ! when reading input file
 !***********************************************************************
 
-use rhodyn_data, only: alpha, amp, basis, dm_basis, errorthreshold, finaltime, flag_acorrection, flag_decay, flag_dipole, &
-                       flag_diss, flag_dyson, flag_emiss, flag_fdm, flag_pulse, flag_so, cgamma, HRSO, initialtime, ion_diss, &
-                       kext, k_max, linear_chirp, method, N_L2, N_L3, N_Populated, N_pulse, Nmode, Nval, omega, p_style, phi, &
-                       pulse_type, pulse_vector, q_max, runmode, safety, sigma, T, tau_L2, tau_L3, taushift, time_fdm, timestep, &
-                       tout
+use rhodyn_data, only: alpha, amp, basis, cgamma, dm_basis, errorthreshold, finaltime, flag_acorrection, flag_decay, flag_dipole, &
+                       flag_diss, flag_dyson, flag_emiss, flag_fdm, flag_pulse, flag_so, HRSO, initialtime, ion_diss, k_max, kext, &
+                       linear_chirp, method, N_L2, N_L3, N_Populated, N_pulse, Nmode, Nval, omega, p_style, phi, pulse_type, &
+                       pulse_vector, q_max, runmode, safety, sigma, T, tau_L2, tau_L3, taushift, time_fdm, timestep, tout
 use stdalloc, only: mma_allocate
-use Constants, only: Zero, One, Three, Ten, cZero, cOne, auToFs, auToCm, auToeV
+use Constants, only: Zero, One, Three, Ten, cZero, cOne, auToCm, auToeV, auToFs
 use Definitions, only: wp
 
 implicit none

@@ -119,6 +119,4 @@ if (absym(2)) then
   end do
 end if
 
-return
-
 end subroutine applyt2_cvb

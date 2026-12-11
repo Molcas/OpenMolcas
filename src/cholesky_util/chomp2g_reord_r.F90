@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_Reord_R(Wrk,lWrk)
-!
 ! Jonas Bostrom, Apr 2010
 !
 ! Purpose: To reorder R-vectors so it is practical to access
@@ -21,6 +20,7 @@ subroutine ChoMP2g_Reord_R(Wrk,lWrk)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym
 use ChoMP2, only: AdrR1, AdrR2, iT1am, lUnit_F, LuRInv, nMoMo, nMP2Vec, nOcc, nVir
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 implicit none

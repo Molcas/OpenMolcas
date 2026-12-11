@@ -31,11 +31,11 @@ real(kind=wp), intent(in) :: xyz(3,mCentr), rtrnc
 integer(kind=iwp) :: ic, jc, kc, lc
 real(kind=wp) :: arg, Bt(3,4), Coor(3,4), Dummy(1), Phi1, Phi12, Phi2, r1, r12, r2, r23, r3, Tau, x1, x12, x2, x23, x3, x4, y1, &
                  y12, y2, y23, y3, y4, z1, z12, z2, z23, z3, z4
-character(len=8) :: Label
 logical(kind=iwp) :: Typ
+character(len=8) :: Label
 real(kind=wp), parameter :: Thr = 1.0e-12_wp, Thr_bond = 1.0e-6_wp
 
-Label = ' '
+Label = ''
 if (mCentr > Max_Center) return
 
 Typ = .false.
@@ -101,14 +101,12 @@ do ic=1,mCentr
           write(u6,'(10X,A)') ' ***************************************************************'
           write(u6,'(10X,A)') ' *              Valence Dihedral Angles / degree               *'
           write(u6,'(10X,A)') ' ***************************************************************'
-          write(u6,'(7X,A)') '             Atom centers                       Phi1     Phi2     Theta '
+          write(u6,'(7X,A)') '             Atom centers                       Phi1     Phi2     Theta'
         end if
         write(u6,'(10X,4(I2,1X,A,2X),1X,3(F7.2,2X))') kc,Lbls(kc),ic,Lbls(ic),jc,Lbls(jc),lc,Lbls(lc),Phi1,Phi2,Phi12
       end do
     end do
   end do
 end do
-
-return
 
 end subroutine Dihedr

@@ -11,6 +11,7 @@
 
 subroutine Print_T_Values(T_Values,iT_Sets,iANr,EC,Bond_Threshold,nAtoms,nij,Standard,iWarnings,Num_Warnings,iPrint)
 
+use Index_Functions, only: nTri_Elem
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
@@ -25,8 +26,8 @@ real(kind=wp) :: Bond_Length, Bond_Max, bs_t, Factor, Radius_i, Radius_j
 integer(kind=iwp), parameter :: iLength = 25
 character(len=iLength) :: Warning
 character(len=17) :: BondLbl
-character(len=LenIn), allocatable :: AtomLbl(:)
 character(len=LenIn+4), allocatable :: AtomLbl4(:)
+character(len=LenIn), allocatable :: AtomLbl(:)
 real(kind=wp), external :: Bragg_Slater
 
 ! Print header
@@ -39,7 +40,6 @@ do i=1,nAtoms
   AtomLbl(i) = AtomLbl4(i)(1:LenIn)
 end do
 call mma_deallocate(AtomLbl4)
-ij = 0
 write(u6,*)
 if (Num_Warnings > 0) then
   write(u6,'(A,I3,A)') 'During optimization of the expansion centers ',Num_Warnings,' warnings were encountered.'
@@ -52,7 +52,7 @@ end if
 ! Print informations for the atoms
 
 do iAtom=1,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   if ((iT_sets(ii) == 1) .or. (iPrint >= 2)) then
     write(BondLbl,'(A)') AtomLbl(iAtom)
     Last_NonBlank = 0
@@ -71,7 +71,7 @@ do iAtom=1,nAtoms
     if (Num_Warnings > 0) then
       call Warnings_lp(iWarnings(ii),Warning,iLength)
       if (iT_sets(ii) == 1) then
-        write(u6,'(1X,I3,5X,8X,A17,24X,F7.4,3X,A)') iAtom,BondLbl,T_Values(ij),Warning
+        write(u6,'(1X,I3,5X,8X,A17,24X,F7.4,3X,A)') iAtom,BondLbl,T_Values(ii),Warning
       else if (Standard) then
         write(u6,'(1X,I3,5X,8X,A17,24X,A,3X,A)') iAtom,BondLbl,'Standard',Warning
       else
@@ -79,7 +79,7 @@ do iAtom=1,nAtoms
       end if
     else
       if (iT_sets(ii) == 1) then
-        write(u6,'(1X,I3,5X,8X,A17,24X,F7.4)') iAtom,BondLbl,T_Values(ij)
+        write(u6,'(1X,I3,5X,8X,A17,24X,F7.4)') iAtom,BondLbl,T_Values(ii)
       else if (Standard) then
         write(u6,'(1X,I3,5X,8X,A17,24X,A)') iAtom,BondLbl,'Standard'
       else
@@ -93,12 +93,13 @@ write(u6,'(A)') repeat('-',79)
 
 ! Print informations for the bonds
 
+ij = 0
 do iAtom=1,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   do jAtom=1,iAtom-1
-    ij = iAtom*(iAtom-1)/2+jAtom
+    ij = ij+1
     if ((iT_sets(ij) == 1) .or. (iPrint >= 2)) then
-      jj = jAtom*(jAtom+1)/2
+      jj = nTri_Elem(jAtom)
       Factor = Zero
       write(BondLbl,'(3A)') AtomLbl(iAtom),'-',AtomLbl(jAtom)
       Radius_i = Bragg_Slater(iANr(iAtom))
@@ -141,10 +142,9 @@ do iAtom=1,nAtoms
       end if
     end if
   end do
+  ij = ij+1
 end do
 
 call mma_deallocate(AtomLbl)
-
-return
 
 end subroutine Print_T_Values

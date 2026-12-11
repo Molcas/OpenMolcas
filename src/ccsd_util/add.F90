@@ -62,6 +62,7 @@ subroutine add(wrk,wrksize,ninda,nindb,nindext,typext,u,v,ssu,ssv,factor,a,ssa,b
 !
 ! !N.B. oprav co je oznacene c@!
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul
 use Definitions, only: wp, iwp, u6
 
@@ -262,7 +263,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -283,7 +284,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -291,7 +292,7 @@ if (nindb == 4) then
             ! def posB
             nhelp3 = b%d(ib,1)
             ! def fictive dimensions
-            nhelp9 = nhelp4*(nhelp4-1)/2
+            nhelp9 = nTri_Elem(nhelp4-1)
             call add41(wrk(nhelp2),wrk(nhelp3),u,nhelp4,nhelp9,nhelp8,fact)
 
           else
@@ -305,7 +306,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -405,7 +406,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -424,7 +425,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -432,7 +433,7 @@ if (nindb == 4) then
             ! def posB
             nhelp3 = b%d(ib,1)
             ! def fictive dimensions
-            nhelp9 = nhelp4*(nhelp4-1)/2
+            nhelp9 = nTri_Elem(nhelp4-1)
             call add42(wrk(nhelp2),wrk(nhelp3),u,nhelp4,nhelp9,nhelp8,fact)
 
           else
@@ -446,7 +447,7 @@ if (nindb == 4) then
 
             ! def fictive dimensions
             if (sa2 == sa3) then
-              nhelp8 = nhelp6*(nhelp6-1)/2
+              nhelp8 = nTri_Elem(nhelp6-1)
             else
               nhelp8 = nhelp6*nhelp7
             end if
@@ -547,7 +548,7 @@ if (nindb == 4) then
 
           ! def fictive dimensions
           if (sa1 == sa2) then
-            nhelp8 = nhelp4*(nhelp4-1)/2
+            nhelp8 = nTri_Elem(nhelp4-1)
           else
             nhelp8 = nhelp4*nhelp5
           end if
@@ -563,7 +564,7 @@ if (nindb == 4) then
             ! def posB
             nhelp3 = b%d(ib,1)
             ! def fictive dimensions
-            nhelp9 = nhelp6*(nhelp6-1)/2
+            nhelp9 = nTri_Elem(nhelp6-1)
             call add43(wrk(nhelp2),wrk(nhelp3),u,nhelp8,nhelp9,nhelp6,fact)
 
           else
@@ -665,7 +666,7 @@ if (nindb == 4) then
 
           ! def fictive dimensions
           if (sa1 == sa2) then
-            nhelp8 = nhelp4*(nhelp4-1)/2
+            nhelp8 = nTri_Elem(nhelp4-1)
           else
             nhelp8 = nhelp4*nhelp5
           end if
@@ -683,7 +684,7 @@ if (nindb == 4) then
             ! def posB
             nhelp3 = b%d(ib,1)
             ! def fictive dimensions
-            nhelp9 = nhelp6*(nhelp6-1)/2
+            nhelp9 = nTri_Elem(nhelp6-1)
             call add44(wrk(nhelp2),wrk(nhelp3),u,nhelp8,nhelp9,nhelp6,fact)
 
           else
@@ -808,8 +809,8 @@ if (nindb == 4) then
 
           ! calc joined pq index and fictive length of pq pair
           if (ssp == ssq) then
-            pq = (p-1)*(p-2)/2+q
-            nhelp10 = nhelp4*(nhelp4-1)/2
+            pq = nTri_Elem(p-2)+q
+            nhelp10 = nTri_Elem(nhelp4-1)
           else
             pq = (q-1)*nhelp4+p
             nhelp10 = nhelp4*nhelp5
@@ -817,7 +818,7 @@ if (nindb == 4) then
 
           ! calc fictive lengths
           if (sa1 == sa2) then
-            nhelp9 = nhelp6*(nhelp6-1)/2
+            nhelp9 = nTri_Elem(nhelp6-1)
           else
             nhelp9 = nhelp6*nhelp7
           end if
@@ -1129,7 +1130,5 @@ else
   rc = 34
   return
 end if
-
-return
 
 end subroutine add

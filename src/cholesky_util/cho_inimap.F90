@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INIMAP()
-!
 ! Purpose: initialize integral shell pair calculation map.
 !
 ! NB!!!!! file is assumed open (restart only)
@@ -23,7 +22,7 @@ integer(kind=iwp) :: IADR, IOPT, NDIM
 
 if (RSTCHO) then
   IOPT = 2
-  NDIM = size(INTMAP)
+  NDIM = size(INTMAP,kind=iwp)
   IADR = 0
   call IDAFILE(LUMAP,IOPT,INTMAP,NDIM,IADR)
 else

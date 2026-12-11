@@ -56,6 +56,4 @@ end do
 nish(1:nsym) = nish(1:nsym)+nash(1:nsym)
 nash(1:nsym) = 0
 
-return
-
 end subroutine mod2

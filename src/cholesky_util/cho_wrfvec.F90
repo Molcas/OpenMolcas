@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_WRFVEC(VEC,ISYMA,ISYMB,IVEC1,NUMV)
-!
 ! Purpose: write full storage vectors to disk.
 
 use Cholesky, only: LUFV, NABPK

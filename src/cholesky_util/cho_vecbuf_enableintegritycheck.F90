@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_EnableIntegrityCheck(irc)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Enable integrity check of buffer: allocate and store norm and sum
@@ -20,12 +19,12 @@ subroutine Cho_VecBuf_EnableIntegrityCheck(irc)
 
 use Cholesky, only: CHVBFI, CHVBUF, InfVec, ip_CHVBFI_SYM, ip_CHVBUF_SYM, IPRINT, l_CHVBFI_SYM, LuPri, nDimRS, nSym, nVec_in_Buf, &
                     RUN_EXTERNAL, RUN_MODE
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate
-use Definitions, only: wp, iwp
+use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-real(kind=wp), external :: dDot_
 integer(kind=iwp) :: ip, ipV, iSym, jRed, jVec, l_ChVBfI
 
 ! Set return code

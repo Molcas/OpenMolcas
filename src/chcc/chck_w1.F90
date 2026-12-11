@@ -73,6 +73,4 @@ else
   write(u6,*) ' Chck W Bug !!!!!!! ',bad
 end if
 
-return
-
 end subroutine Chck_W1

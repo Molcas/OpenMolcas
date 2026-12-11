@@ -26,6 +26,4 @@ do r=1,dimr
   b(:,:,r) = ap(:,:,r)-am(:,r,:)
 end do
 
-return
-
 end subroutine pack321

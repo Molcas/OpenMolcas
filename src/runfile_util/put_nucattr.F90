@@ -18,8 +18,8 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp) :: i, iComp, iOpt, irc, iSyLbl, nBas(8), nC, nLT, nSym
 character(len=8) :: Label
-integer(kind=iwp) :: i, iComp, iOpt, irc, iSyLbl, nC, nLT, nSym, nBas(8)
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iAttr
 #endif
@@ -40,7 +40,7 @@ irc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-Label = 'Attract '
+Label = 'Attract'
 call RdOne(irc,iOpt,Label,iComp,Attr(:,1),iSyLbl)
 if (irc /= 0) then
   write(u6,*) 'Put_NucAttr: RdOne returned ',irc
@@ -53,7 +53,7 @@ if (DoEMPC) then
   iOpt = ibset(ibset(0,sNoOri),sNoNuc)
   iComp = 1
   iSyLbl = 1
-  Label = 'XFdInt  '
+  Label = 'XFdInt'
   call RdOne(irc,iOpt,Label,iComp,Attr(:,2),iSyLbl)
   if (irc /= 0) then
     write(u6,*) 'Put_NucAttr: RdOne returned ',irc
@@ -74,7 +74,5 @@ end do
 #endif
 
 call mma_deallocate(Attr)
-
-return
 
 end subroutine Put_NucAttr

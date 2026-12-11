@@ -25,6 +25,4 @@ real(kind=wp), intent(in) :: CCoor(3,nCoor), CMOs(nCMO)
 
 call MOEval(MOValueD,nMOs,nCoor,CCoor,CMOs,nCMO,DoIt,nDrv,mAO)
 
-return
-
 end subroutine MOEvalDel

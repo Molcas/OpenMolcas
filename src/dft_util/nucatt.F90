@@ -131,6 +131,4 @@ end if
 call mma_deallocate(ZA)
 call mma_deallocate(RA)
 
-return
-
 end subroutine NucAtt

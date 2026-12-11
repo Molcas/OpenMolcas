@@ -45,6 +45,4 @@ do i1=0,nSet1-1
   end do
 end do
 
-return
-
 end subroutine Inter

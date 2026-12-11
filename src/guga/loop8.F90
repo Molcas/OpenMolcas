@@ -105,6 +105,4 @@ if (IWAYKM == 4) then
 end if
 if (IWAYKM == 5) ISTOP = 1
 
-return
-
 end subroutine LOOP8

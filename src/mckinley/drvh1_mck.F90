@@ -36,8 +36,8 @@ use Definitions, only: wp, iwp
 implicit none
 logical(kind=iwp), intent(in) :: Nona
 integer(kind=iwp) :: i, iCnt, iCnttp, idCar, idcnt, iIrrep, loper, nDens, nFock
-character(len=8) :: Label
 logical(kind=iwp) :: lECP
+character(len=8) :: Label
 real(kind=wp), allocatable :: D0(:), Fock(:)
 procedure(grd_mck_kernel) :: KneGrd_mck, m1grd_mck, nagrd_mck, nonatwo, OvrGrd_mck, prjgrd_mck, srogrd_mck
 procedure(mck_mem) :: KneMem_mck, m1mm1, na2mem, namem_mck, OvrMem_mck, prjmm1, sromm1
@@ -115,7 +115,7 @@ do iCnttp=1,nCnttp
     end do
   end do
 end do
-!
+
 !***********************************************************************
 !2)                                                                    *
 !     Gradient of Kinetic operator                                     *
@@ -131,7 +131,7 @@ do iCnttp=1,nCnttp
     end do
   end do
 end do
-!
+
 !***********************************************************************
 !3)                                                                    *
 !     Gradient of Nuclear attraction Operator                          *
@@ -147,8 +147,7 @@ do iCnttp=1,nCnttp
     end do
   end do
 end do
-!
-!
+
 !***********************************************************************
 !3)                                                                    *
 !     Gradient of Nuclear attraction Operator  ECP-part                *
@@ -182,7 +181,5 @@ call mma_deallocate(Fock)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Drvh1_mck

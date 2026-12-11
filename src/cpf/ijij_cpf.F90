@@ -191,8 +191,6 @@ end do
 call dDAFILE(Lu_25,1,HCOUT,nCOP,IADD25)
 write(u6,50) POTNUC
 
-return
-
 50 format(/,6X,'REFERENCE ENERGY',F18.8)
 
 end subroutine IJIJ_CPF

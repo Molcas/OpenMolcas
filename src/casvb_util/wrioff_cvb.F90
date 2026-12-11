@@ -35,6 +35,4 @@ end if
 ioff(ifield) = ioffset
 call wri_cvb(ioff,nbuf,file_id,0)
 
-return
-
 end subroutine wrioff_cvb

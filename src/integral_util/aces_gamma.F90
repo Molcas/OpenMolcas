@@ -25,7 +25,7 @@ implicit none
 integer(kind=iwp) :: iBlock, iIrrep_A, iIrrep_B, iIrrep_C, iIrrep_D, iType, MaxMem, nA, nAB, nB, nBlocks, nC, nCD, nD, nPair, &
                      nQUad, nReq, nShell
 integer(kind=iwp), allocatable :: iTable(:,:)
-real(kind=wp), allocatable :: Buf(:), Bin3(:,:,:)
+real(kind=wp), allocatable :: Bin3(:,:,:), Buf(:)
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *
@@ -128,7 +128,5 @@ call mma_allocate(Bin,2,lBin,Label='Bin')
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Aces_Gamma

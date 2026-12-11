@@ -37,13 +37,11 @@ real(kind=wp), parameter :: BS_Radii(102) = [ &
           1.95_wp,1.80_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp,1.75_wp  & ! 87-102
 ]
 
-if (iAtmNr > size(BS_Radii)) then
+if (iAtmNr > size(BS_Radii,kind=iwp)) then
   write(u6,*) 'Bragg-Slater: Too high atom number!'
   write(u6,*) 'iAtmNr=',iAtmNr
   call Quit_OnUserError()
 end if
 Bragg_Slater = BS_Radii(iAtmNr)/Angstrom
-
-return
 
 end function Bragg_Slater

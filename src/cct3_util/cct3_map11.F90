@@ -21,14 +21,12 @@ real(kind=wp), intent(out) :: b(dimp)
 
 if (nfact == 1) then
 
-  b(:) = a
+  b(:) = a(:)
 
 else
 
-  b(:) = -a
+  b(:) = -a(:)
 
 end if
-
-return
 
 end subroutine cct3_map11

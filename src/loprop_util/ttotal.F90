@@ -11,6 +11,7 @@
 
 subroutine Ttotal(T1,T2,T3,T4,Ttot,Ttot_Inv,nDim)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -37,7 +38,5 @@ call mma_deallocate(Temp)
 call mma_deallocate(Temp2)
 !lg call RecPrt('T_TOT',' ',Ttot,nDim,nDim)
 call MINV(Ttot,Ttot_Inv,DET,nDim)
-
-return
 
 end subroutine Ttotal

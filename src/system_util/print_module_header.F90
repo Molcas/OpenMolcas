@@ -23,15 +23,15 @@ use stdalloc, only: mxMem
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
-character(len=*) :: modulename
+character(len=*), intent(in) :: modulename
+integer(kind=iwp) :: group, nthreads, order
 character(len=100) :: line
-integer(kind=iwp) :: order, group, nthreads
 #ifdef _MOLCAS_MPP_
 character(len=16) :: proc
 #endif
 real(kind=wp) :: bytes
 character(len=16) :: memory, threads
-character(len=*), parameter :: unit(0:8) = ['  B',' kB',' MB',' GB',' TB',' PB',' EB',' ZB',' YB']
+character(len=*), parameter :: unt(0:8) = ['  B',' kB',' MB',' GB',' TB',' PB',' EB',' ZB',' YB']
 logical(kind=iwp), external :: Reduce_Prt
 
 if (Reduce_Prt()) return
@@ -70,12 +70,12 @@ nthreads = 1
 
 ! mxmem is the number of 8-byte words (real) we have available.
 bytes = RtoB*mxMem
-order = floor(log10(bytes))
+order = floor(log10(bytes),kind=iwp)
 group = min(order/3,8)
 if (mod(order,3) == 0) then
-  write(memory,'(F3.1,A)') bytes/10**(3*group),unit(group)
+  write(memory,'(F3.1,A)') bytes/10**(3*group),unt(group)
 else
-  write(memory,'(I3,A)') int(bytes/10**(3*group)),unit(group)
+  write(memory,'(I3,A)') int(bytes/10**(3*group),kind=iwp),unt(group)
 end if
 ! report the maximum number of threads available
 if (nthreads == 1) then

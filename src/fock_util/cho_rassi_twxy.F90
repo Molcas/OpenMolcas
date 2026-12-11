@@ -15,6 +15,7 @@ use Cholesky, only: nSym
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Data_Structures, only: SBA_Type, twxy_type
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -50,11 +51,7 @@ do iSymy=1,nSym
 
       Ntw = nAorb(iSymt)*nAorb(iSymw)
 
-      if (Ntw > 0) then
-
-        call DGEMM_('N','T',Ntw,Nxy,NumV,ONE,ChoV%SB(iSymt)%A3,Ntw,ChoV%SB(iSymx)%A3,Nxy,One,Scr%SB(iSymw,iSymy)%A,Ntw)
-
-      end if
+      if (Ntw > 0) call DGEMM_('N','T',Ntw,Nxy,NumV,ONE,ChoV%SB(iSymt)%A3,Ntw,ChoV%SB(iSymx)%A3,Nxy,One,Scr%SB(iSymw,iSymy)%A,Ntw)
 
     end do
 
@@ -136,7 +133,5 @@ if (DoReord) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_rassi_twxy

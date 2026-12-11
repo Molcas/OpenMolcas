@@ -39,6 +39,4 @@ end do
 !  write(u6,'(4ES21.14)') (onecart(irun,jrun),irun=1,ncontmf)
 !end do
 
-return
-
 end subroutine two2mean13

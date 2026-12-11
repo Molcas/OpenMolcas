@@ -64,7 +64,7 @@ implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf
 character, intent(inout) :: Buf(*)
 integer(kind=iwp), intent(inout) :: iDisk
-integer(kind=iwp) :: iRC, kDisk, jDisk
+integer(kind=iwp) :: iRC, jDisk, kDisk
 logical(kind=iwp) :: Skip
 integer(kind=iwp), external :: AixFsz
 
@@ -95,7 +95,7 @@ else if (iOpt == 8) then
 end if
 
 if (.not. Skip) then
-  if (Multi_File(Lu) .and. MaxFileSize /= 0) then
+  if (Multi_File(Lu) .and. (MaxFileSize /= 0)) then
     jDisk = iDisk
     kDisk = iDisk
     call MpDaFile(Lu,MaxFileSize,iOpt,Buf,lBuf,kDisk)
@@ -107,7 +107,5 @@ if (.not. Skip) then
 end if
 
 if (Trace) write(u6,*) ' >>> Exit bDaFile <<<'
-
-return
 
 end subroutine bDaFile

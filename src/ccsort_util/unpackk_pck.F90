@@ -31,8 +31,8 @@ implicit none
 integer(kind=iwp), intent(in) :: i, ndimv1, ndimv2, ndimv3, key
 real(kind=wp), intent(out) :: vint(ndimv1,ndimv2,ndimv3)
 integer(kind=iwp) :: daddr, ihelp, ires, length, nhelp, nrec
-character(len=RtoB+ItoB) :: pphelp
 real(kind=wp) :: rhelp
+character(len=RtoB+ItoB) :: pphelp
 character(len=RtoB+ItoB), allocatable :: pp(:)
 integer(kind=iwp), parameter :: constj = 1024**2, constk = 1024
 
@@ -105,7 +105,5 @@ else
   ! Molcas IO
   call daclos(lunpublic)
 end if
-
-return
 
 end subroutine unpackk_pck

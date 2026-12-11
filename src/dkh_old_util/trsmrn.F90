@@ -26,7 +26,7 @@ integer(kind=iwp) :: I, J, K, L
 
 C(:,:) = Zero
 H(:,:) = Zero
-W(:,:) = A
+W(:,:) = A(:,:)
 
 do I=1,NA
   do L=1,NB
@@ -43,7 +43,5 @@ do I=1,NA
     end do
   end do
 end do
-
-return
 
 end subroutine TrSmrN

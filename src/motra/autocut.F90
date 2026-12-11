@@ -21,6 +21,7 @@ subroutine AutoCut()
 !                                                                      *
 !**** M. Merchan, University of Valencia, Spain, 1991 ******************
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: CutThrs, nBas, nDel, nFro, nOrb, nOrbt, nOrbtt, nSym, Occ
 use Definitions, only: iwp, u6
 
@@ -58,9 +59,7 @@ nOrbtt = 0
 do iSym=1,nSym
   nOrb(iSym) = nBas(iSym)-nFro(iSym)-nDel(iSym)
   nOrbt = nOrbt+nOrb(iSym)
-  nOrbtt = nOrbtt+nOrb(iSym)*(nOrb(iSym)+1)/2
+  nOrbtt = nOrbtt+nTri_Elem(nOrb(iSym))
 end do
-
-return
 
 end subroutine AutoCut

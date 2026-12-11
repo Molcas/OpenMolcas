@@ -91,8 +91,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nm, m, n
 real(kind=wp), intent(in) :: a(nm,n)
 real(kind=wp), intent(out) :: w(n), u(nm,n), rv1(n)
-real(kind=wp), intent(inout) :: v(nm,n)
 logical(kind=iwp), intent(in) :: matu, matv
+real(kind=wp), intent(inout) :: v(nm,n)
 integer(kind=iwp), intent(out) :: ierr
 integer(kind=iwp) :: i, i1, ii, its, j, k, k1, kk, l, l1, ll, mn
 real(kind=wp) :: c, f, g, h, pythag, s, scl, tst1, tst2, x, y, z
@@ -371,7 +371,5 @@ do kk=1,n
   end do
 
 end do
-
-return
 
 end subroutine svd

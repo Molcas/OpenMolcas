@@ -38,6 +38,4 @@ if (r /= dimq) then
 
 end if
 
-return
-
 end subroutine add44

@@ -15,6 +15,7 @@
 subroutine o12sa2_cvb(nprm,civb,civbs,cvbdet,cvb)
 
 use casvb_global, only: ndet, ndetvb, npr, nprorb, nvb, strucopt
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -29,7 +30,6 @@ real(kind=wp), intent(_IN_) :: cvb(nvb)
 integer(kind=iwp) :: ic1
 real(kind=wp) :: cnrm, dum(1), ret
 real(kind=wp), allocatable :: c(:), sxc(:), vec_all(:)
-real(kind=wp), external :: ddot_
 
 ! If no optimization of structure coefficients we are doing "Augmented" calc:
 if (strucopt) then
@@ -62,7 +62,5 @@ sxc(:) = sxc(:)/sqrt(cnrm)
 call ddrestv_cvb(c,dum,sxc,nprm,0,.false.,.true.)
 call mma_deallocate(sxc)
 call mma_deallocate(c)
-
-return
 
 end subroutine o12sa2_cvb

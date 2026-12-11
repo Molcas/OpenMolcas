@@ -13,7 +13,7 @@
 
 module ontop_functional
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Functionals, only: Get_Func_Type
 use nq_Info, only: meta_GGA_Type1, meta_GGA_Type2, Other_Type
 use Constants, only: Zero
@@ -54,10 +54,10 @@ function new(otxc,lambda)
   if (.not. valid_otxc(new%otxc)) then
     call warningmessage(2,'Wrong on-top functional for MC-PDFT')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' Current on-top functionals are:   '
-    write(u6,*) ' T :  translated functionals       '
-    write(u6,*) ' FT:  fully translated functionals '
-    write(u6,*) ' e.g. T:PBE for tPBE functional    '
+    write(u6,*) ' Current on-top functionals are:'
+    write(u6,*) ' T :  translated functionals'
+    write(u6,*) ' FT:  fully translated functionals'
+    write(u6,*) ' e.g. T:PBE for tPBE functional'
     write(u6,*) ' **********************************'
     call abend()
   end if
@@ -67,9 +67,9 @@ function new(otxc,lambda)
   if (.not. supported_functional(new%xc)) then
     call warningmessage(2,'functional type not supported')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' Type-2 meta-GGA (functionals with '
+    write(u6,*) ' Type-2 meta-GGA (functionals with'
     write(u6,*) ' orbital Laplacians as ingredients)'
-    write(u6,*) ' are not supported in MC-PDFT.     '
+    write(u6,*) ' are not supported in MC-PDFT.'
     write(u6,*) ' **********************************'
     call abend()
   end if
@@ -77,16 +77,16 @@ function new(otxc,lambda)
   if (is_hybrid_xc(new%xc)) then
     call warningmessage(2,'Hybrid functionals not supported')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' MC-PDFT does not translate hybrid '
-    write(u6,*) ' functionals. If you want to run   '
-    write(u6,*) ' hybrid MC-PDFT, use the LAMBda    '
-    write(u6,*) ' keyword instead.                  '
-    write(u6,*) '                                   '
-    write(u6,*) ' EXAMPLE:                          '
-    write(u6,*) '  tPBE0 = 75% tPBE + 25% MCSCF.    '
-    write(u6,*) ' Usage:                            '
-    write(u6,*) '  FUNC=T:PBE                       '
-    write(u6,*) '  LAMB=0.25                        '
+    write(u6,*) ' MC-PDFT does not translate hybrid'
+    write(u6,*) ' functionals. If you want to run'
+    write(u6,*) ' hybrid MC-PDFT, use the LAMBda'
+    write(u6,*) ' keyword instead.'
+    write(u6,*)
+    write(u6,*) ' EXAMPLE:'
+    write(u6,*) '  tPBE0 = 75% tPBE + 25% MCSCF.'
+    write(u6,*) ' Usage:'
+    write(u6,*) '  FUNC=T:PBE'
+    write(u6,*) '  LAMB=0.25'
     write(u6,*) ' **********************************'
     call abend()
   end if
@@ -94,10 +94,10 @@ function new(otxc,lambda)
   if (is_ft_meta(new%otxc)) then
     call warningmessage(2,'fully translated meta-GGA not supported')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' meta-GGA functional is currently  '
-    write(u6,*) ' not compatible with full transla- '
-    write(u6,*) ' tion as the full translation of   '
-    write(u6,*) ' kinetic energy is not developed   '
+    write(u6,*) ' meta-GGA functional is currently'
+    write(u6,*) ' not compatible with full transla-'
+    write(u6,*) ' tion as the full translation of'
+    write(u6,*) ' kinetic energy is not developed'
     write(u6,*) ' **********************************'
     call abend()
   end if
@@ -137,7 +137,7 @@ function get_base(otxc)
   character(len=80) :: get_base
   character(len=80), intent(in) :: otxc
 
-  get_base = otxc(index(otxc,'T:')+2:)
+  get_base = otxc(index(otxc,'T:',kind=iwp)+2:)
 
 end function get_base
 
@@ -190,14 +190,14 @@ function energy_ot(self,folded_dm1,folded_dm1s,casdm2,charge)
   use Orbital_Spaces, only: nash, nfro, nish, nsym, ntot1
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp) :: energy_ot
   class(OTFNAL_t), intent(in) :: self
   real(kind=wp), intent(in) :: folded_dm1(ntot1), folded_dm1s(ntot1), casdm2(nacpr2)
   integer(kind=iwp), intent(in) :: charge
   integer(kind=iwp) :: charge_
-  logical(kind=iwp) :: first, dff, do_dft, dummy_lrf, dummy_noneq
+  logical(kind=iwp) :: dff, do_dft, dummy_lrf, dummy_noneq, first
   real(kind=wp), allocatable :: dummy1(:), dummy2(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   call put_darray('D1ao',folded_dm1,ntot1)
   call put_darray('D1sao',folded_dm1s,ntot1)
@@ -223,7 +223,7 @@ function energy_ot(self,folded_dm1,folded_dm1s,casdm2,charge)
   dummy_lrf = .false.
   dummy_noneq = .false.
   call drvxv(dummy1,dummy2,folded_dm1,potnuc,ntot1,first,dff,dummy_noneq,dummy_lrf,self%otxc,exfac,charge_, &
-             CI_St(iState)%iSpin,dftfock,do_dft)
+             CI_Lib_Space(iState)%iSpin,dftfock,do_dft)
   call mma_deallocate(dummy1)
   call mma_deallocate(dummy2)
 
@@ -231,4 +231,4 @@ function energy_ot(self,folded_dm1,folded_dm1s,casdm2,charge)
 
 end function energy_ot
 
-end module
+end module ontop_functional

@@ -15,6 +15,9 @@
 module LAPACK_MOD_F90
 
 implicit none
+private
+
+public :: dlartg, dlassq, zlassq
 
 contains
 

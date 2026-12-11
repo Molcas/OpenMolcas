@@ -99,6 +99,4 @@ D_Trsn = real(iDeg,kind=wp)
 
 !write(u6,*) ' D_Trsn=',D_Trsn
 
-return
-
 end function D_Trsn

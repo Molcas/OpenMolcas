@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: IOFFIT(8), IOFFIA(8), IOFFTA(8)
+integer(kind=iwp) :: IOFFIA(8), IOFFIT(8), IOFFTA(8)
 type(V1) :: FAI(8), FAT(8), FIA(8), FIT(8), FTA(8), FTI(8)
 real(kind=wp), allocatable, target :: FAI_Full(:), FAT_Full(:), FIA_Full(:), FIT_Full(:), FTA_Full(:), FTI_Full(:)
 

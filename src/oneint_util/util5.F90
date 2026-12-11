@@ -77,12 +77,12 @@ do ixa=la,0,-1
         izb = lb-ixb-iyb
         ipb = C_Ind(lb,ixb,izb)
 
-        rFinal(:,ipa,ipb,1) = Two*Beta*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),1)
-        rFinal(:,ipa,ipb,2) = Two*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)+Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))
-        rFinal(:,ipa,ipb,3) = Two*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1)+Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3))
-        rFinal(:,ipa,ipb,4) = Two*Beta*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)
-        rFinal(:,ipa,ipb,5) = Two*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2)+Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3))
-        rFinal(:,ipa,ipb,6) = Two*Beta*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3)
+        rFinal(:,ipa,ipb,1) = Two*Beta(:)*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),1)
+        rFinal(:,ipa,ipb,2) = Two*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)+Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))
+        rFinal(:,ipa,ipb,3) = Two*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1)+Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3))
+        rFinal(:,ipa,ipb,4) = Two*Beta(:)*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)
+        rFinal(:,ipa,ipb,5) = Two*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2)+Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3))
+        rFinal(:,ipa,ipb,6) = Two*Beta(:)*Two*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3)
 
         if (ixb > 0) then
           rFinal(:,ipa,ipb,1) = rFinal(:,ipa,ipb,1)-real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),1)*Two

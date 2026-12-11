@@ -27,6 +27,4 @@ end if
 ival = iarr(iarr(2))
 iarr(2) = iarr(2)-1
 
-return
-
 end subroutine istkpop_cvb

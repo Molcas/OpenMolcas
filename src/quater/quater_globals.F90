@@ -16,13 +16,10 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-! debug
-logical(kind=iwp) :: debug
-! options
-logical(kind=iwp) :: translate, rotate
-! geoms
 integer(kind=iwp), parameter :: MAXGEOMS = 100
 integer(kind=iwp) :: ngeoms, XYZ1(3), XYZ2(3)
+real(kind=wp) :: RotMatrix(3,3)
+logical(kind=iwp) :: debug, matrixSet, rotate, translate
 type geoitem
   integer(kind=iwp) :: nat
   real(kind=wp), allocatable :: geo(:,:)
@@ -30,13 +27,7 @@ type geoitem
   character(len=20), allocatable :: geolbl(:)
 end type geoitem
 type(geoitem) :: list(MAXGEOMS)
-! rotation
-logical(kind=iwp) :: matrixSet
-real(kind=wp) :: RotMatrix(3,3)
 
-public :: debug
-public :: translate, rotate
-public :: ngeoms, list, XYZ1, XYZ2
-public :: matrixSet, RotMatrix
+public :: debug, list, matrixSet, ngeoms, rotate, RotMatrix, translate, XYZ1, XYZ2
 
 end module Quater_globals

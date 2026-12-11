@@ -23,6 +23,7 @@ subroutine MOTRAC(CMO,F,X1,X2)
 
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

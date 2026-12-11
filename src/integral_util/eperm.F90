@@ -31,7 +31,7 @@ subroutine eperm(D_Tot,nDens,Ravxyz,Cavxyz,nCavxyz_,dEF,Grid,nGrid_,Cord,MaxAto,
 
 use Index_Functions, only: nTri3_Elem
 use external_centers, only: iXPolType, nOrd_XF, nXF, nXMolnr, XF, XMolnr
-use Symmetry_Info, only: iChBas
+use Oper_Symmetry, only: iChCart, iSymCrd, iSymOrb, iSymPol
 use Integral_interfaces, only: int_kernel, int_mem
 use Gateway_global, only: PrPrt
 use rctfld_module, only: fMax, lMax, lRFCav, Scal14
@@ -50,8 +50,7 @@ integer(kind=iwp), intent(in) :: nDens, nCavxyz_, nGrid_, MaxAto
 real(kind=wp), intent(in) :: D_Tot(nDens), Grid(3,nGrid_), Cord(3,MaxAto), Z_Nuc(MaxAto)
 real(kind=wp), intent(out) :: Ravxyz(nCavxyz_)
 real(kind=wp), intent(inout) :: Cavxyz(nCavxyz_), dEF(4,nGrid_), xfEF(4,nGrid_)
-integer(kind=iwp) :: iComp, iGrid, iMax, iMltpl, ip, iSym, iSymC, iSymX, iSymXY, iSymXZ, iSymY, iSymYZ, iSymZ, iSyXYZ, iTemp, ix, &
-                     ixyz, iy, iz, l_Oper(1), MltLbl, nComp, nh1, nOpr, nOrdOp
+integer(kind=iwp) :: iComp, iGrid, iMax, iMltpl, ip, ix, iy, iz, l_Oper(1), MltLbl, nComp, nh1, nOpr, nOrdOp
 real(kind=wp) :: CCoor(3), FactOp(1), fTest, Origin(3), rHrmt, Sig
 logical(kind=iwp) :: Save_tmp
 character(len=8) :: Label
@@ -59,14 +58,13 @@ integer(kind=iwp), allocatable :: ips(:), kOper(:), lOper(:)
 real(kind=wp), allocatable :: C_Coor(:,:), Nuc(:)
 procedure(int_kernel) :: EFInt
 procedure(int_mem) :: EFMem
-integer(kind=iwp), external :: IrrFnc
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: lOff, iIrrep, n
+integer(kind=iwp) :: iIrrep, lOff, n
 #endif
 
-!                                                                      *
-!***********************************************************************
-!                                                                      *
+!                                                                        *
+!*************************************************************************
+!                                                                        *
 if (lRFCav) then  !Skip calculation of moments if no cavity
   Origin(:) = Zero
   !                                                                      *
@@ -96,37 +94,14 @@ if (lRFCav) then  !Skip calculation of moments if no cavity
   ! M(el,nl) =  - Sum(p,q) Dpq <p|M(nl)|q>
 
   nOpr = 1
-  FactOp = One
-  l_Oper = 1
+  FactOp(1) = One
+  l_Oper(1) = 1
   ! Reset array for storage of multipole moment expansion
   do iMltpl=1,lMax
     do ix=iMltpl,0,-1
-      if (mod(ix,2) == 0) then
-        iSymX = 1
-      else
-        ixyz = 1
-        iSymX = 2**IrrFnc(ixyz)
-        if (Origin(1) /= Zero) iSymX = ibset(iSymX,0)
-      end if
       do iy=iMltpl-ix,0,-1
-        if (mod(iy,2) == 0) then
-          iSymY = 1
-        else
-          ixyz = 2
-          iSymY = 2**IrrFnc(ixyz)
-          if (Origin(2) /= Zero) iSymY = ibset(iSymY,0)
-        end if
         iz = iMltpl-ix-iy
-        if (mod(iz,2) == 0) then
-          iSymZ = 1
-        else
-          ixyz = 4
-          iSymZ = 2**IrrFnc(ixyz)
-          if (Origin(3) /= Zero) iSymZ = ibset(iSymZ,0)
-        end if
-
-        iTemp = MltLbl(iSymX,MltLbl(iSymY,iSymZ))
-        l_Oper = ior(l_Oper,iTemp)
+        l_Oper(1) = ior(l_Oper(1),iSymPol(ix,iy,iz,Origin))
       end do
     end do
   end do
@@ -175,13 +150,6 @@ rHrmt = One
 nOrdOp = 1
 nComp = 3
 Sig = -One
-iSymX = IrrFnc(1)
-iSymY = IrrFnc(2)
-iSymZ = IrrFnc(4)
-iSymXY = IrrFnc(3)
-iSymXZ = IrrFnc(5)
-iSymYZ = IrrFnc(6)
-iSyXYZ = IrrFnc(7)
 
 call mma_allocate(ips,nComp,Label='ips')
 call mma_allocate(lOper,nComp,Label='lOper')
@@ -195,30 +163,13 @@ PrPrt = .true.
 do iGrid=1,nGrid_
   write(Label,'(A,I5)') 'EF ',iGrid
   Ccoor(:) = Grid(:,iGrid)
-  iSymC = 1
-  if (Ccoor(1) /= Zero) iSymC = ibset(iSymC,iSymX)
-  if (Ccoor(2) /= Zero) iSymC = ibset(iSymC,iSymY)
-  if (Ccoor(3) /= Zero) iSymC = ibset(iSymC,iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ibset(iSymC,iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSyXYZ)
+  ! Field component k transforms as (r-C)_k, times the irreps of the
+  ! images of the grid point C (see Oper_Symmetry)
 
-  iComp = 0
-  do ix=nOrdOp,0,-1
-    do iy=nOrdOp-ix,0,-1
-      iComp = iComp+1
-      iz = nOrdOp-ix-iy
-      ixyz = 0
-      if (mod(ix,2) /= 0) ixyz = ibset(ixyz,0)
-      if (mod(iy,2) /= 0) ixyz = ibset(ixyz,1)
-      if (mod(iz,2) /= 0) ixyz = ibset(ixyz,2)
-      iSym = 2**IrrFnc(ixyz)
-      if (Ccoor(iComp) /= Zero) iSym = ibset(iSym,0)
-      lOper(iComp) = MltLbl(iSymC,iSym)
-      kOper(iComp) = iChBas(iComp+1)
-      C_Coor(:,iComp) = Ccoor(:)
-    end do
+  do iComp=1,nComp
+    lOper(iComp) = MltLbl(iSymOrb(Ccoor),iSymCrd(iComp,Ccoor))
+    kOper(iComp) = iChCart(iComp)
+    C_Coor(:,iComp) = Ccoor(:)
   end do
 
   call EFNuc(C_Coor,Z_Nuc,Cord,MaxAto,Nuc,nOrdOp)
@@ -253,7 +204,5 @@ do iGrid=1,nGrid_
 end do ! iGrid
 
 !call RecPrt('eperm: dEF ',' ',dEF,4,nGrid_)
-
-return
 
 end subroutine eperm

@@ -28,14 +28,14 @@ kCnt = iSD4(14,3)
 lCnttp = iSD4(13,4)
 lCnt = iSD4(14,4)
 
-if (dbsc(iCnttp)%Aux) then
+if (dbsc(iCnttp)%Aux .and. (.not. dbsc(iCnttp)%ABS)) then   ! RI aux paired with the dummy shell; not for F12 ABS
   Coor(:,1) = dbsc(jCnttp)%Coor(:,jCnt)
 else
   Coor(:,1) = dbsc(iCnttp)%Coor(:,iCnt)
 end if
 Coor(:,2) = dbsc(jCnttp)%Coor(:,jCnt)
 
-if (dbsc(kCnttp)%Aux) then
+if (dbsc(kCnttp)%Aux .and. (.not. dbsc(kCnttp)%ABS)) then   ! RI aux paired with the dummy shell; not for F12 ABS
   Coor(:,3) = dbsc(lCnttp)%Coor(:,lCnt)
 else
   Coor(:,3) = dbsc(kCnttp)%Coor(:,kCnt)

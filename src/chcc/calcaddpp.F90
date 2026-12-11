@@ -22,6 +22,4 @@ integer(kind=iwp), intent(out) :: addapp
 addapp = 0
 if (aSGrp > 1) addapp = sum(DimSGrpa(1:aSGrp-1))
 
-return
-
 end subroutine CalcAddpp

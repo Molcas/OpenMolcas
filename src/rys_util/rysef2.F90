@@ -61,6 +61,4 @@ select case (nRys)
     EFInt(1:mArg,Inde,Indf) = EFInt(1:mArg,Inde,Indf)*PreFct(:)
 end select
 
-return
-
 end subroutine RysEF2

@@ -64,8 +64,8 @@ do symi=1,nsym
     iaddr = T3intPos(iindex)
 
     !2.2 write maps
-    call idafile(lunt3,1,ri%d,size(ri%d),iaddr)
-    call idafile(lunt3,1,ri%i,size(ri%i),iaddr)
+    call idafile(lunt3,1,ri%d,size(ri%d,kind=iwp),iaddr)
+    call idafile(lunt3,1,ri%i,size(ri%i,kind=iwp),iaddr)
 
     !2.3 def actual length of Ri
     length = 0
@@ -90,7 +90,5 @@ call idafile(lunt3,1,T3IntPos,mbas,iaddr)
 
 !4 close t3nam file
 call daclos(lunt3)
-
-return
 
 end subroutine t3reorg

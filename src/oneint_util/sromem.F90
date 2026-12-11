@@ -78,6 +78,4 @@ do iCnttp=1,nCnttp
   end if
 end do
 
-return
-
 end subroutine SROMem

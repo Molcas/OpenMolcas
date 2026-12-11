@@ -31,7 +31,7 @@ write(u6,*)
 write(u6,*) '*********************************************************'
 write(u6,*) Text
 write(u6,*) '*********************************************************'
-write(u6,*) ' ATOM              X               Y               Z     '
+write(u6,*) ' ATOM              X               Y               Z'
 do I=1,NDIM
   if (lAngstroms) then
     write(u6,300) Chr(I),FI(1:3,I)*Angstrom
@@ -41,8 +41,6 @@ do I=1,NDIM
 end do
 
 write(u6,*)
-
-return
 
 300 format(2X,A,3X,3F16.6)
 

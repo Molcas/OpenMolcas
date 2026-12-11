@@ -15,6 +15,7 @@
 
 subroutine AIAI(BUFOUT,INDOUT,ICAD,IBUFL,KBUF,NTPB,NBINS)
 
+use Index_Functions, only: nTri_Elem
 use guga_global, only: COUP, COUP1, IADD11, ICH, ICOUP, IJ, ILIM, IRC, IV0, IVF0, IWAY, IX, J1, J2, JM, JM1, JNDX, LN, LNP, Lu_11, &
                        MXVERT
 use Definitions, only: wp, iwp, RtoI
@@ -34,7 +35,7 @@ KBUF2 = KBUF1+1
 IDIV = RtoI
 do NI=1,LN
   I = ICH(NI)
-  IIJ = (I*(I+1))/2
+  IIJ = nTri_Elem(I)
   IJS = IJ(I+1)+1
   IJM = IJ(I)
   do ITT=2,ILIM
@@ -111,7 +112,5 @@ do I=1,NBINS
   call iDAFILE(Lu_11,1,INDOUT(ICQ+1),KBUF2,IADD11)
   ICAD(I) = IAD110
 end do
-
-return
 
 end subroutine AIAI

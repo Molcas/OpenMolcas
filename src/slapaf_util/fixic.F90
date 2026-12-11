@@ -11,6 +11,7 @@
 
 subroutine FIXIC(nFix,SS,mInt,B,NDIM,F,Label,u)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -58,7 +59,5 @@ call DGEMM_('N','N',nDim,1,mInt,One,uB,nDim,SS,mInt,Zero,F,nDim)
 
 call mma_deallocate(uB)
 call mma_deallocate(uInv)
-
-return
 
 end subroutine FIXIC

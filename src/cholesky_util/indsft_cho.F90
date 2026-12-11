@@ -41,10 +41,10 @@ integer(kind=iwp), intent(in) :: lInt, iCmp(4), iShell(4), iBas, jBas, kBas, lBa
 real(kind=wp), intent(inout) :: TInt(lInt)
 logical(kind=iwp), intent(in) :: Shijij
 real(kind=wp), intent(in) :: SOint(ijkl,nSOint)
-integer(kind=iwp) :: A, B, C, D, AB, CD, CDAB, ABCD, i1, i12, i2, i3, i34, i4, ISHLAB, ISHLCD, ISHLI, ISHLJ, ISHLK, ISHLL, iSO, &
+integer(kind=iwp) :: A, AB, ABCD, B, C, CD, CDAB, D, i1, i12, i2, i3, i34, i4, ISHLAB, ISHLCD, ISHLI, ISHLJ, ISHLK, ISHLL, iSO, &
                      iSOi, iSym(0:7), ix, j, j1, j12, j2, j2max, j3, j4, jCmpMx, jSO, jSOj, jSym(0:7), k12, k34, kSO, kSOk, &
                      kSym(0:7), lCmpMx, lSO, lSOl, lSym(0:7), memSO2, NCDAB, nijkl, NTELM, NUMA, NUMAB, NUMB, NUMC, NUMCD, NUMD
-logical(kind=iwp) :: Shij, Shkl, qijij, qij, qkl
+logical(kind=iwp) :: qij, qijij, qkl, Shij, Shkl
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Sum=',sum(SOInt(:,:))
@@ -300,7 +300,5 @@ do i1=1,iCmp(1)
     end do
   end do
 end do
-
-return
 
 end subroutine IndSft_Cho

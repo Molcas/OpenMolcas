@@ -114,6 +114,4 @@ do irp=1,mxirrep
   end do
 end do
 
-return
-
 end subroutine symgen_cvb

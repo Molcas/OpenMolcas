@@ -16,6 +16,7 @@ subroutine CalcFckO(CMO,FI,FA,FckO)
 use Index_Functions, only: iTri, nTri_Elem
 use rasscf_global, only: NAC
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT1, NTOT2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -24,7 +25,7 @@ implicit none
 real(kind=wp), intent(in) :: CMO(NTOT2), FI(NTOT1), FA(NTOT1)
 real(kind=wp), intent(out) :: FckO(NAC,NAC)
 integer(kind=iwp) :: IBas, IOff1, IOff2, IOff3, IOrb, ISym, JBas, NA, NB, NI
-real(kind=wp), allocatable :: FIAAO(:,:), FckOt(:,:), Scr(:,:)
+real(kind=wp), allocatable :: FckOt(:,:), FIAAO(:,:), Scr(:,:)
 
 FckO(:,:) = Zero
 

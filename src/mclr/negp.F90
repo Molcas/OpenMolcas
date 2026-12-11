@@ -14,6 +14,7 @@ subroutine negp(ipdia,ipSigma,rout)
 use ipPage, only: ipin, ipout, opout, W
 use MCLR_Data, only: LuCIV, SS
 use input_mclr, only: lRoots, nConf
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -23,7 +24,6 @@ integer(kind=iwp), intent(in) :: ipdia, ipSigma
 real(kind=wp), intent(inout) :: rout(nConf)
 integer(kind=iwp) :: i, iDisk
 real(kind=wp), allocatable :: Tmp(:), Tmp2(:,:), Tmp3(:,:)
-real(kind=wp), external :: DDot_
 
 idisk = 0
 call opout(ipdia)

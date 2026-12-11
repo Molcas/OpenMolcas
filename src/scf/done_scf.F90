@@ -56,7 +56,7 @@ integer(kind=iwp) :: i, iCol, iDSc, iOff, iOffD, ipCMO, ipDlt, ipDScc, ipOcc, iR
 integer(kind=iwp) :: nOcc
 #endif
 real(kind=wp) :: rSum, xsign
-real(kind=wp), pointer :: pCMO(:,:), pOcc(:), pDlt(:)
+real(kind=wp), pointer :: pCMO(:,:), pDlt(:), pOcc(:)
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -81,7 +81,7 @@ do iSym=1,nSym
   Dlt(ipDlt:ipDlt+lth-1) = Zero
 
   if (nOr /= 0) then
-    pCMO(1:nBs,1:nBs) => CMO(ipCMO:ipCMO+nBs**2-1)
+    pCMO(1:nBs,1:nOr) => CMO(ipCMO:ipCMO+nBs*nOr-1)
     pOcc => Occ(ipOcc:ipOcc+nOr-1)
     pDlt => Dlt(ipDlt:ipDlt+lth-1)
 
@@ -97,14 +97,14 @@ do iSym=1,nSym
     end do
 #   ifdef _DEBUGPRINT_
     call NrmClc(pDlt,nTri_Elem(nBs),'DOne_SCF','Dlt')
-    !call RecPrt('CMO',' ',pCMO,nBs,nBs)
+    !call RecPrt('CMO',' ',pCMO,nBs,nOr)
     !call RecPrt('Occ',' ',pOcc,1,nOr)
     !call TriPrt('Dlt',' ',pDlt,nBs)
 #   endif
     nullify(pCMO,pOcc,pDlt)
   end if
 
-  ipCMO = ipCMO+nBs**2
+  ipCMO = ipCMO+nBs*nOr
   ipDlt = ipDlt+lth
   ipOcc = ipOcc+nOr
 end do
@@ -143,7 +143,4 @@ end if
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine DOne_SCF

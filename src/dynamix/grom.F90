@@ -29,9 +29,9 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: natom, i, j, filenum
+integer(kind=iwp) :: filenum, i, j, natom
 character(len=80) :: filename
-real(kind=wp), allocatable :: xyz(:), force(:)
+real(kind=wp), allocatable :: force(:), xyz(:)
 character(len=2), allocatable :: atom(:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -66,7 +66,5 @@ call mma_deallocate(xyz)
 call mma_deallocate(force)
 
 irc = _RC_ALL_IS_WELL_
-
-return
 
 end subroutine GROM

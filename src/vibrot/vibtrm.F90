@@ -26,9 +26,10 @@
 ! ********** MOLCAS Release 91 05 01 **********
 subroutine Vibtrm(ndim,Umin,Umax,Teas,R,PotR,Title)
 
+use Index_Functions, only: nTri_Elem
 use Vibrot_globals, only: iad12, iad13, iallrot, J1A, J1B, J2A, J2B, nvib1, nvib21, Vibwvs1, Vibwvs2
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Four, c_in_au, auTofs, auTocm
+use Constants, only: Zero, One, Two, Three, Four, auTocm, auTofs, c_in_au
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -37,10 +38,10 @@ real(kind=wp), intent(in) :: Umin, Umax, Teas, R(ndim), PotR(ndim)
 character(len=80), intent(in) :: Title
 integer(kind=iwp) :: i, iadr1, iadr2, ipot, iPrint, ist1, ist2, iwr, J1, J2, Jad1, Jad2, JEndA, JEndB, ndim1, ne, ne1, ne2, nemax, &
                      ne2max, nv, nv1, nv11, nv12, nv12s, nv2, nv22
-real(kind=wp) :: ChkSum, del, Obsr, Smax, Afact
-integer(kind=iwp), allocatable :: nv1w(:), nv2w(:)
-real(kind=wp), allocatable :: Vib(:,:), X(:), E(:,:), Tau(:), Taui(:,:), Osc(:,:), Obs(:), S(:), Sw(:)
+real(kind=wp) :: Afact, ChkSum, del, Obsr, Smax
 character(len=80) :: TmpLine
+integer(kind=iwp), allocatable :: nv1w(:), nv2w(:)
+real(kind=wp), allocatable :: E(:,:), Obs(:), Osc(:,:), S(:), Sw(:), Tau(:), Taui(:,:), Vib(:,:), X(:)
 
 ChkSum = Zero
 
@@ -55,7 +56,7 @@ ne1 = nvib1+1
 ne2 = nvib21+1
 ndim1 = ndim+1
 nemax = max(ne1,ne2)
-ne2max = max(ne1*ne2,ne1*(ne1+1)/2,ne2*(ne2+1)/2)
+ne2max = max(ne1*ne2,nTri_Elem(ne1),nTri_Elem(ne2))
 
 ! Allocate memory
 call mma_allocate(Vib,ndim1,ne1+ne2,label='Vib')
@@ -108,7 +109,7 @@ do J1=J1A,JEndA
       end if
 
       ! compute overlap matrix S
-      nv12 = (ipot-1)*(ne1**2+ne1)/2
+      nv12 = (ipot-1)*nTri_Elem(ne1)
       do nv1=1,ne
         ist1 = nv1+(ipot-1)*ne1
         do nv2=1,nv1
@@ -123,7 +124,7 @@ do J1=J1A,JEndA
       end do
 
       ! check overlap matrix for non-orthogonality
-      nv12 = (ipot-1)*(ne1**2+ne1)/2
+      nv12 = (ipot-1)*nTri_Elem(ne1)
       Smax = Zero
       do nv1=1,ne
         do nv2=1,nv1
@@ -139,7 +140,7 @@ do J1=J1A,JEndA
         write(u6,*)
         write(u6,'(1x,A,I3)') 'Overlap matrix for vibrational wave functions for potential number',ipot
         iwr = 0
-        nv12 = (ipot-1)*(ne1**2+ne1)/2
+        nv12 = (ipot-1)*nTri_Elem(ne1)
         do nv1=1,ne
           do nv2=1,nv1
             iwr = iwr+1
@@ -155,11 +156,11 @@ do J1=J1A,JEndA
 
     ! Compute overlap matrix between pot1 and pot2 functions
     nv11 = 0
-    nv12s = (ne1**2+ne1+ne2**2+ne2)/2
+    nv12s = nTri_Elem(ne1)+nTri_Elem(ne2)
     nv12 = nv12s
     do nv1=1,ne1
       nv11 = nv11+nv1
-      nv22 = (ne1**2+ne1)/2
+      nv22 = nTri_Elem(ne1)
       do nv2=1,ne2
         nv12 = nv12+1
         nv22 = nv22+nv2
@@ -188,7 +189,7 @@ do J1=J1A,JEndA
     nv12 = 0
     do nv1=1,ne1
       nv11 = nv11+nv1
-      nv22 = (ne1**2+ne1)/2
+      nv22 = nTri_Elem(ne1)
       do nv2=1,ne2
         nv12 = nv12+1
         nv22 = nv22+nv2
@@ -398,8 +399,6 @@ call mma_deallocate(nv2w)
 !PAM97 New code ends
 
 call Add_Info('VIBROT_VIBTRM',[ChkSum],1,6)
-
-return
 
 !PAM97
 !1001 format('1',1x,'Matrix elements of observables'/1x,a80//1x,'Asymtotic energy difference (au):',es14.6)

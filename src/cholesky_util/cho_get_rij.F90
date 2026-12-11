@@ -46,6 +46,7 @@ subroutine CHO_get_Rij(irc,MO,nOcc,Rij,timings)
 
 use Cholesky, only: InfVec, nBas, nDimRS, nSym, NumCho
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -280,7 +281,7 @@ if (timings) then
 
   write(u6,*)
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,*) 'Timing from ',SECNAM,'           CPU      WALL  '
+  write(u6,*) 'Timing from ',SECNAM,'           CPU      WALL'
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
   write(u6,'(2x,A26,2f10.2)') 'TRANSFORM VECTORS                         ',tmotr(1),tmotr(2)
@@ -292,7 +293,5 @@ if (timings) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_get_Rij

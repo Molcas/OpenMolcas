@@ -67,7 +67,7 @@ call mma_MaxDBLE(MXSPC)
 MXSPC = MXSPC-7*MXCHARR
 
 ! Use 80% of this:
-MXSPC = int(real(MXSPC,kind=wp)*0.8_wp)
+MXSPC = int(real(MXSPC,kind=wp)*0.8_wp,kind=iwp)
 ! Max number of vectors that will fit in memory:
 !SVC: added space for 2x the collected chovecs
 MXNVC = MXSPC/(MXCHARR+MXHTARR+MXFTARR+2*nProcs*MXFTARR)
@@ -84,7 +84,7 @@ do JSYM=1,NSYM
   select case (NUMCHO_PT2(JSYM))
     case (0)
       NBTCH(JSYM) = 0
-    case Default
+    case default
       JRED1 = InfVec(1,2,jSym)
       JRED2 = InfVec(NumCho_PT2(jSym),2,jSym)
       ! Loop over the reduced sets:
@@ -141,8 +141,8 @@ write(u6,'(1X,8I12)') (NUMCHO_PT2(JSYM),JSYM=1,NSYM)
 ! through the CHOVEC_IO module.
 call MMA_ALLOCATE(NVLOC_CHOBATCH,NBATCH_TOT,Label='NVLOC_CHOBATCH')
 call MMA_ALLOCATE(IDLOC_CHOGROUP,4,8,8,NBATCH_TOT,Label='IDLOC_CHOGROUP')
-NVLOC_CHOBATCH = 0
-IDLOC_CHOGROUP = 0
+NVLOC_CHOBATCH(:) = 0
+IDLOC_CHOGROUP(:,:,:,:) = 0
 
 IDISK = 0
 IBATCH_TOT = 0
@@ -215,7 +215,7 @@ call MMA_ALLOCATE(IDGLB_CHOGROUP,4,8,8,NBATCH_TOT,Label='IDGLB_CHOGROUP')
 
 ! compute offsets into all cholesky vectors
 IDISK = 0
-IDGLB_CHOGROUP = 0
+IDGLB_CHOGROUP(:,:,:,:) = 0
 do JSYM=1,NSYM
   IBSTA = NBTCHES(JSYM)+1
   IBEND = NBTCHES(JSYM)+NBTCH(JSYM)

@@ -57,8 +57,6 @@ sc1 = seconds()
 sc = sc1-sc0
 write(u6,910) sc
 
-return
-
 910 format(/,1x,'end of job, takes ',f10.2,1x,'seconds'/)
 
 end subroutine gugadrt

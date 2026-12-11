@@ -32,7 +32,7 @@ character(len=*), intent(in) :: Line
 integer(kind=iwp), intent(inout) :: i_F, iE
 integer(kind=iwp) :: nChar
 
-nChar = len(Line)
+nChar = len(Line,kind=iwp)
 ! Find first non-blank character
 do
   if ((i_F == 0) .or. (i_F > nChar)) then
@@ -63,7 +63,5 @@ do
     exit
   end if
 end do
-
-return
 
 end subroutine NxtWrd

@@ -54,6 +54,4 @@ do IASYM=1,NSYM
   IIN = IIN+IAB
 end do
 
-return
-
 end subroutine faibj3

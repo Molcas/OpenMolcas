@@ -26,9 +26,7 @@ use mh5, only: mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_i
 use Cntrl, only: CIH5, DO_TMOM, DYSO, IFSO, IFSO, IRREP, MLTPLT, NDET, NJOB, NQUAD, NSTATE, RhoDyn
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NASHT, NBASF, NCMO
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -43,15 +41,11 @@ ndetmax = maxval(ndet)
 wfn_fileid = mh5_create_file('RASSIWFN')
 
 ! set module type
-#ifdef _DMRG_
 if (doDMRG) then
   call mh5_init_attr(wfn_fileid,'MOLCAS_MODULE','MPSSI')
 else
-#endif
   call mh5_init_attr(wfn_fileid,'MOLCAS_MODULE','RASSI')
-#ifdef _DMRG_
 end if
-#endif
 
 ! copy basic molecular information to the HDF5 file
 call run2h5_molinfo(wfn_fileid)

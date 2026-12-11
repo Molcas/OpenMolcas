@@ -149,7 +149,4 @@ do iSym=1,nSym
 end do
 #endif
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine vOO2OV_inner

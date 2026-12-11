@@ -55,6 +55,7 @@ subroutine Cho_TwoEl(iBatch,numV,LUINTM,iAddrIAD2M,iSymI,iSymJ,iSymA,iSymB)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Cho_Tra, only: DoCoul, DoExc2, DoTCVA, IAD2M, IfTest, nOrb, nOsh, nSsh, nSym, SubBlocks, TCVXist
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -66,7 +67,7 @@ integer(kind=iwp), intent(inout) :: iAddrIAD2M
 integer(kind=iwp) :: i, iAddrIAD2Mij, iEndJ, iI, iIJAB, iJ, iType, j, nA, nB, nN_AB, nN_Ex1, nN_Ex2, nN_IJ, nSymP
 real(kind=wp), allocatable :: AddCou(:), AddEx1(:), AddEx2(:), AddEx2t(:)
 
-nSymP = (nSym**2+nSym)/2
+nSymP = nTri_Elem(nSym)
 call LenInt(iSymI,iSymJ,iSymA,iSymB,nN_IJ,nN_AB,nN_Ex1,nN_Ex2)
 !-----------------------------------------------------------------------
 if (IfTest) then
@@ -78,7 +79,7 @@ if (IfTest) then
 end if
 !-----------------------------------------------------------------------
 if (nN_IJ*(nN_AB+nN_Ex1+nN_Ex2) > 0) then
-  iIJAB = ((iSymI**2-iSymI)/2+iSymJ-1)*nSymP+(iSymA**2-iSymA)/2+iSymB
+  iIJAB = (nTri_Elem(iSymI-1)+iSymJ-1)*nSymP+nTri_Elem(iSymA-1)+iSymB
 
   !**** START GENERATION of COULOMB INTEGRALS **************************
   if (DoCoul .and. (nN_AB > 0)) then
@@ -88,13 +89,13 @@ if (nN_IJ*(nN_AB+nN_Ex1+nN_Ex2) > 0) then
     if (IfTest) then
       write(u6,*)
       write(u6,*) '    Generation of Coulomb Integrals'
-      write(u6,*) '       Available TCVx for Cou: '
+      write(u6,*) '       Available TCVx for Cou:'
       do iType=1,6
         if (TCVXist(iType,iSymA,iSymI)) write(u6,*) '       -TCV x=',iType,' Sym=',iSymA,iSymI
         if (TCVXist(iType,iSymB,iSymJ) .and. (iSymA /= iSymB)) write(u6,*) '       -TCV x=',iType,' Sym=',iSymB,iSymJ
       end do
       write(u6,*)
-      write(u6,*) '       SubBlocks to create for Cou: '
+      write(u6,*) '       SubBlocks to create for Cou:'
       do i=1,3
         do j=1,3
           if (SubBlocks(i,j)) write(u6,*) '       -SB(',i,',',j,')'
@@ -207,7 +208,7 @@ if (nN_IJ*(nN_AB+nN_Ex1+nN_Ex2) > 0) then
 
   !**** START GENERATION of EXCHANGE-2 INTEGRALS ***********************
   if ((nN_Ex2 > 0) .and. DoExc2) then
-    iIJAB = ((iSymI**2-iSymI)/2+iSymJ-1)*nSymP+(iSymB**2-iSymB)/2+iSymA
+    iIJAB = (nTri_Elem(iSymI-1)+iSymJ-1)*nSymP+nTri_Elem(iSymB-1)+iSymA
     call Def_SubBlockE(iSymA,iSymB)
     ! ------------------------------------------------------------------
     !if (IfTest) then
@@ -286,7 +287,5 @@ if (nN_IJ*(nN_AB+nN_Ex1+nN_Ex2) > 0) then
   end if
   !**** END GENERATION of EXCHANGE-2 INTEGRALS *************************
 end if
-
-return
 
 end subroutine Cho_TwoEl

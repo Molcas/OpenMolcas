@@ -35,15 +35,14 @@ set (sources
      cgs_pre.F90
      cgs_x.F90
      check_caspt2.F90
-     cho_fock_mclr.F90
-     cho_prec_mclr.F90
+     cho_mclr_fock.F90
+     cho_prec_mclr_mod.F90
      ci_ci.F90
      cidens.F90
      cidens_sa.F90
      cidens_td.F90
      cidia_mclr.F90
      ci_kap.F90
-     ci_reconstruct.F90
      cmsrdmat.F90
      cmsrhsgdmat.F90
      compress2.F90
@@ -53,7 +52,6 @@ set (sources
      creqadd.F90
      creq.F90
      creq_td.F90
-     csdtvc_dmrg.F90
      dmat_mclr.F90
      dminvci.F90
      dminvci_sa.F90
@@ -66,7 +64,6 @@ set (sources
      fcoor.F90
      fockgen.F90
      fockgen_td.F90
-     freestr.F90
      freqanal.F90
      freq.F90
      g2qtog2r.F90
@@ -81,7 +78,6 @@ set (sources
      getwffock_nac.F90
      hess.F90
      hssprt_mclr.F90
-     incsfsd.F90
      init_data.F90
      inpctl_mclr.F90
      inpone.F90
@@ -90,6 +86,7 @@ set (sources
      make_conn.F90
      mclr_banner.F90
      mclr.F90
+     mclr_ras.F90
      mmsort2.F90
      mmsort.F90
      natorb_mclr.F90
@@ -135,7 +132,6 @@ set (sources
      read22_2.F90
      read2_2.F90
      read2_ns.F90
-     read_dmrg_parameter_for_mclr.F90
      rhs_cms.F90
      rhs_cms_nac.F90
      rhs.F90

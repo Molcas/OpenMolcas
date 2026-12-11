@@ -223,6 +223,4 @@ do ipd=1,nTri_Elem1(ld)
 
 end do
 
-return
-
 end subroutine Assg1

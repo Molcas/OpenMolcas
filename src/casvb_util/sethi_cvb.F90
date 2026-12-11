@@ -22,6 +22,4 @@ integer(kind=iwp), intent(in) :: n, iarr(n)
 call seth_cvb([n],1)
 call seth_cvb(iarr,n)
 
-return
-
 end subroutine sethi_cvb

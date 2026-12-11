@@ -22,7 +22,7 @@ integer(kind=iwp), intent(in) :: nInter
 real(kind=wp), intent(in) :: qInt(nInter)
 real(kind=wp), intent(out) :: Hessian(nInter,nInter,nSet)
 integer(kind=iwp) :: iSet
-real(kind=wp), allocatable :: qInt_s(:), Hessian_s(:,:)
+real(kind=wp), allocatable :: Hessian_s(:,:), qInt_s(:)
 
 #ifdef _DEBUGPRINT_
 call RecPrt('KHL: qInt',' ',qInt,1,nInter)

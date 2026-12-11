@@ -46,6 +46,4 @@ else
 
 end if
 
-return
-
 end subroutine t3sglh131

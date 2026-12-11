@@ -49,11 +49,11 @@ if (Exists) then
   do
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
-    if (ESPFKey == 'LA_MOROK  ') then
+    if (ESPFKey == 'LA_MOROK') then
       lMorok = .true.
-    else if (ESPFKey == 'TINKER    ') then
+    else if (ESPFKey == 'TINKER') then
       DoTinker = .true.
-    else if (ESPFKey == 'ENDOFESPF ') then
+    else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do

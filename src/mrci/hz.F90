@@ -20,9 +20,9 @@ implicit none
 real(kind=wp), intent(in) :: ARR(NRROOT,NRROOT,11)
 integer(kind=iwp) :: I, I1, I2, I3, I4, IO2, IO3, IO4, J, J1, J2, J3, J4, K
 real(kind=wp) :: SUM1, SUM2, SUM3
+real(kind=wp), allocatable :: TMP(:,:)
 integer(kind=iwp), parameter :: IX1F = 1, IX2F = 2, IRR = 3, IX1R = 4, IX2R = 5, IX1X1 = 6, IX2X1 = 7, IX2X2 = 8, IFDF = 9, &
                                 IFDR = 10, IRDR = 11
-real(kind=wp), allocatable :: TMP(:,:)
 
 ! THIS SUBROUTINE FORMS THE OVERLAP AND H-ZERO MATRIX ELEMENTS
 ! IN THE BASIS OF PSI, RHO, XI1, AND XI2 FUNCTIONS.
@@ -244,7 +244,5 @@ do I1=1,NRROOT
     SZERO(I3,J4) = SZERO(J4,I3)
   end do
 end do
-
-return
 
 end subroutine HZ

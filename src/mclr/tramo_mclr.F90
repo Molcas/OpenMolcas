@@ -33,6 +33,7 @@ subroutine TRAMO_MCLR(LBUF,X1,n1,X2,n2,X3,n3,X4,n4,Buffer,MEMX,NBP,NBQ,NBR,NBS,i
 use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
 use Index_Functions, only: nTri_Elem
 use MCLR_Data, only: FnHlf2, FnHlf3, LuHlf2, LuHlf3, LuTri1, LuTri2, LuTri3, LuTri4, LuTri5, NoFile
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, ItoB
 
@@ -54,8 +55,8 @@ contains
 subroutine TRAMO_MCLR_INTERNAL(Buffer)
 
   real(kind=wp), target, intent(out) :: Buffer(MemX)
-  integer(kind=iwp), pointer :: iBuffer(:)
   integer(kind=iwp) :: I, NP, NQ, NR, NS
+  integer(kind=iwp), pointer :: iBuffer(:)
 
   ione = 1
   if (nofile) ione = 0
@@ -501,7 +502,7 @@ subroutine TRAMO_MCLR_INTERNAL(Buffer)
       !call GADGOp(Buffer(ipX),nAQ*NAS*NBR*NBP,'+')
       call dDafile(LUTRI2,ione,Buffer(ipX),nAQ*NAS*NBR*NBP,iAD24)
     end if
-    if (iSP /= iSQ .and. nAP /= 0) then
+    if ((iSP /= iSQ) .and. (nAP /= 0)) then
       !call GADGOp(Buffer(ipY),NAP*NAS*NBR*NBQ,'+')
       call dDafile(LUTRI3,ione,Buffer(ipY),NAP*NAS*NBR*NBQ,iAD14)
     end if
@@ -637,7 +638,7 @@ subroutine TRAMO_MCLR_INTERNAL(Buffer)
         !call GADGOp(Buffer(ipX),nAR*nAQ*nBS*nBP,'+')
         call dDaFile(LuTri4,ione,Buffer(ipX),nAR*nAQ*nBS*nBP,iad23)
       end if
-      if (iSP /= iSQ .and. nap /= 0) then
+      if ((iSP /= iSQ) .and. (nap /= 0)) then
         !call GADGOp(Buffer(ipY),nAR*nAP*nBS*nBQ,'+')
         call dDaFile(LuTri5,ione,Buffer(ipY),nAR*nAP*nBS*nBQ,iad13)
       end if
@@ -648,8 +649,6 @@ subroutine TRAMO_MCLR_INTERNAL(Buffer)
     call DACLOS(LUHLF2)
     call DACLOS(LUHLF3)
   end if
-
-  return
 
 end subroutine TRAMO_MCLR_INTERNAL
 

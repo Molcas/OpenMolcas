@@ -85,6 +85,4 @@ call mma_deallocate(jkl)
 nrectemp(i1) = nrectemp(i1)+1
 lrectemp(i1) = length
 
-return
-
 end subroutine zasun_zr

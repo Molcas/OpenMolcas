@@ -19,6 +19,4 @@ integer(kind=iwp), intent(in) :: lmax, icoord(lmax), int_code(lmax)
 
 norder = sum(icoord(:)*int_code(:))+1
 
-return
-
 end function norder

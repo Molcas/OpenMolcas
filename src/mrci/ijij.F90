@@ -11,7 +11,7 @@
 
 subroutine IJIJ(INTSYM,HDIAG,FIJIJ)
 
-use mrci_global, only: IAD25S, IDVER, IRC, IROW, IVVER, LN, LSYM, Lu_25, Lu_27, LUSYMB, NSM, NVIR, NVIRT, NVPAIR, NVIRP, POTNUC
+use mrci_global, only: IAD25S, IDVER, IRC, IROW, IVVER, LN, LSYM, Lu_25, Lu_27, LUSYMB, NSM, NVIR, NVIRP, NVIRT, NVPAIR, POTNUC
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
 use Constants, only: Zero
@@ -170,7 +170,5 @@ do KK=1,IOUT
   HCOUT(KK) = HCOUT(KK)-POTNUC
 end do
 call dDAFILE(Lu_25,1,HCOUT,nCOP,IADD25)
-
-return
 
 end subroutine IJIJ

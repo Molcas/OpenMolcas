@@ -49,6 +49,4 @@ else
   ireturn = _RC_ALL_IS_WELL_
 end if
 
-return
-
 end subroutine Request_MCLR_Run

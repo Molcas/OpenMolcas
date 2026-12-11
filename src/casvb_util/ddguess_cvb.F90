@@ -35,6 +35,4 @@ c(1:ioffs,nvguess) = Zero
 c(ioffs+1:ioffs+ndim,nvguess) = vec(:)
 c(ioffs+ndim+1:,nvguess) = Zero
 
-return
-
 end subroutine ddguess_cvb

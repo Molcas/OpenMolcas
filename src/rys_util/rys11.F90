@@ -34,7 +34,7 @@ xdInv = One/ddx
 dddx = ddx/Ten+ddx
 do iArg=1,nArg
   if (Arg(iArg) < TMax) then
-    n = iPntr(int((Arg(iArg)+dddx)*xdInv))
+    n = iPntr(int((Arg(iArg)+dddx)*xdInv,kind=iwp))
     z = Arg(iArg)-x0(n)
     Root(iArg) = (((((r6(n)*z+r5(n))*z+r4(n))*z+r3(n))*z+r2(n))*z+r1(n))*z+r0(n)
     Weight(iArg) = (((((w6(n)*z+w5(n))*z+w4(n))*z+w3(n))*z+w2(n))*z+w1(n))*z+w0(n)
@@ -44,7 +44,5 @@ do iArg=1,nArg
     Weight(iArg) = HerW*sqrt(ai)
   end if
 end do
-
-return
 
 end subroutine Rys11

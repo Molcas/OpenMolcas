@@ -23,7 +23,7 @@ integer(kind=iwp), intent(out) :: MpProp_Level, iPlot, iPrint, nStateI, nStateF,
 logical(kind=iwp), intent(out) :: Standard, UserDen, PrintDen, SubtractDen, Restart, TDensity, Diffuse(3), LIonize
 character(len=12), intent(out) :: Opt_Method
 !---- Define local variables
-integer(kind=iwp) :: LuSpool, iRestart, lMax
+integer(kind=iwp) :: iRestart, lMax, LuSpool
 logical(kind=iwp) :: Found
 character(len=180) :: Key, Line
 character(len=180), external :: Get_Ln
@@ -54,7 +54,7 @@ iRestart = 0
 SubScale = One
 nStateI = 1
 nStateF = 2
-Opt_Method = ' '
+Opt_Method = ''
 TDensity = .false.
 Diffuse(:) = .false.
 dLimmo(:) = [0.65_wp,Two]
@@ -81,7 +81,7 @@ do
 
   select case (Line(1:4))
     !case ('TIT')
-      !>>>>>>>>>>>>> TITL <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    !  !>>>>>>>>>>>>> TITL <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
     case ('NOFI')
       !>>>>>>>>>>>>> NOFI <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
@@ -164,9 +164,7 @@ do
       ! calculation.
       Restart = .true.
       call Qpg_iScalar('LoProp Restart',Found)
-      if (Found) then
-        call Get_iScalar('LoProp Restart',iRestart)
-      end if
+      if (Found) call Get_iScalar('LoProp Restart',iRestart)
       if (iRestart == 0) then
         write(u6,*) 'LoProp was not able to restart.'
         write(u6,*) 'Make sure that LoProp was completed on a previous run.'
@@ -209,7 +207,7 @@ do
             call Get_F1(2,Thrs2)
             call Get_I1(3,nThrs)
             call Get_F1(4,ThrsMul)
-          else if (Line(1:4) == 'END ') then
+          else if (Line(1:4) == 'END') then
             exit
           else
             write(u6,*) 'Undefined option for "DIFFuse":',Key
@@ -237,7 +235,7 @@ do
       !>>>>>>>>>>>>> LION <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       LIonize = .true.
 
-    case ('END ')
+    case ('END')
       !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       exit
 
@@ -302,7 +300,5 @@ call Close_LuSpool(LuSpool)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine ReadIn_Polar

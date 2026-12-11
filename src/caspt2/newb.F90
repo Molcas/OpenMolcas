@@ -33,7 +33,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp) :: ICASE, IDB, IDS, ISYM, NAS, NB, NCOEF, NIS, NS
-real(kind=wp), allocatable :: S(:), B(:)
+real(kind=wp), allocatable :: B(:), S(:)
 
 ! Modify B matrices, if requested.
 

@@ -40,12 +40,12 @@ integer(kind=iwp), external :: isFreeUnit
 ! For Columbus NAC
 call checknadxfl()
 if (nadxfl) then
-   lnadxfl = isFreeUnit(61)
-   call Molcas_Open(lnadxfl,'nadxfl')
+  lnadxfl = isFreeUnit(61)
+  call Molcas_Open(lnadxfl,'nadxfl')
 end if
 
 write(u6,*)
-call Banner(Label,1,len(Label)+30)
+call Banner(Label,1,len(Label,kind=iwp)+30)
 write(u6,*)
 if (.true.) then
   call TrGrd_Alaska(CGrad,CNames,Grad,nGrad,iCen)
@@ -92,14 +92,12 @@ else
 end if
 write(u6,*)
 
-return
-
 contains
 
 subroutine checknadxfl()
 
   nadxfl = .false.
-  if (Label(1:min(len(Label),14)) == 'CSF derivative') nadxfl = .true.
+  if (Label(1:min(len(Label,kind=iwp),14)) == 'CSF derivative') nadxfl = .true.
 
 end subroutine checknadxfl
 

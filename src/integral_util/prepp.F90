@@ -33,8 +33,7 @@ use iSD_data, only: iSD, iSO2Sh
 use Basis_Info, only: nBas, nBas_Aux
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
-use RICD_Info, only: Cholesky, Do_RI, Cholesky
-use dmrginfo, only: DoDMRG, LRRAS2
+use RICD_Info, only: Cholesky, Do_RI
 use etwas, only: CoulFac, ExFac, mBas, mIrrep, nAsh, nCMO, nDSO, nIsh
 use NAC, only: IsNAC
 #ifdef _CD_TIMING_
@@ -46,11 +45,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: Columbus, i, iBas, iDisk, iGo, iIrrep, ij, iost, iSeed, iSh, iSpin, iSSDM, jBas, LgToC, lRealName, MaxShlAO, &
-                     MxInShl, n, nAct, nBasI, nDim0, nDim1, nDim2, nPair, nQUad, nSA, nShell, nTsT, nXro(0:7)
-character(len=4096) :: RealName
-real(kind=wp) :: CoefR, CoefX
+                     MxInShl, n, nAct, nBasI, nPair, nQUad, nSA, nShell, nTsT, nXro(0:7)
+real(kind=wp) :: CoefR, CoefX, PDFT_Ratio, WF_Ratio
 logical(kind=iwp) :: Do_Hybrid, DoCholesky, is_error
-real(kind=wp) :: PDFT_Ratio, WF_Ratio
+character(len=4096) :: RealName
 character(len=80) :: KSDFT
 character(len=8) :: Method
 real(kind=wp), allocatable :: D1ao(:), D1AV(:), Tmp(:,:)
@@ -117,16 +115,16 @@ select case (Method)
 #   ifdef _DEBUGPRINT_
     write(u6,*)
     write(u6,'(2A)') ' Wavefunction type: ',Method
-    if (Method == 'KS-DFT  ') then
+    if (Method == 'KS-DFT') then
       write(u6,'(2A)') ' Functional type:   ',KSDFT
       Frmt = '(1X,A26,20X,F18.6)'
       write(u6,Frmt) 'Exchange scaling factor',CoefX
       write(u6,Frmt) 'Correlation scaling factor',CoefR
     end if
-  write(u6,*)
+    write(u6,*)
 #   endif
 
-    if (Method == 'MBPT2   ') then
+    if (Method == 'MBPT2') then
       Case_mp2 = .true.
       call DecideOnCholesky(DoCholesky)
       if (.not. DoCholesky) then
@@ -174,8 +172,8 @@ select case (Method)
       call DaName(lgtoc,'gtoc')
       call ddafile(lgtoc,2,G_Toc,nQuad+2,idisk)
       call Daclos(lgtoc)
-      n = int(G_Toc(nQuad+1))
-      lbin = int(G_Toc(nQuad+2))
+      n = int(G_Toc(nQuad+1),kind=iwp)
+      lbin = int(G_Toc(nQuad+2),kind=iwp)
       if (n /= nQuad) then
         call WarningMessage(2,'n /= nQuad')
         write(u6,*) 'n,nQuad=',n,nQuad
@@ -219,9 +217,7 @@ select case (Method)
     write(u6,*)
 #   endif
     if (Method == 'MCPDFT') lSA = .true.
-    if (Method == 'MSPDFT') then
-      lSA = .true.
-    end if
+    if (Method == 'MSPDFT') lSA = .true.
 
   case ('CASSCFSA','DMRGSCFS','GASSCFSA','RASSCFSA','CASPT2')
 
@@ -243,7 +239,7 @@ select case (Method)
     end if
     write(u6,*)
 #   endif
-    if (Method == 'CASPT2  ') then
+    if (Method == 'CASPT2') then
       CASPT2_On = .true.
       call DecideOnCholesky(DoCholesky)
       !if (.not. DoCholesky) then
@@ -314,9 +310,9 @@ select case (Method)
         read(LuCMOPT2) nSSDM
 
         if (nSSDM /= 0) then
-          call mma_allocate(SSDM,nBas(0)*(nBas(0)+1)/2,2,nSSDM,Label='SSDM')
+          call mma_allocate(SSDM,nTri_Elem(nBas(0)),2,nSSDM,Label='SSDM')
           do iSSDM=1,nSSDM
-            do i=1,nBas(0)*(nBas(0)+1)/2
+            do i=1,nTri_Elem(nBas(0))
               read(LuCMOPT2) SSDM(i,1,iSSDM),SSDM(i,2,iSSDM)
             end do
           end do
@@ -346,7 +342,7 @@ select case (Method)
 
       end if
     end if
-    Method = 'RASSCF  '
+    Method = 'RASSCF'
 
   case default
 
@@ -410,11 +406,11 @@ if (.not. gamma_mrcisd) then
 end if
 
 #ifdef _DEBUGPRINT_
-RlxLbl = 'D1AO    '
+RlxLbl = 'D1AO'
 call PrMtrx(RlxLbl,[iD0Lbl],iComp,[1],D0)
 RlxLbl = 'D1AO-Var'
 call PrMtrx(RlxLbl,[iD0Lbl],iComp,[1],DVar)
-RlxLbl = 'DSAO    '
+RlxLbl = 'DSAO'
 call PrMtrx(RlxLbl,[iD0Lbl],iComp,[1],DS)
 RlxLbl = 'DSAO-Var'
 call PrMtrx(RlxLbl,[iD0Lbl],iComp,[1],DSVar)
@@ -519,15 +515,6 @@ if (lpso .and. (.not. gamma_mrcisd)) then
     !   P2=sum_i <i|e_pqrs|i>
 
     call Get_dArray_chk('PLMO',G2(:,2),nG2)
-    ndim1 = 0
-    if (doDMRG) then
-      ndim0 = sum(LRras2(:))  !yma
-      ndim1 = nTri_Elem(ndim0)
-      ndim2 = nTri_Elem(ndim1)
-      do i=1,ng2
-        if (i > ndim2) G2(i,2) = Zero
-      end do
-    end if
     G2(:,1) = G2(:,1)+G2(:,2)
 #   ifdef _DEBUGPRINT_
     call TriPrt(' G2L',' ',G2(:,2),nG1)
@@ -596,7 +583,7 @@ if (lpso .and. (.not. gamma_mrcisd)) then
       PDFT_Ratio = One-WF_Ratio
     end if
     !ANDREW - modify D2: should contain only the correction pieces
-    if (Method == 'MCPDFT  ') then
+    if (Method == 'MCPDFT') then
       ! Get the D_theta piece
       call mma_allocate(D1ao,nDens)
       call Get_dArray_chk('D1ao',D1ao,ndens)
@@ -643,8 +630,6 @@ if (lpso .and. (.not. gamma_mrcisd)) then
 
     !RlxLbl = 'DLAO    '
     !call PrMtrx(RlxLbl,iD0Lbl,iComp,[1],D0(1,4))
-    ! DMRG with the reduced AS
-    !if (doDMRG) length = ndim1  !yma
   end if
 # ifdef _DEBUGPRINT_
   call TriPrt(' G2',' ',G2(1,1),nG1)

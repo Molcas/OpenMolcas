@@ -11,7 +11,7 @@
 
 subroutine Wr_Cord(nAtoms)
 
-use MPProp_globals, only: Cor, iAtomType, iAtomPar, Labe, Qnuc
+use MPProp_globals, only: Cor, iAtomPar, iAtomType, Labe, Qnuc
 use Constants, only: Angstrom
 use Definitions, only: iwp, u6
 
@@ -22,9 +22,9 @@ integer(kind=iwp) :: i, iStdOut
 iStdOut = u6
 
 write(iStdOut,*)
-write(iStdOut,'(10X,A)') ' ************************************************ '
-write(iStdOut,'(10X,A)') ' **** Cartesian Coordinates / bohr, angstrom **** '
-write(iStdOut,'(10X,A)') ' ************************************************ '
+write(iStdOut,'(10X,A)') ' ************************************************'
+write(iStdOut,'(10X,A)') ' **** Cartesian Coordinates / bohr, angstrom ****'
+write(iStdOut,'(10X,A)') ' ************************************************'
 write(iStdOut,*)
 write(iStdOut,'(A11,A7,A)') 'Center','Label', &
                             '              X              Y              Z                     X              Y              Z'
@@ -41,7 +41,5 @@ do i=1,nAtoms
   write(iStdOut,'(6X,I3,5X,A6,10X,I3,19X,F6.1,10X,I10)') i,Labe(i),iAtomType(i),Qnuc(i),iAtomPar(i)
 end do
 write(iStdOut,*)
-
-return
 
 end subroutine Wr_Cord

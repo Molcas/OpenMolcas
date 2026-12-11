@@ -19,7 +19,7 @@
 
 subroutine AddDPTC(nDPTC,nDSUM,DPTC,DSUM)
 
-use caspt2_module, only: NSYM, NFRO, NORB, NBAS
+use caspt2_module, only: NBAS, NFRO, NORB, NSYM
 use Constants, only: Half
 use Definitions, only: wp, iwp
 

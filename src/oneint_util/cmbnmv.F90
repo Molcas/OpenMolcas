@@ -50,21 +50,20 @@ do ixa=0,la
 
         ! Combine integrals
 
-        rFinal(:,iComp,ipa,ipb) = rKappa*Zeta**(-OneHalf)*Const*(rV4Int(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)+ &
-                                                                 rV2Int(:,1,ixa,ixb,1)*rV2Int(:,2,iya,iyb,2)*Rnxyz(:,3,iza,izb,0)+ &
-                                                                 rV2Int(:,1,ixa,ixb,1)*Rnxyz(:,2,iya,iyb,0)*rV2Int(:,3,iza,izb,2)+ &
-                                                                 rV2Int(:,1,ixa,ixb,2)*rV2Int(:,2,iya,iyb,1)*Rnxyz(:,3,iza,izb,0)+ &
-                                                                 Rnxyz(:,1,ixa,ixb,0)*rV4Int(:,2,iya,iyb)*Rnxyz(:,3,iza,izb,0)+ &
-                                                                 Rnxyz(:,1,ixa,ixb,0)*rV2Int(:,2,iya,iyb,1)*rV2Int(:,3,iza,izb,2)+ &
-                                                                 rV2Int(:,1,ixa,ixb,2)*Rnxyz(:,2,iya,iyb,0)*rV2Int(:,3,iza,izb,1)+ &
-                                                                 Rnxyz(:,1,ixa,ixb,0)*rV2Int(:,2,iya,iyb,2)*rV2Int(:,3,iza,izb,1)+ &
-                                                                 Rnxyz(:,1,ixa,ixb,0)*Rnxyz(:,2,iya,iyb,0)*rV4Int(:,3,iza,izb))
+        rFinal(:,iComp,ipa,ipb) = rKappa(:)*Zeta(:)**(-OneHalf)*Const* &
+                                  (rV4Int(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)+ &
+                                   rV2Int(:,1,ixa,ixb,1)*rV2Int(:,2,iya,iyb,2)*Rnxyz(:,3,iza,izb,0)+ &
+                                   rV2Int(:,1,ixa,ixb,1)*Rnxyz(:,2,iya,iyb,0)*rV2Int(:,3,iza,izb,2)+ &
+                                   rV2Int(:,1,ixa,ixb,2)*rV2Int(:,2,iya,iyb,1)*Rnxyz(:,3,iza,izb,0)+ &
+                                   Rnxyz(:,1,ixa,ixb,0)*rV4Int(:,2,iya,iyb)*Rnxyz(:,3,iza,izb,0)+ &
+                                   Rnxyz(:,1,ixa,ixb,0)*rV2Int(:,2,iya,iyb,1)*rV2Int(:,3,iza,izb,2)+ &
+                                   rV2Int(:,1,ixa,ixb,2)*Rnxyz(:,2,iya,iyb,0)*rV2Int(:,3,iza,izb,1)+ &
+                                   Rnxyz(:,1,ixa,ixb,0)*rV2Int(:,2,iya,iyb,2)*rV2Int(:,3,iza,izb,1)+ &
+                                   Rnxyz(:,1,ixa,ixb,0)*Rnxyz(:,2,iya,iyb,0)*rV4Int(:,3,iza,izb))
 
       end do
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnMV

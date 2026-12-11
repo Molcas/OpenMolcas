@@ -285,19 +285,13 @@ do iiVec=1,NumV,nFVec
     iStrt0MO = iStrt0MO+nAsh(iSym)*nBas(iSym)
 
     ! From XAj(Alpha,jMO) to aj(a,j)
-    if (TCVC) then
-      call ProdsA_1(XAj,nBas(iSym),nIsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(3,iSym,jSym)%A(:,jVec))
-    end if
+    if (TCVC) call ProdsA_1(XAj,nBas(iSym),nIsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(3,iSym,jSym)%A(:,jVec))
 
     ! From XAu(Alpha,jMO) to au(a,u)
-    if (TCVE) then
-      call ProdsA_1(XAu,nBas(iSym),nAsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(5,iSym,jSym)%A(:,jVec))
-    end if
+    if (TCVE) call ProdsA_1(XAu,nBas(iSym),nAsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(5,iSym,jSym)%A(:,jVec))
 
     ! From XAb(Alpha,jMO) to ab(a,b)
-    if (TCVF) then
-      call ProdsA_1(XAb,nBas(iSym),nSsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(6,jSym,iSym)%A(:,jVec))
-    end if
+    if (TCVF) call ProdsA_1(XAb,nBas(iSym),nSsh(jSym),CMO(iStrt0MO),nSsh(iSym),TCVX(6,jSym,iSym)%A(:,jVec))
 
     jStrt0MO = jStrt+(nFro(jSym)+nIsh(jSym))*nBas(jSym)
 
@@ -309,14 +303,10 @@ do iiVec=1,NumV,nFVec
     jStrt0MO = jStrt0MO+nAsh(jSym)*nBas(jSym)
 
     ! From XBi(Beta,jMO) to bi(b,i)
-    if (TCVCt) then
-      call ProdsA_1(XBi,nBas(jSym),nIsh(iSym),CMO(jStrt0MO),nSsh(jSym),TCVX(3,jSym,iSym)%A(:,jVec))
-    end if
+    if (TCVCt) call ProdsA_1(XBi,nBas(jSym),nIsh(iSym),CMO(jStrt0MO),nSsh(jSym),TCVX(3,jSym,iSym)%A(:,jVec))
 
     ! From XBt(Beta,jMO) to bt(b,t)
-    if (TCVEt) then
-      call ProdsA_1(XBt,nBas(jSym),nAsh(iSym),CMO(jStrt0MO),nSsh(jSym),TCVX(5,jSym,iSym)%A(:,jVec))
-    end if
+    if (TCVEt) call ProdsA_1(XBt,nBas(jSym),nAsh(iSym),CMO(jStrt0MO),nSsh(jSym),TCVX(5,jSym,iSym)%A(:,jVec))
 
     ! End of Transformations
 
@@ -332,7 +322,5 @@ do iiVec=1,NumV,nFVec
   call mma_deallocate(FAB)
 end do
 ! END LOOP iiVec
-
-return
 
 end subroutine Cho_TraA

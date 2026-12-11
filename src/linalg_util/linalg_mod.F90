@@ -17,8 +17,10 @@ module linalg_mod
 #include "macros.fh"
 #include "intent.fh"
 
-use sorting, only: sort, argsort
-use sorting_funcs, only: leq_i, leq_r, geq_r
+use sorting, only: argsort, sort
+use sorting_funcs, only: geq_r, leq_i, leq_r
+use BLAS_wrappers, only: dgemm_, zgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne
 use Definitions, only: wp, iwp
@@ -29,7 +31,7 @@ use Definitions, only: BLASR8
 implicit none
 private
 
-public :: mult, sym_diagonalize, is_close, operator(.isclose.), dot_product_, norm, canonicalize, Gram_Schmidt, Canonical, Lowdin, &
+public :: Canonical, canonicalize, dot_product_, Gram_Schmidt, is_close, operator(.isclose.), Lowdin, mult, norm, sym_diagonalize, &
           symmetric
 ! TODO Move to different module
 public :: abort_, verify_
@@ -135,11 +137,11 @@ subroutine mult_2D(A,B,C,transpA,transpB)
   real(kind=wp), intent(in) :: A(:,:), B(:,:)
   real(kind=wp), intent(out) :: C(:,:)
   logical(kind=iwp), intent(in), optional :: transpA, transpB
-  logical(kind=iwp) :: transpA_, transpB_
-  integer(kind=iwp) :: M, N, K_1, K
+  integer(kind=iwp) :: K, K_1, M, N
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
   integer(kind=iwp) :: K_2
 # endif
+  logical(kind=iwp) :: transpA_, transpB_
   debug_function_name('mult_2D')
 
   if (present(transpA)) then
@@ -153,19 +155,20 @@ subroutine mult_2D(A,B,C,transpA,transpB)
     transpB_ = .false.
   end if
 
-  M = size(A,merge(2,1,transpA_))
-  ASSERT(M == size(C,1))
-  N = size(B,merge(1,2,transpB_))
-  ASSERT(N == size(C,2))
-  K_1 = size(A,merge(1,2,transpA_))
+  M = size(A,merge(2,1,transpA_),kind=iwp)
+  ASSERT(M == size(C,1,kind=iwp))
+  N = size(B,merge(1,2,transpB_),kind=iwp)
+  ASSERT(N == size(C,2,kind=iwp))
+  K_1 = size(A,merge(1,2,transpA_),kind=iwp)
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  K_2 = size(B,merge(2,1,transpB_))
+  K_2 = size(B,merge(2,1,transpB_),kind=iwp)
 # endif
   ASSERT(K_1 == K_2)
   K = K_1
 
   ASSERT(wp == BLASR8)
-  call dgemm_(merge('T','N',transpA_),merge('T','N',transpB_),M,N,K,One,A,size(A,1),B,size(B,1),Zero,C,size(C,1))
+  call dgemm_(merge('T','N',transpA_),merge('T','N',transpB_),M,N,K,One,A,size(A,1,kind=iwp),B,size(B,1,kind=iwp),Zero,C, &
+              size(C,1,kind=iwp))
 end subroutine mult_2D
 
 !>  @brief
@@ -188,11 +191,11 @@ subroutine multZ_2D(A,B,C,transpA,transpB)
   complex(kind=wp), intent(in) :: A(:,:), B(:,:)
   complex(kind=wp), intent(out) :: C(:,:)
   logical(kind=iwp), intent(in), optional :: transpA, transpB
-  logical(kind=iwp) :: transpA_, transpB_
-  integer(kind=iwp) :: M, N, K_1, K
+  integer(kind=iwp) :: K, K_1, M, N
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
   integer(kind=iwp) :: K_2
 # endif
+  logical(kind=iwp) :: transpA_, transpB_
 
   if (present(transpA)) then
     transpA_ = transpA
@@ -205,19 +208,20 @@ subroutine multZ_2D(A,B,C,transpA,transpB)
     transpB_ = .false.
   end if
 
-  M = size(A,merge(2,1,transpA_))
-  ASSERT(m == size(C,1))
-  N = size(B,merge(1,2,transpB_))
-  ASSERT(n == size(C,2))
-  K_1 = size(A,merge(1,2,transpA_))
+  M = size(A,merge(2,1,transpA_),kind=iwp)
+  ASSERT(m == size(C,1,kind=iwp))
+  N = size(B,merge(1,2,transpB_),kind=iwp)
+  ASSERT(n == size(C,2,kind=iwp))
+  K_1 = size(A,merge(1,2,transpA_),kind=iwp)
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  K_2 = size(B,merge(2,1,transpB_))
+  K_2 = size(B,merge(2,1,transpB_),kind=iwp)
 # endif
   ASSERT(K_1 == K_2)
   K = K_1
 
   ASSERT(wp == BLASR8)
-  call zgemm_(merge('C','N',transpA_),merge('C','N',transpB_),M,N,K,cOne,A,size(A,1),B,size(B,1),cZero,C,size(C,1))
+  call zgemm_(merge('C','N',transpA_),merge('C','N',transpB_),M,N,K,cOne,A,size(A,1,kind=iwp),B,size(B,1,kind=iwp),cZero,C, &
+              size(C,1,kind=iwp))
 end subroutine multZ_2D
 
 !>  @brief
@@ -236,8 +240,8 @@ subroutine mult_2D_1D(A,x,y,transpA)
   real(kind=wp), intent(in) :: A(:,:), x(:)
   real(kind=wp), intent(out) :: y(:)
   logical(kind=iwp), intent(in), optional :: transpA
+  integer(kind=iwp) :: K, M, N
   logical(kind=iwp) :: transpA_
-  integer(kind=iwp) :: M, N, K
 
   if (present(transpA)) then
     transpA_ = transpA
@@ -245,14 +249,14 @@ subroutine mult_2D_1D(A,x,y,transpA)
     transpA_ = .false.
   end if
 
-  M = size(A,merge(1,2,.not. transpA_))
-  ASSERT(M == size(y,1))
+  M = size(A,merge(1,2,.not. transpA_),kind=iwp)
+  ASSERT(M == size(y,1,kind=iwp))
   N = 1
-  K = size(A,merge(2,1,.not. transpA_))
-  ASSERT(M == size(x,1))
+  K = size(A,merge(2,1,.not. transpA_),kind=iwp)
+  ASSERT(M == size(x,1,kind=iwp))
 
   ASSERT(wp == BLASR8)
-  call dgemm_(merge('T','N',transpA_),'N',M,N,K,One,A,size(A,1),x,size(x,1),Zero,y,size(y,1))
+  call dgemm_(merge('T','N',transpA_),'N',M,N,K,One,A,size(A,1,kind=iwp),x,size(x,1,kind=iwp),Zero,y,size(y,1,kind=iwp))
 end subroutine mult_2D_1D
 
 !>  @brief
@@ -278,14 +282,12 @@ end subroutine mult_2D_1D
 !>  @param[in] transpB Optional argument to specify that B
 !>      should be transposed.
 subroutine mult_2D_raw(A,shapeA,B,shapeB,C,transpA,transpB)
-  real(kind=wp), target, intent(in) :: A(*)
-  integer(kind=iwp), intent(in) :: shapeA(2)
-  real(kind=wp), target, intent(in) :: B(*)
-  integer(kind=iwp), intent(in) :: shapeB(2)
+  real(kind=wp), target, intent(in) :: A(*), B(*)
+  integer(kind=iwp), intent(in) :: shapeA(2), shapeB(2)
   real(kind=wp), target, intent(_OUT_) :: C(*)
   logical(kind=iwp), intent(in), optional :: transpA, transpB
-  logical(kind=iwp) :: transpA_, transpB_
   integer(kind=iwp) :: shapeC(2)
+  logical(kind=iwp) :: transpA_, transpB_
   real(kind=wp), pointer :: ptr_A(:,:), ptr_B(:,:), ptr_C(:,:)
 
   if (present(transpA)) then
@@ -299,7 +301,7 @@ subroutine mult_2D_raw(A,shapeA,B,shapeB,C,transpA,transpB)
     transpB_ = .false.
   end if
 
-  shapeC = [merge(shapeA(1),shapeA(2),.not. transpA_),merge(shapeB(2),shapeB(1),.not. transpB_)]
+  shapeC(:) = [merge(shapeA(1),shapeA(2),.not. transpA_),merge(shapeB(2),shapeB(1),.not. transpB_)]
 
   ptr_A(1:shapeA(1),1:shapeA(2)) => A(1:product(shapeA))
   ptr_B(1:shapeB(1),1:shapeB(2)) => B(1:product(shapeB))
@@ -325,16 +327,16 @@ subroutine sym_diagonalize(A,V,lambda,info)
   real(kind=wp), intent(in) :: A(:,:)
   real(kind=wp), intent(out) :: V(:,:), lambda(:)
   integer(kind=iwp), intent(out), optional :: info
-  integer(kind=iwp), parameter :: do_worksize_query = -1
   integer(kind=iwp) :: info_
-  real(kind=wp), allocatable :: work(:)
   real(kind=wp) :: dummy(2), query_result(2)
+  real(kind=wp), allocatable :: work(:)
+  integer(kind=iwp), parameter :: do_worksize_query = -1
 
   ASSERT(symmetric(A))
 
   V(:,:) = A(:,:)
   info_ = 0
-  call dsyev_('V','L',size(V,2),dummy,size(V,1),dummy,query_result,do_worksize_query,info_)
+  call dsyev_('V','L',size(V,2,kind=iwp),dummy,size(V,1,kind=iwp),dummy,query_result,do_worksize_query,info_)
 
   if (info_ /= 0) then
     if (present(info)) then
@@ -344,9 +346,9 @@ subroutine sym_diagonalize(A,V,lambda,info)
     end if
   end if
 
-  call mma_allocate(work,int(query_result(1)))
+  call mma_allocate(work,int(query_result(1),kind=iwp))
   info_ = 0
-  call dsyev_('V','L',size(V,2),V,size(V,1),lambda,work,size(work),info_)
+  call dsyev_('V','L',size(V,2,kind=iwp),V,size(V,1,kind=iwp),lambda,work,size(work,kind=iwp),info_)
   call mma_deallocate(work)
 
   if (info_ /= 0) then
@@ -363,7 +365,7 @@ end subroutine sym_diagonalize
 subroutine order_eigenvectors(V,lambda)
   real(kind=wp), intent(inout) :: V(:,:), lambda(:)
   integer(kind=iwp), allocatable :: idx(:)
-  call mma_allocate(idx,size(lambda))
+  call mma_allocate(idx,size(lambda,kind=iwp))
   idx(:) = argsort(lambda,leq_r)
   V(:,:) = V(:,idx)
   lambda(:) = lambda(idx)
@@ -389,24 +391,22 @@ end subroutine order_eigenvectors
 subroutine determine_eigenspaces(lambda,dimensions)
   real(kind=wp), intent(inout) :: lambda(:)
   integer(kind=iwp), allocatable, intent(out) :: dimensions(:)
+  integer(kind=iwp) :: i, low, n_spaces
   integer(kind=iwp), allocatable :: d_buffer(:)
-  integer(kind=iwp) :: i, low
-  integer(kind=iwp) :: n_spaces
 
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  if (any(lambda(2:) < lambda(:size(lambda)-1))) then
+  if (any(lambda(2:) < lambda(:size(lambda,kind=iwp)-1))) &
     call abort_('Eigenvalues not sorted in '//__FILE__)
-  end if
 # endif
 
-  call mma_allocate(d_buffer,size(lambda))
+  call mma_allocate(d_buffer,size(lambda,kind=iwp))
   d_buffer(:) = 0
 
   low = 1
   n_spaces = 1
-  do i=1,size(lambda)
+  do i=1,size(lambda,kind=iwp)
     d_buffer(n_spaces) = d_buffer(n_spaces)+1
-    if (i+1 <= size(lambda)) then
+    if (i+1 <= size(lambda,kind=iwp)) then
       if (.not. is_close(lambda(i),lambda(i+1),epsilon(lambda)*1.0e3_wp,1.0e-8_wp)) then
         n_spaces = n_spaces+1
         lambda(low:i) = mean(lambda(low:i))
@@ -421,46 +421,46 @@ subroutine determine_eigenspaces(lambda,dimensions)
   dimensions(:) = d_buffer(:n_spaces)
   call mma_deallocate(d_buffer)
 
-contains
+  contains
+
   pure function mean(X)
     real(kind=wp) :: mean
     real(kind=wp), intent(in) :: X(:)
-    mean = sum(X)/size(X)
+    mean = sum(X)/size(X,kind=iwp)
   end function mean
 end subroutine determine_eigenspaces
 
 subroutine base_canonicalize(self,V,lambda)
   class(ParentCanonicalize_t), intent(in) :: self
   real(kind=wp), intent(inout) :: V(:,:), lambda(:)
+  integer(kind=iwp) :: d, i, j, low, n_new
+  integer(kind=iwp), allocatable :: dimensions(:), idx(:)
   !> The norms of the projections
-  real(kind=wp), allocatable :: norms_projections(:)
-  integer(kind=iwp) :: low, i, j, d, n_new
-  integer(kind=iwp), allocatable :: idx(:), dimensions(:)
-  real(kind=wp), allocatable :: projections(:,:), ONB(:,:)
+  real(kind=wp), allocatable :: norms_projections(:), ONB(:,:), projections(:,:)
   debug_function_name('canonicalize_factory')
 
-  ASSERT(size(V,1) == size(V,2))
-  call mma_allocate(projections,size(V,1),size(V,2))
-  call mma_allocate(norms_projections,size(projections,2))
-  call mma_allocate(idx,size(V,1))
+  ASSERT(size(V,1,kind=iwp) == size(V,2,kind=iwp))
+  call mma_allocate(projections,size(V,1,kind=iwp),size(V,2,kind=iwp))
+  call mma_allocate(norms_projections,size(projections,2,kind=iwp))
+  call mma_allocate(idx,size(V,1,kind=iwp))
 
   call order_eigenvectors(V,lambda)
-  do j=1,size(V,2)
+  do j=1,size(V,2,kind=iwp)
     V(:,j) = V(:,j)/norm(V(:,j))
   end do
 
   call determine_eigenspaces(lambda,dimensions)
 
-  call mma_allocate(ONB,size(lambda),maxval(dimensions))
+  call mma_allocate(ONB,size(lambda,kind=iwp),maxval(dimensions))
 
   low = 1
-  do j=1,size(dimensions)
+  do j=1,size(dimensions,kind=iwp)
     d = dimensions(j)
     ! `self` "knows" which vectors are to be projected
     !  into V(:, low : low + d - 1)
     call self%get_projections(V(:,low:low+d-1),projections)
 
-    do i=1,size(norms_projections)
+    do i=1,size(norms_projections,kind=iwp)
       norms_projections(i) = norm(projections(:,i))
     end do
     idx(:) = argsort(norms_projections,geq_r)
@@ -498,8 +498,8 @@ subroutine project_canonical_unit_vectors(self,M,P)
   ! p_j = sum_i < b_j | v_i > v_i
   ! if b_j are canonical unit vectors, the dot product is the j-th
   ! component of v_i
-  do j=1,size(P,2)
-    do i=1,size(M,2)
+  do j=1,size(P,2,kind=iwp)
+    do i=1,size(M,2,kind=iwp)
       P(:,j) = P(:,j)+M(j,i)*M(:,i)
     end do
   end do
@@ -514,8 +514,8 @@ subroutine project_general_unit_vectors(self,M,P)
   P(:,:) = Zero
   ! calculate projections of basis b_j into eigenvectors v_i:
   ! p_j = sum_i < b_j | M_i > M_i
-  do j=1,size(P,2)
-    do i=1,size(M,2)
+  do j=1,size(P,2,kind=iwp)
+    do i=1,size(M,2,kind=iwp)
       P(:,j) = P(:,j)+dot_product_(self%ref(:,j),M(:,i))*M(:,i)
     end do
   end do
@@ -553,16 +553,15 @@ end subroutine canonicalize_general
 ! Change name from isclose to is_close, for nvfortran's sake
 ! (https://forums.developer.nvidia.com/t/nvfortran-wrong-error-compiler-is-confused-by-similar-names/186146)
 elemental function is_close(a,b,atol,rtol) result(res)
-  real(kind=wp), intent(in) :: a, b
-  real(kind=wp), intent(in) :: atol, rtol
   logical(kind=iwp) :: res
+  real(kind=wp), intent(in) :: a, b, atol, rtol
   res = abs(a-b) <= max(rtol*max(abs(a),abs(b)),atol)
 end function is_close
 
 ! Operator functions may only have two arguments.
 elemental function isclose_for_operator(a,b) result(res)
-  real(kind=wp), intent(in) :: a, b
   logical(kind=iwp) :: res
+  real(kind=wp), intent(in) :: a, b
 
   ! For real64, the epsilon is 2.3e-16 so that atol becomes roughly 2.3e-14 which is very tight.
   res = is_close(a,b,atol=epsilon(a)*1.0e2_wp,rtol=1.0e-9_wp)
@@ -586,13 +585,13 @@ end function isclose_for_operator
 !>  @author
 !>    Oskar Weser
 function dot_product_(v1,v2,S) result(dot)
+  real(kind=wp) :: dot
   real(kind=wp), intent(in) :: v1(:), v2(:)
   real(kind=wp), intent(in), optional :: S(:,:)
   real(kind=wp), allocatable :: tmp(:)
-  real(kind=wp) :: dot
 
   if (present(S)) then
-    call mma_allocate(tmp,size(v2))
+    call mma_allocate(tmp,size(v2,kind=iwp))
     call mult(S,v2,tmp)
     dot = dot_product(v1,tmp)
     call mma_deallocate(tmp)
@@ -614,9 +613,9 @@ end function dot_product_
 !>  @author
 !>    Oskar Weser
 function norm(v,S) result(L)
+  real(kind=wp) :: L
   real(kind=wp), intent(in) :: v(:)
   real(kind=wp), intent(in), optional :: S(:,:)
-  real(kind=wp) :: L
   if (present(S)) then
     L = sqrt(dot_product_(v,v,S))
   else
@@ -635,8 +634,8 @@ pure function symmetric(M)
   integer(kind=iwp) :: i, j
 
   symmetric = .true.
-  do j=1,size(M,2)
-    do i=j,size(M,1)
+  do j=1,size(M,2,kind=iwp)
+    do i=j,size(M,1,kind=iwp)
       if (.not. (M(i,j) .isclose. M(j,i))) then
         symmetric = .false.
         return
@@ -664,13 +663,13 @@ subroutine Lowdin(basis,ONB,S)
   real(kind=wp), intent(out) :: ONB(:,:)
   real(kind=wp), intent(in), optional :: S(:,:)
   integer(kind=iwp) :: i
-  real(kind=wp), allocatable :: U(:,:), s_diag(:), X(:,:), S_transf(:,:), tmp(:,:)
+  real(kind=wp), allocatable :: s_diag(:), S_transf(:,:), tmp(:,:), U(:,:), X(:,:)
 
-  call mma_allocate(S_transf,size(S,1),size(S,2))
-  call mma_allocate(U,size(S,1),size(S,2))
-  call mma_allocate(X,size(S,1),size(S,2))
-  call mma_allocate(tmp,size(S,1),size(S,2))
-  call mma_allocate(s_diag,size(S,2))
+  call mma_allocate(S_transf,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(U,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(X,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(tmp,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(s_diag,size(S,2,kind=iwp))
 
   ! Transform AO-overlap matrix S to the overlap matrix of basis.
   ! S_transf = basis^T S basis
@@ -685,11 +684,11 @@ subroutine Lowdin(basis,ONB,S)
   call sym_diagonalize(S_transf,U,s_diag)
   call canonicalize(U,s_diag)
 
-  call verify_(all(s_diag > 1.0e-10_wp), 'Linear dependency detected. Lowdin can''t cure it. '// &
-                                         'Please use Gram_Schmidt or Canonical orthonormalization.')
+  call verify_(all(s_diag > 1.0e-10_wp), &
+               "Linear dependency detected. Lowdin can't cure it. Please use Gram_Schmidt or Canonical orthonormalization.")
 
   ! X = U s_diag^{-1/2} U^T
-  do i=1,size(tmp,2)
+  do i=1,size(tmp,2,kind=iwp)
     tmp(:,i) = U(:,i)/sqrt(s_diag(i))
   end do
   call mult(tmp,U,X,transpB=.true.)
@@ -732,17 +731,17 @@ subroutine Canonical(basis,n_to_ON,ONB,n_new,S)
   real(kind=wp), intent(out) :: ONB(:,:)
   integer(kind=iwp), intent(out) :: n_new
   real(kind=wp), intent(in), optional :: S(:,:)
-  logical(kind=iwp) :: lin_dep_detected
   integer(kind=iwp) :: i
+  logical(kind=iwp) :: lin_dep_detected
   integer(kind=iwp), allocatable :: idx(:)
-  real(kind=wp), allocatable :: U(:,:), s_diag(:), S_transf(:,:), X(:,:), tmp(:,:)
+  real(kind=wp), allocatable :: s_diag(:), S_transf(:,:), tmp(:,:), U(:,:), X(:,:)
 
-  call mma_allocate(S_transf,size(S,1),size(S,2))
-  call mma_allocate(U,size(S,1),size(S,2))
-  call mma_allocate(s_diag,size(S,2))
-  call mma_allocate(X,size(S,1),size(S,2))
-  call mma_allocate(idx,size(S,1))
-  call mma_allocate(tmp,size(S,1),size(S,2))
+  call mma_allocate(S_transf,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(U,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(s_diag,size(S,2,kind=iwp))
+  call mma_allocate(X,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(idx,size(S,1,kind=iwp))
+  call mma_allocate(tmp,size(S,1,kind=iwp),size(S,2,kind=iwp))
 
   ! Transform AO-overlap matrix S to the overlap matrix of basis.
   ! We search X that diagonalizes basis^T S basis
@@ -816,26 +815,26 @@ subroutine Gram_Schmidt(basis,n_to_ON,ONB,n_new,S)
   real(kind=wp), target, intent(out) :: ONB(:,:)
   integer(kind=iwp), intent(out) :: n_new
   real(kind=wp), intent(in), optional :: S(:,:)
-  real(kind=wp) :: L
   integer(kind=iwp) :: i, j
-  logical(kind=iwp) :: lin_dep_detected, improve_solution
-  real(kind=wp), allocatable :: previous(:), correction(:), v(:)
+  real(kind=wp) :: L
+  logical(kind=iwp) :: improve_solution, lin_dep_detected
+  real(kind=wp), allocatable :: correction(:), previous(:), v(:)
   real(kind=wp), pointer :: curr(:)
 
-  call mma_allocate(previous,size(basis,1))
-  call mma_allocate(correction,size(basis,1))
-  call mma_allocate(v,size(basis,1))
+  call mma_allocate(previous,size(basis,1,kind=iwp))
+  call mma_allocate(correction,size(basis,1,kind=iwp))
+  call mma_allocate(v,size(basis,1,kind=iwp))
 
   n_new = 0
   ONB(:,n_to_ON+1:) = basis(:,n_to_ON+1:)
   do i=1,n_to_ON
     curr => ONB(:,n_new+1)
-    curr = basis(:,i)
+    curr(:) = basis(:,i)
 
     improve_solution = .true.
     lin_dep_detected = .false.
     do while (improve_solution .and. (.not. lin_dep_detected))
-      correction = Zero
+      correction(:) = Zero
       if (present(S)) then
         call mult(S,curr,v)
       else
@@ -845,16 +844,12 @@ subroutine Gram_Schmidt(basis,n_to_ON,ONB,n_new,S)
       do j=1,n_new
         correction(:) = correction(:)+ONB(:,j)*dot_product(ONB(:,j),v)
       end do
-      curr = curr-correction
+      curr(:) = curr(:)-correction(:)
       improve_solution = norm(correction,S=S) > 0.1_wp
       L = norm(curr,S=S)
       lin_dep_detected = L < 1.0e-10_wp
-      if (.not. lin_dep_detected) then
-        curr = curr/L
-      end if
-      if (.not. (improve_solution .or. lin_dep_detected)) then
-        n_new = n_new+1
-      end if
+      if (.not. lin_dep_detected) curr(:) = curr(:)/L
+      if (.not. (improve_solution .or. lin_dep_detected)) n_new = n_new+1
     end do
   end do
   ONB(:,n_new+1:n_to_ON) = basis(:,n_new+1:n_to_ON)
@@ -888,9 +883,7 @@ end subroutine pure_abort
 subroutine verify_(test_expression,message)
   logical(kind=iwp), intent(in) :: test_expression
   character(len=*), intent(in) :: message
-  if (.not. test_expression) then
-    call abort_(message)
-  end if
+  if (.not. test_expression) call abort_(message)
 end subroutine verify_
 
 end module linalg_mod

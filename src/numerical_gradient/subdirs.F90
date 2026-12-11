@@ -18,9 +18,9 @@ module subdirs
 implicit none
 private
 
-character(len=1024) :: Sub, OldWorkDir, NewWorkDir
+character(len=1024) :: NewWorkDir, OldWorkDir, Sub
 
-public :: f_setsubdir, Sub, OldWorkDir, NewWorkDir
+public :: f_setsubdir, NewWorkDir, OldWorkDir, Sub
 
 contains
 
@@ -29,7 +29,7 @@ subroutine f_setsubdir(sub)
   use, intrinsic :: iso_c_binding, only: c_null_char
   character(len=*), intent(in) :: sub
   interface
-    subroutine c_setsubdir(sub) bind(C,name="setsubdir")
+    subroutine c_setsubdir(sub) bind(C,name='setsubdir')
       use, intrinsic :: iso_c_binding, only: c_char
       character(kind=c_char) :: sub(*)
     end subroutine c_setsubdir

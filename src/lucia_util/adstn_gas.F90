@@ -268,7 +268,7 @@ if (NKSTR /= 0) then
       MULT = MULT*NIRREP
     end do
     ISMFGS(IOBTP) = ISAVE
-    IBSTRINI = int(OFFI(IOFF))
+    IBSTRINI = int(OFFI(IOFF),kind=iwp)
     !write(u6,*) ' IOFF IBSTRINI ',IOFF,IBSTRINI
     ! Number of strings before active GAS space
     NSTB = 1

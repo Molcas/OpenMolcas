@@ -61,8 +61,6 @@ call mma_deallocate(CavSph)
 call RecPrt('Electric Field',' ',Cavxyz,nTri3_Elem1(lMax),1)
 #endif
 
-return
-
 contains
 
 pure function f(Eps_,l)

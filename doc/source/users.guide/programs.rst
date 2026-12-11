@@ -20,6 +20,7 @@ Programs
    programs/dimerpert
    programs/dmrgscf
    programs/dynamix
+   programs/eda
    programs/embq
    programs/espf
    programs/expbas
@@ -57,7 +58,6 @@ Programs
    programs/rasscf
    programs/rassi
    programs/rhodyn
-   programs/rpa
    programs/scf
    programs/seward
    programs/single_aniso

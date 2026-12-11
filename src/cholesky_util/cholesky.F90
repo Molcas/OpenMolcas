@@ -125,7 +125,7 @@ real(kind=wp), pointer :: Diag(:) => null(), Diag_G(:) => null()
 integer(kind=iwp), parameter :: CHO_NDECALG = 6, ChoIniCheck = -6543210, INF_DIAG = 6, INF_IN2 = 5, INF_INIT = 3, INF_INT = 6, &
                                 INF_PASS = 3, INF_PROGRESS = 4, INF_SUBTR1 = 6, INF_TIMING = 2, INF_VECBUF = 3, INFVEC_N2 = 5, &
                                 NALQUA = 2, RUN_EXTERNAL = 2, RUN_INTERNAL = 1
-real(kind=wp), parameter :: THRDEF = 1.0D-4
+real(kind=wp), parameter :: THRDEF = 1.0e-4_wp
 character(len=*), parameter :: REONAM = 'CHFV'
 
 public :: BkmThr, BkmVec, BLOCKSIZE, ChFracMem, CHKONLY, CHO_1CENTER, CHO_ADRVEC, CHO_DECALG, CHO_DECALG_DEF, CHO_DIACHK, &

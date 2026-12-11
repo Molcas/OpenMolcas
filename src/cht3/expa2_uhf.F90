@@ -37,6 +37,4 @@ if (NSP < 0) then
   end do
 end if
 
-return
-
 end subroutine EXPA2_UHF

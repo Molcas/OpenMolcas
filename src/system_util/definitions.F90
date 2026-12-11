@@ -85,16 +85,16 @@ integer(kind=iwp), parameter :: HDF5Int = int32
 ! (assume 'a' uses 1 byte)
 #include "compiler_features.h"
 integer(kind=iwp), parameter :: &
-#ifdef SIZE_INITIALIZATION
+#                               ifdef SIZE_INITIALIZATION
                                 ItoB = storage_size(1_iwp)/storage_size('a'), &
                                 RtoB = storage_size(1.0_wp)/storage_size('a'), &
                                 RtoI = storage_size(1.0_wp)/storage_size(1_iwp), &
                                 CtoB = storage_size((1.0_wp,0.0_wp))/storage_size('a')
-#elif defined (_I8_)
+#                               elif defined (_I8_)
                                 ItoB = 8, RtoB = 8, RtoI = 1, CtoB = 16
-#else
+#                               else
                                 ItoB = 4, RtoB = 8, RtoI = 2, CtoB = 16
-#endif
+#                               endif
 
 ! Output, input and error units, typically 6, 5 & 0, but they could be something else
 integer(kind=iwp), parameter :: u0 = error_unit, &

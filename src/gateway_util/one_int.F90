@@ -15,6 +15,7 @@ subroutine One_Int(Kernel,Array,nArray,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2
 use Basis_Info, only: Shells
 use Real_Spherical, only: ipSph, RSph
 use Integral_interfaces, only: prm_kernel
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -67,7 +68,5 @@ call mma_deallocate(pSAR)
 #ifdef _DEBUGPRINT_
 call RecPrt('S_AR in Sphericals',' ',SAR,iCmp_a*iCmp_r,nCntrc_a*nCntrc_r)
 #endif
-
-return
 
 end subroutine One_Int

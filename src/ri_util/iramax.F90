@@ -59,6 +59,4 @@ else
 
 end if
 
-return
-
 end function irAmax

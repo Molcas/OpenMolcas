@@ -28,6 +28,4 @@ if (iarr(2) > iarr(1)) then
 end if
 iarr(iarr(2)) = ival
 
-return
-
 end subroutine istkpush_cvb

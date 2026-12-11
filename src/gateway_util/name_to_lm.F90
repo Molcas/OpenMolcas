@@ -38,14 +38,15 @@
 
 subroutine Name_to_lm(BName,l,m)
 
+use Index_Functions, only: nTri_Elem
 use define_af, only: AngTp
 use Definitions, only: iwp
 
 implicit none
 character(len=*), intent(in) :: BName
 integer(kind=iwp), intent(out) :: l, m
-character :: Letter
 integer(kind=iwp) :: i, lx, ly, lz
+character :: Letter
 
 Letter = BName(3:3)
 call LoCase(Letter)
@@ -73,7 +74,7 @@ end if
 ! Parse the label for other cases
 l = -1
 ! Find if there is an angular label
-do i=lbound(AngTp,1),ubound(AngTp,1)
+do i=lbound(AngTp,1,kind=iwp),ubound(AngTp,1,kind=iwp)
   if (Letter == AngTp(i)) then
     l = i
     exit
@@ -95,9 +96,7 @@ else
   read(BName(4:5),*) ly
   read(BName(6:7),*) lz
   l = -lx-ly-lz
-  m = (ly+lz)*(ly+lz+1)/2-(lx+ly)
+  m = nTri_Elem(ly+lz)-(lx+ly)
 end if
-
-return
 
 end subroutine Name_to_lm

@@ -28,6 +28,4 @@ do k=1,n-1
   end do
 end do
 
-return
-
 end subroutine pa_sort

@@ -49,9 +49,7 @@ else if (DKH_para == 4) then
   dkcof(3) = Half
   do i=4,N,2
     dkcof(i) = dkcof(i-2)*(i-1)/real(i,kind=wp)
-    if (i < N) then
-      dkcof(i+1) = dkcof(i)
-    end if
+    if (i < N) dkcof(i+1) = dkcof(i)
   end do
 else if (DKH_para == 1) then
   ! opt ( M. Reiher )
@@ -69,12 +67,8 @@ else if (DKH_para == 1) then
       d = d-c
     end do
     dkcof(i) = d*sqrt(Two)
-    if (i < n) then
-      dkcof(i+1) = dkcof(i)
-    end if
+    if (i < n) dkcof(i+1) = dkcof(i)
   end do
 end if
-
-return
 
 end subroutine dkh_cofu

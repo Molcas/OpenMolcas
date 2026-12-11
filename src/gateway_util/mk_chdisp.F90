@@ -80,7 +80,7 @@ do iIrrep=0,nIrrep-1
         iComp = 2**iCar
         if (TstFnc(dc(mdc)%iCoSet,iIrrep,iComp,dc(mdc)%nStab) .and. (.not. dbsc(iCnttp)%pChrg)) then
           iDisp = iDisp+1
-          ChDisp(iDisp) = ' '
+          ChDisp(iDisp) = ''
           write(ChDisp(iDisp)(1:LenIn+6),'(A,1X,A1)') dc(mdc)%LblCnt(1:LenIn+4),xyz(iCar)
           DegDisp(iDisp) = nIrrep/dc(mdc)%nStab
           nDisp(iIrrep) = nDisp(iIrrep)+1
@@ -108,6 +108,5 @@ call mma_deallocate(DegDisp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_ChDisp

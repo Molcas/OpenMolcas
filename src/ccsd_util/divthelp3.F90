@@ -58,6 +58,4 @@ do i=2,dimi
   end do
 end do
 
-return
-
 end subroutine divthelp3

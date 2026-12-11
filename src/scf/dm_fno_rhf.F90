@@ -23,6 +23,7 @@ subroutine DM_FNO_RHF(irc,nSym,nBas,nFro,nIsh,nSsh,nDel,CMOI,EOcc,EVir,DM0,DM)
 use Index_Functions, only: nTri_Elem
 use ChoMP2, only: MP2_small
 use Molcas, only: MxBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -133,8 +134,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if
@@ -218,7 +219,5 @@ end do
 call mma_deAllocate(EOrb)
 call mma_deAllocate(DMAT)
 call mma_deallocate(CMO)
-
-return
 
 end subroutine DM_FNO_RHF

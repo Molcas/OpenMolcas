@@ -30,8 +30,9 @@ use Isotopes, only: PTab
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: Align_Only, Do_Align, E1, E2, lRP, lRP_Post, SadStep, Shake
 use Symmetry_Info, only: nIrrep, VarR, VarT
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Four, Half, OneHalf, Angstrom
+use Constants, only: Zero, One, Two, Four, Half, Quart, OneHalf, Angstrom
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -327,7 +328,7 @@ if (Not_First_Iter) then
     Update = Two
     Delta = Half-6.25_wp*(E2-E1)
     Delta = min(Delta,0.75_wp)
-    Delta = max(Delta,0.25_wp)
+    Delta = max(Delta,Quart)
     if (Mode == 'R') then
       HSR = (One-Delta)*HSR
     else
@@ -435,9 +436,7 @@ if (Not_First_Iter) then
           dHSR = SadStep*0.6_wp
         else
           dHSR = SadStep
-          if (isaddle > 1) then
-            dHSR = SadStep*1.3_wp
-          end if
+          if (isaddle > 1) dHSR = SadStep*1.3_wp
         end if
       end if
       call mma_deallocate(XYZ)
@@ -479,7 +478,7 @@ else
     Update = Two
     Delta = Half-6.25_wp*(E2-E1)
     Delta = min(Delta,0.75_wp)
-    Delta = max(Delta,0.25_wp)
+    Delta = max(Delta,Quart)
     if (Mode == 'R') then
       HSR = (One-Delta)*HSR
     else
@@ -701,7 +700,6 @@ call FinishUp()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 contains
 

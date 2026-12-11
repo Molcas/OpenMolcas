@@ -35,9 +35,7 @@ real(kind=wp) :: thr
 real(kind=wp), parameter :: thr0 = 1.0e-6_wp
 
 thr = min(ThrCom,thr0)
-if ((delta >= Zero) .and. (delta <= One)) then
-  thr = thr*delta
-end if
+if ((delta >= Zero) .and. (delta <= One)) thr = thr*delta
 Cho_LK_ScreeningThreshold = max(thr,1.0e-15_wp)
 #ifdef _DEBUGPRINT_
 write(u6,'(4(A,ES15.6))') 'ThrCom=',ThrCom,' thr0=',thr0,' delta=',delta,' Cho_LK_ScreeningThreshold=',Cho_LK_ScreeningThreshold

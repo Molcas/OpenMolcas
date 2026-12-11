@@ -20,7 +20,7 @@ set (sources
      cho_ri_putinfo.F90
      cho_ri_swapvecunit.F90
      cho_x_setab.F90
-     compute_a_jk.F90
+     compute_a_jk_mp2.F90
      compute_auxvec.F90
      compute_b.F90
      compute_txy.F90

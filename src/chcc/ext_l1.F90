@@ -22,6 +22,4 @@ real(kind=wp), intent(out) :: V2(no,dima,dimc)
 
 V2(:,:,:) = V1(1:no,adda+1:adda+dima,:)
 
-return
-
 end subroutine Ext_L1

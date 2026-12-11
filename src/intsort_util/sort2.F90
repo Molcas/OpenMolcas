@@ -48,10 +48,12 @@ subroutine SORT2()
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: iTri, nTri_Elem
+use Symmetry_Info, only: Mul
 use TwoDat, only: lStRec, nBatch, RAMD
 use sort_data, only: IndBin, lSll, LuTwo, MxOrd, mxSyP, nBs, nSkip, nSln, nSyOp, Square, ValBin
-use stdalloc, only: mma_allocate, mma_deallocate, mma_maxINT
 use PrintLevel, only: nPrint
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxINT
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -60,7 +62,7 @@ integer(kind=iwp) :: ib, iBatch, iBin, ibj, iDisk, iErr, iOff, iOpt, iOrd, iPrin
                      iSymi, iSymj, jb, jSkip, jSymj, kb, kbl, kSkip, kSybll, kSymk, kSyml, kSymMx, lb, lSkip, lSlice, lSrtA, &
                      lSrtA_, lStk, lStk_Max, lSyml, lSymMx, mxij, nij, nSlice, nStk, nSym
 integer(kind=iwp), allocatable :: IOStk(:)
-real(kind=wp), allocatable :: SrtA(:), Scr(:)
+real(kind=wp), allocatable :: Scr(:), SrtA(:)
 
 !----------------------------------------------------------------------*
 !     pick up the print level                                          *
@@ -91,11 +93,11 @@ do iSymi=1,nSym
   ib = nBs(iSymi)
   iSkip = nSkip(iSymi)
   do jSymj=1,iSymi
-    iSymj = 1+ieor(iSymi-1,jSymj-1)
-    iSyblj = jSymj+iSymi*(iSymi-1)/2
+    iSymj = Mul(iSymi,jSymj)
+    iSyblj = iTri(iSymi,jSymj)
     jb = nBs(jSymj)
     ibj = ib*jb
-    if (iSymi == jSymj) ibj = ib*(ib+1)/2
+    if (iSymi == jSymj) ibj = nTri_Elem(ib)
     jSkip = nSkip(jSymj)
     kSymMx = iSymi
     if (Square) kSymMx = nSym
@@ -105,12 +107,12 @@ do iSymi=1,nSym
       lSymMx = jSymj
       if ((kSymk /= iSymi) .or. Square) lSymMx = kSymk
       do lSyml=1,lSymMx
-        kSyml = 1+ieor(kSymk-1,lSyml-1)
-        kSybll = lSyml+kSymk*(kSymk-1)/2
-        if (ieor(iSymj-1,kSyml-1) == 0) then
+        kSyml = Mul(kSymk,lSyml)
+        kSybll = iTri(kSymk,lSyml)
+        if (Mul(iSymj,kSyml) == 1) then
           lb = nBs(lSyml)
           kbl = kb*lb
-          if (kSymk == lSyml) kbl = kb*(kb+1)/2
+          if (kSymk == lSyml) kbl = nTri_Elem(kb)
           lSkip = nSkip(lSyml)
           iSyBlk = kSybll+mxSyP*(iSyblj-1)
 
@@ -135,7 +137,7 @@ do iSymi=1,nSym
               !*********************************************************
               !                                                        *
               ! Sorting option
-              !
+
               nSlice = nSln(iSyBlk)
               lSlice = lSll(iSyBlk)
               nij = lSlice/kbl
@@ -211,7 +213,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine SORT2

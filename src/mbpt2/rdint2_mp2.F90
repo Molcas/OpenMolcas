@@ -16,6 +16,7 @@ subroutine RDINT2_MP2(IPRX)
 ! TWO-ELECTRON TRANSFORMATION PROGRAM TRA2. IT CAN BE CALLED BY
 ! TR2CTL IMMEDIATELY AFTER THE CALL TO TRA2
 
+use Index_Functions, only: nTri_Elem
 use MBPT2_Global, only: LuIntM, nBas
 use Symmetry_Info, only: Mul
 use trafo, only: IAD13, IADOUT, ISR, NBP, NBQ, NBR, NBS, NOCP, NOCQ, NOCR, NOCS, NOP, NOQ, NOR, NOS
@@ -85,7 +86,7 @@ do NSP=1,NSYM
           IAD132 = IADX2
         end if
         LREC = NOR*NOS
-        if (NSR == NSS) LREC = (NOR**2+NOR)/2
+        if (NSR == NSS) LREC = nTri_Elem(NOR)
         LRECX = NOR*NOS
         do NT=1,NOCP
           NUM = NOCQ
@@ -142,8 +143,6 @@ do NSP=1,NSYM
     end do
   end do
 end do
-
-return
 
 1000 format(/1x,'SYMMETRY BLOCK',4i4)
 1100 format(1x,'NO COULOMB INTEGRALS FOR THIS SYMMETRY BLOCK?')

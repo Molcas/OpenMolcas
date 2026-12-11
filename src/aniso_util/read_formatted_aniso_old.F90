@@ -91,6 +91,4 @@ ML(:,1:nss,1:nss) = -MM(:,1:nss,1:nss)-g_e*MS(:,1:nss,1:nss)
 !end if
 close(LuAniso)
 
-return
-
 end subroutine read_formatted_aniso_old

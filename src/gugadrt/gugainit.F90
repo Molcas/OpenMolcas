@@ -17,13 +17,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: maxmolcasorb = 5000
 integer(kind=iwp) :: i, idisk, idum(1), idx, idx_idisk(64), lenrd, lucimo, luonemo, nbas(8), nc, ncone(64), ndel(8), nfro(8), &
                      norb(8), nsym
-character(len=8) :: fncimo, fndrt, fnonemo
 real(kind=wp) :: dum(1)
+character(len=8) :: fncimo, fndrt, fnonemo
 real(kind=wp), allocatable :: cmo(:)
 character, allocatable :: bsbl(:)
+integer(kind=iwp), parameter :: maxmolcasorb = 5000
 
 fnonemo = 'TRAONE'
 fndrt = 'CIDRT'
@@ -88,7 +88,5 @@ nlsmedel(1:8) = ndel(1:8)
 
 ng_sm = nsym
 nlsm_all(1:8) = norb(1:8)
-
-return
 
 end subroutine gugainit

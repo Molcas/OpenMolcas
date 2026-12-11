@@ -221,7 +221,7 @@ end do   ! jS
 !----------------------------------------------------------------------*
 !                                                                      *
 ! Release the Seward core memory, the buffer, etc.
-!
+
 call Free_iSD()
 call xRlsMem_Ints()
 call mma_deallocate(TInt)
@@ -242,5 +242,4 @@ call CWTime(TCpu2,TWall2)
 !***********************************************************************
 !                                                                      *
 
-#undef _DEBUGPRINT_
 end subroutine Drv2El_2Center_RI

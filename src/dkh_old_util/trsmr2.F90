@@ -17,20 +17,20 @@ subroutine TrSmr2(A,B,C,N,H,G,W)
 ! RESULT IS IN C = G^T * (B^T * A * B) * G
 ! and where C and A are triangular packed.
 
+use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(in) :: A(N*(N+2)/2), B(N,N), G(N,N)
-real(kind=wp), intent(out) :: C(N*(N+1)/2), H(N,N), W(N,N)
+real(kind=wp), intent(in) :: A(nTri_Elem(N)), B(N,N), G(N,N)
+real(kind=wp), intent(out) :: C(nTri_Elem(N)), H(N,N), W(N,N)
 
 call Square(A,W,n,1,n)
 call DGEMM_('T','N',n,n,n,One,B,n,W,n,Zero,H,n)
 call DGEMM_('N','N',n,n,n,One,H,n,B,n,Zero,W,n)
 call DGEMM_('T','N',n,n,n,One,G,n,W,n,Zero,H,n)
 call dGemm_tri('N','N',n,n,n,One,H,n,G,n,Zero,C,n)
-
-return
 
 end subroutine TrSmr2

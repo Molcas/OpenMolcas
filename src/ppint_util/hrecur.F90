@@ -39,6 +39,4 @@ pn = p
 dpn = dp
 pn1 = p1
 
-return
-
 end subroutine hrecur

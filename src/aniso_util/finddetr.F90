@@ -65,6 +65,4 @@ do i=1,N
   FindDetR = FindDetR*matrix(i,i)
 end do
 
-return
-
 end function FindDetR

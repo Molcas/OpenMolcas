@@ -11,13 +11,14 @@
 
 module fmm_integral_utils
 
-use fmm_global_paras, only: INTK, REALK, fmm_basis, fmm_prim_batch, One, Two, Half
+use fmm_global_paras, only: fmm_basis, fmm_prim_batch
+use Constants, only: One, Two, Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_get_prim_batch, &
-          fmm_build_Ecoef1, &
-          fmm_build_Ecoef2
+
+public :: fmm_build_Ecoef1, fmm_build_Ecoef2, fmm_get_prim_batch
 
 contains
 
@@ -25,19 +26,14 @@ contains
 
 subroutine fmm_get_prim_batch(basis,Ish,Jsh,batch,NPrim)
 
-  implicit none
-  type(fmm_basis), intent(in)       :: basis
-  integer(INTK), intent(in)         :: Ish, Jsh
+  type(fmm_basis), intent(in) :: basis
+  integer(kind=iwp), intent(in) :: Ish, Jsh
   type(fmm_prim_batch), intent(out) :: batch(:)
-  integer(INTK), intent(out)        :: NPrim
-
-!fixme
-  real(REALK), parameter :: ThrFac = -2.30258_REALK*13
-  integer(INTK) :: I, J
-  integer(INTK) :: IPrim1, JPrim1
-  integer(INTK) :: IPrim2, JPrim2, JPTemp2
-  real(REALK) :: Acentr(3), Bcentr(3), P(3), RAB(3)
-  real(REALK) :: ExpA, ExpB, ExpP, ExpPI, ExpAR2, R2AB, ExpKAB
+  integer(kind=iwp), intent(out) :: NPrim
+  integer(kind=iwp) :: I, IPrim1, IPrim2, J, JPrim1, JPrim2, JPTemp2
+  real(kind=wp) :: Acentr(3), Bcentr(3), ExpA, ExpAR2, ExpB, ExpKAB, ExpP, ExpPI, P(3), R2AB, RAB(3)
+  !fixme
+  real(kind=wp), parameter :: ThrFac = -2.30258_wp*13
 
   Acentr(:) = basis%Centr(:,basis%KAtom(Ish))
   IPrim1 = basis%KStart(Ish)
@@ -64,12 +60,10 @@ subroutine fmm_get_prim_batch(basis,Ish,Jsh,batch,NPrim)
       if (ExpKAB >= ThrFac) then
         NPrim = NPrim+1
         batch(NPrim)%ExpntP = ExpP
-        batch(NPrim)%ExpPHalf = half*ExpPI
+        batch(NPrim)%ExpPHalf = Half*ExpPI
         batch(NPrim)%PreFactAB = exp(ExpKAB)
         batch(NPrim)%CCoefAB = basis%CCoef(I)*basis%CCoef(J)
-        if ((Ish == Jsh) .and. (I /= J)) then
-          batch(NPrim)%CCoefAB = two*batch(NPrim)%CCoefAB
-        end if
+        if ((Ish == Jsh) .and. (I /= J)) batch(NPrim)%CCoefAB = Two*batch(NPrim)%CCoefAB
         P(:) = (ExpA*Acentr(:)+ExpB*Bcentr(:))*ExpPI
         batch(NPrim)%P(:) = P(:)
         batch(NPrim)%PA(:) = P(:)-Acentr(:)
@@ -88,19 +82,11 @@ end subroutine fmm_get_prim_batch
 
 subroutine fmm_build_Ecoef1(batch,NPrim,IAngl,JAngl,ECoefX,ECoefY,ECoefZ)
 
-  implicit none
   type(fmm_prim_batch), intent(in) :: batch(:)
-  integer(INTK), intent(in)        :: NPrim, IAngl, JAngl
-  real(REALK), intent(out)         :: ECoefX(0:,0:,0:,:)
-  real(REALK), intent(out)         :: ECoefY(0:,0:,0:,:)
-  real(REALK), intent(out)         :: ECoefZ(0:,0:,0:,:)
-
-  integer(INTK) :: I, J, It, IJ, JTemp
-  real(REALK) :: PXAX(NPrim), PXBX(NPrim)
-  real(REALK) :: PYAY(NPrim), PYBY(NPrim)
-  real(REALK) :: PZAZ(NPrim), PZBZ(NPrim)
-  real(REALK) :: ExpHalf(NPrim)
-  real(REALK) :: PreFact(NPrim)
+  integer(kind=iwp), intent(in) :: NPrim, IAngl, JAngl
+  real(kind=wp), intent(out) :: ECoefX(0:,0:,0:,:), ECoefY(0:,0:,0:,:), ECoefZ(0:,0:,0:,:)
+  integer(kind=iwp) :: I, IJ, It, J, JTemp
+  real(kind=wp) :: ExpHalf(NPrim), PreFact(NPrim), PXAX(NPrim), PXBX(NPrim), PYAY(NPrim), PYBY(NPrim), PZAZ(NPrim), PZBZ(NPrim)
 
   ! o Generate E-coefficients (Hermite expansion coefficients) with the three-term recurrence relation
 
@@ -223,19 +209,11 @@ end subroutine fmm_build_Ecoef1
 
 subroutine fmm_build_Ecoef2(batch,NPrim,IAngl,JAngl,ECoefX,ECoefY,ECoefZ)
 
-  implicit none
   type(fmm_prim_batch), intent(in) :: batch(:)
-  integer(INTK), intent(in)        :: NPrim, IAngl, JAngl
-  real(REALK), intent(out)         :: ECoefX(0:,0:,0:,:)
-  real(REALK), intent(out)         :: ECoefY(0:,0:,0:,:)
-  real(REALK), intent(out)         :: ECoefZ(0:,0:,0:,:)
-
-  integer(INTK) :: I, J, It, IJ, JTemp
-  real(REALK) :: PXAX(NPrim), PXBX(NPrim)
-  real(REALK) :: PYAY(NPrim), PYBY(NPrim)
-  real(REALK) :: PZAZ(NPrim), PZBZ(NPrim)
-  real(REALK) :: ExpHalf(NPrim)
-  real(REALK) :: PreFact(NPrim)
+  integer(kind=iwp), intent(in) :: NPrim, IAngl, JAngl
+  real(kind=wp), intent(out) :: ECoefX(0:,0:,0:,:), ECoefY(0:,0:,0:,:), ECoefZ(0:,0:,0:,:)
+  integer(kind=iwp) :: I, IJ, It, J, JTemp
+  real(kind=wp) :: ExpHalf(NPrim), PreFact(NPrim), PXAX(NPrim), PXBX(NPrim), PYAY(NPrim), PYBY(NPrim), PZAZ(NPrim), PZBZ(NPrim)
 
   ! o Generate E-coefficients (Hermite expansion coefficients) with the three-term recurrence relation
 

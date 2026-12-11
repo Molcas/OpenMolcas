@@ -57,6 +57,4 @@ if (debug) then
   write(u6,*) ' iact    :',(iact_mo(ii),ii=1,nact_mo)
 end if
 
-return
-
 end subroutine setmocom_cvb

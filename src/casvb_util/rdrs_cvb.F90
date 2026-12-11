@@ -25,6 +25,4 @@ integer(kind=iwp), intent(inout) :: ioffset
 call rdlow_cvb(vec,n,file_id,ioffset)
 ioffset = ioffset+n
 
-return
-
 end subroutine rdrs_cvb

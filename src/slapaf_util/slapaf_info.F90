@@ -14,9 +14,10 @@
 module Slapaf_Info
 
 use Molcas, only: LenIn
+use UnixInfo, only: SuperName
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -104,12 +105,12 @@ private
 
 integer(kind=iwp), parameter :: MaxItr = 2000
 integer(kind=iwp) :: iInt = 0, iNeg(2) = 0, iOptC = int(b'111011001000'), iOptH = int(b'100'), IRC = 0, iRef = 0, iRow = 0, &
-                     iRow_c = 0, iState(2) = 0, iter = 0, Max_Center = 15, mB_Tot = 0, mdB_Tot = 0, MEPNum = 0, Mode = -1, &
-                     mq = 0, mTROld = 0, mTtAtm = 0, MxItr = 0, nBVec = 0, nDimBC = 0, nFix = 0, nLambda = 0, nMEP = MaxItr, &
-                     NmIter = 0, nsRot = 0, nUserPT = 0, nWndw = 5
+                     iRow_c = 0, iState(2) = 0, iter = 0, Max_Center = 15, mB_Tot = 0, mdB_Tot = 0, MEPNum = 0, Mode = -1, mq = 0, &
+                     mTROld = 0, mTtAtm = 0, MxItr = 0, nBVec = 0, nDimBC = 0, nFix = 0, nLambda = 0, nMEP = MaxItr, NmIter = 0, &
+                     nsRot = 0, nUserPT = 0, nWndw = 5
 real(kind=wp) :: Beta = 0.3_wp, Beta_Disp = 0.3_wp, CnstWght = One, Delta = 1.0e-2_wp, dMEPStep = 0.1_wp, E_Delta = Zero, &
-                 GNrm_Threshold = 0.2_wp, GrdMax = Zero, StpMax = Zero, rFuzz = Half, rHidden = Zero, RtRnc = Three, &
-                 ThrCons = Zero, ThrMEP = Zero, ThrEne = Zero, ThrGrd = Zero, UserP = Zero, UserT(64) = Zero
+                 GNrm_Threshold = 0.2_wp, GrdMax = Zero, rFuzz = Half, rHidden = Zero, RtRnc = Three, StpMax = Zero, &
+                 ThrCons = Zero, ThrEne = Zero, ThrGrd = Zero, ThrMEP = Zero, UserP = Zero, UserT(64) = Zero
 logical(kind=iwp) :: Analytic_Hessian = .false., ApproxNADC = .false., Baker = .false., BSet = .false., CallLast = .true., &
                      Cubic = .false., Curvilinear = .true., ddV_Schlegel = .false., EDiffZero = .false., eMEPTest = .true., &
                      Fallback = .true., FindTS = .false., Force_dB = .false., HrmFrq_Show = .false., HSet = .false., &
@@ -121,10 +122,10 @@ logical(kind=iwp) :: Analytic_Hessian = .false., ApproxNADC = .false., Baker = .
                      WeightedConstraints = .false.
 character(len=10) :: MEP_TYPE = 'SPHERE'
 character(len=8) :: GrdLbl = '', StpLbl = ''
-character(len=6) :: HUpMet = ' None ', UpMeth = '  RF  '
+character(len=6) :: HUpMet = ' None', UpMeth = '  RF'
 character(len=2) :: MEP_Algo = 'GS'
 character :: Header(144) = ''
-integer(kind=iwp), allocatable :: ANr(:), Atom(:), iBM(:), idBM(:), iCoset(:,:), jStab(:,:), mRowH(:), nqBM(:), nStab(:), NSup(:), &
+integer(kind=iwp), allocatable :: ANr(:), Atom(:), iBM(:), iCoset(:,:), idBM(:), jStab(:,:), mRowH(:), nqBM(:), nStab(:), NSup(:), &
                                   RootMap(:)
 real(kind=wp), allocatable :: BM(:), BMx_kriging(:,:), Coor(:,:), Cx(:,:,:), dBM(:), Degen(:,:), DipM(:,:), dmass(:), dqInt(:,:), &
                               dqInt_Aux(:,:,:), Energy(:), Energy0(:), GNrm(:), Grd(:,:), Gx(:,:,:), Gx0(:,:,:), KtB(:,:), &
@@ -207,10 +208,6 @@ end subroutine Free_Slapaf
 
 subroutine Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,nsAtom,mLambda)
 
-  use UnixInfo, only: SuperName
-  use Constants, only: Zero
-  use Definitions, only: u6
-
   integer(kind=iwp), intent(out) :: iter, mTROld
   integer(kind=iwp), intent(in) :: MaxItr, nsAtom, mLambda
   logical(kind=iwp), intent(out) :: lOld_Implicit
@@ -275,42 +272,43 @@ subroutine Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,nsAtom,mLambda)
 
   if (SuperName /= 'numerical_gradient') then
 
-    Lngth = size(Energy)+size(Energy0)+size(DipM)+size(GNrm)+size(Cx)+size(Gx)+size(Gx0)+size(NAC)+size(MF)
-    if (allocated(Lambda)) Lngth = Lngth+size(Lambda)
+    Lngth = size(Energy,kind=iwp)+size(Energy0,kind=iwp)+size(DipM,kind=iwp)+size(GNrm,kind=iwp)+size(Cx,kind=iwp)+ &
+            size(Gx,kind=iwp)+size(Gx0,kind=iwp)+size(NAC,kind=iwp)+size(MF,kind=iwp)
+    if (allocated(Lambda)) Lngth = Lngth+size(Lambda,kind=iwp)
     call mma_allocate(Relax,Lngth,Label='Relax')
     call Get_dArray('Slapaf Info 2',Relax,Lngth)
 
     iOff = 1
-    iLn = size(Energy)
+    iLn = size(Energy,kind=iwp)
     Energy(:) = Relax(iOff:iOff+iLn-1)
     iOff = iOff+iLn
-    iLn = size(Energy0)
+    iLn = size(Energy0,kind=iwp)
     Energy0(:) = Relax(iOff:iOff+iLn-1)
     iOff = iOff+iLn
-    iLn = size(DipM)
-    DipM(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(DipM))
+    iLn = size(DipM,kind=iwp)
+    DipM(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(DipM,kind=iwp))
     iOff = iOff+iLn
-    iLn = size(GNrm)
+    iLn = size(GNrm,kind=iwp)
     GNrm(:) = Relax(iOff:iOff+iLn-1)
     iOff = iOff+iLn
-    iLn = size(Cx)
-    Cx(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Cx))
+    iLn = size(Cx,kind=iwp)
+    Cx(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Cx,kind=iwp))
     iOff = iOff+iLn
-    iLn = size(Gx)
-    Gx(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Gx))
+    iLn = size(Gx,kind=iwp)
+    Gx(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Gx,kind=iwp))
     iOff = iOff+iLn
-    iLn = size(Gx0)
-    Gx0(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Gx0))
+    iLn = size(Gx0,kind=iwp)
+    Gx0(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Gx0,kind=iwp))
     iOff = iOff+iLn
-    iLn = size(NAC)
-    NAC(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(NAC))
+    iLn = size(NAC,kind=iwp)
+    NAC(:,:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(NAC,kind=iwp))
     iOff = iOff+iLn
-    iLn = size(MF)
-    MF(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(MF))
+    iLn = size(MF,kind=iwp)
+    MF(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(MF,kind=iwp))
     iOff = iOff+iLn
     if (allocated(Lambda)) then
-      iLn = size(Lambda)
-      Lambda(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Lambda))
+      iLn = size(Lambda,kind=iwp)
+      Lambda(:,:) = reshape(Relax(iOff:iOff+iLn-1),shape(Lambda,kind=iwp))
       iOff = iOff+iLn
     end if
     call mma_deallocate(Relax)
@@ -321,9 +319,6 @@ subroutine Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,nsAtom,mLambda)
 end subroutine Get_Slapaf
 
 subroutine Dmp_Slapaf(lStop,Just_Frequencies,Energy_In,Iter,MaxItr,mTROld,lOld_Implicit,nsAtom)
-
-  use UnixInfo, only: SuperName
-  use Definitions, only: u6
 
   logical(kind=iwp), intent(in) :: lStop, Just_Frequencies, lOld_Implicit
   real(kind=wp), intent(in) :: Energy_In
@@ -374,43 +369,44 @@ subroutine Dmp_Slapaf(lStop,Just_Frequencies,Energy_In,Iter,MaxItr,mTROld,lOld_I
     Information(3) = mTROld ! # symm. transl /rot.
     Information(4) = merge(1,0,lOld_Implicit)
     Information(5) = 0
-    Information(6) = size(Energy)+size(Energy0)+size(DipM)+size(GNrm)
-    Information(7) = size(Energy)+size(Energy0)+size(DipM)+size(GNrm)+size(Cx)
+    Information(6) = size(Energy,kind=iwp)+size(Energy0,kind=iwp)+size(DipM,kind=iwp)+size(GNrm,kind=iwp)
+    Information(7) = size(Energy,kind=iwp)+size(Energy0,kind=iwp)+size(DipM,kind=iwp)+size(GNrm,kind=iwp)+size(Cx,kind=iwp)
     call Put_iArray('Slapaf Info 1',Information,7)
 
-    Lngth = size(Energy)+size(Energy0)+size(DipM)+size(GNrm)+size(Cx)+size(Gx)+size(Gx0)+size(NAC)+size(MF)
-    if (allocated(Lambda)) Lngth = Lngth+size(Lambda)
+    Lngth = size(Energy,kind=iwp)+size(Energy0,kind=iwp)+size(DipM,kind=iwp)+size(GNrm,kind=iwp)+size(Cx,kind=iwp)+ &
+            size(Gx,kind=iwp)+size(Gx0,kind=iwp)+size(NAC,kind=iwp)+size(MF,kind=iwp)
+    if (allocated(Lambda)) Lngth = Lngth+size(Lambda,kind=iwp)
     call mma_allocate(Relax,Lngth,Label='Relax')
     iOff = 1
-    iLn = size(Energy)
+    iLn = size(Energy,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(Energy,.true.)
     iOff = iOff+iLn
-    iLn = size(Energy0)
+    iLn = size(Energy0,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(Energy0,.true.)
     iOff = iOff+iLn
-    iLn = size(DipM)
+    iLn = size(DipM,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(DipM,.true.)
     iOff = iOff+iLn
-    iLn = size(GNrm)
+    iLn = size(GNrm,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(GNrm,.true.)
     iOff = iOff+iLn
-    iLn = size(Cx)
+    iLn = size(Cx,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(Cx,.true.)
     iOff = iOff+iLn
-    iLn = size(Gx)
+    iLn = size(Gx,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(Gx,.true.)
     iOff = iOff+iLn
-    iLn = size(Gx0)
+    iLn = size(Gx0,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(Gx0,.true.)
     iOff = iOff+iLn
-    iLn = size(NAC)
+    iLn = size(NAC,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(NAC,.true.)
     iOff = iOff+iLn
-    iLn = size(MF)
+    iLn = size(MF,kind=iwp)
     Relax(iOff:iOff+iLn-1) = pack(MF,.true.)
     iOff = iOff+iLn
     if (allocated(Lambda)) then
-      iLn = size(Lambda)
+      iLn = size(Lambda,kind=iwp)
       Relax(iOff:iOff+iLn-1) = pack(Lambda,.true.)
       iOff = iOff+iLn
     end if

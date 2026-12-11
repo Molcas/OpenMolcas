@@ -151,6 +151,4 @@ do i=0,min(lMax,3)
   nShell(i) = iDefaults(i,iAnr)
 end do
 
-return
-
 end subroutine Freeze_Default

@@ -53,12 +53,13 @@ subroutine IvoGen_rasscf(nSym,nBas,nFro,nIsh,nAsh,nCMO,nEOrb,CMO,EOrb)
 
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nSym, nCMO, nEOrb, nBas(nSym), nFro(nSym), nIsh(nSym), nAsh(nSym)
+integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nIsh(nSym), nAsh(nSym), nCMO, nEOrb
 real(kind=wp), intent(inout) :: CMO(nCMO)
 real(kind=wp), intent(out) :: EOrb(nEOrb)
 integer(kind=iwp) :: i_EOr, iCMO, iComp, iDum, iErr, ij, iOpt, iRc, iSyLbl, iSym, MaxBas, MaxBOO, MaxOrO, nBT, nFound, nOcc(nSym), &
@@ -99,8 +100,8 @@ Label = 'OneHam'
 call RdOne(iRc,iOpt,Label,iComp,OneHam,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) ' RASSCF tried to construct compact virtual orbitals'
-  write(u6,*) ' by diagonalization of core Hamiltonian, but ran   '
-  write(u6,*) ' into a severe error: Failed to read the           '
+  write(u6,*) ' by diagonalization of core Hamiltonian, but ran'
+  write(u6,*) ' into a severe error: Failed to read the'
   write(u6,*) ' Hamiltonian from the ONEINT file. Something may be'
   write(u6,*) ' wrong with the file.'
   call Quit(_RC_IO_ERROR_READ_)
@@ -176,7 +177,5 @@ call mma_deallocate(OneHam)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine IvoGen_rasscf

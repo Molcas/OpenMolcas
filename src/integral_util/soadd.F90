@@ -92,6 +92,4 @@ do j1=0,nIrrep-1
   end do
 end do
 
-return
-
 end subroutine SOAdd

@@ -90,6 +90,4 @@ else
 
 end if
 
-return
-
 end subroutine chi_sum

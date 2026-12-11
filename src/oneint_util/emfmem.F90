@@ -28,6 +28,4 @@ else
   Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb)*nTri_Elem1(lr)*2
 end if
 
-return
-
 end subroutine EMFMem

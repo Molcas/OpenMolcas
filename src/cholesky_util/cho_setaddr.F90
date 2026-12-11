@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETADDR(INFRED,INFVEC,MRED,MVEC,M2,MSYM)
-!
 ! Purpose: set first disk addresses for reduced set info and
 !          vectors.
 

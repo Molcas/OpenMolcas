@@ -26,7 +26,7 @@ integer(kind=iwp), allocatable :: lscu(:,:)
 call mma_allocate(lscu,[0,8],[1,max_ref],label='lscu')
 
 ne_act = nel-2*norb_dz
-ne_s = nint(spin*2)
+ne_s = nint(spin*2,kind=iwp)
 lhs = nstart_act
 lhe = norb_inn
 lhsm(1:8) = 0
@@ -97,9 +97,7 @@ do m=1,mdj
                     m7 = l7*2+lscu(7,m)
                     m8 = l8*2+lscu(8,m)
                     do ldj=1,ndj
-                      if (all([m1,m2,m3,m4,m5,m6,m7,m8] == locu(:,ldj))) then
-                        cycle outer
-                      end if
+                      if (all([m1,m2,m3,m4,m5,m6,m7,m8] == locu(:,ldj))) cycle outer
                     end do
                     ndj = ndj+1
                     locu(1,ndj) = m1
@@ -126,7 +124,5 @@ call mma_deallocate(lscu)
 do nre=1,ndj
   write(u6,'(5x,i6,8i3)') nre,(locu(i,nre),i=1,8)
 end do
-
-return
 
 end subroutine gugadrt_ref_gfs

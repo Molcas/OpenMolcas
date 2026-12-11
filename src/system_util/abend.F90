@@ -20,6 +20,4 @@ implicit none
 
 call xQuit(_RC_INTERNAL_ERROR_)
 
-return
-
 end subroutine Abend

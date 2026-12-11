@@ -24,8 +24,8 @@ integer(kind=iwp), intent(in) :: nsAtom, iIter, nIter, nB, iRef, LuIC, iPrv, iGl
 real(kind=wp), intent(in) :: Cx(3,nsAtom,nIter), Thr_small
 logical(kind=iwp), intent(in) :: Process, Proc_dB
 real(kind=wp), intent(inout) :: Val(nB,nIter), fconst(nB), rMult(nb), Grad_all(9,iGlow:iGhi,nIter), BM(nB_Tot), dBM(ndB_Tot)
-integer(kind=iwp), intent(inout) :: Indq(3,nB), iBM(nB_Tot), idBM(2,ndB_Tot), mqB(nB)
 character(len=14), intent(inout) :: qLbl(nB)
+integer(kind=iwp), intent(inout) :: Indq(3,nB), iBM(nB_Tot), idBM(2,ndB_Tot), mqB(nB)
 integer(kind=iwp) :: nq_
 
 !                                                                      *
@@ -40,14 +40,14 @@ if (Proc_dB) dBM(:) = Zero
 !***********************************************************************
 !                                                                      *
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM initial',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM initial',' ',BM,1,size(BM,kind=iwp))
 #endif
 nq_ = nq
 call RF_Coord(nq,nsAtom,iIter,nIter,Cx,Process,Val,nB,qLbl,iRef,fconst,rMult,LuIC,Indq,Proc_dB,mB_Tot,mdB_Tot,BM,dBM,iBM,idBM, &
               nB_Tot,ndB_Tot,mqB)
 nqRF = nq-nq_
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM after RF_Coord',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM after RF_Coord',' ',BM,1,size(BM,kind=iwp))
 #endif
 
 nq_ = nq
@@ -55,7 +55,7 @@ call Bond_List(nq,nsAtom,iIter,nIter,Cx,Process,Val,nB,qLbl,fconst,rMult,LuIC,In
                mdB_Tot,BM,dBM,iBM,idBM,nB_Tot,ndB_Tot,mqB)
 nqB = nq-nq_
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM after Bond_List',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM after Bond_List',' ',BM,1,size(BM,kind=iwp))
 #endif
 
 nq_ = nq
@@ -63,7 +63,7 @@ call Angle_List(nq,nsAtom,iIter,nIter,Cx,Process,Val,nB,qLbl,iRef,fconst,rMult,L
                 iTabBonds,nBonds,iTabAI,mAtoms,iTabAtoms,nMax,mB_Tot,mdB_Tot,BM,dBM,iBM,idBM,nB_Tot,ndB_Tot,mqB,Thr_small)
 nqA = nq-nq_
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM after Angle_List',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM after Angle_List',' ',BM,1,size(BM,kind=iwp))
 #endif
 
 nq_ = nq
@@ -71,7 +71,7 @@ call Torsion_List(nq,nsAtom,iIter,nIter,Cx,Process,Val,nB,qLbl,iRef,fconst,rMult
                   mAtoms,iTabAtoms,nMax,mB_Tot,mdB_Tot,BM,dBM,iBM,idBM,nB_Tot,ndB_Tot,mqB)
 nqT = nq-nq_
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM after Torsion_List',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM after Torsion_List',' ',BM,1,size(BM,kind=iwp))
 #endif
 
 nq_ = nq
@@ -79,11 +79,10 @@ call OutOfPlane_List(nq,nsAtom,iIter,nIter,Cx,Process,Val,nB,qLbl,iRef,fconst,rM
                      iTabAI,mAtoms,iTabAtoms,nMax,mB_Tot,mdB_Tot,BM,dBM,iBM,idBM,nB_Tot,ndB_Tot,mqB)
 nqO = nq-nq_
 #ifdef _DEBUGPRINT_
-if (Process) call RecPrt('BM after OutOfPlane_List',' ',BM,1,size(BM))
+if (Process) call RecPrt('BM after OutOfPlane_List',' ',BM,1,size(BM,kind=iwp))
 #endif
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Get_CurviL

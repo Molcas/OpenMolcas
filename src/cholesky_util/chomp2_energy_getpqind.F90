@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_GetPQInd(LnPQRSprod,LiPQRSprod,iBatch,jBatch)
-!
 ! Jonas Bostrom, june 2008
 !
 ! Purpose: setup (pq|rs) index arrays for calculating mp2_densities.

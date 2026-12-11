@@ -17,7 +17,7 @@ implicit none
 integer(kind=iwp), intent(in) :: k, l, n, m
 real(kind=wp), intent(in) :: A(k,l,n,m)
 real(kind=wp), intent(out) :: B(k,n,l,m)
-integer(kind=iwp) :: l_, n_, m_
+integer(kind=iwp) :: l_, m_, n_
 
 do m_=1,m
   do n_=1,n
@@ -26,7 +26,5 @@ do m_=1,m
     end do
   end do
 end do
-
-return
 
 end subroutine Reorder_GW

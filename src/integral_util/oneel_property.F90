@@ -15,6 +15,7 @@ subroutine OneEl_Property(Kernel,KrnlMm,Label,ip,lOper,nComp,CCoor,nOrdOp,rNuc,r
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
 use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -30,7 +31,6 @@ real(kind=wp), intent(out) :: Property(nComp)
 integer(kind=iwp) :: iComp, iSmLbl, LenTot, n_Int
 real(kind=wp), allocatable :: Integrals(:)
 integer(kind=iwp), external :: n2Tri
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -93,6 +93,5 @@ call mma_deallocate(Integrals)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine OneEl_Property

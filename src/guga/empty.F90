@@ -21,7 +21,7 @@ use Definitions, only: wp, iwp
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: KBUF, LASTAD(*), NTPB
+integer(kind=iwp), intent(in) :: LASTAD(*), KBUF, NTPB
 real(kind=wp), intent(out) :: BUF(KBUF)
 integer(kind=iwp), intent(out) :: IBUF(KBUF+2)
 real(kind=wp), intent(_OUT_) :: SO(*)
@@ -117,7 +117,5 @@ do II=1,ISUM
     end do
   end do
 end do
-
-return
 
 end subroutine EMPTY

@@ -20,15 +20,10 @@ use Definitions, only: MPIInt
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: rc
+integer(kind=iwp), intent(in) :: rc
 #ifdef _MOLCAS_MPP_
-integer(kind=MPIInt) :: rc4, ierr4
-#else
-#include "macros.fh"
-unused_var(rc)
-#endif
+integer(kind=MPIInt) :: ierr4, rc4
 
-#ifdef _MOLCAS_MPP_
 if (is_real_par()) then
   ! unlike abort, mpi_abort does not print a backtrace,
   ! so we do it manually here
@@ -48,8 +43,9 @@ else
 
 #ifdef _MOLCAS_MPP_
 end if
+#else
+#include "macros.fh"
+unused_var(rc)
 #endif
-
-return
 
 end subroutine xabort

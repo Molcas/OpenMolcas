@@ -30,6 +30,7 @@ subroutine Tra_Ctl2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use rasscf_files, only: LUINTM
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSYM, NTOT1
@@ -69,7 +70,7 @@ iStack = 0
 do iSym=1,nSym
   off_ltMat(iSym) = iStack
   iBas = nBas(iSym)
-  iStack = iStack+(iBas*iBas+iBas)/2
+  iStack = iStack+nTri_Elem(iBas)
 end do
 
 iStack = 0
@@ -84,7 +85,7 @@ do iSym=1,nSym
       if (lSym <= kSym) then
         lAsh = nAsh(lSym)
         kl_Orb_pairs = kAsh*lAsh
-        if (kSym == lSym) kl_Orb_pairs = (kAsh*kAsh+kAsh)/2
+        if (kSym == lSym) kl_Orb_pairs = nTri_Elem(kAsh)
         off_PUVX(iSym,jSym,kSym) = iStack
         iStack = iStack+iOrb*jAsh*kl_Orb_pairs
       end if
@@ -136,14 +137,14 @@ do iSym=1,nSym
           ij_Bas_pairs = iBas*jBas
           ij_Orb_pairs = iAsh*jAsh
           if (iSym == jSym) then
-            ij_Bas_pairs = (iBas*iBas+iBas)/2
-            ij_Orb_pairs = (iAsh*iAsh+iAsh)/2
+            ij_Bas_pairs = nTri_Elem(iBas)
+            ij_Orb_pairs = nTri_Elem(iAsh)
           end if
           kl_Bas_pairs = kBas*lBas
           kl_Orb_pairs = kAsh*lAsh
           if (kSym == lSym) then
-            kl_Bas_pairs = (kBas*kBas+kBas)/2
-            kl_Orb_pairs = (kAsh*kAsh+kAsh)/2
+            kl_Bas_pairs = nTri_Elem(kBas)
+            kl_Orb_pairs = nTri_Elem(kAsh)
           end if
           call TraDrv(IPR,lSquare,iSym,jSym,kSym,lSym,iBas,jBas,kBas,lBas,iOrb,jOrb,kOrb,lOrb,iFro,jFro,kFro,lFro,iIsh,jIsh,kIsh, &
                       lIsh,iAsh,jAsh,kAsh,lAsh,ij_Bas_pairs,kl_Bas_pairs,ij_Orb_pairs,kl_Orb_pairs,off_PUVX,off_sqMat,off_ltMat, &
@@ -154,9 +155,7 @@ do iSym=1,nSym
     end do
   end do
 end do
-if (IPR >= 5) then
-  write(u6,*) ' -------------------------------------------------------------'
-end if
+if (IPR >= 5) write(u6,*) ' -------------------------------------------------------------'
 
 ! Synchronize Fock matrices if running parallel:
 call GADgop(FI,nTot1,'+')
@@ -172,7 +171,7 @@ if (IPR >= 10) then
   do iSym=1,nSym
     iOrb = nOrb(iSym)
     if (iOrb > 0) call TriPrt(' ',' ',FI(iOff),iOrb)
-    iOff = iOff+(iOrb*iOrb+iOrb)/2
+    iOff = iOff+nTri_Elem(iOrb)
   end do
   write(u6,*)
   write(u6,*) ' FA in AO-basis'
@@ -182,7 +181,7 @@ if (IPR >= 10) then
   do iSym=1,nSym
     iOrb = nOrb(iSym)
     if (iOrb > 0) call TriPrt(' ',' ',FA(iOff),iOrb)
-    iOff = iOff+(iOrb*iOrb+iOrb)/2
+    iOff = iOff+nTri_Elem(iOrb)
   end do
 end if
 
@@ -195,7 +194,5 @@ call Get_TUVX(PUVX,TUVX)
 ! save integrals on disk
 iDisk = 0
 call DDaFile(LUINTM,1,PUVX,nPUVX,iDisk)
-
-return
 
 end subroutine Tra_Ctl2

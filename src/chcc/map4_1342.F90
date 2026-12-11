@@ -27,6 +27,4 @@ do i3=1,d3
   end do
 end do
 
-return
-
 end subroutine Map4_1342

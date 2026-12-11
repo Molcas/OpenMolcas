@@ -35,6 +35,4 @@ end do
 call iVcPrt('Mk_Indkl: Indkl',' ',Indkl,nkl)
 #endif
 
-return
-
 end subroutine Mk_Indkl

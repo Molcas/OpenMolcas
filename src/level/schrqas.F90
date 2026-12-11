@@ -166,7 +166,7 @@ do IT=1,10
         !write(u6,*) 'VBZ(NEND)=',VBZ(NEND)
         !write(u6,*) 'GB=',GB
         ! ... first do rough inward search for outermost turning point
-        Found = .False.
+        Found = .false.
         do M=NEND-NDN,1,-NDN
           ITP2 = M
           GI = VBZ(M)-E
@@ -541,10 +541,8 @@ do I=NBEG,NEND
   J = J-1
 end do
 NEND = J+1
-if (NEND < NPP) then
-  ! Zero out wavefunction array at distances past NEND
-  WF(NEND+1:NPP) = Zero
-end if
+! Zero out wavefunction array at distances past NEND
+if (NEND < NPP) WF(NEND+1:NPP) = Zero
 if (LPRWF < 0) then
   ! If desired, write every |LPRWF|-th point of wave function to a file
   ! on channel-10, starting at mesh point # NBEG for radial distance
@@ -565,8 +563,6 @@ if (IWR >= 2) then
 end if
 ! For quasibound levels, calculate width in subroutine "WIDTH"
 if ((E > DSOC) .and. (KVIN > -10)) call WIDTHas(KV,JROT,E,EO,DSOC,VBZ,WF,SDRDY,VMX,YMIN,H,BFCT,IWR,ITP1,ITP2,ITP3,INNER,NPP,GAMA)
-
-return
 
 601 format(/' Solve for  v=',I3,'   J=',I3,'   ETRIAL=',ES15.7,'  INNER=',i2,'   WF(1st)  WF(NEND)')
 602 format('ITER    ETRIAL',8X,'F(E)      DF(E)     D(E)',5X,'M    yp(M)   /WF(M)    /WF(M)  NBEG  ITP1'/1X,96('-'))

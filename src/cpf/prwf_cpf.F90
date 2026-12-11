@@ -16,16 +16,16 @@ subroutine PRWF_CPF(ICASE,JSY,INDX,C)
 
 use cpf_global, only: CTRSH, ILIM, IRC, IREF0, ISDCI, JSC, LN, LSYM, NCONF, NSM, NSYS, NVIRT, SQ2
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: ICASE(*), INDX(*), JSY(*)
+integer(kind=iwp), intent(in) :: ICASE(*), JSY(*), INDX(*)
 real(kind=wp), intent(inout) :: C(*)
 integer(kind=iwp) :: I, II, II1, IIN, IJ, ILSYM(57), IOC(57), IORB(57), ISP(57), IX1, J, J1, J2, JCONF, JJ, JMIN, JOJ, JVIR, NA, &
                      NB, NSI, NSJ
 real(kind=wp) :: CI, CNRM, THRC
 integer(kind=iwp), external :: ICUNP, JSUNP
-real(kind=wp), external :: DNRM2_
 
 NA = 0 ! dummy initialized
 NB = 0 ! dummy initialized
@@ -150,8 +150,6 @@ do I=1,NCONF
     write(u6,121) 'SYMMETRY     ',(ILSYM(J),J=1,LN+2)
   end if
 end do
-
-return
 
 5 format(//6X,'PRINTOUT OF CI-COEFFICIENTS LARGER THAN',F10.2,/)
 6 format(/6X,'WAVE FUNCTION NOT NORMALIZED',/)

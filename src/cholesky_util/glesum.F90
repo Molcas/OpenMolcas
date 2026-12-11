@@ -46,6 +46,4 @@ do I=1,K
 end do
 GLeSum = Dum
 
-return
-
 end function GLeSum

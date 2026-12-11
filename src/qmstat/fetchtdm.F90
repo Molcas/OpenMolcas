@@ -40,6 +40,4 @@ end do
 call mma_deallocate(iTocBig)
 call DaClos(Lu)
 
-return
-
 end subroutine FetchTDM

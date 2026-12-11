@@ -108,8 +108,6 @@ else
   end do
 end if
 
-return
-
 1000 format(/12X,6(3X,A6,I4,2X),(3X,A6,I4))
 !2000 format(A1,'Row',I4,2X,8ES15.6)
 !2000 format(A1,I7,2X,8ES15.6)

@@ -52,6 +52,4 @@ call DaClos(Lu_Grid)
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine NQGrid_Init

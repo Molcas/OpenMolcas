@@ -25,11 +25,9 @@ call SysPutsStart()
 call SysPuts('Location: ',Location,'\n')
 write(str,*) Lu
 call SysPuts('Unit    : ',str,' ')
-str = ' '
+str = ''
 inquire(lu,name=str)
-if (str /= ' ') then
-  call SysPuts('File    : ',str,'\n')
-end if
+if (str /= '') call SysPuts('File    : ',str,'\n')
 
 call SysExpand(Text1,Str,i)
 if (i == 0) then
@@ -39,7 +37,5 @@ else
 end if
 call SysPutsEnd()
 call Abend()
-
-return
 
 end subroutine SysFileMsg

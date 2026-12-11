@@ -37,6 +37,4 @@ else
   rc = 1
 end if
 
-return
-
 end subroutine pack210

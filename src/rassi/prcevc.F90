@@ -12,7 +12,8 @@
 subroutine PRCEVC(NSS,FRAC,SOENE,MAPST,MAPSP,MAPMS,UMATR,UMATI)
 
 use rassi_aux, only: ipglob
-use Cntrl, only: NSTATE
+use Cntrl, only: NSTATE, WriteSOWeights
+use Para_Info, only: King
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -99,6 +100,11 @@ else if (IPGLOB >= 2) then
   write(u6,100) repeat('-',103)
 end if
 
+! Added by Aleksandr Zaichenko
+! Print SO vectors in SF basis
+
+if (WriteSOWeights .and. King()) call WSOWF(NSS,NSTATE,MAPST,MAPSP,UMATR,UMATI)
+
 ! Added by Ungur Liviu on 04.11.2009
 ! Addition of UMATR and UMATI on RunFile
 
@@ -108,6 +114,6 @@ call Put_dArray('UMATI_SINGLE',UMATI,NSS**2)
 call mma_deallocate(weight)
 call mma_deallocate(sstate)
 
-100 format (1x,a)
+100 format(1x,a)
 
 end subroutine PRCEVC

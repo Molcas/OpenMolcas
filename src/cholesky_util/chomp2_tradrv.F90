@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_TraDrv(irc,CMO,Diag,DoDiag)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: AO-to-MO (ai) transformation of Cholesky vectors

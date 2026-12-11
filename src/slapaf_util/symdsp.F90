@@ -22,7 +22,7 @@ function SymDsp(iBsFnc)
 !             April '92                                                *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use Definitions, only: iwp
 
 implicit none
@@ -49,7 +49,5 @@ do i=0,nIrrep-1
   iAcc = iAcc+iPrmt(i,jBsFnc)
 end do
 if (iAcc == 0) SymDsp = .false.
-
-return
 
 end function SymDsp

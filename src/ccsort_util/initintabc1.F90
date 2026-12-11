@@ -62,6 +62,4 @@ end do
 ! write mapd,mapi to INTAB
 call dawrtmap(lunab,map3,rc)
 
-return
-
 end subroutine initintabc1

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetGlob()
-!
 ! Purpose: define entries in Cholesky.
 
 use Cholesky, only: iiBstR_G, LuCho_G, LuRed_G, LuRst_G, mmBstRT_G, nnBstR_G, nnBstRT_G, nnShl_G, NumCho_G, NumChT_G

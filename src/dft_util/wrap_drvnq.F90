@@ -58,6 +58,5 @@ call Driver(KSDFT,Do_Grad,Func,Grad,nGrad,Do_MO,Do_TwoEl,D_DS,F_DFT,nh1,nFckDim,
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Wrap_DrvNQ

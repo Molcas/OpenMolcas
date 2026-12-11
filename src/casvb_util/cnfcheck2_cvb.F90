@@ -175,6 +175,4 @@ end do
 
 call mma_deallocate(iocc)
 
-return
-
 end subroutine cnfcheck2_cvb

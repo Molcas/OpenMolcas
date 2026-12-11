@@ -11,6 +11,7 @@
 
 subroutine Localize_LoProp_Drv(Ttot,Ttot_Inv,nBas,iCenter,iType,nBas1,nBas2,nSym,nBasMax,P,Restart)
 
+use Index_Functions, only: nTri_Elem
 use OneDat, only: sOpSiz
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -22,8 +23,8 @@ real(kind=wp), intent(out) :: Ttot(nBas1,nBas1), Ttot_Inv(nBas1,nBas1)
 real(kind=wp), intent(in) :: P(*)
 logical(kind=iwp), intent(in) :: Restart
 integer(kind=iwp) :: iComp, idum(1), iOffs, iOfft, iOpt0, iOpt1, iRc, iSyLbl, iSym, nElem, nInts, nInts_tot, nScr
-character(len=8) :: Label
 logical(kind=iwp) :: Found
+character(len=8) :: Label
 integer(kind=iwp), allocatable :: irestart(:)
 real(kind=wp), allocatable :: all_ints(:), S(:), Scr(:), SSym(:), Tmp(:)
 
@@ -90,7 +91,7 @@ do iSym=1,nSym
 
   call Square(SSym(iOfft),Tmp(iOffs),1,nBas(iSym),nBas(iSym))
 
-  iOfft = iOfft+nBas(iSym)*(nBas(iSym)+1)/2
+  iOfft = iOfft+nTri_Elem(nBas(iSym))
   iOffs = iOffs+nBas(iSym)**2
 end do
 call mma_deallocate(SSym)
@@ -130,6 +131,5 @@ call mma_deallocate(S)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Localize_LoProp_Drv

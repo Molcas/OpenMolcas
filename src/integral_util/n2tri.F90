@@ -29,6 +29,4 @@ integer(kind=iwp), external :: iPntSO
 
 n2Tri = iPntSO(nIrrep-1,nIrrep,lOper,nBas)
 
-return
-
 end function n2Tri

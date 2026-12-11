@@ -45,12 +45,10 @@ real(kind=r4) :: tmp
 do ITEM=1,NITEM
 # ifdef _CYGWIN_
   tmp = SCL*CVEC(ITEM)
-  ICVEC(ITEM) = nint(tmp)
+  ICVEC(ITEM) = nint(tmp,kind=iwp)
 # else
-  ICVEC(ITEM) = nint(SCL*CVEC(ITEM))
+  ICVEC(ITEM) = nint(SCL*CVEC(ITEM),kind=iwp)
 # endif
 end do
-
-return
 
 end subroutine PKVEC

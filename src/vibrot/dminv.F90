@@ -24,26 +24,18 @@ real(kind=wp) :: BIGA, HOLD
 do K=1,N
   BIGA = A(K,K)
   do I=1,N
-    if (I /= K) then
-      A(I,K) = -A(I,K)/BIGA
-    end if
+    if (I /= K) A(I,K) = -A(I,K)/BIGA
   end do
   do I=1,N
     HOLD = A(I,K)
     do J=1,N
-      if ((I /= K) .and. (J /= K)) then
-        A(I,J) = HOLD*A(K,J)+A(I,J)
-      end if
+      if ((I /= K) .and. (J /= K)) A(I,J) = HOLD*A(K,J)+A(I,J)
     end do
   end do
   do J=1,N
-    if (J /= K) then
-      A(K,J) = A(K,J)/BIGA
-    end if
+    if (J /= K) A(K,J) = A(K,J)/BIGA
   end do
   A(K,K) = One/BIGA
 end do
-
-return
 
 end subroutine dminv

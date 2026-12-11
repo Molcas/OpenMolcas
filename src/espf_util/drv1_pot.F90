@@ -34,6 +34,7 @@ use Sizes_of_Seward, only: S
 use define_af, only: AngTp
 use Symmetry_Info, only: ChOper
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three
 use Definitions, only: wp, iwp, u6
@@ -141,7 +142,7 @@ do iS=1,nSkal
 
     ! At this point we can compute Zeta.
 
-    call ZXia(Zeta,ZInv,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZInv,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     ! Find the DCR for A and B
 
@@ -246,7 +247,7 @@ do iS=1,nSkal
 
         ! Compute kappa and P.
 
-        call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,TA,TRB,Kappa,PCoor,ZInv)
+        call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,TA,TRB,Kappa,PCoor,ZInv)
 
         ! Compute primitive potential integrals and trace with density
 
@@ -280,7 +281,5 @@ call mma_deallocate(Zeta)
 call mma_deallocate(ZInv)
 call mma_deallocate(Kappa)
 call mma_deallocate(PCoor)
-
-return
 
 end subroutine Drv1_Pot

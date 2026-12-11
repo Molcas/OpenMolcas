@@ -54,6 +54,4 @@ else
 end if
 write(u6,*) repeat('-',71)
 
-return
-
 end subroutine CMSHeader

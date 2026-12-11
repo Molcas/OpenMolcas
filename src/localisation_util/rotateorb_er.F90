@@ -19,6 +19,7 @@ subroutine RotateOrb_ER(R,CMO,nBasis,nOrb2Loc)
 !          U = R*[R^T*R]^(-1/2)
 
 use Localisation_globals, only: Debug
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -58,7 +59,7 @@ end if
 ! ---------
 
 call mma_allocate(CMOscr,nBasis,nOrb2Loc,label='CMOscr')
-CMOscr(:,:) = CMO
+CMOscr(:,:) = CMO(:,:)
 call DGEMM_('N','N',nBasis,nOrb2Loc,nOrb2Loc,One,CMOscr,nBasis,U,nOrb2Loc,Zero,CMO,nBasis)
 call mma_deallocate(CMOscr)
 

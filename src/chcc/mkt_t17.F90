@@ -32,6 +32,4 @@ do u=1,no
   end do
 end do
 
-return
-
 end subroutine MkT_T17

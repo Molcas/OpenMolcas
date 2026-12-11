@@ -34,6 +34,4 @@ do i=1,N
 end do
 dev = sqrt(X/real(N,kind=wp))
 
-return
-
 end function dev

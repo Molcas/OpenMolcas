@@ -76,6 +76,4 @@ else
   call Abend()
 end if
 
-return
-
 end subroutine ColTss

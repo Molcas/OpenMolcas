@@ -13,7 +13,7 @@ subroutine CCT3(ireturn)
 ! this program calculates noniterative T3 contributions to CCSD energy
 
 use CCT3_global, only: dp1, dp2, fk1, fk2, fk3, fk4, fk5, fk6, fullprint, h1, h2, h3, ijsegkey, imax, imin, jmax, jmin, l1, l2, &
-                       m1, m2, m3, maxspace, mmul, n, noa, nob, nsym, px, rx1, rx2, rx3, symimin, symimax, symjmax, symjmin, t11, &
+                       m1, m2, m3, maxspace, mmul, n, noa, nob, nsym, px, rx1, rx2, rx3, symimax, symimin, symjmax, symjmin, t11, &
                        t12, t21, t22, t23, typt3, vx, w11, w12, w13, w14, w21, w22, w23, wx
 use Para_Info, only: MyRank, nProcs
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -40,7 +40,7 @@ if (iPrintLevel(-1) <= 0) fullprint = -1
 if (fullprint >= 0) then
   write(u6,*)
   write(u6,*) ' **********************************'
-  write(u6,*) '  Triples Contribution Calculation '
+  write(u6,*) '  Triples Contribution Calculation'
   write(u6,*) ' **********************************'
   write(u6,*)
 end if
@@ -82,10 +82,10 @@ call t3reaccsd(wrk,wrksize,eccsd)
 call GetIntPos()
 
 !I.* set energies=0
-eaaa = Zero
-eaab = Zero
-eabb = Zero
-ebbb = Zero
+eaaa(1) = Zero
+eaab(1) = Zero
+eabb(1) = Zero
+ebbb(1) = Zero
 
 !I.par initialize parallel counter
 counter = 0
@@ -261,9 +261,7 @@ do symi=symimin,symimax
           ! loop over index K
 
           do k=1,noa(symk)
-            if (fullprint >= 2) then
-              write(u6,999) i,j,k
-            end if
+            if (fullprint >= 2) write(u6,999) i,j,k
 
             !par update parallel counter, choose proper id for this 'portion'
             !    and skip if this portion is not for myRank
@@ -409,15 +407,11 @@ do symi=symimin,symimax
               call minusa(wrk,wrksize,wx,-One)
               call setb(wrk,wrksize,wx,vx,One)
 
-              if (typt3 > 1) then
-                !1.4.1 add part W2 . T1
-                call t3sgl(wrk,wrksize,vx,t11,t12,w21,w22,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !1.4.1 add part W2 . T1
+              if (typt3 > 1) call t3sgl(wrk,wrksize,vx,t11,t12,w21,w22,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
-              if (typt3 == 3) then
-                !1.4.2 add part T2 . U
-                call t3sgl(wrk,wrksize,vx,fk3,fk4,t21,t22,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !1.4.2 add part T2 . U
+              if (typt3 == 3) call t3sgl(wrk,wrksize,vx,fk3,fk4,t21,t22,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
               !1.5  divide by denominators and calc energy contribution
 
@@ -425,7 +419,7 @@ do symi=symimin,symimax
               call t3div(wrk,wrksize,wx,vx,dp1,dp2,1,i,j,k,symi,symj,symk,ec,rc1)
 
               !1.5.2 add energy contribution
-              eaaa = eaaa+ec
+              eaaa(1) = eaaa(1)+ec
 
             end if
 
@@ -622,15 +616,11 @@ do symi=symimin,symimax
               call minusa(wrk,wrksize,wx,-One)
               call setb(wrk,wrksize,wx,vx,One)
 
-              if (typt3 > 1) then
-                !2.7.1 add part W2 . T1
-                call t3sgl(wrk,wrksize,vx,t11,t12,w21,w23,2,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !2.7.1 add part W2 . T1
+              if (typt3 > 1) call t3sgl(wrk,wrksize,vx,t11,t12,w21,w23,2,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
-              if (typt3 == 3) then
-                !2.7.2 add part T2 . U
-                call t3sgl(wrk,wrksize,vx,fk3,fk4,t21,t23,2,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !2.7.2 add part T2 . U
+              if (typt3 == 3) call t3sgl(wrk,wrksize,vx,fk3,fk4,t21,t23,2,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
               !2.8 divide by denominators and calc energy contribution
 
@@ -638,7 +628,7 @@ do symi=symimin,symimax
               call t3div(wrk,wrksize,wx,vx,dp1,dp2,2,i,j,k,symi,symj,symk,ec,rc1)
 
               !2.8.2 add energy contribution
-              eaab = eaab+ec
+              eaab(1) = eaab(1)+ec
 
             end if
 
@@ -872,15 +862,11 @@ do symi=symimin,symimax
               call minusa(wrk,wrksize,wx,-One)
               call setb(wrk,wrksize,wx,vx,One)
 
-              if (typt3 > 1) then
-                !3.7.1 add part W2 . T1
-                call t3sgl(wrk,wrksize,vx,t11,t12,w23,w22,3,i3,j3,k3,symi3,symj3,symk3,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !3.7.1 add part W2 . T1
+              if (typt3 > 1) call t3sgl(wrk,wrksize,vx,t11,t12,w23,w22,3,i3,j3,k3,symi3,symj3,symk3,rc1,m1,h1,m2,h2,m3,h3)
 
-              if (typt3 == 3) then
-                !3.7.2 add part T2 . U
-                call t3sgl(wrk,wrksize,vx,fk3,fk4,t23,t22,3,i3,j3,k3,symi3,symj3,symk3,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !3.7.2 add part T2 . U
+              if (typt3 == 3) call t3sgl(wrk,wrksize,vx,fk3,fk4,t23,t22,3,i3,j3,k3,symi3,symj3,symk3,rc1,m1,h1,m2,h2,m3,h3)
 
               !3.8 divide by denominators and calc energy contribution
 
@@ -888,7 +874,7 @@ do symi=symimin,symimax
               call t3div(wrk,wrksize,wx,vx,dp1,dp2,3,i3,j3,k3,symi3,symj3,symk3,ec,rc1)
 
               !3.8.2 add energy contribution
-              eabb = eabb+ec
+              eabb(1) = eabb(1)+ec
 
             end if
 
@@ -907,9 +893,7 @@ do symi=symimin,symimax
               keyyes = 0
             end if
 
-            if ((i > nob(symi)) .or. (j > nob(symj)) .or. (k > nob(symk))) then
-              keyyes = 0
-            end if
+            if ((i > nob(symi)) .or. (j > nob(symj)) .or. (k > nob(symk))) keyyes = 0
 
             if (keyyes == 1) then
 
@@ -1031,15 +1015,11 @@ do symi=symimin,symimax
               call minusa(wrk,wrksize,wx,-One)
               call setb(wrk,wrksize,wx,vx,One)
 
-              if (typt3 > 1) then
-                !4.4.1 add part W2 . T1
-                call t3sgl(wrk,wrksize,vx,t12,t11,w22,w21,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !4.4.1 add part W2 . T1
+              if (typt3 > 1) call t3sgl(wrk,wrksize,vx,t12,t11,w22,w21,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
-              if (typt3 == 3) then
-                !4.4.2 add part T2 . U
-                call t3sgl(wrk,wrksize,vx,fk4,fk3,t22,t21,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
-              end if
+              !4.4.2 add part T2 . U
+              if (typt3 == 3) call t3sgl(wrk,wrksize,vx,fk4,fk3,t22,t21,1,i,j,k,symi,symj,symk,rc1,m1,h1,m2,h2,m3,h3)
 
               !4.5 divide by denominators and calc energy contribution
 
@@ -1047,7 +1027,7 @@ do symi=symimin,symimax
               call t3div(wrk,wrksize,wx,vx,dp2,dp1,1,i,j,k,symi,symj,symk,ec,rc1)
 
               !4.5.2 add energy contribution
-              ebbb = ebbb+ec
+              ebbb(1) = ebbb(1)+ec
 
             end if
 
@@ -1112,8 +1092,6 @@ call Store_Energies(1,eccsd+eaaa+eaab+eabb+ebbb,1)
 call mma_deallocate(wrk)
 
 ireturn = 0
-
-return
 
 999 format(' I,J,K ',3(i3,1x))
 

@@ -29,7 +29,7 @@ write(u6,*)
 
 if (nBatch > 1) then
   write(u6,'(A,I6,A,I6,A)') 'The list of',nOccT,' occupied orbitals has been split in',nBatch,' batches:'
-  write(u6,*) 'Batching is not allowed in SOS-MP2 : I stop here! '
+  write(u6,*) 'Batching is not allowed in SOS-MP2 : I stop here!'
   call Abend()
 else if (nBatch == 1) then
   write(u6,'(A,I6,A)') 'The list of',nOccT,' occupied orbitals is not split:'
@@ -41,9 +41,7 @@ end if
 
 write(u6,'(//,A)') 'The following tasks will be performed:'
 write(u6,'(A)') ' * AO-to-MO transformation of original Cholesky vectors.'
-if (DecoMP2) then
-  write(u6,'(A)') ' * Cholesky decomposition of M=(ai|bj)^2 matrix.'
-end if
+if (DecoMP2) write(u6,'(A)') ' * Cholesky decomposition of M=(ai|bj)^2 matrix.'
 write(u6,*) ' * Calculation of SOS-MP2 correlation energy.'
 
 call xFlush(u6)

@@ -42,6 +42,4 @@ do IJS=1,NSYM
 end do
 NINTGR = NINTGR/2
 
-return
-
 end subroutine COUNT_MRCI

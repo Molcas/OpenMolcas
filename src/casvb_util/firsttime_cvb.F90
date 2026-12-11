@@ -36,8 +36,8 @@ if (inputmode == 2) then
                   ((joptstep == ioptstep) .and. begbracket)
 
   if (ioptim > 1) then
-     if (iopt2step(ioptim) == iopt2step(ioptim-1)) firsttime_cvb = .false.
-  endif
+    if (iopt2step(ioptim) == iopt2step(ioptim-1)) firsttime_cvb = .false.
+  end if
 
   if (istkprobe_cvb(istackrep)) then
     call istkpop_cvb(istackrep,nc_zeroed_l)
@@ -57,7 +57,5 @@ if (inputmode == 2) then
 else
   firsttime_cvb = .false.
 end if
-
-return
 
 end function firsttime_cvb

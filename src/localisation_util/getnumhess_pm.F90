@@ -20,7 +20,7 @@ use Constants, only: Zero, Two, Eight, Twelve, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc, fsdim
+integer(kind=iwp), intent(in) :: nOrb2Loc, nBasis, fsdim
 real(kind=wp), intent(in) :: CMO(nBasis,nOrb2Loc)
 real(kind=wp), intent(inout) :: NumHessSymm(fsdim,fsdim)
 logical(kind=iwp), intent(in) :: debug2
@@ -118,7 +118,7 @@ do i=1,fsdim
       call GetGrad_PM(nAtoms,nOrb2Loc,PA,GradNorm,gm2dx)
 
       ! compute numerical hessian columnwise
-      NumHess(:,i) = (Eight*(gpdx-gmdx)-gp2dx+gm2dx)/(Twelve*dx)
+      NumHess(:,i) = (Eight*(gpdx(:)-gmdx(:))-gp2dx(:)+gm2dx(:))/(Twelve*dx)
 
   end select
 

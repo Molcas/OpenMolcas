@@ -24,6 +24,4 @@ do i=1,dima
   end do
 end do
 
-return
-
 end subroutine check_mat

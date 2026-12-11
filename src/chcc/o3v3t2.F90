@@ -173,195 +173,195 @@ do beGrp=1,NvGrp
 
         ! Test, if this Be' A' combination is to be run on this node
         if (BeAID(myRank,beGrp,aGrp) /= 0) then
-           if (printkey >= 10) write(u6,*) ' o3v3 T2 - ID,be,a,ga',myRank,beGrp,aGrp,gaGrp
+          if (printkey >= 10) write(u6,*) ' o3v3 T2 - ID,be,a,ga',myRank,beGrp,aGrp,gaGrp
 
-           !XY1.1.1 read V1(ga',a',p,q) <- t2(ga',a',p,q)
-           LunName = T2Name(gaGrp,aGrp)
-           if (aGrp == gaGrp) then
-             dim_1 = nTri_Elem(dimga)*no*no
-             call GetX(wrk(PosV2),dim_1,LunAux,LunName,1,1)
-             !XY1.1.2 Expand V1(be',b',p,q) <- V2(be'b',p,q)
-             dim_1 = nTri_Elem(dima)
-             call ExpT2(wrk(posV2),wrk(PosV1),dimga,dim_1,no)
-           else
-             dim_1 = dimga*dima*no*no
-             call GetX(wrk(PosV1),dim_1,LunAux,LunName,1,1)
-           end if
+          !XY1.1.1 read V1(ga',a',p,q) <- t2(ga',a',p,q)
+          LunName = T2Name(gaGrp,aGrp)
+          if (aGrp == gaGrp) then
+            dim_1 = nTri_Elem(dimga)*no*no
+            call GetX(wrk(PosV2),dim_1,LunAux,LunName,1,1)
+            !XY1.1.2 Expand V1(be',b',p,q) <- V2(be'b',p,q)
+            dim_1 = nTri_Elem(dima)
+            call ExpT2(wrk(posV2),wrk(PosV1),dimga,dim_1,no)
+          else
+            dim_1 = dimga*dima*no*no
+            call GetX(wrk(PosV1),dim_1,LunAux,LunName,1,1)
+          end if
 
-           if (gaGrp == beGrp) then
-             !@ tento if nebol prevereny dostatocne
-             ! term T15 only for ga'=be'
-             ! use     : V1(be',a',I,J) = T2(be',a',I,J)
-             !           H1(be',I) = T1(be,I) also H2
-             ! destroy : V2,V3 (also V4 is free)
+          if (gaGrp == beGrp) then
+            !@ tento if nebol prevereny dostatocne
+            ! term T15 only for ga'=be'
+            ! use     : V1(be',a',I,J) = T2(be',a',I,J)
+            !           H1(be',I) = T1(be,I) also H2
+            ! destroy : V2,V3 (also V4 is free)
 
-             !T15.1 Extract V2(a',I) <- T1(a,i)
-             call ExtT1(wrk(PosV2),wrk(PosT1o),dima,adda)
+            !T15.1 Extract V2(a',I) <- T1(a,i)
+            call ExtT1(wrk(PosV2),wrk(PosT1o),dima,adda)
 
-             !T15.2 Make V3(be',u,a',i) <- 2t2(be,a,u,i)-t2(be,a,i,u)+t(a,u).t(be,i)
-             call MkT_T15(wrk(PosV3),wrk(PosV1),wrk(PosH1),wrk(posV2),dimbe,dima,no)
+            !T15.2 Make V3(be',u,a',i) <- 2t2(be,a,u,i)-t2(be,a,i,u)+t(a,u).t(be,i)
+            call MkT_T15(wrk(PosV3),wrk(PosV1),wrk(PosH1),wrk(posV2),dimbe,dima,no)
 
-             !T15.3 Extract V2(a',i) <- Hvo(a',i) rutina identicka s ExtT1
-             call ExtT1(wrk(PosV2),wrk(PosHvo),dima,adda)
+            !T15.3 Extract V2(a',i) <- Hvo(a',i) rutina identicka s ExtT1
+            call ExtT1(wrk(PosV2),wrk(PosHvo),dima,adda)
 
-             !T15.4f Calc H4(be',u) <<- V3(be',u,a',i) . V2(a',i)
-             call mv0v1a3u(dimbe*no,dima*no,dima*no,dimbe*no,dimbe*no,dima*no,1,1,wrk(PosV3),wrk(PosV2),wrk(PosH4))
+            !T15.4f Calc H4(be',u) <<- V3(be',u,a',i) . V2(a',i)
+            call mv0v1a3u(dimbe*no,dima*no,dima*no,dimbe*no,dimbe*no,dima*no,1,1,wrk(PosV3),wrk(PosV2),wrk(PosH4))
 
-           end if
+          end if
 
-           !X2.1 Map V3(a',u,ga',v) <- V1(ga',a',v,u)
-           call Map4_3142(wrk(PosV1),wrk(PosV3),dimga,dima,no,no)
+          !X2.1 Map V3(a',u,ga',v) <- V1(ga',a',v,u)
+          call Map4_3142(wrk(PosV1),wrk(PosV3),dimga,dima,no,no)
 
-           !X2.2 Extract H3(a',be') <- Gvv(be,a)
-           call ExH_X2(wrk(PosGvv),wrk(PosH3),dima,dimbe,nv,adda,addbe)
+          !X2.2 Extract H3(a',be') <- Gvv(be,a)
+          call ExH_X2(wrk(PosGvv),wrk(PosH3),dima,dimbe,nv,adda,addbe)
 
-           !X2.3 Calc V4(be',u,ga',v) <- H3(T)(a',be') . V3(a',u,ga',v)
-           dim_1 = dimbe*dimga*no*no
-           wrk(PosV4:PosV4+dim_1-1) = Zero
-           dim_1 = dimga*no*no
-           call mc0c1at3b(dima,dimbe,dima,dim_1,dimbe,dim_1,dimbe,dima,dim_1,wrk(PosH3),wrk(PosV3),wrk(PosV4))
+          !X2.3 Calc V4(be',u,ga',v) <- H3(T)(a',be') . V3(a',u,ga',v)
+          dim_1 = dimbe*dimga*no*no
+          wrk(PosV4:PosV4+dim_1-1) = Zero
+          dim_1 = dimga*no*no
+          call mc0c1at3b(dima,dimbe,dima,dim_1,dimbe,dim_1,dimbe,dima,dim_1,wrk(PosH3),wrk(PosV3),wrk(PosV4))
 
-           !X2.4f Add X(be',u,ga',v) <<- +V4(be',u,ga',v)
-           ! pozor na faktor, cele X je s vahou 0.5, sem teda asi 2
-           dim_1 = dimbe*dimga*no*no
-           wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)+Two*wrk(PosV4:PosV4+dim_1-1)
+          !X2.4f Add X(be',u,ga',v) <<- +V4(be',u,ga',v)
+          ! pozor na faktor, cele X je s vahou 0.5, sem teda asi 2
+          dim_1 = dimbe*dimga*no*no
+          wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)+Two*wrk(PosV4:PosV4+dim_1-1)
 
-           if (aGrp == beGrp) then
-             ! now a=be, i.e in V1 there is t2(ga',be',I,J)
+          if (aGrp == beGrp) then
+            ! now a=be, i.e in V1 there is t2(ga',be',I,J)
 
-             !X3.1 Calc V2(ga',be',v,u) <- V1(ga',be',v,i) . Goo(i,u)
-             dim_1 = dimga*dimbe*no*no
-             wrk(PosV2:PosV2+dim_1-1) = Zero
-             dim_1 = dimga*dimbe*no
-             call mc0c1a3b(dim_1,no,no,no,dim_1,no,dim_1,no,no,wrk(PosV1),wrk(PosGoo),wrk(PosV2))
+            !X3.1 Calc V2(ga',be',v,u) <- V1(ga',be',v,i) . Goo(i,u)
+            dim_1 = dimga*dimbe*no*no
+            wrk(PosV2:PosV2+dim_1-1) = Zero
+            dim_1 = dimga*dimbe*no
+            call mc0c1a3b(dim_1,no,no,no,dim_1,no,dim_1,no,no,wrk(PosV1),wrk(PosGoo),wrk(PosV2))
 
-             !X3.2 map V3((be',u,ga',v) <- V2(ga',be',v,u)
-             call Map4_3142(wrk(posV2),wrk(PosV3),dimga,dimbe,no,no)
+            !X3.2 map V3((be',u,ga',v) <- V2(ga',be',v,u)
+            call Map4_3142(wrk(posV2),wrk(PosV3),dimga,dimbe,no,no)
 
-             !X3.3f Add X(be',u,ga',v) <<- -V3(be',u,ga',v)
-             ! pozor na faktor, cele X je s vahou 0.5, sem teda asi -2
-             dim_1 = dimbe*dimga*no*no
-             wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)-Two*wrk(PosV3:PosV3+dim_1-1)
+            !X3.3f Add X(be',u,ga',v) <<- -V3(be',u,ga',v)
+            ! pozor na faktor, cele X je s vahou 0.5, sem teda asi -2
+            dim_1 = dimbe*dimga*no*no
+            wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)-Two*wrk(PosV3:PosV3+dim_1-1)
 
-             !X4.1 Map V2(be',ga',J,I) <- V1(ga',be',I,J)
-             call Map4_2143(wrk(PosV1),wrk(PosV2),dimga,dimbe,no,no)
+            !X4.1 Map V2(be',ga',J,I) <- V1(ga',be',I,J)
+            call Map4_2143(wrk(PosV1),wrk(PosV2),dimga,dimbe,no,no)
 
-             !X4.2 Make Tau in V2(be',ga',I,J)
-             call MkTau_chcc(wrk(PosV2),wrk(PosH1),wrk(PosH2),dimbe,dimga,no,One,One)
+            !X4.2 Make Tau in V2(be',ga',I,J)
+            call MkTau_chcc(wrk(PosV2),wrk(PosH1),wrk(PosH2),dimbe,dimga,no,One,One)
 
-             !X4.3 Extract V3(be',ga',ij) <- V2(be',ga',I,J)
-             call ExV_X41(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
+            !X4.3 Extract V3(be',ga',ij) <- V2(be',ga',I,J)
+            call ExV_X41(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
 
-             !X4.5 V4(be',ga',u,v) <- V3(be',ga',ij) . A(ij,u,v)
-             dim_1 = dimga*dimbe*no*no
-             wrk(PosV4:PosV4+dim_1-1) = Zero
-             dim_1 = dimbe*dimga
-             dim_2 = nTri_Elem(no)
-             call mc0c1a3b(dim_1,dim_2,dim_2,no*no,dim_1,no*no,dim_1,dim_2,no*no,wrk(PosV3),wrk(PosA),wrk(PosV4))
+            !X4.5 V4(be',ga',u,v) <- V3(be',ga',ij) . A(ij,u,v)
+            dim_1 = dimga*dimbe*no*no
+            wrk(PosV4:PosV4+dim_1-1) = Zero
+            dim_1 = dimbe*dimga
+            dim_2 = nTri_Elem(no)
+            call mc0c1a3b(dim_1,dim_2,dim_2,no*no,dim_1,no*no,dim_1,dim_2,no*no,wrk(PosV3),wrk(PosA),wrk(PosV4))
 
-             !X4.6 Map V3(ij,V,U) <- A(ij,U,V)
-             dim_1 = nTri_Elem(no)
-             call Map3_132(wrk(PosA),wrk(PosV3),dim_1,no,no)
+            !X4.6 Map V3(ij,V,U) <- A(ij,U,V)
+            dim_1 = nTri_Elem(no)
+            call Map3_132(wrk(PosA),wrk(PosV3),dim_1,no,no)
 
-             !X4.7 Set A(ij,V,U) <- V3(ij,V,U)
-             dim_1 = no*no*nTri_Elem(no)
-             wrk(PosA:PosA+dim_1-1) = wrk(PosV3:PosV3+dim_1-1)
+            !X4.7 Set A(ij,V,U) <- V3(ij,V,U)
+            dim_1 = no*no*nTri_Elem(no)
+            wrk(PosA:PosA+dim_1-1) = wrk(PosV3:PosV3+dim_1-1)
 
-             !X4.8 Make V3(be',ga',ij) <- V2(be',ga',J,I) for i>=j
-             call ExV_X43(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
+            !X4.8 Make V3(be',ga',ij) <- V2(be',ga',J,I) for i>=j
+            call ExV_X43(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
 
-             !X4.9 V4(be',ga',u,v) << - V3(be',ga',ij) . A(ij,u,v)
-             dim_1 = dimbe*dimga
-             dim_2 = nTri_Elem(no)
-             call mc0c1a3b(dim_1,dim_2,dim_2,no*no,dim_1,no*no,dim_1,dim_2,no*no,wrk(PosV3),wrk(PosA),wrk(PosV4))
+            !X4.9 V4(be',ga',u,v) << - V3(be',ga',ij) . A(ij,u,v)
+            dim_1 = dimbe*dimga
+            dim_2 = nTri_Elem(no)
+            call mc0c1a3b(dim_1,dim_2,dim_2,no*no,dim_1,no*no,dim_1,dim_2,no*no,wrk(PosV3),wrk(PosA),wrk(PosV4))
 
-             !X4.10 Map V3(ij,U,V) <- A(ij,V,U)
-             dim_1 = nTri_Elem(no)
-             call Map3_132(wrk(PosA),wrk(PosV3),dim_1,no,no)
+            !X4.10 Map V3(ij,U,V) <- A(ij,V,U)
+            dim_1 = nTri_Elem(no)
+            call Map3_132(wrk(PosA),wrk(PosV3),dim_1,no,no)
 
-             !X4.11 Set A(ij,U,V) <- V3(ij,U,V)
-             dim_1 = no*no*nTri_Elem(no)
-             wrk(PosA:PosA+dim_1-1) = wrk(PosV3:PosV3+dim_1-1)
+            !X4.11 Set A(ij,U,V) <- V3(ij,U,V)
+            dim_1 = no*no*nTri_Elem(no)
+            wrk(PosA:PosA+dim_1-1) = wrk(PosV3:PosV3+dim_1-1)
 
-             !X4.12 Extract H3(i,u,v) <- A(ii,u,v)
-             call ExA_X4(wrk(PosA),wrk(PosH3),no)
+            !X4.12 Extract H3(i,u,v) <- A(ii,u,v)
+            call ExA_X4(wrk(PosA),wrk(PosH3),no)
 
-             !X4.13 Extract V3(be',ga',i) <- V2(be',ga',I,J)
-             call ExV_X42(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
+            !X4.13 Extract V3(be',ga',i) <- V2(be',ga',I,J)
+            call ExV_X42(wrk(PosV3),wrk(PosV2),dimbe*dimga,no)
 
-             !X4.14 V4(be',ga',u,v) <<- - V3(be',ga',i) . H3(i,u,v)
-             dim_1 = dimbe*dimga
-             call mc0c2a3b(dim_1,no,no,no*no,dim_1,no*no,dim_1,no,no*no,wrk(PosV3),wrk(PosH3),wrk(PosV4))
+            !X4.14 V4(be',ga',u,v) <<- - V3(be',ga',i) . H3(i,u,v)
+            dim_1 = dimbe*dimga
+            call mc0c2a3b(dim_1,no,no,no*no,dim_1,no*no,dim_1,no,no*no,wrk(PosV3),wrk(PosH3),wrk(PosV4))
 
-             !X4.15 Map V3(be',u,ga',v) <- V4(be',ga',u,v)
-             call Map4_1324(wrk(PosV4),wrk(PosV3),dimbe,dimga,no,no)
+            !X4.15 Map V3(be',u,ga',v) <- V4(be',ga',u,v)
+            call Map4_1324(wrk(PosV4),wrk(PosV3),dimbe,dimga,no,no)
 
-             !X4.16f Add X(be',u,ga',v) <<- V3(be',u,ga',v)
-             ! pozor na faktor, cele X je s vahou 0.5, sem teda asi 1
-             dim_1 = dimbe*dimga*no*no
-             wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)+wrk(PosV3:PosV3+dim_1-1)
+            !X4.16f Add X(be',u,ga',v) <<- V3(be',u,ga',v)
+            ! pozor na faktor, cele X je s vahou 0.5, sem teda asi 1
+            dim_1 = dimbe*dimga*no*no
+            wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)+wrk(PosV3:PosV3+dim_1-1)
 
-             !Xe Term Xe (V2,V3 and V4 can be used)
-             ! only in cholesky based approach
+            !Xe Term Xe (V2,V3 and V4 can be used)
+            ! only in cholesky based approach
 
-             if (intkey == 0) then
-               !Xe.1 Ext V2(i,u,v,j) <- Aex(ij,uv)
-               call Ext_Aex(wrk(PosAex),wrk(PosV2),no)
+            if (intkey == 0) then
+              !Xe.1 Ext V2(i,u,v,j) <- Aex(ij,uv)
+              call Ext_Aex(wrk(PosAex),wrk(PosV2),no)
 
-               !Xe.2 V3(be',u,v,j) <- H1(=T1)(be',i) . V2(i,u,v,j)
-               dim_1 = dimbe*no*no*no
-               wrk(PosV3:PosV3+dim_1-1) = Zero
-               dim_1 = no*no*no
-               call mc0c1a3b(dimbe,no,no,dim_1,dimbe,dim_1,dimbe,no,dim_1,wrk(PosH1),wrk(PosV2),wrk(PosV3))
+              !Xe.2 V3(be',u,v,j) <- H1(=T1)(be',i) . V2(i,u,v,j)
+              dim_1 = dimbe*no*no*no
+              wrk(PosV3:PosV3+dim_1-1) = Zero
+              dim_1 = no*no*no
+              call mc0c1a3b(dimbe,no,no,dim_1,dimbe,dim_1,dimbe,no,dim_1,wrk(PosH1),wrk(PosV2),wrk(PosV3))
 
-               !Xe.3 Map V4(j,ga') <- H2(ga',j)
-               call Map2_21(wrk(PosH2),wrk(PosV4),dimga,no)
+              !Xe.3 Map V4(j,ga') <- H2(ga',j)
+              call Map2_21(wrk(PosH2),wrk(PosV4),dimga,no)
 
-               !Xe.4 V2(be',u,v,ga') <- V3(be',u,v,j) . V4(j,ga')
-               dim_1 = dimbe*dimga*no*no
-               wrk(PosV2:PosV2+dim_1-1) = Zero
-               dim_1 = dimbe*no*no
-               call mc0c1a3b(dim_1,no,no,dimga,dim_1,dimga,dim_1,no,dimga,wrk(PosV3),wrk(PosV4),wrk(PosV2))
+              !Xe.4 V2(be',u,v,ga') <- V3(be',u,v,j) . V4(j,ga')
+              dim_1 = dimbe*dimga*no*no
+              wrk(PosV2:PosV2+dim_1-1) = Zero
+              dim_1 = dimbe*no*no
+              call mc0c1a3b(dim_1,no,no,dimga,dim_1,dimga,dim_1,no,dimga,wrk(PosV3),wrk(PosV4),wrk(PosV2))
 
-               !Xe.5 Map V3(be',u,ga',v) <- V2(be,u,v,ga')
-               call Map3_132(wrk(PosV2),wrk(PosV3),dimbe*no,no,dimga)
+              !Xe.5 Map V3(be',u,ga',v) <- V2(be,u,v,ga')
+              call Map3_132(wrk(PosV2),wrk(PosV3),dimbe*no,no,dimga)
 
-               !Xe.6f Add X(be',u,ga',v) <<- - V3(be',u,ga',v)
-               ! pozor na faktor, cele X je s vahou 0.5, sem teda asi -1
-               dim_1 = dimbe*dimga*no*no
-               wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)-wrk(PosV3:PosV3+dim_1-1)
-             end if
+              !Xe.6f Add X(be',u,ga',v) <<- - V3(be',u,ga',v)
+              ! pozor na faktor, cele X je s vahou 0.5, sem teda asi -1
+              dim_1 = dimbe*dimga*no*no
+              wrk(PosX:PosX+dim_1-1) = wrk(PosX:PosX+dim_1-1)-wrk(PosV3:PosV3+dim_1-1)
+            end if
 
-           end if
+          end if
 
-           !X1.2 map V2(a',i,ga',v) <- V1(ga',a',i,v)
-           call Map4_3124(wrk(PosV1),wrk(PosV2),dimga,dima,no,no)
+          !X1.2 map V2(a',i,ga',v) <- V1(ga',a',i,v)
+          call Map4_3124(wrk(PosV1),wrk(PosV2),dimga,dima,no,no)
 
-           !X1.3 read V1(be',u,i,a') <- Q(be',u,i,a')
-           LunName = Tmp1Name(beGrp,aGrp)
-           dim_1 = dimbe*dima*no*no
-           call GetX(wrk(PosV1),dim_1,LunAux,LunName,1,0)
-           !X1.4 Map V3(be',u,a',i) <- V1(be',u,i,a')
-           dim_1 = dimbe*no
-           call Map3_132(wrk(PosV1),wrk(PosV3),dim_1,no,dima)
+          !X1.3 read V1(be',u,i,a') <- Q(be',u,i,a')
+          LunName = Tmp1Name(beGrp,aGrp)
+          dim_1 = dimbe*dima*no*no
+          call GetX(wrk(PosV1),dim_1,LunAux,LunName,1,0)
+          !X1.4 Map V3(be',u,a',i) <- V1(be',u,i,a')
+          dim_1 = dimbe*no
+          call Map3_132(wrk(PosV1),wrk(PosV3),dim_1,no,dima)
 
-           !Y1.2 read V1(be',u,i,a') <- K(be',u,i,a')
-           dim_1 = dimbe*dima*no*no
-           call GetX(wrk(PosV1),dim_1,LunAux,LunName,0,1)
-           !Y1.3 Map V4(be',u,a',i) <- V1(be',u,i,a')
-           dim_1 = dimbe*no
-           call Map3_132(wrk(PosV1),wrk(PosV4),dim_1,no,dima)
+          !Y1.2 read V1(be',u,i,a') <- K(be',u,i,a')
+          dim_1 = dimbe*dima*no*no
+          call GetX(wrk(PosV1),dim_1,LunAux,LunName,0,1)
+          !Y1.3 Map V4(be',u,a',i) <- V1(be',u,i,a')
+          dim_1 = dimbe*no
+          call Map3_132(wrk(PosV1),wrk(PosV4),dim_1,no,dima)
 
-           !Y1.4f Y(be',u,ga',v) <<- V4(be',u,a',i) . V2(a',i,ga',v)
-           call mc0c1a3b(dimbe*no,dima*no,dima*no,dimga*no,dimbe*no,dimga*no,dimbe*no,dima*no,dimga*no,wrk(PosV4),wrk(PosV2), &
-                         wrk(PosY))
+          !Y1.4f Y(be',u,ga',v) <<- V4(be',u,a',i) . V2(a',i,ga',v)
+          call mc0c1a3b(dimbe*no,dima*no,dima*no,dimga*no,dimbe*no,dimga*no,dimbe*no,dima*no,dimga*no,wrk(PosV4),wrk(PosV2), &
+                        wrk(PosY))
 
-           !X1.5 Make E: V1(a',i,ga',v) = 2 V2(a',v,ga',i) - V2(a',i,ga',v)
-           call MkE_Y3(wrk(PosV1),wrk(PosV2),dima,dimga,no)
+          !X1.5 Make E: V1(a',i,ga',v) = 2 V2(a',v,ga',i) - V2(a',i,ga',v)
+          call MkE_Y3(wrk(PosV1),wrk(PosV2),dima,dimga,no)
 
-           !X1.6f X(be',u,ga',v) <<- V3(be',u,a',i) . V1(a',i,ga',v)
-           call mc0c1a3b(dimbe*no,dima*no,dima*no,dimga*no,dimbe*no,dimga*no,dimbe*no,dima*no,dimga*no,wrk(PosV3),wrk(PosV1), &
-                         wrk(PosX))
+          !X1.6f X(be',u,ga',v) <<- V3(be',u,a',i) . V1(a',i,ga',v)
+          call mc0c1a3b(dimbe*no,dima*no,dima*no,dimga*no,dimbe*no,dimga*no,dimbe*no,dima*no,dimga*no,wrk(PosV3),wrk(PosV1), &
+                        wrk(PosX))
 
         end if
         adda = adda+dima
@@ -460,7 +460,5 @@ wrk(PosT1n:PosT1n+dim_1-1) = wrk(PosT1n:PosT1n+dim_1-1)+wrk(PosFvo:PosFvo+dim_1-
 !@@
 !call Chck_T1(wrk(PosT1n),0)
 !@@
-
-return
 
 end subroutine o3v3t2

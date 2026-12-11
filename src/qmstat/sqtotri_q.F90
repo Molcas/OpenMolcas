@@ -28,6 +28,4 @@ do i=1,iDi
   end do
 end do
 
-return
-
 end subroutine SqToTri_Q

@@ -19,9 +19,9 @@
 
 module spin_data
 
-use Constants, only: Zero, Half
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: iwp, wp, u6
+use Constants, only: Zero, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -106,9 +106,9 @@ subroutine init_spin_data()
       read(Line(41:43),*,iostat=Err2) FirstIso
       read(Line(47:49),*,iostat=Err3) LastIso
 
-      if (Err1 > 0) write(u6,*) "spin_data.F90: Error reading AtNumb"
-      if (Err2 > 0) write(u6,*) "spin_data.F90: Error reading FirstIso"
-      if (Err3 > 0) write(u6,*) "spin_data.F90: Error reading LastIso"
+      if (Err1 > 0) write(u6,*) 'spin_data.F90: Error reading AtNumb'
+      if (Err2 > 0) write(u6,*) 'spin_data.F90: Error reading FirstIso'
+      if (Err3 > 0) write(u6,*) 'spin_data.F90: Error reading LastIso'
       if ((Err1+Err2+Err3) > 0) call AbEnd()
 
       elements(AtNumb)%first_isotope = FirstIso
@@ -126,12 +126,12 @@ subroutine init_spin_data()
         read(Line(54:64),*,iostat=Err4) isotopes(iRec)%GNuc
         read(Line(71:73),*,iostat=Err5) isotopes(iRec)%Stable
 
-        if (Err > 0) write(u6,*) "spin_data.F90: Error reading Line in spin_data.txt"
-        if (Err1 > 0) write(u6,*) "spin_data.F90: Error reading MassNum"
-        if (Err2 > 0) write(u6,*) "spin_data.F90: Error reading Abundance"
-        if (Err3 > 0) write(u6,*) "spin_data.F90: Error reading NucSpin"
-        if (Err4 > 0) write(u6,*) "spin_data.F90: Error reading GNuc"
-        if (Err5 > 0) write(u6,*) "spin_data.F90: Error reading Stable"
+        if (Err > 0) write(u6,*) 'spin_data.F90: Error reading Line in spin_data.txt'
+        if (Err1 > 0) write(u6,*) 'spin_data.F90: Error reading MassNum'
+        if (Err2 > 0) write(u6,*) 'spin_data.F90: Error reading Abundance'
+        if (Err3 > 0) write(u6,*) 'spin_data.F90: Error reading NucSpin'
+        if (Err4 > 0) write(u6,*) 'spin_data.F90: Error reading GNuc'
+        if (Err5 > 0) write(u6,*) 'spin_data.F90: Error reading Stable'
         if ((Err+Err1+Err2+Err3+Err4+Err5) > 0) call AbEnd()
       end do
     end if
@@ -140,7 +140,7 @@ subroutine init_spin_data()
 
   close(SpinData)
 
-end subroutine
+end subroutine init_spin_data
 
 subroutine GNUC_by_nucspin(AtNumb,MassNumb,GNuc,NucSpin,Stability)
 
@@ -298,7 +298,7 @@ subroutine warning_not_found(option)
 
   if (option == 0) then
     write(u6,'(11X,A37)') 'WARNING: Not found a matching record!'
-    write(u6,'(20X,A61)') 'Defaulting to NucSpin = 0.5. This value might be fictitious. '
+    write(u6,'(20X,A61)') 'Defaulting to NucSpin = 0.5. This value might be fictitious.'
   else if (option == 1) then
     write(u6,'(11X,A37)') 'WARNING: Not found a matching record!'
     write(u6,'(20X,A61)') 'Defaulting to g-factor = 0.0. This value might be fictitious.'

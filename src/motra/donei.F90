@@ -13,7 +13,9 @@ subroutine DONEI(DLT,DSQ,CMO)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: Debug, iPrint, nBas, nFro, nSym
+use BLAS_wrappers, only: dgemm_, dscal_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -37,8 +39,8 @@ do ISYM=1,NSYM
     end do
     DLT(IJ) = Half*DLT(IJ)
   end do
-  ISTSQ = ISTSQ+NB*NB
-  ISTLT = ISTLT+NB*(NB+1)/2
+  ISTSQ = ISTSQ+NB**2
+  ISTLT = ISTLT+nTri_Elem(NB)
 end do
 
 if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
@@ -49,11 +51,9 @@ if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
     if (NB > 0) then
       write(u6,'(6X,A,I2)') 'symmetry species:',ISYM
       call TRIPRT(' ',' ',DLT(ISTLT),NB)
-      ISTLT = ISTLT+NB*(NB+1)/2
+      ISTLT = ISTLT+nTri_Elem(NB)
     end if
   end do
 end if
-
-return
 
 end subroutine DONEI

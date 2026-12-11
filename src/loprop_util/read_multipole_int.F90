@@ -11,9 +11,11 @@
 
 subroutine Read_Multipole_Int(lMax,sq_mu,nBas,imu,Ttot,Temp,Origin,rMPq,nElem,nBas1,nBas2,nBasMax,nTemp,nSym,P,Restart,Utility)
 
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Symmetry_Info, only: Mul
 use OneDat, only: sOpSiz
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -26,8 +28,8 @@ real(kind=wp), intent(in) :: Ttot(nBas2), P(*)
 logical(kind=iwp), intent(in) :: Restart, Utility
 integer(kind=iwp) :: iCmp, iComp, idum(1), ijSym, iOff, iOffs, iOfft, iOpt0, iOpt1, iRc, iSyLbl, iSym, jSym, l, mu, nComp, nInts, &
                      nInts_Tot, nScr
-character(len=8) :: Label
 logical(kind=iwp) :: Found
+character(len=8) :: Label
 integer(kind=iwp), allocatable :: Comp(:), SyLbl(:)
 real(kind=wp), allocatable :: all_ints(:), Scr(:), Tmp(:)
 character(len=*), parameter :: RunFile_dLabel = 'LoProp Integrals', &
@@ -68,7 +70,7 @@ Label = 'Mltpl  X'
 mu = -1
 iOff = 1
 do l=0,lMax
-  nComp = (l+1)*(l+2)/2
+  nComp = nTri_Elem1(l)
   write(Label(8:8),'(I1)') l
   do iComp=1,nComp
 #   ifdef _DEBUGPRINT_
@@ -133,7 +135,7 @@ do l=0,lMax
             call Square(imu(mu)%A(iOfft),Tmp(iOffs),1,nBas(iSym),nBas(iSym))
           end if
 
-          iOfft = iOfft+nBas(iSym)*(nBas(iSym)+1)/2
+          iOfft = iOfft+nTri_Elem(nBas(iSym))
         else
           if (nSym == 1) then
             call dcopy_(nBas(iSym)*nBas(jSym),imu(mu)%A(iOfft),1,sq_mu(iOffs,mu),1)
@@ -185,7 +187,7 @@ if ((.not. Restart) .and. (.not. Utility)) then
   mu = -1
   iOff = 1
   do l=0,lMax
-    nComp = (l+1)*(l+2)/2
+    nComp = nTri_Elem1(l)
     do iComp=1,nComp
       mu = mu+1
       call dCopy_(Comp(mu),imu(mu)%A,1,all_ints(iOff),1)
@@ -196,9 +198,7 @@ if ((.not. Restart) .and. (.not. Utility)) then
   call Put_iArray(RunFile_iLabel,Comp,nElem)
   call Put_iArray(RunFile_iLabel2,SyLbl,nElem)
 end if
-if (.not. Utility) then
-  call mma_deallocate(all_ints)
-end if
+if (.not. Utility) call mma_deallocate(all_ints)
 call mma_deallocate(Comp)
 call mma_deallocate(SyLbl)
 #ifdef _DEBUGPRINT_
@@ -210,6 +210,5 @@ write(u6,*) 'Exit  Read_Multipole_Int'
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Read_Multipole_Int

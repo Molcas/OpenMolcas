@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_DECOM(DIAG,WRK,LWRK,IPASS,NUM)
-!
 ! Purpose: calculate Cholesky vectors from qualified integral
 !          columns (from disk).
 

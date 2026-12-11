@@ -20,6 +20,4 @@ implicit none
 
 if (inputmode == 1) mxnvb = 1000
 
-return
-
 end subroutine maxdims0_cvb

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_DIACHO(DIAG,ISYM,WRK,LWRK)
-!
 ! Purpose: update (i.e. subtract contributions from vectors on disk)
 !          of symmetry block ISYM of diagonal in red. set 1.
 !          This emulates the actual procedure during decomposition.

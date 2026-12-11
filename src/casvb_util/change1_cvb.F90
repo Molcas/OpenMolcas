@@ -41,6 +41,4 @@ if (chpcmp_cvb(mxion)) changed = .true.
 if (chpcmp_cvb(mnion)) changed = .true.
 if (changed) call touch_cvb('MEM1')
 
-return
-
 end subroutine change1_cvb

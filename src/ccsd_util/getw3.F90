@@ -113,6 +113,4 @@ end do
 !4 close lunw3xxxx file
 call filemanager(3,lunw3xxxx,rc)
 
-return
-
 end subroutine getw3

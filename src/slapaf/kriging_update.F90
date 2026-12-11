@@ -15,6 +15,7 @@ subroutine Kriging_Update(nQQ,iter,qInt,E_Disp)
 
 use Slapaf_Info, only: BMx_kriging, Curvilinear, Degen, dqInt, dqInt_Aux, Energy, Energy0, Gx, Gx0, NAC, NADC
 use Kriging_Mod, only: nSet
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -66,8 +67,8 @@ if (nSet >= 2) then
     ! gradients
     vAux(:) = Half*(Aux(:,2)-Aux(:,1))
     Aux(:,1) = Half*(Aux(:,1)+Aux(:,2))
-    Aux(:,2) = Two*(cos(Omega)*vAux+sin(Omega)*Aux(:,3))
-    Aux(:,3) = -sin(Omega)*vAux+cos(Omega)*Aux(:,3)
+    Aux(:,2) = Two*(cos(Omega)*vAux(:)+sin(Omega)*Aux(:,3))
+    Aux(:,3) = -sin(Omega)*vAux(:)+cos(Omega)*Aux(:,3)
   else
     ! energies and dispersion
     Diff = Temp(1)-Temp(2)
@@ -78,7 +79,7 @@ if (nSet >= 2) then
     ! gradients
     vAux(:) = Aux(:,1)-Aux(:,2)
     Aux(:,1) = Half*(Aux(:,1)+Aux(:,2))
-    Aux(:,2) = vAux
+    Aux(:,2) = vAux(:)
   end if
   call mma_deallocate(vAux)
 end if
@@ -114,7 +115,7 @@ if (nSet > 1) then
 
   ! dE/dx = dq/dx dE/dq
 
-  nAtoms = size(Gx0,2)
+  nAtoms = size(Gx0,2,kind=iwp)
 
   call DGEMM_('N','N',3*nAtoms,1,nQQ,One,BMx_kriging,3*nAtoms,dqInt(:,iter),nQQ,Zero,Gx(:,:,iter),3*nAtoms)
   call DGEMM_('N','N',3*nAtoms,1,nQQ,One,BMx_kriging,3*nAtoms,dqInt_Aux(:,iter,1),nQQ,Zero,Gx0(:,:,iter),3*nAtoms)

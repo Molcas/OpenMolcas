@@ -23,10 +23,8 @@ implicit none
 character(len=*), intent(in) :: modname
 integer(kind=iwp) :: l
 
-l = len(modname)
+l = len(modname,kind=iwp)
 !write(u6,*) l
 call prgminitc(modname,l)
-
-return
 
 end subroutine prgminit

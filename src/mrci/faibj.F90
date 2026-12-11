@@ -11,9 +11,11 @@
 
 subroutine FAIBJ(INTSYM,INDX,C,S,ABIJ,AIBJ,AJBI,A,B,F,FSEC)
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: IRC, IREST, IROW, ITER, LASTAD, LN, Lu_60, LUSYMB, NBITM3, NSM, NSYM, NVIR, NVIRT, SQ2, SQ2INV
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -31,7 +33,6 @@ real(kind=wp) :: COPI, CPL, CPLA, FAC, FACS, TERM
 logical(kind=iwp) :: Skip
 integer(kind=iwp), allocatable :: iBuf(:)
 real(kind=wp), allocatable :: Buf(:)
-real(kind=wp), external :: DDOT_
 
 call mma_allocate(Buf,NBITM3,label='Buf')
 call mma_allocate(iBuf,NBITM3+2,label='iBuf')
@@ -47,7 +48,7 @@ call CSCALE(INDX,INTSYM,C,SQ2)
 call CSCALE(INDX,INTSYM,S,SQ2INV)
 ICHK = 0
 IFAB = 0
-NOVST = LN*NVIRT+1+(NVIRT*(NVIRT+1))/2
+NOVST = LN*NVIRT+1+nTri_Elem(NVIRT)
 NOT2 = IROW(LN+1)
 
 IADD10 = IAD10(6)
@@ -109,9 +110,7 @@ do
               F(1:IIN) = CPL*AIBJ(IPF:IPF+IIN-1)+CPLA*ABIJ(IPF:IPF+IIN-1)
               if (INDA == INDB) F(1:NVIR(MYL)**2:NVIR(MYL)+1) = Zero
               call DGEMV_('T',NVIR(MYL),NVIR(NYL),FACS,F,NVIR(MYL),C(INMY),1,One,S(INNY),1)
-              if (INDA /= INDB) then
-                call DGEMV_('N',NVIR(MYL),NVIR(NYL),FACS,F,NVIR(MYL),C(INNY),1,One,S(INMY),1)
-              end if
+              if (INDA /= INDB) call DGEMV_('N',NVIR(MYL),NVIR(NYL),FACS,F,NVIR(MYL),C(INNY),1,One,S(INMY),1)
             end if
           else
             ! TRIPLET-SINGLET, SINGLET-TRIPLET,
@@ -206,7 +205,5 @@ call CSCALE(INDX,INTSYM,C,SQ2INV)
 call CSCALE(INDX,INTSYM,S,SQ2)
 call mma_deallocate(Buf)
 call mma_deallocate(iBuf)
-
-return
 
 end subroutine FAIBJ

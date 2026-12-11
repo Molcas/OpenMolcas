@@ -21,6 +21,7 @@ subroutine DPT2_Trf(NBSQT,nAshT,DPT2,DPT2AO,CMO,DEPSA,DSUM)
 
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NBAS, NDEL, NFRO, NISH, NORB, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

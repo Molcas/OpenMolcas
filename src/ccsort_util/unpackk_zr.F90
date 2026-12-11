@@ -102,6 +102,4 @@ else
   call daclos(lunpublic)
 end if
 
-return
-
 end subroutine unpackk_zr

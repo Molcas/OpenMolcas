@@ -65,7 +65,7 @@ subroutine GSBBD2B(RHO2,RHO2S,RHO2A,IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,J
 
 use Symmetry_Info, only: Mul
 use Para_Info, only: MyRank, nProcs
-use lucia_data, only: LOFFI
+use lucia_data, only: LOFFI, NGAS_Str => NGAS, NIRREP
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
 use LUCIA_CUDA_INTERFACE, only: LUCIA_GSBBD2B_CUDA_BEGIN, LUCIA_GSBBD2B_CUDA_BEGIN_MAPS, LUCIA_GSBBD2B_CUDA_END, &
@@ -84,8 +84,8 @@ implicit none
 real(kind=wp), intent(inout) :: RHO2(*), RHO2S(*), RHO2A(*), S2_TERM1
 integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, NIA, NIB, JASM, JATP, JBSM, JBTP, NJA, NJB, IAGRP, IBGRP, NGAS, IAOC(*), &
                                  IBOC(*), JAOC(*), JBOC(*), MXPNGAS, NOBPTS(MXPNGAS,*), IOBPTS(MXPNGAS,*), MAXK, NSMOB, IUSEAB, NORB
-integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(in) :: SB(*), CB(*), SCLFAC
+integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(_OUT_) :: XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), CJRES(*), SIRES(*)
 logical(kind=iwp), intent(in) :: IPACK
 integer(kind=iwp) :: I, IDOCOMP, II, IJ, IJSM, IJTYP, IKABTC, IKORD, IOFF, ISM, ITP(20), ITYP, J, JI, JJ, JOFF, JSM, JTP(20), &
@@ -137,7 +137,10 @@ end if
 ! Repeated allocation/deallocation inside ADSTN_GAS has been
 ! outerlooped to here. OFFI added to call parameters of
 ! ADSTN_GAS. PAM March 2006.
-call mma_allocate(OFFI,lOFFI,Label='OFFI')
+! ADSTN_GAS addresses OFFI by the symmetries of all NGAS_Str spaces, so NIRREP**NGAS_Str entries suffice.
+! Larger cases keep the old fixed length LOFFI: for NGAS_Str > 6 with 8 irreps the index of ADSTN_GAS can exceed it
+! (pre-existing limitation).
+call mma_allocate(OFFI,min(NIRREP**NGAS_Str,LOFFI),Label='OFFI')
 OFFI(:) = Zero
 
 do IJTYP=1,NIJTYP
@@ -239,13 +242,12 @@ do IJTYP=1,NIJTYP
 
 #         ifdef _CUDA_BLAS_
           CudaStatus = 0
-          if (NPROCS == 1) then
+          if (NPROCS == 1) &
             CudaStatus = LUCIA_GSBBD2B_CUDA_ROUTE(X,SB,CB,I1,XI1S,I3,XI3S,I4,XI4S,I2,XI2S,NIA,NIB,NJA,NJB,NKASTR,KABOT,LKABTC, &
                                                   NKBSTR,NI,NJ,NK,NL,IKORD,int(IOFF,c_int64_t),int(JOFF,c_int64_t), &
                                                   int(KOFF,c_int64_t),int(LOFF,c_int64_t),int(NORB,c_int64_t), &
                                                   merge(1_c_int64_t,0_c_int64_t,IPACK),merge(1_c_int64_t,0_c_int64_t, &
                                                   (KTYP == JTYP) .and. (KSM == JSM) .and. (ITYP == LTYP) .and. (ISM == LSM)))
-          end if
           if (CudaStatus == -1) call SYSABENDMSG('lucia_util/gsbbd2b','CUDA execution failed','')
           if (CudaStatus /= 1) then
             if (.not. HaveGathered) then

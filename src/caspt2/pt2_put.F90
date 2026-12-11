@@ -30,7 +30,7 @@ real(kind=wp), intent(inout) :: VEC(NSIZE)
 integer(kind=iwp) :: I, IAD
 character(len=8) :: LAB1
 
-I = 9-len(LAB)
+I = 9-len(LAB,kind=iwp)
 if (I >= 1) then
   LAB1 = ''
   LAB1(I:8) = LAB
@@ -39,13 +39,13 @@ else
 end if
 
 ! FIND DISK ADDRESS:
-do I=1,size(CLAB10)
+do I=1,size(CLAB10,kind=iwp)
   if (CLAB10(I) == '   EMPTY') then
     CLAB10(I) = LAB1
     IAD = IADR10(I,1)
     IADR10(I,2) = NSIZE
     call DDAFILE(LUDMAT,1,VEC,NSIZE,IAD)
-    if (I < size(CLAB10)) IADR10(I+1,1) = IAD
+    if (I < size(CLAB10,kind=iwp)) IADR10(I+1,1) = IAD
     return
   else if (CLAB10(I) == LAB1) then
     if (NSIZE > IADR10(I,2)) then

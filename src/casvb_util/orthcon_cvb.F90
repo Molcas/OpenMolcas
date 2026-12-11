@@ -19,7 +19,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: mxpair, mxortl
+integer(kind=iwp), intent(in) :: mxortl, mxpair
 integer(kind=iwp), intent(out) :: ipairs(2,mxpair)
 integer(kind=iwp), parameter :: ncmp = 4, nstrin = 7, mxgroup = 40
 integer(kind=iwp) :: i, igrp, io, ior1, ior2, ipar, isp, istr, j, jo, jor1, jor2, jsp, ngrp, npairs, nread, nsp
@@ -42,7 +42,7 @@ do
       write(u6,*) ' Too many GROUP keywords in input!',mxgroup
       call abend_cvb()
     end if
-    glabel(ngrp) = ' '
+    glabel(ngrp) = ''
     call string_cvb(glabel(ngrp),1,nread,1)
     if ((glabel(ngrp)(1:1) < 'A') .or. (glabel(ngrp)(1:1) > 'Z')) then
       write(u6,*) ' Group label must begin with a character A-Z: ',glabel(ngrp)
@@ -181,7 +181,5 @@ end do
 call mma_deallocate(ipair)
 call mma_deallocate(igroups)
 call mma_deallocate(ngroup)
-
-return
 
 end subroutine orthcon_cvb

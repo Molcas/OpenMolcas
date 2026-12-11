@@ -28,15 +28,16 @@ subroutine OLagNS_Hel2(iCase,NBSQT,lT2AO,iSym,iSymA,iSymB,iSymI,iSymJ,nMaxOrb,ER
 !          (V*|V*) is split into (A*|A*), (A*|V*), (V*|V*)
 !          (*O|V*) is split into (*A|A*), (*A|V*)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use EQSOLV, only: IVECC2
 use fake_GA, only: GA_Arrays
-use caspt2_global, only: OLag
+use caspt2_global, only: CMOPT2, OLag
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBAS, NBAST, NFRO, NIES, NIGEJES, NIGTJES, NISH, &
                          NISUP, NSES, NSSH, NSYM, NTGEUES, NTGTUES, NTU, NTUES, NTUVES
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp
@@ -192,8 +193,6 @@ if (PM) then
 else
   if (nAS*nIS /= 0) call RHS_FREE(ipTC)
 end if
-
-return
 
 contains
 
@@ -357,9 +356,9 @@ end subroutine OLagNS_B
 
 subroutine OLagNS_C(AmpL1)
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(out) :: AmpL1(nAshA+nSshA,nAshB+nSshB)
   integer(kind=iwp) :: iA, iB, iI, iJ, iXabs
+  integer(kind=iwp), parameter :: iState = 1
 
   if (nAshI*nAshJ*nSshA*nAshB == 0) return
 
@@ -450,7 +449,7 @@ subroutine OLagNS_C(AmpL1)
               iAS = kTUV(iTabs,iXabs,iXabs)-nTUVes(iSym)
               ONEADD = ONEADD+GA_Arrays(ipTC)%A(iAS+nAS*(iIS-1))
             end do
-            ONEADD = Two*ONEADD/real(max(1,CI_St(iState)%nActEl),kind=wp)
+            ONEADD = Two*ONEADD/real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
             AmpL1(iAtot-nCorA,iBtot-nCorA) = AmpL1(iAtot-nCorA,iBtot-nCorA)-ONEADD
           end if
           AmpL1(iAtot-nCorA,iBtot-nCorB) = AmpL1(iAtot-nCorA,iBtot-nCorB)+ValC1
@@ -883,8 +882,6 @@ subroutine OLagNS_post1(iLeft,iRight,ERI,AmpMO)
 end subroutine OLagNS_post1
 
 subroutine OLagNS_post2(nDimA,nDimB,nSkpA,nSkpB,AmpMO,AmpAO)
-
-  use caspt2_global, only: CMOPT2
 
   integer(kind=iwp), intent(in) :: nDimA, nDimB, nSkpA, nSkpB
   real(kind=wp), intent(in) :: AmpMO(nDimA,nDimB)

@@ -141,6 +141,4 @@ else if (Demand == Pico) then
   write(IW,'(/A,ES11.4E2,A)') ' This K guarantees the error less than ',ErLst4(K_Lap),' .'
 end if
 
-return
-
 end subroutine DfineK

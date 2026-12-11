@@ -32,6 +32,4 @@ else
   end do
 end if
 
-return
-
 end subroutine Fix_Coeff

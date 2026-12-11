@@ -51,6 +51,4 @@ end if
 call WRTMAT(A,NRDIM,NCDIM,NRDIM,NCDIM)
 #endif
 
-return
-
 end subroutine DGMM2

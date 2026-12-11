@@ -76,6 +76,4 @@ end do
 
 close(LuAniso)
 
-return
-
 end subroutine write_formatted_aniso

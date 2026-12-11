@@ -92,6 +92,4 @@ write(Label,'(A,i1,A,i1,A)') ' Target: (',na,',',nb1,'|'
 call RecPrt(Label,' ',ab1,nPrim,nab1)
 #endif
 
-return
-
 end subroutine HRR1

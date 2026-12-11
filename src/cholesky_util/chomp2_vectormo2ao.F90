@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_VectorMO2AO(iTyp,Delete,BaseName_AO,CMO,DoDiag,Diag,lDiag,lU_AO,irc)
-!
 ! Thomas Bondo Pedersen, Dec. 2007 - Jan. 2008.
 !
 ! Purpose: backtransform vectors from MO to AO basis.

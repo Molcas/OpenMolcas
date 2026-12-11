@@ -15,6 +15,7 @@
 subroutine IJKL_CPF(JSY,INDX,C,S,FIJKL,BUFIN,ENP,EPP)
 
 use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: IRC, IREF0, IROW, ITER, JSC, KBUFF1, LASTAD, LN, LSYM, Lu_CIGuga, Lu_TiABCI, NCONF, NNS, NVIR
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
@@ -41,14 +42,14 @@ contains
 subroutine IJKL_CPF_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: IIN
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   FINI = Zero ! dummy initialize
   NCONF = JSC(4)
   ICHK = 0
   NIJ = IROW(LN+1)
-  NIJKL = NIJ*(NIJ+1)/2
+  NIJKL = nTri_Elem(NIJ)
   FIJKL(1:NIJKL) = Zero
   KKBUF0 = (RTOI*(KBUFF1+2)-2)/(RTOI+1)
   KKBUF1 = RTOI*KKBUF0+KKBUF0+1
@@ -115,15 +116,13 @@ subroutine IJKL_CPF_INTERNAL(BUFIN)
         LP = ibits(INDI,24,8)
         NIJ = IROW(IP)+JP
         NKL = IROW(KP)+LP
-        IND = NIJ*(NIJ-1)/2+NKL
+        IND = nTri_Elem(NIJ-1)+NKL
         FINI = FIJKL(IND)
       end if
     end do
   end do
 
   nullify(IBUFIN)
-
-  return
 
 end subroutine IJKL_CPF_INTERNAL
 

@@ -17,6 +17,7 @@ function VExch(ZP,NP,ZQ,NQ,LA,nProj,iCoShll)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: iTri
 use Basis_Info, only: Shells
 use AMatrix, only: DFAC, KOSUU, NYU, RCA
 use Constants, only: Zero, One, Two, Half, Pi
@@ -58,8 +59,7 @@ do ISIM=1,nProj+1
   NS = ISIM
   L2 = ISIM
   DL2 = real(2*(L2-1)+1,kind=wp)
-  LMT = ((L1-1)*L1)/2+L2
-  if (L1 < L2) LMT = ((L2-1)*L2)/2+L1
+  LMT = iTri(L1,L2)
   KOMAX = KOSUU(LMT)
   ! loop over core orbitals of a given angular momentum
   do ICORB=1,Shells(iCoSh)%nBasis
@@ -79,14 +79,14 @@ do ISIM=1,nProj+1
       SUMA = Zero
       nExpon = Shells(iCoSh)%nExp
       do K=1,nExpon
-        ZR = Shells(iCoSh)%Exp(K)
+        ZR = Shells(iCoSh)%Expn(K)
         CR = Shells(iCoSh)%Cff_c(K,ICORB,2)
         !LS coeff of unnormalized non-diagonal cartesian GTF
         ! to be used in ecpaimp       CR = CR/(PIPPI*(Four*ZR)**EDUM)
         VR = VF(2*NR,ZR)
         RTT1 = Half*(ZP+ZR)
         do L=1,nExpon
-          ZS = Shells(iCoSh)%Exp(L)
+          ZS = Shells(iCoSh)%Expn(L)
           CS = Shells(iCoSh)%Cff_c(L,ICORB,2)
           ! to be used in ecpaimp          CS = CS/(PIPPI*(Four*ZS)**EDUM)
           VS = VF(2*NS,ZS)
@@ -112,8 +112,6 @@ do ISIM=1,nProj+1
   end do ! end of loop over core orbitals of a given angular momentum
 end do ! end of loop over angular momentum
 !ls VEXCH = Two*PSMT
-
-return
 
 contains
 

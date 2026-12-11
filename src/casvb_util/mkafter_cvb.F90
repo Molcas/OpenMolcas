@@ -46,6 +46,4 @@ i_dep_on_j(ioffs(iobj+1)+2:ioffs(nobj+1)+1) = i_dep_on_j(ioffs(iobj+1)+1:ioffs(n
 i_dep_on_j(ioffs(iobj+1)+1) = jobj
 ioffs(iobj+1:nobj+1) = ioffs(iobj+1:nobj+1)+1
 
-return
-
 end subroutine mkafter_cvb

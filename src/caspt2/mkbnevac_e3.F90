@@ -48,7 +48,7 @@ do ISYM=1,NSYM
   NBC = nTri_Elem(NASC)
   if ((NBA <= 0) .and. (NBC <= 0)) cycle
 
-    !! Here uses triangular arrays
+  !! Here uses triangular arrays
   lg_BA = Allocate_GA_Array(NBA,'BA')
   lg_BC = Allocate_GA_Array(NBC,'BC')
 

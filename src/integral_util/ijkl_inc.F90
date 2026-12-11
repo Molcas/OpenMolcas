@@ -30,6 +30,4 @@ if (((i == k) .and. (l > j)) .or. ((i /= k) .and. (l > k))) then
   end if
 end if
 
-return
-
 end subroutine ijkl_inc

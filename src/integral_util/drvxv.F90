@@ -19,10 +19,10 @@ implicit none
 integer(kind=iwp), intent(in) :: nh1, iSpin
 real(kind=wp), intent(inout) :: h1(nh1), TwoHam(nh1), RepNuc, ExFac
 real(kind=wp), intent(in) :: D(nh1,2)
-integer(kind=iwp), intent(inout) :: iCharge
 logical(kind=iwp), intent(in) :: First, Dff, NonEq, lRF, Do_DFT
 character(len=*), intent(in) :: KSDFT
-character(len=4) :: DFTFOCK
+integer(kind=iwp), intent(inout) :: iCharge
+character(len=4), intent(in) :: DFTFOCK
 integer(kind=iwp) :: nGrad
 real(kind=wp) :: Grad(1), RN(1)
 logical(kind=iwp) :: Do_ESPF, Do_Grad
@@ -44,7 +44,7 @@ logical(kind=iwp) :: EFP_On
 if (First) then
   Label = 'PotNuc00'
   call Put_Temp(Label,[RepNuc],1)
-  Label = 'h1_raw  '
+  Label = 'h1_raw'
   call Put_Temp(Label,h1,nh1)
 
   Label = 'PotNucXX'
@@ -60,7 +60,7 @@ end if
 Label = 'PotNuc00'
 call Get_Temp(Label,RN,1)
 RepNuc = RN(1)
-Label = 'h1_raw  '
+Label = 'h1_raw'
 call Get_Temp(Label,h1,nh1)
 !nf
 !                                                                      *
@@ -89,7 +89,7 @@ if (lRF) call DrvRF(h1,TwoHam,D,RepNuc,nh1,First,Dff,NonEq,iCharge)
 !***********************************************************************
 !                                                                      *
 Do_Grad = .false.
-Grad = Zero
+Grad(1) = Zero
 nGrad = 1
 if ((KSDFT /= 'SCF') .and. Do_DFT) call DrvDFT(h1,nh1,KSDFT,ExFac,Do_Grad,Grad,nGrad,iSpin,DFTFOCK)
 !                                                                      *
@@ -109,6 +109,5 @@ if (EFP_On()) call DrvEFP(First)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine DrvXV

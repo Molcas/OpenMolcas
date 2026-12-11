@@ -22,7 +22,6 @@ implicit none
 integer(kind=iwp), intent(out) :: rc
 integer(kind=iwp), intent(in) :: ipq, Nrs
 real(kind=wp), intent(out) :: Xint(Nrs)
-
 integer(kind=iwp) :: Npq
 
 Npq = nTri_Elem(nBas(1))

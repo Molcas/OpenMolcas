@@ -31,6 +31,4 @@ else
   call mma_deallocate(c2)
 end if
 
-return
-
 end subroutine schmidt_cvb

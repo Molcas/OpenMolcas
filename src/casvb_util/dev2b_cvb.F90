@@ -29,7 +29,7 @@ real(kind=wp), intent(inout) :: hessorb(nprorb,nprorb)
 real(kind=wp), intent(out) :: hesst(norb*norb,norb*norb)
 integer(kind=iwp) :: icfrom
 
-icfrom = nint(cfrom(0))
+icfrom = nint(cfrom(0),kind=iwp)
 n_2el = n_2el+2
 if (iform_ci(icfrom) /= 0) then
   write(u6,*) ' Unsupported format in DEV2B :',iform_ci(icfrom)
@@ -37,7 +37,5 @@ if (iform_ci(icfrom) /= 0) then
 end if
 
 call dev2b_2_cvb(v1(1:),v2(1:),cfrom(1:),hessorb,hesst,oaa2,aa1,gx,grad2)
-
-return
 
 end subroutine dev2b_cvb

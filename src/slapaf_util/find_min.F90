@@ -70,6 +70,4 @@ do i=1,MaxIter
 end do
 if ((.not. RC) .and. (iPrint >= 6)) write(u6,*) '-- Too many iterations in Find_Min'
 
-return
-
 end subroutine Find_Min

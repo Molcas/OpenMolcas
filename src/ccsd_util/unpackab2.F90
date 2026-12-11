@@ -189,6 +189,4 @@ do symp=1,nsym
 
 end do
 
-return
-
 end subroutine unpackab2

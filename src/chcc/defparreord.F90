@@ -33,13 +33,13 @@ rdim = real(nv,kind=wp)/real(NaGrpR,kind=wp)
 do i=1,NaGrpR
 
   if (i == 1) then
-    Up(i) = int(rdim*i)
+    Up(i) = int(rdim*i,kind=iwp)
     Low(i) = 1
   else if (i == NaGrpR) then
     Up(i) = nv
     Low(i) = Up(i-1)+1
   else
-    Up(i) = int(rdim*i)
+    Up(i) = int(rdim*i,kind=iwp)
     Low(i) = Up(i-1)+1
   end if
 
@@ -76,7 +76,5 @@ end do
 
 L0Name = 'L0vctr'
 I0Name = 'I0intg'
-
-return
 
 end subroutine DefParReord

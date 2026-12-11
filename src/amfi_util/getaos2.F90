@@ -20,7 +20,7 @@ implicit none
 integer(kind=iwp), intent(in) :: lhigh
 integer(kind=iwp) :: closedshells(0:Lmax), i, lrun, openshells(0:Lmax)
 
-call getocc_ao(int(charge),closedshells,openshells)
+call getocc_ao(int(charge,kind=iwp),closedshells,openshells)
 AOcoeffs(:,:,0:lhigh) = Zero
 !BS write(u6,*) 'Orbitals for mean-field'
 do lrun=0,lhigh
@@ -43,7 +43,5 @@ do lrun=0,lhigh
   !BS   end do
   !BS end if
 end do
-
-return
 
 end subroutine getAOs2

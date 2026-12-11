@@ -58,8 +58,6 @@ write(u6,*)
 write(u6,*) '------------------------------------------------------------------------------------'
 call mma_deallocate(Coo)
 
-return
-
 92 format(A,3(F10.6))
 
 end subroutine MoldenDump

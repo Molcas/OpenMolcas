@@ -21,23 +21,23 @@ character(len=72) :: Line
 
 ! Externally defined seed
 call get_environment_variable('MOLCAS_RANDOM_SEED',Line)
-if (Line /= ' ') then
+if (Line /= '') then
   read(Line,*) iseed
   return
 end if
 
 ! Somewhat reproducible if inside verification
 call get_environment_variable('MOLCAS_TEST',Line)
-if (Line /= ' ') then
+if (Line /= '') then
   call get_environment_variable('MOLCAS_ITER',Line)
   read(Line,*) iseed
   call get_environment_variable('MOLCAS_PRINT',Line)
-  do i=1,len_trim(Line)
-    iseed = iseed+ichar(Line(i:i))
+  do i=1,len_trim(Line,kind=iwp)
+    iseed = iseed+ichar(Line(i:i),kind=iwp)
   end do
   Line = trim(ProgName)
-  do i=1,len_trim(Line)
-    iseed = iseed+ichar(Line(i:i))
+  do i=1,len_trim(Line,kind=iwp)
+    iseed = iseed+ichar(Line(i:i),kind=iwp)
   end do
   return
 end if
@@ -47,10 +47,8 @@ call datimx(Line)
 read(Line,'(8x,i2,1x,i2,1x,i2,1x,i2)') days,hours,minutes,seconds
 iseed = int(((days*24+hours)*60+minutes)*60+seconds,kind(iseed))
 call get_environment_variable('Project',Line)
-do i=1,len_trim(Line)
-  iseed = iseed+ichar(Line(i:i))
+do i=1,len_trim(Line,kind=iwp)
+  iseed = iseed+ichar(Line(i:i),kind=iwp)
 end do
-
-return
 
 end subroutine getSeed

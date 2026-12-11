@@ -37,8 +37,6 @@ subroutine RdOne_Internal(rData)
   call iRdOne(rc,Option,InLab,Comp,iData,SymLab)
   nullify(iData)
 
-  return
-
 end subroutine RdOne_Internal
 
 end subroutine RdOne

@@ -29,6 +29,7 @@ subroutine SetUpR(nRys)
 !             weights on request.                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Her_RW, only: HerR, HerW, iHerR, iHerW, MaxHer
 use vRys_RW, only: HerR2, HerW2, iHerR2, iHerW2
 use abdata, only: read_abdata
@@ -59,7 +60,7 @@ call Read_RysRW()
 ! Set up the square of roots and the weights for Hermite polynomials
 ! We will only do this for the even numbered polynomials.
 
-MemHer = nRys*(nRys+1)/2
+MemHer = nTri_Elem(nRys)
 call mma_allocate(iHerR2,nRys,label='iHerR2')
 iHerR2(1) = 1
 call mma_allocate(iHerW2,nRys,label='iHerW2')
@@ -73,7 +74,7 @@ if (2*nRys > MaxHer) then
 end if
 do iRys=1,nRys
   iHer = 2*iRys
-  iOffR = (iRys*(iRys-1))/2
+  iOffR = nTri_Elem(iRys-1)
   iHerR2(iRys) = iHerR2(1)+iOffR
   iHerW2(iRys) = iHerW2(1)+iOffR
   do jRys=0,iRys-1
@@ -87,7 +88,5 @@ end do
 call TriPrt(' Hermite squared roots',' ',HerR2(iHerR2(1)),nRys)
 call TriPrt(' Hermite weights      ',' ',HerW2(iHerW2(1)),nRys)
 #endif
-
-return
 
 end subroutine SetUpR

@@ -46,7 +46,7 @@ end do
 lmax = lScr-2*n
 if (lmax < n) then
   call WarningMessage(2,'Error in Get_Pivot_idx_w')
-  write(u6,*) ' Get_Pivot_idx_w: too little scratch space!! '
+  write(u6,*) ' Get_Pivot_idx_w: too little scratch space!!'
   call Quit(_RC_CHO_LOG_)
 end if
 
@@ -115,7 +115,5 @@ else if (m > n) then
   call Abend()
 end if
 call mma_deallocate(List)
-
-return
 
 end subroutine get_pivot_idx_w

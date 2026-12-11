@@ -18,21 +18,39 @@ set (sources
      cart2tensor.F90
      cart2tensor_minus.F90
      cdet.F90
+     check_commutation.F90
+     check_hermiticity_matrix.F90
+     check_hermiticity_moment.F90
+     check_s_square.F90
+     check_triangle.F90
      chi.F90
+     close_anisofile.F90
+     close_datafile.F90
+     coeff_redus_sub.F90
      complex_1_trace2.F90
      decomp_aniso.F90
      dev.F90
      diag_c2.F90
      diag_r2.F90
+     dlt.F90
      dmatrix.F90
+     eso.F90
+     fct.F90
+     file_advance_to_string.F90
      finddetr.F90
      g_high.F90
      g_high_1.F90
      generate_isotrop_site.F90
      hdir.F90
      hdir2.F90
-     io_data.F90
+     inquire_key_presence.F90
+     ito.F90
      jkqpar.F90
+     jot0.F90
+     jot1.F90
+     key_found.F90
+     liviu_eso.F90
+     liviu_ito.F90
      magn.F90
      magn_no_mf.F90
      magn_zj_par.F90
@@ -43,7 +61,11 @@ set (sources
      mu_order.F90
      newjkqpar.F90
      norder.F90
-     operators.F90
+     open_aniso_file.F90
+     open_datafile_read.F90
+     open_datafile_write.F90
+     pa_prmat.F90
+     pa_prmatr.F90
      pa_pseudo.F90
      pa_sort.F90
      plot_barrier.F90
@@ -52,21 +74,75 @@ set (sources
      plot_xt_no_exp.F90
      plot_xt_with_exp.F90
      prbar.F90
+     print_cfp_alpha.F90
+     print_cfp_lclu.F90
+     print_cfp_naoya.F90
+     print_cfp_stev.F90
+     print_mom_ito_stev.F90
+     print_zfs.F90
+     print_zfs_eigenvectors.F90
+     print_zfs_naoya.F90
+     prmom.F90
+     prmom_herm.F90
      pseudospin.F90
+     read_1d_complex_array.F90
+     read_1d_integer_array.F90
+     read_1d_real_array.F90
+     read_1d_size.F90
+     read_2d_complex_array.F90
+     read_2d_integer_array.F90
+     read_2d_real_array.F90
+     read_2d_size.F90
+     read_3d_complex_array.F90
+     read_3d_integer_array.F90
+     read_3d_real_array.F90
+     read_3d_size.F90
+     read_4d_complex_array.F90
+     read_4d_integer_array.F90
+     read_4d_real_array.F90
+     read_4d_size.F90
+     read_amfi.F90
+     read_angmom.F90
      read_aniso_old_exch.F90
      read_binary_aniso.F90
+     read_complex_matrix.F90
+     read_complex_scalar.F90
+     read_edipmom.F90
+     read_eigen.F90
+     read_electric_moment.F90
+     read_esfs.F90
+     read_eso.F90
+     read_format.F90
      read_formatted_aniso.F90
      read_formatted_aniso_old.F90
      read_formatted_aniso_poly.F90
      read_formatted_aniso_poly_new.F90
      read_formatted_new_aniso.F90
+     read_gtens.F90
      read_hdf5_all.F90
      read_hdf5_init.F90
      read_hdf5_poly.F90
+     read_hso.F90
+     read_imult.F90
+     read_integer_scalar.F90
+     read_magn.F90
+     read_magnetic_moment.F90
+     read_multiplicity.F90
+     read_nmult.F90
+     read_nroot.F90
+     read_nss.F90
+     read_nstate.F90
+     read_real_scalar.F90
+     read_spin_moment.F90
+     read_stev_cfp.F90
+     read_string.F90
+     read_susc.F90
+     read_szproj.F90
      real_1_trace2.F90
      recover_exch_ham_from_liviu_ito.F90
      recover_exch_ham_from_naoya_ito.F90
      recover_exch_ham_from_stevens_eso.F90
+     redme.F90
      reverse.F90
      rotmom.F90
      rotmom2.F90
@@ -78,6 +154,8 @@ set (sources
      spin.F90
      spin_phase.F90
      spin_phase2.F90
+     stev_ito.F90
+     stewens_matrixel.F90
      tensor2cart.F90
      tensor2cart_minus.F90
      trace.F90
@@ -85,14 +163,55 @@ set (sources
      trace_exch.F90
      trace_exch2.F90
      transham.F90
-     utils.F90
      utmu.F90
      utmu2.F90
      utmul.F90
+     verify_cg.F90
+     wigner_d.F90
+     wignerd.F90
+     write_1d_complex_array.F90
+     write_1d_integer_array.F90
+     write_1d_real_array.F90
+     write_2d_complex_array.F90
+     write_2d_integer_array.F90
+     write_2d_real_array.F90
+     write_3d_complex_array.F90
+     write_3d_integer_array.F90
+     write_3d_real_array.F90
+     write_4d_complex_array.F90
+     write_4d_integer_array.F90
+     write_4d_real_array.F90
+     write_amfi.F90
+     write_angmom.F90
      write_binary_aniso.F90
+     write_complex_matrix.F90
+     write_complex_scalar.F90
+     write_edipmom.F90
+     write_eigen.F90
+     write_electric_moment.F90
+     write_esfs.F90
+     write_eso.F90
+     write_format.F90
      write_formatted_aniso.F90
      write_formatted_aniso_poly.F90
+     write_gtens.F90
+     write_hso.F90
+     write_imult.F90
+     write_integer_scalar.F90
+     write_magn.F90
+     write_magnetic_moment.F90
+     write_multiplicity.F90
      write_new_formatted_aniso.F90
+     write_nmult.F90
+     write_nroot.F90
+     write_nss.F90
+     write_nstate.F90
+     write_real_scalar.F90
+     write_spin_moment.F90
+     write_stev_cfp.F90
+     write_string.F90
+     write_susc.F90
+     write_szproj.F90
      zeem_sa.F90
 )
 

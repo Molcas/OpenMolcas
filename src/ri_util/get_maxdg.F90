@@ -64,6 +64,4 @@ call mma_deallocate(Diag)
 
 MxBasSh = MxOrSh
 
-return
-
 end subroutine Get_maxDG

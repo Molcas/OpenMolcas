@@ -40,7 +40,7 @@ logical(kind=iwp) :: get_BasisType
 character(len=*), intent(in) :: BasisType
 integer(kind=iwp) :: BasisTypes(4), i, nData
 logical(kind=iwp) :: Found
-character(len=3) :: temp, TypeCon, TypeAll, TypeRel
+character(len=3) :: temp, TypeAll, TypeCon, TypeRel
 
 nData = 0
 Found = .false.
@@ -69,14 +69,12 @@ else
   TypeRel = BasTypeRel((i-1)*4+1:(i-1)*4+3)
 end if
 
-i = len(BasisType)
+i = len(BasisType,kind=iwp)
 if (i > 3) i = 3
 temp = '___'
 temp(1:i) = BasisType(1:i)
 call UpCase(temp)
 get_BasisType = .false.
 if ((temp == TypeCon) .or. (temp == TypeAll) .or. (temp == TypeRel)) get_BasisType = .true.
-
-return
 
 end function get_BasisType

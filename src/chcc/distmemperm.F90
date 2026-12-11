@@ -109,6 +109,4 @@ end if
 !omega PosFree - position of the space, where work arrays started
 PosFree = PosT
 
-return
-
 end subroutine DistMemPerm

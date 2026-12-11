@@ -14,6 +14,7 @@ subroutine NatOrb_MCLR(Dens,CMOO,CMON,OCCN)
 use MCLR_Data, only: ipCM, ipMat, nDens
 use Orbital_Spaces, only: nSym
 use input_mclr, only: kPrint, nBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

@@ -21,6 +21,4 @@ real(kind=wp), intent(out) :: A(N**2)
 A(:) = Zero
 A(::N+1) = One
 
-return
-
 end subroutine unitmat

@@ -22,6 +22,7 @@ subroutine PSCAVEC(FACT,IVEC,JVEC)
 
 use caspt2_global, only: iPrGlb
 use PrintLevel, only: USUAL
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: CPUSCA, nCases, nInDep, niSup, nSym, TIOSCA
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -37,7 +38,7 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 
 if ((FACT == One) .and. (IVEC == JVEC)) return
 SIGMA2 = Zero
-do ICASE=1,NCASES
+do ICASE=iVecCaseLo,min(NCASES,iVecCaseHi)
   do ISYM=1,NSYM
     NIN = NINDEP(ISYM,ICASE)
     NIS = NISUP(ISYM,ICASE)

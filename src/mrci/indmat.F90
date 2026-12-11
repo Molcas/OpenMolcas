@@ -14,6 +14,7 @@ subroutine INDMAT(ICSPCK,INTSYM,INDX,ISAB,JREFX,CISEL)
 use mrci_global, only: CSEL, IFIRST, IRC, IREFX, ISMAX, JJS, JSC, LN, LSYM, NCOMP, NCONF, NCVAL, NDIAG, NREF, NSEL, NSM, NSYM, &
                        NVIR, NVIRT, NVPAIR, SSEL
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -30,7 +31,6 @@ real(kind=wp) :: X
 logical(kind=iwp) :: Skip
 character(len=20) :: STR20
 integer(kind=iwp), external :: ICUNP, JSUNP
-real(kind=wp), external :: DDOT_
 
 ILIM = 4
 if (IFIRST /= 0) ILIM = 2
@@ -141,8 +141,6 @@ else
 end if
 JSCI = JSC(ILIM)-JJM
 write(u6,'(6X,A,I8)') '                  TOTAL ',JSCI
-
-return
 
 215 format(/,6X,'               REFERENCE ',I8,/,6X,'           OTHER VALENCE ',I8,/,6X,' DOUBLET COUPLED SINGLES ',I8, &
            /,6X,' TRIPLET COUPLED DOUBLES ',I8,/,6X,' SINGLET COUPLED DOUBLES ',I8)

@@ -28,17 +28,15 @@ real(kind=wp), intent(in) :: D1MO(nD1MO)
 integer(kind=iwp) :: iLoc, iv, ix
 
 D1Unzip(:,:) = Zero
+iLoc = 0
 do iv=1,NASHT
   do ix=1,iv-1
-    iLoc = (iv-1)*iv/2+ix
+    iLoc = iLoc+1
     D1Unzip(ix,iv) = Half*D1MO(iLoc)
     D1Unzip(iv,ix) = D1Unzip(ix,iv)
   end do
-  ix = iv
-  iLoc = (iv+1)*iv/2
-  D1Unzip(ix,iv) = Half*D1MO(iLoc)
+  iLoc = iLoc+1
+  D1Unzip(iv,iv) = Half*D1MO(iLoc)
 end do
-
-return
 
 end subroutine UnzipD1

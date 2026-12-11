@@ -11,6 +11,7 @@
 
 subroutine LoProp_Print(rMP,nij,nAtoms,Q_Nuc,LblCnt,lSave)
 
+use Index_Functions, only: nTri_Elem
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
@@ -47,7 +48,7 @@ call Set_Binom()
 write(u6,*)
 Banner_Line(1) = 'LoProp Charges per center'
 #ifdef _DEBUGPRINT_
-Banner_Line(2) = ' '
+Banner_Line(2) = ''
 Banner_Line(3) = 'Note that this charge analysis only makes sense if the orbital basis is of true AO type!'
 call Banner(Banner_Line,3,120)
 #else
@@ -63,8 +64,8 @@ call mma_allocate(Lbl,nAtoms,label='Lbl')
 mAtoms = 0
 ij = 0
 do iAtom=1,nAtoms
-  ij = iAtom*(iAtom+1)/2
-  if ((LblCnt(iAtom)(LenIn+1:LenIn+4) == ':E  ') .or. (LblCnt(iAtom)(LenIn+1:LenIn+4) == '    ')) then
+  ij = nTri_Elem(iAtom)
+  if ((LblCnt(iAtom)(LenIn+1:LenIn+4) == ':E') .or. (LblCnt(iAtom)(LenIn+1:LenIn+4) == '')) then
     mAtoms = mAtoms+1
     Q_Charge(mAtoms) = Q_nuc(iAtom)
     E_Charge(mAtoms) = rMP(ij)
@@ -102,6 +103,5 @@ call Banner(Banner_Line,0,120)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine LoProp_Print

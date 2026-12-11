@@ -75,6 +75,4 @@ else if (method == 'AxExb') then
   call mma_allocate(rhsp,maxd,label='rhsp')
 end if
 
-return
-
 end subroutine ddinit_cvb

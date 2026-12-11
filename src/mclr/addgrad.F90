@@ -23,6 +23,7 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: F0SQMO, ipCM, ipMat
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nOrb
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Half
 use Definitions, only: wp, iwp

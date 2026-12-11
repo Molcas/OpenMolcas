@@ -33,12 +33,12 @@ use Definitions, only: u6
 
 implicit none
 logical(kind=iwp), intent(inout) :: First
-integer(kind=iwp), intent(in) :: n1, m1, n2, m2, n3, m3, n4, m4, mabMin, mabMax, mcdMin, mcdMax, nScrtch, lZeta, lEta, nComp, &
-                                 IndZet(lZeta), IndEta(lEta)
+integer(kind=iwp), intent(in) :: n1, m1, n2, m2, n3, m3, n4, m4, mabMin, mabMax, mcdMin, mcdMax, nScrtch, lZeta, lEta, &
+                                 IndZet(lZeta), IndEta(lEta), nComp
 real(kind=wp), intent(in) :: Coef1(n1,m1), Coef2(n2,m2), Coef3(n3,m3), Coef4(n4,m4), &
                              ACInt(n1*n2*n3*n4,nComp*(mabMax-mabMin+1)*(mcdMax-mcdMin+1))
-real(kind=wp), intent(inout) :: ACOut(nComp*(mabMax-mabMin+1)*(mcdMax-mcdMin+1),m1*m2*m3*m4)
 real(kind=wp), intent(out) :: Scrtch(nScrtch)
+real(kind=wp), intent(inout) :: ACOut(nComp*(mabMax-mabMin+1)*(mcdMax-mcdMin+1),m1*m2*m3*m4)
 integer(kind=iwp) :: IncVec, ipA2, ipA3, lSize, mabcd, ncache_, nVec
 
 mabcd = nComp*(mabMax-mabMin+1)*(mcdMax-mcdMin+1)
@@ -110,7 +110,5 @@ First = .false.
 #ifdef _DEBUGPRINT_
 call RecPrt(' In Cntrct: (a0|c0) ',' ',ACOut,mabcd,m1*m2*m3*m4)
 #endif
-
-return
 
 end subroutine Cntrct

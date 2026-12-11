@@ -51,7 +51,7 @@ do i=1,ndb
   ixbpr(i+1) = j
 end do
 do i=1,ndb
-  call sortindxi_cvb(ixbpr(i+1)-ixbpr(i),ibpr(ixbpr(i)),iwrk2)
+  call sortindxi_cvb(ixbpr(i+1)-ixbpr(i),ibpr(ixbpr(i):ixbpr(i+1)-1),iwrk2)
   do j=1,ixbpr(i+1)-ixbpr(i)
     iwrk1(j) = ibpr(iwrk2(j)+ixbpr(i)-1)
   end do
@@ -77,7 +77,7 @@ do i=1,nda
   ixapr(i+1) = j
 end do
 do i=1,nda
-  call sortindxi_cvb(ixapr(i+1)-ixapr(i),iapr(ixapr(i)),iwrk2)
+  call sortindxi_cvb(ixapr(i+1)-ixapr(i),iapr(ixapr(i):ixapr(i+1)-1),iwrk2)
   do j=1,ixapr(i+1)-ixapr(i)
     iwrk1(j) = iapr(iwrk2(j)+ixapr(i)-1)
   end do
@@ -106,7 +106,5 @@ call mma_deallocate(idetavb)
 call mma_deallocate(idetbvb)
 call mma_deallocate(iwrk1)
 call mma_deallocate(iwrk2)
-
-return
 
 end subroutine vbgendet_cvb

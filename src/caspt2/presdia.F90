@@ -35,7 +35,7 @@
 
 subroutine PRESDIA(IVEC,JVEC,OVLAPS)
 
-use EQSOLV, only: IDBMAT
+use EQSOLV, only: IDBMAT, iVecCaseHi, iVecCaseLo
 use caspt2_global, only: LUSBT
 use caspt2_module, only: CPUDIA, MxCase, nASup, nInDep, nISup, nSym, TIODIA
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -58,7 +58,7 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 OVLTOT = Zero
 OVLAPS(:,:) = Zero
 
-do ICASE=1,13
+do ICASE=iVecCaseLo,iVecCaseHi
   OVLSUM = Zero
   do ISYM=1,NSYM
     OVL = Zero

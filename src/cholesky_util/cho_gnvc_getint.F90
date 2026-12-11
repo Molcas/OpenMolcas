@@ -10,11 +10,10 @@
 !***********************************************************************
 
 subroutine Cho_GnVc_GetInt(xInt,lInt,nVecRS,iVecRS,ListSp,mSym,mPass,mmShl,iPass1,NumPass,NumSP)
-!
 ! Purpose: compute integrals for NumPass integral passes starting at
 !          pass iPass1.
 
-use Cholesky, only: InfVec, IndRSh, nnShl, nSym
+use Cholesky, only: IndRSh, InfVec, nnShl, nSym
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Definitions, only: wp, iwp
 

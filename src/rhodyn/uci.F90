@@ -30,8 +30,8 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp) :: i, ii, j, jj, k, kk, l, ll, prep_utu
 real(kind=wp), allocatable :: UTU(:,:)
-integer(kind=iwp) :: i, j, k, l, ii, jj, kk, ll, prep_utu
 
 if (ipglob > 2) then
   call dashes()
@@ -41,15 +41,13 @@ if (ipglob > 2) then
   call dashes()
 end if
 
-U_CI = Zero
+U_CI(:,:) = Zero
 ii = 0
 jj = 0
 kk = 0
 if (.not. flag_so) then
   do k=1,N
-    if (k /= 1) then
-      kk = kk+lroots(k-1)
-    end if
+    if (k /= 1) kk = kk+lroots(k-1)
     do i=1,nconf(k)
       ii = ii+1
       do j=1,lroots(k)
@@ -87,13 +85,9 @@ if (ipglob > 2) then
   do i=1,lrootstot
     do j=1,lrootstot
       if (i /= j) then
-        if (abs(UTU(i,j)) >= threshold) then
-          write(u6,*) 'ERROR INFO!!! CI coeffs are not orthonormalized',i,j,UTU(i,j)
-        end if
+        if (abs(UTU(i,j)) >= threshold) write(u6,*) 'ERROR INFO!!! CI coeffs are not orthonormalized',i,j,UTU(i,j)
       else if (i == j) then
-        if (abs(UTU(i,j)-One) >= threshold) then
-          write(u6,*) 'ERROR INFO!!! CI coeffs are not orthonormalized',i,j,UTU(i,j)
-        end if
+        if (abs(UTU(i,j)-One) >= threshold) write(u6,*) 'ERROR INFO!!! CI coeffs are not orthonormalized',i,j,UTU(i,j)
       end if
     end do
   end do

@@ -30,8 +30,8 @@ character(len=LenName), intent(in) :: FileName
 character(len=LenInfo), intent(in) :: MatInfo
 real(kind=wp), intent(in) :: Matrix(NRow*NCol)
 character, intent(in) :: Trans
+integer(kind=iwp) :: ICol, iOff, IRow, LU
 character(len=80) :: PrtFmt
-integer(kind=iwp) :: ICol, IRow, iOff, LU
 integer(kind=iwp), external :: IsFreeUnit
 
 if (LenName > 0) then
@@ -54,7 +54,5 @@ else
 end if
 write(LU,*) MatInfo
 if (LenName > 0) close(LU)
-
-return
 
 end subroutine PrintMat2

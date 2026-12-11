@@ -90,6 +90,4 @@ call mma_deallocate(tmpI)
 ! close the binary $Project.aniso file
 call daclos(luaniso)
 
-return
-
 end subroutine write_binary_aniso

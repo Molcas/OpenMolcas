@@ -76,6 +76,4 @@ else
 
 end if
 
-return
-
 end subroutine t3aphlp3

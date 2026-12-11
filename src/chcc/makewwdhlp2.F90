@@ -33,6 +33,4 @@ do a=1,dima
   Ww(a,:,:) = W1(a,:,a,:)
 end do
 
-return
-
 end subroutine MakeWwdHlp2

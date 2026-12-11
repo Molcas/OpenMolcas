@@ -40,6 +40,4 @@ end do
 
 GetDr2 = Two/(X*X*X)-Dum
 
-return
-
 end function GetDr2

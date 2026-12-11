@@ -72,7 +72,7 @@ end if
 
 ! Compute the cartesian values of the basis functions angular part
 
-Array(ipTemp1:ipTemp2-1) = Zeta**(-Half)
+Array(ipTemp1:ipTemp2-1) = Zeta(:)**(-Half)
 
 call vCrtCmp(Array(ipTemp1),P,nZeta,A,Array(ipAxyz),la+1,HerR(iHerR(nHer)),nHer,ABeq)
 call vCrtCmp(Array(ipTemp1),P,nZeta,B,Array(ipBxyz),lb+1,HerR(iHerR(nHer)),nHer,ABeq)
@@ -91,7 +91,7 @@ call vAssmbl(Array(ipRnxyz),Array(ipAxyz),la+1,Array(ipRxyz),nOrdOp,Array(ipBxyz
 
 ip = ipAlph
 do iBeta=1,nBeta
-  Array(ip:ip+nAlpha-1) = Alpha
+  Array(ip:ip+nAlpha-1) = Alpha(:)
   ip = ip+nAlpha
 end do
 ip = ipBeta
@@ -101,7 +101,5 @@ do iBeta=1,nBeta
 end do
 call Cmbneldot(Array(ipRnxyz),nZeta,la,lb,nOrdOp,Zeta,rKappa,Array(ipFinal),ncomp,Array(ipTemp1),Array(ipTemp2),Array(ipAlph), &
                Array(ipBeta),DAO,dc(mdc)%nStab,dc(ndc)%nStab,nOp,rout,indgrd)
-
-return
 
 end subroutine ElGrddot

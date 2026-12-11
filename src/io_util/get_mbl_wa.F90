@@ -20,6 +20,4 @@ integer(kind=iwp) :: get_MBl_wa
 
 get_MBl_wa = MBl_wa
 
-return
-
 end function get_MBl_wa

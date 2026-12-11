@@ -35,18 +35,16 @@ if (ns == 1) then
   ! phase +1
 
   do b=1,dimb
-    w(:,b,:) = w(:,b,:)+d1*s1(b)
+    w(:,b,:) = w(:,b,:)+d1(:,:)*s1(b)
   end do
 
 else
   ! phase -1
 
   do b=1,dimb
-    w(:,b,:) = w(:,b,:)-d1*s1(b)
+    w(:,b,:) = w(:,b,:)-d1(:,:)*s1(b)
   end do
 
 end if
-
-return
 
 end subroutine t3sglh321

@@ -63,6 +63,4 @@ do iCnttp=1,nCnttp
   end do
 end do
 
-return
-
 end subroutine Cmbn_EF_DPnt

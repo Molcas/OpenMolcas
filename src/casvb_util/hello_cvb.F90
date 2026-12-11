@@ -19,11 +19,10 @@ use Definitions, only: u6
 
 implicit none
 
-if (variat) write(u6,'(a)') ' '
+if (variat) write(u6,'(a)')
 write(u6,10)
 if (.not. variat) call date1_cvb()
 
-return
 10 format(/,'     CASVB (Valence bond MCSCF)   Authors: T. Thorsteinsson and D. L. Cooper  (1996-2006)',/)
 
 end subroutine hello_cvb

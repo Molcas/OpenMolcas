@@ -29,6 +29,4 @@ do iStab=0,nStab-1
   if (btest(jStab(iStab),2)) Tx(3) = Zero
 end do
 
-return
-
 end subroutine NonSym

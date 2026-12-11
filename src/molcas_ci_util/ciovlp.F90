@@ -40,8 +40,7 @@ subroutine CiOvlp(jRoot,S1,S2,CI_vec)
 !                                                                      *
 !***********************************************************************
 
-use rasscf_global, only: cCI, ITER, jCj, lRoots, nRoots
-use rasscf_global, only: NCONF
+use rasscf_global, only: cCI, ITER, jCj, lRoots, NCONF, nRoots
 use RASDim, only: MxRef
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -68,7 +67,5 @@ do kRoot=1,nRoots
   S1(jRoot,kRoot) = abs(Sum1)
   S2(jRoot,kRoot) = Sum2
 end do
-
-return
 
 end subroutine CiOvlp

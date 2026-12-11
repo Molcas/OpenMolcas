@@ -33,8 +33,10 @@ subroutine DO_AOTDMNTO(TDMZZ,TSDMZZ,ANTSIN,ISTATE,JSTATE,nb,nb2)
 use OneDat, only: sNoNuc, sNoOri, sOpSiz
 use Cntrl, only: IfArgu
 use rassi_data, only: NBTRI
+use BLAS_wrappers, only: dgemm_, zgemm_
+use LAPACK_wrappers, only: dgetrf_, dgetri_, dsyev_, zgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Four, Half, Pi, cZero, cOne
+use Constants, only: Zero, One, Two, Four, Half, cZero, cOne, Pi
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -44,16 +46,16 @@ real(kind=wp), intent(in) :: TSDMZZ(6,nb2)
 integer(kind=iwp) :: di, i, icmp, iDummy(7,8), info, iopt, irc, isylab, j, LU, lwork, SIZ(1)
 real(kind=wp) :: Dummy(1), NumofEc, phi, sd, Sumofeigen, SumofTDMZZLC, ttdi(3), ttdr(3)
 complex(kind=wp) :: Transition_Dipole
+character(len=128) :: FNAME
+character(len=72) :: NOTE
+character(len=8) :: LABEL
+character(len=7) :: STATENAME, STATENAMETMP
 integer(kind=iwp), allocatable :: PIV(:)
 real(kind=wp), allocatable :: BFF(:), Dip(:), Dips(:), EIG(:), EIGM(:), RESIR(:), RESIX(:), SM(:), SMI(:), SVDS(:), SVDUI(:), &
                               SVDUR(:), SVDVHI(:), SVDVHR(:), SVDVI(:), SVDVR(:), SZZ(:), SZZs(:), TDMZZL(:,:), TMP(:), TMPI(:), &
                               TMPR(:), TSDMZZL(:,:)
 complex(kind=wp), allocatable :: BUFF(:), BUFF1(:), BUFF2(:), DIPsC(:), RESI(:), SIZC(:), SumofYdiag(:), SVDU(:), SVDVH(:), &
                                  TDMZZC(:), TDMZZLC(:), YMAT(:,:)
-character(len=128) :: FNAME
-character(len=72) :: NOTE
-character(len=8) :: LABEL
-character(len=7) :: STATENAME, STATENAMETMP
 real(kind=wp), parameter :: eigen_print_limit = 1.0e-8_wp
 integer(kind=iwp), external :: isfreeunit
 
@@ -219,7 +221,7 @@ call mma_deallocate(BFF)
 call mma_allocate(RESIX,1,Label='RESIX')
 LWORK = -1
 call DSYEV_('V','U',nb,SZZs,nb,EIG,RESIX,LWORK,INFO)
-LWORK = int(RESIX(1))
+LWORK = int(RESIX(1),kind=iwp)
 call mma_deallocate(RESIX)
 call mma_allocate(RESIX,LWORK,Label='RESIX')
 ! SZZs in as the AO overlap sqaure matrix
@@ -252,7 +254,7 @@ call DGETRF_(nb,nb,SMI,nb,PIV,INFO)
 call mma_allocate(RESIX,1,Label='RESIX')
 LWORK = -1
 call DGETRI_(nb,SMI,nb,PIV,RESIX,LWORK,INFO)
-LWORK = int(RESIX(1))
+LWORK = int(RESIX(1),kind=iwp)
 call mma_deallocate(RESIX)
 call mma_allocate(RESIX,LWORK,Label='RESIX')
 call DGETRI_(nb,SMI,nb,PIV,RESIX,LWORK,INFO)
@@ -306,7 +308,7 @@ call mma_allocate(RESIR,5*nb,Label='RESIR')
 ! free and reallocate memory for SIZC using that length
 LWORK = -1
 call ZGESVD_('A','A',NB,NB,TDMZZLC,NB,SVDS,SVDU,NB,SVDVH,NB,SIZC,LWORK,RESIR,INFO)
-LWORK = max(1,int(SIZC(1)))
+LWORK = max(1,int(SIZC(1),kind=iwp))
 call MMA_DEALLOCATE(SIZC)
 call MMA_ALLOCATE(RESI,LWORK,LABEL='RESI')
 ! Do SVD for TDMZZLC

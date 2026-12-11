@@ -41,18 +41,18 @@ molproIrrep(:) = ''
 
 if (nIrrep == 1) then
   !***** C1  symmetry ******
-  Label = 'c1 '
+  Label = 'c1'
   iChMolpro(1) = 1
 else if (nIrrep == 2) then
   if (iOper(2) == 7) then
     !***** Ci  symmetry ******
-    Label = 'ci '
+    Label = 'ci'
   else if ((iOper(2) == 1) .or. (iOper(2) == 2) .or. (iOper(2) == 4)) then
     !***** Cs  symmetry ******
-    Label = 'cs '
+    Label = 'cs'
   else
     !***** C2  symmetry ******
-    Label = 'c2 '
+    Label = 'c2'
   end if
   iChMolpro(1) = 1
   iChMolpro(2) = 2
@@ -68,7 +68,7 @@ else if (nIrrep == 4) then
     end do
     if (Rot) then
       !***** D2  symmetry ******
-      Label = 'd2 '
+      Label = 'd2'
       molproIrrep(1:4) = ['a  ','b3 ','b2 ','b1 ']
     else
       !***** C2v symmetry ******
@@ -96,7 +96,5 @@ if (nIrrep > 2) then
     end do
   end do
 end if
-
-return
 
 end subroutine Molpro_ChTab

@@ -30,6 +30,4 @@ else if (iconstruc == 2) then
   call schmidtd_cvb(tconstr,nconstr,vecstr,1,dum,nvb,0)
 end if
 
-return
-
 end subroutine symtrizcvb_cvb

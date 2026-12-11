@@ -71,6 +71,4 @@ do iList2_p=1,nList2_p
   end if
 end do
 
-return
-
 end subroutine Mk_TInt_P

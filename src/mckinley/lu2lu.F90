@@ -17,8 +17,8 @@ implicit none
 character(len=*), intent(in) :: FileName
 integer(kind=iwp), intent(in) :: LuInput
 integer(kind=iwp) :: istatus, LuSpool2
-character(len=180) :: Line
 logical(kind=iwp) :: Exists
+character(len=180) :: Line
 integer(kind=iwp), external :: IsFreeUnit
 
 #include "warnings.h"
@@ -40,7 +40,5 @@ do
 end do
 
 close(LuSpool2)
-
-return
 
 end subroutine Lu2Lu

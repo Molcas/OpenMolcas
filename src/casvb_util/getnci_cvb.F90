@@ -49,6 +49,4 @@ end if
 call mma_deallocate(isymalf)
 call mma_deallocate(isymbet)
 
-return
-
 end subroutine getnci_cvb

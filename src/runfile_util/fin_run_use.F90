@@ -27,6 +27,4 @@ call check_use(nTocIA,i_run_IA_used,'iArray')
 call check_use(nTocIS,i_run_IS_used,'iScalar')
 !if (need_abend == 1) call abend()
 
-return
-
 end subroutine fin_run_use

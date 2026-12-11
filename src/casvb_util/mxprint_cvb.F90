@@ -68,6 +68,4 @@ do
   if (ncol <= nbuf) exit
 end do
 
-return
-
 end subroutine mxprint_cvb

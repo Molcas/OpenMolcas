@@ -24,6 +24,4 @@ write(u6,'(a,i5)') 'ier=',ier
 write(u6,'(a,i5)') 'lvl=',lvl
 call Abend()
 
-return
-
 end subroutine xerror

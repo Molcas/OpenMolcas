@@ -19,6 +19,7 @@ use Index_Functions, only: nTri_Elem
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

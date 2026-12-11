@@ -27,6 +27,4 @@ do i=1,no
   G2(addbe+1:addbe+dimbe,adda+1:adda+dima) = G2(addbe+1:addbe+dimbe,adda+1:adda+dima)+fact*V(:,i,i,:)
 end do
 
-return
-
 end subroutine AdV_G2

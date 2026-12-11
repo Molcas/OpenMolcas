@@ -96,7 +96,8 @@ subroutine amfi(LUIN,LUPROP,iCenter)
 !                                           8.5.97
 !#######################################################################
 
-use AMFI_global, only: ipowxyz, MxcontL, MxprimL, Lmax
+use Index_Functions, only: nTri_Elem
+use AMFI_global, only: ipowxyz, Lmax, MxcontL, MxprimL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -108,7 +109,7 @@ integer(kind=iwp) :: icartdim, icoulovlpdim, idim1, idim2, ifinite, ionecontrdim
 logical(kind=iwp) :: AIMP, bonn, breit, keep, makemean, oneonly, SAMEORB
 character(len=4) :: symmetry
 integer(kind=iwp), allocatable :: checkxy(:), checkz(:), interxyz(:,:), SgnProd(:)
-real(kind=wp), allocatable :: CartOne(:,:), CoulOvlp(:), Energy(:), evec(:,:), eval(:), OneContr(:), oneoverR3(:), PowExp(:), &
+real(kind=wp), allocatable :: CartOne(:,:), CoulOvlp(:), Energy(:), eval(:), evec(:,:), OneContr(:), oneoverR3(:), PowExp(:), &
                               preXZ(:), preY(:), scratch(:,:,:), TKIN(:,:), type1(:), type2(:)
 !bs the ones and zeros stand four odd and even powers of x,y,z
 !bs if you want to go higher than l=6, you have to look up
@@ -157,7 +158,7 @@ call readbas(Lhigh,makemean,bonn,breit,symmetry,sameorb,AIMP,oneonly,ncont4,numb
 
 icartdim = MxcontL*MxcontL*(Lmax+Lmax+1)*(Lmax+1)*Lmax
 ionecontrdim = MxcontL*MxcontL*(2*Lmax+1)*3*Lmax
-ioneoverR3dim = Lmax*(MxprimL*MxprimL+MxprimL)/2
+ioneoverR3dim = Lmax*nTri_Elem(MxprimL)
 ipowexpdim = MxprimL*MxprimL*(Lmax+1)*(Lmax+1)*(Lmax+Lmax+6)
 icoulovlpdim = MxprimL*MxprimL*(Lmax+1)*(Lmax+1)*10
 call mma_allocate(oneoverR3,ioneoverR3dim,label='oneoverR3')
@@ -264,7 +265,5 @@ call mma_deallocate(scratch)
 !bs ####################################################################
 !bs ####################################################################
 !bs ####################################################################
-
-return
 
 end subroutine amfi

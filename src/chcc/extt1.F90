@@ -31,6 +31,4 @@ real(kind=wp), intent(in) :: T1(nv,no)
 
 H(:,:) = T1(adda+1:adda+dima,:)
 
-return
-
 end subroutine ExtT1

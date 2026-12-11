@@ -67,7 +67,7 @@ do jLines=iLines+1,iRow
     exit
   end if
   ! Do not count line if continuation character
-  if (index(Temp,'&') == 0) iInt = iInt+1
+  if (index(Temp,'&',kind=iwp) == 0) iInt = iInt+1
 end do
 
 if (Skip < 2) then
@@ -77,19 +77,17 @@ if (Skip < 2) then
       call UpCase(Temp)
       if (Temp(1:4) == 'ROWH') exit
       ! Do not count line if continuation character
-      if (index(Temp,'&') == 0) nFix = nFix+1
+      if (index(Temp,'&',kind=iwp) == 0) nFix = nFix+1
     end do
   end if
   do lLines=kLines+1,iRow
     read(Lu_UDIC,'(A)') Temp
     call UpCase(Temp)
     ! Do not count line if continuation character
-    if (index(Temp,'&') == 0) nRowH = nRowH+1
+    if (index(Temp,'&',kind=iwp) == 0) nRowH = nRowH+1
   end do
 end if
 
 close(Lu_UDIC)
-
-return
 
 end subroutine Rd_UDIC

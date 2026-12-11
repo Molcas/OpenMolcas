@@ -105,6 +105,4 @@ end if
 
 if (fullprint >= 0) write(u6,'(6X,A,I20)') 'Required WRK size-sum : ',length
 
-return
-
 end subroutine initwrk

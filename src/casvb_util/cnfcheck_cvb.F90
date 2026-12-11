@@ -34,6 +34,4 @@ integer(kind=iwp), intent(in) :: nel1
 call cnfcheck2_cvb(iconfs,nconf1,nel1)
 call cnfsort_cvb(iconfs,nconf1,nel1)
 
-return
-
 end subroutine cnfcheck_cvb

@@ -76,6 +76,4 @@ do iab=1,nab
   end select
 end do
 
-return
-
 end subroutine Sp_Mlt

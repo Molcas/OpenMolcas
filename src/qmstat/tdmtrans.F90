@@ -11,7 +11,7 @@
 
 subroutine TdmTrans(nBas)
 
-use qmstat_global, only: iPrint, MoAveRed, MxSymQ, nRedMO, NrFiles, NrStates, nState, RassiM, EigV
+use qmstat_global, only: EigV, iPrint, MoAveRed, MxSymQ, nRedMO, NrFiles, NrStates, nState, RassiM
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
@@ -19,8 +19,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nBas(MxSymQ)
 integer(kind=iwp) :: i, iDisk, j, kaunt, Lu, nStatePrim
-character(len=6) :: TDMchar
 logical(kind=iwp) :: Exists
+character(len=6) :: TDMchar
 real(kind=wp), allocatable :: Eig2(:,:), NonH(:), NonS(:)
 
 #include "warnings.h"
@@ -110,7 +110,5 @@ end if
 ! Finished!
 
 write(u6,*) '     ...Done!'
-
-return
 
 end subroutine TdmTrans

@@ -24,7 +24,7 @@ subroutine DmatDmat(Dmat,DDarray)
 !***********************************************************************
 
 use Symmetry_Info, only: Mul
-use Index_Functions, only: i_Tri => iTri, nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use rasscf_global, only: ISTORP
 use Orbital_Spaces, only: NASH, NSYM
 use Constants, only: Zero, One, Two
@@ -61,9 +61,7 @@ do iPsm=1,nSym
         iSsm = Mul(iSmPQ,iRsm)
         if ((min(NASh(iRsm),NASh(iSsm)) /= 0) .and. (iSsm <= iRsm)) then
           nRS = NASh(iRsm)*NASh(iSsm)
-          if (iSsm == iRsm) then
-            nRS = nTri_Elem(NASh(iRsm))
-          end if
+          if (iSsm == iRsm) nRS = nTri_Elem(NASh(iRsm))
           if ((iRsm /= iSsm) .or. (iQsm /= iPsm)) then
             iorp = iorp+nRS*NASh(iQsm)
           else
@@ -76,8 +74,8 @@ do iPsm=1,nSym
                 end if
                 do iOrbQ=1,NASH(iQsm)
                   iorp = iorp+1
-                  indxDpq = indx1+i_Tri(iOrbP,iOrbQ)
-                  indxDrs = indx2+i_Tri(iOrbR,iOrbS)
+                  indxDpq = indx1+iTri(iOrbP,iOrbQ)
+                  indxDrs = indx2+iTri(iOrbR,iOrbS)
                   DDarray(iorp) = Dmat(indxDpq)*Dmat(indxDrs)*FACT
                 end do ! Loop over iOrbQ
               end do ! Loop over iOrbS

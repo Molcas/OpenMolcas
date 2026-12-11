@@ -44,6 +44,4 @@ do ii=1,3
 end do
 FC_Torsion = Gij(1)*Gij(2)*Gij(3)
 
-return
-
 end function FC_Torsion

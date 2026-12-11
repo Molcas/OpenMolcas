@@ -27,6 +27,4 @@ implicit none
 call setipermzeta_cvb(ipermzeta,orbs,symelm,izeta)
 if (iconstruc == 2) call construc2_cvb(tconstr)
 
-return
-
 end subroutine mkconstruc_cvb

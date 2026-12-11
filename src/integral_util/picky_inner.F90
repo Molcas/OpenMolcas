@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp), intent(in) :: n, m, nijPrm, nijCmp, nDCR, nSt, nEnd, mSt, mEnd
 real(kind=wp), intent(in) :: Din(((n*m+1)*nijCmp)+nijPrm+1,nDCR)
 real(kind=wp), intent(out) :: Dout((((nEnd-nSt+1)*(mEnd-mSt+1)+1)*nijCmp)+nijPrm+1,nDCR)
-integer(kind=iwp) :: i_n, iDCR, iIn, ijCmp, im, iOut, jIn, jm, jn, jOut, nl, ml
+integer(kind=iwp) :: i_n, iDCR, iIn, ijCmp, im, iOut, jIn, jm, jn, jOut, ml, nl
 
 if ((nSt == 1) .and. (nEnd == n) .and. (mSt == 1) .and. (mEnd == m)) then
   ! Copy the whole block
@@ -59,8 +59,6 @@ else
     Dout(iOut+1:iOut+nijPrm+1,iDCR) = Din(iIn+1:iIn+nijPrm+1,iDCR)
   end do
 end if
-
-return
 
 contains
 

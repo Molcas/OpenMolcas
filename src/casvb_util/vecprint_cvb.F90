@@ -36,6 +36,4 @@ do ibegin=1,n,nbuf
   end if
 end do
 
-return
-
 end subroutine vecprint_cvb

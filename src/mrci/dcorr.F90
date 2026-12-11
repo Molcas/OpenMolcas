@@ -44,6 +44,4 @@ do INDA=1,IRC(1)
   end if
 end do
 
-return
-
 end subroutine DCORR

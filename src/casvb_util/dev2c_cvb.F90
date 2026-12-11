@@ -19,10 +19,11 @@ use casvb_global, only: iform_ci, n_2el, ndet, nprorb
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp) :: v1(0:ndet), cfrom(0:ndet), hessorb(nprorb,nprorb), oaa2
+real(kind=wp), intent(in) :: v1(0:ndet), cfrom(0:ndet), oaa2
+real(kind=wp), intent(inout) :: hessorb(nprorb,nprorb)
 integer(kind=iwp) :: icfrom
 
-icfrom = nint(cfrom(0))
+icfrom = nint(cfrom(0),kind=iwp)
 n_2el = n_2el+1
 if (iform_ci(icfrom) /= 0) then
   write(u6,*) ' Unsupported format in DEV2C :',iform_ci(icfrom)
@@ -30,7 +31,5 @@ if (iform_ci(icfrom) /= 0) then
 end if
 
 call dev2c_2_cvb(v1(1:),cfrom(1:),hessorb,oaa2)
-
-return
 
 end subroutine dev2c_cvb

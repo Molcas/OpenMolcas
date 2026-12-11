@@ -10,12 +10,14 @@
 #***********************************************************************
 
 set (sources
-     active_space_solver_cfg.F90
+     dmrg_backends.F90
      qcmaquis_info.F90
      refwfn.F90
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list
+     dmrg_backends.F90
+)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

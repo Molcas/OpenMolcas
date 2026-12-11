@@ -33,6 +33,4 @@ call mma_deallocate(embGridCoord)
 call mma_deallocate(embPotVal)
 call mma_deallocate(embWeight)
 
-return
-
 end subroutine embPotFreeMem

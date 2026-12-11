@@ -28,6 +28,4 @@ do I=1,NDIM
   VECO(abs(IDX(I))) = VECI(I)*real(sign(1,IDX(I)),kind=wp)
 end do
 
-return
-
 end subroutine SCAVCS

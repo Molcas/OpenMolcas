@@ -31,18 +31,19 @@ integer(kind=iwp), parameter :: mxVer = 5, &
                                 nDivEne(mxVer) = [4,4,10,10,10], &
                                 nDivInd(mxVer) = [4,10,10,10,10], &
                                 nSkpInd(mxVer) = [0,1,1,1,1]
-character(len=*), parameter :: Magic(mxVer) = ['#INPORB 1.0', &
-                                               '#INPORB 1.1', &
-                                               '#INPORB 2.0', &
-                                               '#INPORB 2.1', &
-                                               '#INPORB 2.2' &
-                                              ], &
-                               FmtOrb(mxVer) = [character(len=40) :: &
+character(len=*), parameter :: FmtEne(mxVer) = [character(len=40) :: &
                                                 '(4E18.12)', &
                                                 '(4E18.12)', &
-                                                '(5(1X,ES21.14))', &
-                                                '(5(1X,ES21.14))', &
-                                                '(5(1X,ES21.14))' &
+                                                '(10(1X,ES11.4))', &
+                                                '(10(1X,ES11.4))', &
+                                                '(10(1X,ES11.4))' &
+                                               ], &
+                               FmtInd(mxVer) = [character(len=40) :: &
+                                                '(A4)', &
+                                                '(2X,A10)', &
+                                                '(2X,A10)', &
+                                                '(2X,A10)', &
+                                                '(2X,A10)' &
                                                ], &
                                FmtOcc(mxVer) = [character(len=40) :: &
                                                 '(4E18.12)', &
@@ -58,22 +59,21 @@ character(len=*), parameter :: Magic(mxVer) = ['#INPORB 1.0', &
                                                   '(10(1X,F7.4))', &
                                                   '(10(1X,F7.4))' &
                                                  ], &
-                               FmtEne(mxVer) = [character(len=40) :: &
+                               FmtOrb(mxVer) = [character(len=40) :: &
                                                 '(4E18.12)', &
                                                 '(4E18.12)', &
-                                                '(10(1X,ES11.4))', &
-                                                '(10(1X,ES11.4))', &
-                                                '(10(1X,ES11.4))' &
+                                                '(5(1X,ES21.14))', &
+                                                '(5(1X,ES21.14))', &
+                                                '(5(1X,ES21.14))' &
                                                ], &
-                               FmtInd(mxVer) = [character(len=40) :: &
-                                                '(A4)', &
-                                                '(2X,A10)', &
-                                                '(2X,A10)', &
-                                                '(2X,A10)', &
-                                                '(2X,A10)' &
-                                               ]
+                               Magic(mxVer) = ['#INPORB 1.0', &
+                                               '#INPORB 1.1', &
+                                               '#INPORB 2.0', &
+                                               '#INPORB 2.1', &
+                                               '#INPORB 2.2' &
+                                              ]
 
-public :: FmtEne, FmtInd, FmtOcc, FmtOccHR, FmtOrb, Magic, iVer10, iVer11, iVer20, iVer21, iVer22, mxVer, nDivEne, nDivInd, &
+public :: FmtEne, FmtInd, FmtOcc, FmtOccHR, FmtOrb, iVer10, iVer11, iVer20, iVer21, iVer22, Magic, mxVer, nDivEne, nDivInd, &
           nDivOcc, nDivOccHR, nDivOrb, nSkpInd
 
 end module InpOrbFmt

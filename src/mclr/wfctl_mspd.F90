@@ -18,21 +18,17 @@ subroutine WfCtl_MSPD(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iP
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
-use Symmetry_Info, only: Mul
+use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: ipCI, ipDia, IRLXROOT, ISMECIMSPD, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, OVERRIDE, &
-                     ResQaaLag2, XISPSM
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
+                     ResQaaLag2
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nRoots, StepType, TwoStep
-use dmrginfo, only: DoDMRG, RGRAS2
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
@@ -45,8 +41,8 @@ character(len=16) :: VecName
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: dKappa(:), Fancy(:), Kappa(:), rCHC(:), Sc1(:), Sc2(:), Sigma(:), Temp3(:), Temp4(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit, niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -73,13 +69,10 @@ if (lSAVE) then
   call Abend()
 end if
 isym = 1
-nconf1 = ncsf(CI_St(iState)%STSym)
+nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
 
 CI = .false.
 if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
-
-! Initiate CSF <-> SD
-call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 
 ! Calculate length of the density, Fock and Kappa matrix etc
 ! notice that this matrices are not necessarily symmetric.
@@ -90,7 +83,7 @@ call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 !
 ! Output: Commonblocks (Pointers.fh)
 
-nConf3 = nint(max(xispsm(CI_St(iState)%STSym,1),xispsm(CI_St(iState)%STSym,1)))
+nConf3 = CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym)
 
 call Setup_MCLR(iSym)
 
@@ -107,7 +100,7 @@ if (isNAC) override = .true.
 
 call mma_allocate(FANCY,nroots**3,Label='FANCY')
 call mma_allocate(rCHC,nRoots,Label='rCHC')
-call CIDia_SA(CI_St(iState)%STSym,rCHC,Fancy)
+call CIDia_SA(CI_Lib_Space(iState)%STSym,rCHC,Fancy)
 call mma_deallocate(rCHC)
 
 call ipOut(ipdia)
@@ -359,7 +352,6 @@ else
         if (abs(delta) < abs(Eps**2*delta0)) exit
       else if (iBreak == 2) then
         res = sqrt(resk**2+resci**2+ResQaaLag2)
-        if (doDMRG) res = sqrt(resk**2)
         if (res < abs(Eps)) exit
       else
         if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -417,6 +409,7 @@ end if
 ! related to this symmetry
 
 call mma_deallocate(Fancy)
+call ExplH_SA_Free()
 call mma_deallocate(iPre)
 
 call ipclose(ipdia)
@@ -425,10 +418,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 
 !----------------------------------------------------------------------*

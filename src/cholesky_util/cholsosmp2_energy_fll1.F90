@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoLSOSMP2_Energy_Fll1(N,w,t,EOcc,EVir,Delete,EMP2,irc)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Compute Laplace-SOS-MP2 energy correction from full Cholesky
@@ -22,6 +21,7 @@ subroutine ChoLSOSMP2_Energy_Fll1(N,w,t,EOcc,EVir,Delete,EMP2,irc)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: DecoMP2, iOcc, iT1am, iVir, Laplace_BlockSize, Laplace_nGridPoints, lUnit_f, nBatch, nMP2Vec, nOcc, nT1am, nVir
+use BLAS_wrappers, only: ddot_, dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -36,7 +36,6 @@ integer(kind=iwp) :: a, i, iAddr, iBlock, iClos, iOpt, ip0, ip1, ipi, ipj, iSym,
                      Nai, nBlock, nEnrVec(8), nVeci, nVecj, q
 real(kind=wp) :: Eq, tq
 real(kind=wp), allocatable :: V(:,:), X(:)
-real(kind=wp), external :: dDot_
 
 ! init return code
 irc = 0

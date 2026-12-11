@@ -41,6 +41,4 @@ PosT = PosT+len_
 
 write(u6,*) ' Pos ChCk',PosV1,PosV2,PosV3,PosT
 
-return
-
 end subroutine DistMemChck

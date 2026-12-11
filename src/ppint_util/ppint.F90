@@ -27,7 +27,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "int_interface.fh"
-integer(kind=iwp), parameter :: lproju = 9, imax = 100, kcrs = 1
+integer(kind=iwp), parameter :: imax = 100, kcrs = 1, lproju = 9
 integer(kind=iwp) :: iA, iAB, iAlpha, iB, iBeta, iCntr, iCnttp, iDCRT(0:7), iExp, intmax, iOff, iOff2, ipA, ipScr, iSh, iStrt, &
                      iZeta, kdc, kSh, kShEnd, kShStr, lcr(kcrs), lDCRT, LmbdT, nArray, ncr(imax), ncrr, nDCRT, &
                      nkcrl(lproju+1,kcrs), nkcru(lproju+1,kcrs), nOp, npot, nPP_S
@@ -79,7 +79,7 @@ do iCnttp=1,nCnttp
   do kSh=dbsc(iCnttp)%iPP,dbsc(iCnttp)%iPP+dbsc(iCnttp)%nPP-1
     ! Skip if a cardholder shell
     if (Shells(kSh)%nExp <= 0) cycle
-    ncrr = int(Shells(kSh)%Exp(1))
+    ncrr = int(Shells(kSh)%Expn(1),kind=iwp)
     if (ncrr <= 500) nPP_S = nPP_S+1
   end do
   if (nPP_S == 0) cycle
@@ -111,9 +111,9 @@ do iCnttp=1,nCnttp
     iStrt = 1
     do iExp=1,Shells(kSh)%nExp/3
       npot = npot+1
-      ncr(npot) = int(Shells(kSh)%Exp(iStrt))
-      zcr(npot) = Shells(kSh)%Exp(iStrt+1)
-      ccr(npot) = Shells(kSh)%Exp(iStrt+2)
+      ncr(npot) = int(Shells(kSh)%Expn(iStrt),kind=iwp)
+      zcr(npot) = Shells(kSh)%Expn(iStrt+1)
+      ccr(npot) = Shells(kSh)%Expn(iStrt+2)
       iStrt = iStrt+3
     end do
   end do
@@ -172,6 +172,5 @@ end do     ! iCnttp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PPInt

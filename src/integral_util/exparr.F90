@@ -40,6 +40,4 @@ do iArray=nArray,1,-1
   end if
 end do
 
-return
-
 end subroutine ExpArr

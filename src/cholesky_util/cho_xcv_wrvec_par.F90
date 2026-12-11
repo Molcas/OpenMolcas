@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_WrVec_Par(irc,Vec,NVT,myRankSP,SP)
-!
 ! PARALLEL VERSION
 !     Write the vectors in blocks.
 
@@ -23,8 +22,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: NVT(*), myRankSP(*), SP
 real(kind=wp), intent(_IN_) :: Vec(*)
+integer(kind=iwp), intent(in) :: NVT(*), myRankSP(*), SP
 integer(kind=iwp) :: iAdr, iSP, iSym, j, kV, lTot
 integer(kind=iwp), parameter :: iOpt = 1
 

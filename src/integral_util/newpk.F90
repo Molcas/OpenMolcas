@@ -60,6 +60,4 @@ call RecPrt(' In NewPK: Py',' ',P(1,2),mZeta,1)
 call RecPrt(' In NewPK: Px',' ',P(1,3),mZeta,1)
 #endif
 
-return
-
 end subroutine NewPK

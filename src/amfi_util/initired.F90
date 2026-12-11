@@ -87,7 +87,7 @@ select case (symmetry)
     nired = 4
     !bs 1. A1 2. A2 3. B1 4. B2
     write(u6,*)
-    write(u6,*) 'multiplication table '
+    write(u6,*) 'multiplication table'
     write(u6,*)
     write(frmt,'("(",I1,"I5)")') nired
     do ired=1,nired
@@ -112,11 +112,11 @@ select case (symmetry)
     ipow2ired(0,1,0) = iredorder(4)
     ipow2ired(1,0,0) = iredorder(3)
 
-  case ('D2 ')
+  case ('D2')
     nired = 4
     !bs 1. A1 2. B1 3. B2 4. B3
     write(u6,*)
-    write(u6,*) 'multiplication table '
+    write(u6,*) 'multiplication table'
     write(u6,*)
     write(frmt,'("(",I1,"I5)")') nired
     do ired=1,nired
@@ -144,7 +144,7 @@ select case (symmetry)
     nired = 4
     !bs assume 1.Ag 2.Au 3.Bg 4.Bu
     write(u6,*)
-    write(u6,*) 'multiplication table '
+    write(u6,*) 'multiplication table'
     write(u6,*)
     write(frmt,'("(",I1,"I5)")') nired
     do ired=1,nired
@@ -168,11 +168,11 @@ select case (symmetry)
     ipow2ired(0,1,0) = iredorder(4)
     ipow2ired(1,0,0) = iredorder(4)
 
-  case ('CS ')
+  case ('CS')
     nired = 2
     !bs assume 1.A' 2.A'
     write(u6,*)
-    write(u6,*) 'multiplication table '
+    write(u6,*) 'multiplication table'
     write(u6,*)
     write(frmt,'("(",I1,"I5)")') nired
     do ired=1,nired
@@ -195,7 +195,7 @@ select case (symmetry)
     ipow2ired(1,0,0) = iredorder(1)
 end select
 
-!write(u6,*) 'interacting IRs '
+!write(u6,*) 'interacting IRs'
 !do ired=1,nired
 !  iredorderinv(iredorder(ired)) = ired
 !end do
@@ -205,7 +205,5 @@ end select
 !  IRwithLZ(ired) = iredorder(Mul(IRLZ,iredorderinv(ired)))
 !  !write(u6,*) IRwithLX(ired),IRwithLY(ired),IRwithLZ(ired)
 !end do
-
-return
 
 end subroutine initired

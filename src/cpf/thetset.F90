@@ -68,8 +68,6 @@ do IP=1,IINT
   end if
 end do
 
-return
-
 888 format(5X,'IREF0=',I3/5X,'IOCR=',10I5)
 
 end subroutine THETSET

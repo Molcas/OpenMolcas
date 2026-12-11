@@ -25,6 +25,4 @@ do be=1,dimbe
   H(:,be) = Gvv(addbe+be,adda+1:adda+dima)
 end do
 
-return
-
 end subroutine ExH_X2

@@ -45,6 +45,4 @@ do i=1,n
   end if
 end do
 
-return
-
 end function hasNonnegativeDiagonal

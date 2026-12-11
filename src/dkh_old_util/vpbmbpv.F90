@@ -87,7 +87,7 @@ end do
 
 ! Calculate the commutator <iSymA|[V,pb]|iSymB> and put into CMM1
 
-CMM1(:,:) = CMM1+G2
+CMM1(:,:) = CMM1(:,:)+G2(:,:)
 
 ! Multiply BY A MATRIX
 
@@ -115,7 +115,5 @@ Cmm1(:,:) = Zero
 !write(u6,*)
 
 !write(u6,*) 'END OF VPBMBPV !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
-
-return
 
 end subroutine VPBMBPV

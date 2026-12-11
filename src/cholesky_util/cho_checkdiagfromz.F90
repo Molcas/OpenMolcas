@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_CheckDiagFromZ(irc,NVT,l_NVT,nBlock,l_nBlock,nV,l_nV1,l_nV2,iV1,l_iV11,l_iV12,ip_Z,l_Z1,l_Z2,Z,l_Z,Report)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Check integral diagonal from Z vectors:
@@ -38,7 +37,7 @@ integer(kind=iwp), intent(in) :: l_NVT, NVT(l_NVT), l_nBlock, nBlock(l_nBlock), 
                                  iV1(l_iV11,l_iV12), l_Z1, l_Z2, ip_Z(l_Z1,l_Z2), l_Z
 real(kind=wp), intent(in) :: Z(l_Z)
 logical(kind=iwp), intent(in) :: Report
-integer(kind=iwp) :: iD, iSym, J_inBlock, jBlock, J, K_inBlock, kblock, kOffZ, n1, n2, n3, n4, n5, nTot
+integer(kind=iwp) :: iD, iSym, J, J_inBlock, jBlock, K_inBlock, kblock, kOffZ, n1, n2, n3, n4, n5, nTot
 real(kind=wp) :: Damax, Damin, Dmax, Dmin
 integer(kind=iwp), pointer :: InfVct(:,:,:)
 real(kind=wp), allocatable :: IntDia(:)

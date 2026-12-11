@@ -32,6 +32,4 @@ if (N > 1) then
 end if
 ANSC = X*DUM
 
-return
-
 end subroutine AUXC

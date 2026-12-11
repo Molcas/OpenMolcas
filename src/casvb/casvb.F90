@@ -27,6 +27,4 @@ call cvbmn_cvb(0)
 call make_close_cvb(1)
 ireturn = 0
 
-return
-
 end subroutine casvb

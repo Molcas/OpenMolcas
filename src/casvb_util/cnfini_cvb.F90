@@ -69,6 +69,4 @@ else
   ifsc1 = 0
 end if
 
-return
-
 end subroutine cnfini_cvb

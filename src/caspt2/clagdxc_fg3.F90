@@ -206,6 +206,4 @@ do iG3=1,NG3
   end if
 end do
 
-return
-
 end subroutine CLagDXC_FG3

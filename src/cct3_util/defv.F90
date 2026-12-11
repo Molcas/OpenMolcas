@@ -30,6 +30,7 @@ subroutine defv(wrk,wrksize,deftyp,v,ssv,r,ssr,rc)
 ! 3      V(a,b,c)abb = R(abc)                Yes
 ! 4      V(a,b,c)aba = -R(bac)               Yes
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, nvb
 use Definitions, only: wp, iwp
 
@@ -91,9 +92,9 @@ if ((deftyp == 1) .or. (deftyp == 2)) then
 
         !12.1.1.* def dimensions
         nhelp1 = nvb(syma)
-        nhelp2 = nhelp1*(nhelp1+1)/2
+        nhelp2 = nTri_Elem(nhelp1)
         nhelp4 = dimm(v%d(0,1),syma)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
         nhelp5 = nvb(syma)-nhelp4
 
         !12.1.1.* realize definition of V
@@ -115,7 +116,7 @@ if ((deftyp == 1) .or. (deftyp == 2)) then
         nhelp1 = nvb(syma)
         nhelp2 = nvb(symc)
         nhelp4 = dimm(v%d(0,1),syma)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
         nhelp5 = dimm(v%d(0,3),symc)
         nhelp6 = nvb(syma)-nhelp4
         nhelp7 = nvb(symc)-nhelp5
@@ -147,7 +148,7 @@ if ((deftyp == 1) .or. (deftyp == 2)) then
         nhelp1 = nvb(syma)
         nhelp2 = nvb(symb)
         nhelp3 = nvb(symc)
-        nhelp4 = nhelp1*(nhelp1+1)/2
+        nhelp4 = nTri_Elem(nhelp1)
         nhelp5 = dimm(v%d(0,1),syma)
         nhelp6 = dimm(v%d(0,2),symb)
         nhelp7 = dimm(v%d(0,3),symc)
@@ -172,7 +173,7 @@ if ((deftyp == 1) .or. (deftyp == 2)) then
         nhelp1 = nvb(syma)
         nhelp3 = nvb(symb)
         nhelp4 = nvb(symc)
-        nhelp2 = nhelp3*(nhelp3+1)/2
+        nhelp2 = nTri_Elem(nhelp3)
         nhelp5 = dimm(v%d(0,1),syma)
         nhelp6 = dimm(v%d(0,2),symb)
         nhelp7 = dimm(v%d(0,3),symc)
@@ -253,7 +254,7 @@ else if (deftyp == 3) then
       !3.1.* def dimensions
       nhelp1 = nvb(syma)
       nhelp2 = nvb(symb)
-      nhelp3 = nhelp2*(nhelp2+1)/2
+      nhelp3 = nTri_Elem(nhelp2)
       nhelp4 = dimm(v%d(0,1),syma)
       nhelp5 = dimm(v%d(0,2),symb)
       nhelp6 = dimm(v%d(0,3),symc)
@@ -316,7 +317,7 @@ else if (deftyp == 4) then
       !4.1.* def dimensions
       nhelp1 = nvb(symb)
       nhelp2 = nvb(syma)
-      nhelp3 = nhelp2*(nhelp2+1)/2
+      nhelp3 = nTri_Elem(nhelp2)
       nhelp4 = dimm(v%d(0,1),syma)
       nhelp5 = dimm(v%d(0,2),symb)
       nhelp6 = dimm(v%d(0,3),symc)
@@ -363,7 +364,5 @@ else
   ! not implemented deftyp
 
 end if
-
-return
 
 end subroutine defv

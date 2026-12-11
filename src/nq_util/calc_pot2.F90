@@ -73,11 +73,11 @@ do iGrid=1,mGrid
   end if
 end do
 
-dEdPi(:) = Half*dEdPi
+dEdPi(:) = Half*dEdPi(:)
 if (lGGA .and. lft) then
-  dEdPix(:) = Half*dEdPix
-  dEdPiy(:) = Half*dEdPiy
-  dEdPiz(:) = Half*dEdPiz
+  dEdPix(:) = Half*dEdPix(:)
+  dEdPiy(:) = Half*dEdPiy(:)
+  dEdPiz(:) = Half*dEdPiz(:)
 end if
 
 do iGrid=1,mGrid
@@ -88,7 +88,7 @@ if (lft .and. lGGA) then
   do iGrid=1,mGrid
     GdEdPiMO(iGrid,:) = GdEdPiMO(iGrid,:)+dEdPix(iGrid)*MOax(iGrid,:)+dEdPiy(iGrid)*MOay(iGrid,:)+dEdPiz(iGrid)*MOaz(iGrid,:)
   end do
-  dEdPiMO(:,:) = dEdPiMO+GdEdPiMO
+  dEdPiMO(:,:) = dEdPiMO(:,:)+GdEdPiMO(:,:)
 end if
 
 ! dEdPiMO is practically (Phi_p*dEdPi+Phi_p'*dEdPi')
@@ -96,10 +96,6 @@ end if
 ! (Phi_p*dEdPi+Phi_p'*dEdPi')*Phi_u*Phi_v*Phi_x
 call Calc_Pot2_Inner(Pot2,mGrid,dEdPiMO,MOas,MOas,MOas,.false.)
 
-if (lft .and. lGGA) then
-  call Calc_Pot2_Inner(Pot2,mGrid,MOas,MOas,MOas,GdEdPiMO,.true.)
-end if
-
-return
+if (lft .and. lGGA) call Calc_Pot2_Inner(Pot2,mGrid,MOas,MOas,MOas,GdEdPiMO,.true.)
 
 end subroutine Calc_Pot2

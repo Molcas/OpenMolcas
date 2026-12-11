@@ -38,6 +38,4 @@ do be=1,dimbe
   end do
 end do
 
-return
-
 end subroutine MakeWwdHlp1

@@ -23,6 +23,4 @@ stattemp(1:num) = 0
 nrectemp(1:num) = 0
 lrectemp(1:num) = 0
 
-return
-
 end subroutine inittemp

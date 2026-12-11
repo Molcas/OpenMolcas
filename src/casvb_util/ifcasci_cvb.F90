@@ -25,6 +25,4 @@ call f_inquire('JOBOLD',ifcasci_cvb)
 ! unless they correspond to MOs identical to the present ones:
 if (variat .and. ((invec_cvb /= 3) .or. (nmcscf > 1))) ifcasci_cvb = .false.
 
-return
-
 end function ifcasci_cvb

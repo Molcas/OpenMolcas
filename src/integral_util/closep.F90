@@ -30,7 +30,7 @@ logical(kind=iwp) :: DoCholesky
 character(len=8) :: Method_chk
 
 call Get_cArray('Relax Method',Method_chk,8)
-if (Method_chk == 'CASPT2  ') then
+if (Method_chk == 'CASPT2') then
   if (allocated(iOffAO)) then
     ! Conventional ERIs
     call mma_deallocate(iOffAO)

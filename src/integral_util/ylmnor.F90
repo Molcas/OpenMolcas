@@ -17,7 +17,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: lmax
-integer(kind=iwp) :: i, lm2, j, k
+integer(kind=iwp) :: i, j, k, lm2
 real(kind=wp) :: Tal
 
 do i=0,lmax
@@ -35,7 +35,5 @@ do i=0,lmax
     anorm(i,j,0:j) = anorm(i,j,0:j)*tal
   end do
 end do
-
-return
 
 end subroutine ylmnor

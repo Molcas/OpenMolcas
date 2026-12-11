@@ -91,6 +91,4 @@ else
   call daclos(lunsta)
 end if
 
-return
-
 end subroutine reaintsta

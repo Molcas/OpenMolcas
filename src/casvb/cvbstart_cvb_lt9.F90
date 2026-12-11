@@ -29,6 +29,4 @@ lstprm(:) = iunset
 iprm = 0
 if (.not. variat) call casinfo1_cvb()
 
-return
-
 end subroutine cvbstart_cvb_lt9

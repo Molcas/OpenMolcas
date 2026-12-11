@@ -33,6 +33,4 @@ else
 end if
 w_Phi = Two*Pi/real(nPhi,kind=wp)
 
-return
-
 end subroutine Phi_point

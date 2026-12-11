@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_OPENVR(IOPT,ID)
-!
 ! Purpose: open (IOPT=1) or close (IOPT=2) files for vector
 !          and reduced set storage as well as restart files.
 !          ID=1: open local files (for parallel run)

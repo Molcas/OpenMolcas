@@ -52,7 +52,7 @@ implicit none
 integer(kind=iwp) :: AixWr
 integer(kind=iwp), intent(in) :: handle, Buf(*), nBuf
 integer(kind=iwp), intent(inout) :: iDisk
-integer(kind=iwp) :: desc, Lu, n, nFile, rc, pDisk
+integer(kind=iwp) :: desc, Lu, n, nFile, pDisk, rc
 real(kind=wp) :: CPUA, CPUE, TIOA, TIOE
 character(len=80) :: ErrTxt
 character(len=*), parameter :: TheName = 'AixWr'
@@ -134,7 +134,6 @@ ProfData(3,Lu) = ProfData(3,Lu)+TIOE
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 contains
 

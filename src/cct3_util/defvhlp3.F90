@@ -28,6 +28,7 @@ subroutine defvhlp3(r1,r2,v,dimr1a,dimr1b,dimr1c,dimr2ac,dimva,dimvb,dimvc,adda,
 ! addb    - additional constant to b (I)
 ! addc    - additional constant to c (I)
 
+use Index_Functions, only: iTri
 use Definitions, only: wp, iwp
 
 implicit none
@@ -48,15 +49,9 @@ do c=1,dimvc
   cr2 = c+addc
   do a=1,dimvc
     !acr2 = indab(a+adda,cr2)
-    if ((a+adda) >= cr2) then
-      acr2 = (a+adda)*(a+adda-1)/2+cr2
-    else
-      acr2 = cr2*(cr2-1)/2+a+adda
-    end if
+    acr2 = iTri(a+adda,cr2)
     v(a,:,c) = v(a,:,c)-r2(addb+1:addb+dimvb,acr2)
   end do
 end do
-
-return
 
 end subroutine defvhlp3

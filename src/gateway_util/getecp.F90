@@ -55,12 +55,12 @@ character(len=180), external :: Get_Ln
 
 Line = Get_Ln(lUnit)
 
-if (index(Line,'PP') /= 0) then
+if (index(Line,'PP',kind=iwp) /= 0) then
 
   dbsc(nCnttp)%iPP = iShll+1
 
   !write(u6,*) 'Line=',Line
-  if (index(Line,'PPSO') /= 0) then
+  if (index(Line,'PPSO',kind=iwp) /= 0) then
     call Get_i(4,mPP,2)
   else
     call Get_i(4,mPP,1)
@@ -73,7 +73,7 @@ if (index(Line,'PP') /= 0) then
   do iPP=0,mPP(1)
     iShll = iShll+1
     !write(u6,*) 'iPP,dbsc(nCnttp)%nPP=',iPP,dbsc(nCnttp)%nPP
-    if (iShll > size(Shells)) call Extend_Shells()
+    if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
 
     ! Pick up the number of terms in the shell
     Line = Get_Ln(lUnit)
@@ -81,7 +81,7 @@ if (index(Line,'PP') /= 0) then
     call Get_i1(1,kcr)
     !write(u6,*) 'kcr,iShll=',kcr,iShll
     Shells(iShll)%nExp = 3*kcr
-    call mma_allocate(Shells(iShll)%Exp,3*kcr,Label='Exp')
+    call mma_allocate(Shells(iShll)%Expn,3*kcr,Label='Exp')
 
     iStrt = 1
     do jcr=1,kcr
@@ -89,15 +89,15 @@ if (index(Line,'PP') /= 0) then
 
       call Get_I1(1,ncr)
       !write(u6,*) 'ncr=',ncr
-      Shells(iShll)%Exp(iStrt) = real(ncr,kind=wp)
+      Shells(iShll)%Expn(iStrt) = real(ncr,kind=wp)
       iStrt = iStrt+1
       call Get_F1(2,zcr)
       !write(u6,*) 'zcr=',zcr
-      Shells(iShll)%Exp(iStrt) = zcr
+      Shells(iShll)%Expn(iStrt) = zcr
       iStrt = iStrt+1
       call Get_F1(3,ccr)
       !write(u6,*) 'ccr=',ccr
-      Shells(iShll)%Exp(iStrt) = ccr
+      Shells(iShll)%Expn(iStrt) = ccr
       iStrt = iStrt+1
     end do
 
@@ -105,7 +105,7 @@ if (index(Line,'PP') /= 0) then
   do iPP=1,mPP(2)
     iShll = iShll+1
     !write(u6,*) 'iPP,dbsc(nCnttp)%nPP=',iPP,dbsc(nCnttp)%nPP
-    if (iShll > size(Shells)) call Extend_Shells()
+    if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
 
     ! Pick up the number of terms in the shell
     Line = Get_Ln(lUnit)
@@ -113,7 +113,7 @@ if (index(Line,'PP') /= 0) then
     call Get_i1(1,kcr)
     !write(u6,*) 'kcr,iShll=',kcr,iShll
     Shells(iShll)%nExp = 3*kcr
-    call mma_allocate(Shells(iShll)%Exp,3*kcr,Label='Exp')
+    call mma_allocate(Shells(iShll)%Expn,3*kcr,Label='Exp')
 
     iStrt = 1
     do jcr=1,kcr
@@ -122,15 +122,15 @@ if (index(Line,'PP') /= 0) then
       call Get_I1(1,ncr)
       !write(u6,*) 'ncr=',ncr
       ncr = ncr+1000
-      Shells(iShll)%Exp(iStrt) = real(ncr,kind=wp)
+      Shells(iShll)%Expn(iStrt) = real(ncr,kind=wp)
       iStrt = iStrt+1
       call Get_F1(2,zcr)
       !write(u6,*) 'zcr=',zcr
-      Shells(iShll)%Exp(iStrt) = zcr
+      Shells(iShll)%Expn(iStrt) = zcr
       iStrt = iStrt+1
       call Get_F1(3,ccr)
       !write(u6,*) 'ccr=',ccr
-      Shells(iShll)%Exp(iStrt) = ccr
+      Shells(iShll)%Expn(iStrt) = ccr
       iStrt = iStrt+1
     end do
 
@@ -145,7 +145,7 @@ end if
 ! M1 section
 
 !write(u6,*) ' Reading M1'
-if (index(Line,'M1') == 0) then
+if (index(Line,'M1',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword M1 expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -165,7 +165,7 @@ end if
 
 !write(u6,*) ' Reading M2'
 Line = Get_Ln(lUnit)
-if (index(Line,'M2') == 0) then
+if (index(Line,'M2',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword M2 expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -185,7 +185,7 @@ end if
 
 !write(u6,*) ' Reading Core-repulsion'
 Line = Get_Ln(lUnit)
-if (index(Line,'COREREP') == 0) then
+if (index(Line,'COREREP',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword COREREP expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -198,7 +198,7 @@ call Get_F1(1,dbsc(nCnttp)%CrRep)
 
 !write(u6,*) ' Reading projection operator'
 Line = Get_Ln(lUnit)
-if (index(Line,'PROJOP') == 0) then
+if (index(Line,'PROJOP',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword PROJOP expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -214,7 +214,7 @@ do iAng=0,nProj
   !write(u6,*) ' iAng=',iAng
   n_Elec = 2*(2*iAng+1)
   iShll = iShll+1
-  if (iShll > size(Shells)) call Extend_Shells()
+  if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
   Line = Get_Ln(lUnit)
   call Get_I1(1,nPrim)
   call Get_i1(2,nCntrc)
@@ -255,9 +255,9 @@ do iAng=0,nProj
   ! Read gaussian EXPonents
 
   !write(u6,*) ' Reading Exponents'
-  call mma_allocate(Shells(iShll)%Exp,nPrim,Label='Exp')
+  call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
   Shells(iShll)%nExp = nPrim
-  if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Exp,1,nPrim,1,ierr)
+  if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Expn,1,nPrim,1,ierr)
   if (ierr /= 0) then
     call WarningMessage(2,'Abend in GetBS: Error while reading the exponents')
     call Quit_OnUserError()
@@ -285,7 +285,7 @@ do iAng=0,nProj
 
   call mma_allocate(Scrt1,nPrim**2)
   call mma_allocate(Scrt2,nPrim*nCntrc)
-  call Nrmlx(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_c(1,1,1),nCntrc,Scrt1,nPrim**2,Scrt2,nPrim*nCntrc,iAng)
+  call Nrmlx(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_c(1,1,1),nCntrc,Scrt1,nPrim**2,Scrt2,nPrim*nCntrc,iAng)
   call mma_deallocate(Scrt1)
   call mma_deallocate(Scrt2)
 
@@ -295,14 +295,10 @@ do iAng=0,nProj
 
   if (.not. UnNorm) then
     nExpi = Shells(iShll)%nExp
-    if (nExpi*Shells(iShll)%nBasis >= 1) then
-      call Nrmlz(Shells(iShll)%Exp,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
-    end if
+    if (nExpi*Shells(iShll)%nBasis >= 1) call Nrmlz(Shells(iShll)%Expn,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
   end if
   Shells(iShll)%pCff(:,:) = Shells(iShll)%Cff_c(:,:,1)
 
 end do
-
-return
 
 end subroutine GetECP

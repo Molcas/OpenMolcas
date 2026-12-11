@@ -68,10 +68,10 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: limit, last
 integer(kind=iwp), intent(inout) :: maxerr, iord(last), nrmax
-real(kind=wp), intent(in) :: elist(last)
 real(kind=wp), intent(out) :: ermax
-real(kind=wp) :: errmax, errmin
+real(kind=wp), intent(in) :: elist(last)
 integer(kind=iwp) :: i, ibeg, ido, isucc, j, jbnd, jupbn, k
+real(kind=wp) :: errmax, errmin
 logical(kind=iwp) :: jump
 
 !***first executable statement  dqpsrt
@@ -155,7 +155,5 @@ end if
 
 maxerr = iord(nrmax)
 ermax = elist(maxerr)
-
-return
 
 end subroutine dqpsrt

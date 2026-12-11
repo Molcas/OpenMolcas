@@ -84,8 +84,6 @@ do I=MBEG,MEND
   YY(I) = CSP(JK)+R2*(CSP(NTP+JK)+R2*(CSP(N2+JK)+R2*CSP(N3+JK)))
 end do
 
-return
-
 602 format(' *** ERROR in SPLINT ***  Array dimension  MAXSP=',I4,' cannot contain spline coefficients for  NTP=',I4)
 604 format(' *** ERROR in generating spline coefficients in SPLINE')
 

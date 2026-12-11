@@ -18,7 +18,7 @@ use rasscf_global, only: iAdr15, lRoots, nacpar, nacpr2
 use index_symmetry, only: one_el_idx_flatten, two_el_idx_flatten
 use rasscf_files, only: JobIPH
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -46,7 +46,7 @@ subroutine spin_correlation_driver(orb_range_p,orb_range_q,iroot)
   call mma_allocate(dspn,nacpar,Label='dspn')
   call mma_allocate(pamat,nacpr2,Label='pamat')
   call mma_allocate(psmat,nacpr2,Label='psmat')
-  call mma_allocate(spin_correlations,size(iroot))
+  call mma_allocate(spin_correlations,size(iroot,kind=iwp))
   spin_correlations(:) = Zero
 
   ! the following disk pointer logic is necessary, because a user may
@@ -58,7 +58,7 @@ subroutine spin_correlation_driver(orb_range_p,orb_range_q,iroot)
   write(u6,'(a)') new_line('a')
   do i=1,LRoots
     disk_pointer_moved = .false.
-    do j=1,size(iroot)
+    do j=1,size(iroot,kind=iwp)
       if (iroot(j) == i) then
         call rdm_from_runfile(dmat,dspn,psmat,pamat,jDisk)
         disk_pointer_moved = .true.
@@ -89,8 +89,6 @@ end subroutine spin_correlation_driver
 function correlation_func(orb_range_p,orb_range_q,dmat,psmat,pamat) result(corr)
 !! extract spin-spin-correlation function from orbital resolved RDMs.
 
-  use Constants, only: Half
-
   real(kind=wp) :: corr
   integer(kind=iwp), intent(in) :: orb_range_p(:), orb_range_q(:)
   real(kind=wp), intent(in) :: dmat(nacpar), psmat(nacpr2), pamat(nacpr2)
@@ -99,8 +97,8 @@ function correlation_func(orb_range_p,orb_range_q,dmat,psmat,pamat) result(corr)
 
   corr = Zero
 
-  do p=1,size(orb_range_p)
-    do q=1,size(orb_range_q)
+  do p=1,size(orb_range_p,kind=iwp)
+    do q=1,size(orb_range_q,kind=iwp)
       ! dummy variables to save space
       rp = orb_range_p(p)
       rq = orb_range_q(q)

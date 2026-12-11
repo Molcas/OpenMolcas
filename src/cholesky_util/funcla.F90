@@ -23,6 +23,4 @@ real(kind=wp), intent(in) :: X, Delta
 
 FuncLa = exp((-Delta+One)*X)
 
-return
-
 end function FuncLa

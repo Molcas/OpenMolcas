@@ -18,9 +18,9 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: Lu
 character(len=*), intent(in) :: FileName
-integer(kind=iwp) :: f_recl, f_iostat
+integer(kind=iwp) :: f_iostat, f_recl
+logical(kind=iwp) :: is_error, is_recl
 character(len=10) :: f_access, f_form, f_status
-logical(kind=iwp) :: is_recl, is_error
 
 f_recl = 1
 f_iostat = 100
@@ -39,7 +39,5 @@ if (f_iostat /= 0) then
   write(u6,*)
   call Abend()
 end if
-
-return
 
 end subroutine molcas_open

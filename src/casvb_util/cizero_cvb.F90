@@ -27,7 +27,7 @@ implicit none
 real(kind=wp), intent(inout) :: cvec(0:ndet)
 integer(kind=iwp) :: iformat, ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   cvec(1:) = Zero
@@ -36,7 +36,5 @@ else
   call abend_cvb()
 end if
 icnt_ci(ivec) = 0
-
-return
 
 end subroutine cizero_cvb

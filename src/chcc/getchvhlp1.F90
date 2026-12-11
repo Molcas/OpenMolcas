@@ -36,6 +36,4 @@ do i=1,NL2
   if ((cGrp == L2Status(i,1)) .and. (deGrp == L2Status(i,2))) yes = i
 end do
 
-return
-
 end subroutine GetChVHlp1

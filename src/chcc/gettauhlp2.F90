@@ -29,6 +29,4 @@ do i=1,no
   end do
 end do
 
-return
-
 end subroutine GetTauHlp2

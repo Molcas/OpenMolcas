@@ -107,6 +107,4 @@ do a=1,NvGrp
   end do
 end do
 
-return
-
 end subroutine gather_t2

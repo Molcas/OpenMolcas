@@ -31,6 +31,4 @@ do i=1,nCol
   Col(:,i) = Mat(kOff+1:kOff+nDim)
 end do
 
-return
-
 end subroutine CD_Tester_Col

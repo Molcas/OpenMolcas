@@ -89,6 +89,4 @@ do Jk=1,NVec
   Y(kp+1:kp+NOV) = Y(kp+1:kp+NOV)*xtwo*sqrt(W(Jm))/(W(1:NOV)+W(Jm))
 end do
 
-return
-
 end subroutine CHO_GET_OED_cd

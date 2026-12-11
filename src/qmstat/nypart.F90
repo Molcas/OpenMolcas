@@ -66,6 +66,4 @@ end do outer
 ! Give nPart its new value and exit gracefully
 NPART = NPART+IEXTRA
 
-return
-
 end subroutine NYPART

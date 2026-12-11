@@ -44,6 +44,4 @@ end do
 
 write(u6,*) ' B test ',bad,ntot
 
-return
-
 end subroutine Chck_B

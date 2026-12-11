@@ -34,6 +34,7 @@ subroutine MATML7(C,A,B,NCROW,NCCOL,NAROW,NACOL,NBROW,NBCOL,FACTORC,FACTORAB,ITR
 ! Notice : If the summation index has dimension zero nothing
 !          is performed
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

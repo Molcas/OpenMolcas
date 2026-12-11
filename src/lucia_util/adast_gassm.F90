@@ -49,7 +49,7 @@ integer(kind=iwp) :: I_AM_ACTIVE, IA, IADRI0, IADRK0, IB, IORB, IORBRT, IORBRTS,
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: IORBR, NK
 #endif
-real(kind=wp) :: SIGN0, SGN
+real(kind=wp) :: SGN, SIGN0
 
 ! Some dummy initializations
 SGN = Zero ! jwk-cleanup

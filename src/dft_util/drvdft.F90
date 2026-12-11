@@ -16,6 +16,7 @@ subroutine DrvDFT(h1,nh1,KSDFT,ExFac,Do_Grad,Grad,nGrad,iSpin,DFTFOCK)
 use KSDFT_Info, only: CoefR, CoefX, Funcaa, Funcbb, Funccc, KSDFA
 use nq_Info, only: Dens_a1, Dens_a2, Dens_b1, Dens_b2, Dens_I, Dens_t1, Dens_t2, Energy_integrated, Grad_I, Lapl_a1, Lapl_a2, &
                    Lapl_b1, Lapl_b2, mBas, mIrrep, nFro, nIsh, Tau_a1, Tau_a2, Tau_b1, Tau_b2, Tau_I
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,7 @@ integer(kind=iwp) :: i, nD, nFckDim
 real(kind=wp) :: d_Alpha, d_Beta, DSpn, DTot, Fact, Func, PDFT_Ratio, Vxc_ref(2), WF_Ratio
 logical(kind=iwp) :: Do_HPDFT, Do_MO, Do_TwoEl
 real(kind=wp), allocatable :: D_DS(:,:), F_DFT(:,:)
-real(kind=wp), external :: DDot_, Get_ExFac
+real(kind=wp), external :: Get_ExFac
 
 !                                                                      *
 !***********************************************************************
@@ -153,7 +154,7 @@ if (Do_Grad) then
     write(u6,*) 'DFT gradient is scaled in a hybrid formalism.'
     call Get_DScalar('R_WF_HMC',WF_Ratio)
     PDFT_Ratio = One-WF_Ratio
-    Grad(:) = PDFT_Ratio*Grad
+    Grad(:) = PDFT_Ratio*Grad(:)
   end if
 end if
 
@@ -213,7 +214,5 @@ end if
 call mma_deallocate(F_DFT)
 call mma_deallocate(D_DS)
 call Free_iSD()
-
-return
 
 end subroutine DrvDFT

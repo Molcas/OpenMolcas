@@ -12,7 +12,7 @@
 subroutine PROPCT()
 
 use mrci_global, only: DMO, ENGY, ESHIFT, ESMALL, ICPF, IPCOMP, ITOC17, ITRANS, LUEIG, LUONE, LUVEC, NBAS, NBAST, NBMAX, NBTRI, &
-                       NCMO, NRROOT, NPROP, NSYM, PNAME, PNUC, PORIG, PTYPE, TDMO
+                       NCMO, NPROP, NRROOT, NSYM, PNAME, PNUC, PORIG, PTYPE, TDMO
 use OneDat, only: sOpSiz, sRdFst
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -50,7 +50,7 @@ do I=1,100
   IPCOMP(NPROP) = IPC
   PTYPE(NPROP) = 'HERM'
   if (LABEL == 'VELOCITY') PTYPE(NPROP) = 'ANTI'
-  if (LABEL == 'ANGMOM  ') PTYPE(NPROP) = 'ANTI'
+  if (LABEL == 'ANGMOM') PTYPE(NPROP) = 'ANTI'
 end do
 call mma_allocate(PROP,NRROOT,NRROOT,NPROP,'PROP')
 PROP(:,:,:) = Zero
@@ -66,7 +66,7 @@ do ISTATE=1,NRROOT
   write(FNAME,'(A5,I2.2)') 'CIORB',ISTATE
   REALNAME = FNAME
   if (ISTATE == 1) call Add_Info('CI_DENS1',DMO,1,5)
-  REMARK = '* MRCI  '
+  REMARK = '* MRCI'
   !** Gusarov , include 1st root acpf energy to CiOrb file:
   if (ICPF == 1) write(REMARK,'("* ACPF  ",f22.16)') ESMALL(1)+ESHIFT
 
@@ -176,7 +176,5 @@ call mma_deallocate(SFOLD)
 call mma_deallocate(PINT)
 call mma_deallocate(SCR)
 call MMA_DEALLOCATE(PROP)
-
-return
 
 end subroutine PROPCT

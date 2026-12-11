@@ -103,6 +103,4 @@ do a=1,nvb(syma)
   end do
 end do
 
-return
-
 end subroutine addintab

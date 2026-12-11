@@ -361,6 +361,4 @@ do nhelp1=1,norb(symp)
   if (nhelp2 > 0) call zasun(nhelp1,nhelp2,valn,jn,kn,ln)
 end do
 
-return
-
 end subroutine exppsb

@@ -64,6 +64,4 @@ if (iLU /= -1) then
   end do
 end if
 
-return
-
 end subroutine PrintGeom

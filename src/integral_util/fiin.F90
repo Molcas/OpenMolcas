@@ -11,8 +11,8 @@
 
 subroutine fiin(lmax)
 
-use Constants, only: Zero, One, Two, Pi
 use welcom, only: binom, fiInt
+use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp
 
 implicit none
@@ -38,7 +38,5 @@ do i=0,lmax
     end do
   end do
 end do
-
-return
 
 end subroutine fiin

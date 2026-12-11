@@ -14,6 +14,7 @@
 
 subroutine CpLabr(A,B,L,M,N,IA,IB,C,IC,IER)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -33,7 +34,5 @@ else
   IER = 129
 end if
 #endif
-
-return
 
 end subroutine CpLabr

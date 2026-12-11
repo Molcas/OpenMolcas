@@ -32,7 +32,7 @@ real(kind=wp) :: rsum
 
 rsum = sum(ideffab(1:nprocab))
 
-idtot(:) = int(((ideffab(1:nprocab)*n)/rsum)+Half)
+idtot(:) = int(((ideffab(1:nprocab)*n)/rsum)+Half,kind=iwp)
 
 !2 do corrections, if roundoff errors caused some differences
 
@@ -65,7 +65,5 @@ do
     exit
   end if
 end do
-
-return
 
 end subroutine sumabdistt

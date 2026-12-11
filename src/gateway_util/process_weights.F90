@@ -136,9 +136,7 @@ do i=1,nAt
   end if
 end do
 if (iPrint >= 6) then
-  if (Small) then
-    call WarningMessage(1,'Small weights were increased to avoid problems with constraints.')
-  end if
+  if (Small) call WarningMessage(1,'Small weights were increased to avoid problems with constraints.')
   call RecPrt('Weights used for alignment and distance',' ',W,nAt,1)
   write(u6,*)
 end if

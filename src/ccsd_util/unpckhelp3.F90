@@ -22,6 +22,4 @@ real(kind=wp), intent(inout) :: b(dime,dimf)
 
 b(1:noe,1:nof) = a(eadd+1:eadd+noe,fadd+1:fadd+nof)
 
-return
-
 end subroutine unpckhelp3

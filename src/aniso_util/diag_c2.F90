@@ -15,6 +15,8 @@ subroutine diag_c2(matrix,n,info,w,z)
 ! are directed into w1 and the Complex eigenvectors are written to z1.
 
 use Index_Functions, only: iTri, nTri_Elem
+use BLAS_wrappers, only: dznrm2_
+use LAPACK_wrappers, only: zhpev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp
@@ -29,7 +31,6 @@ integer(kind=iwp) :: i, j
 real(kind=wp) :: RM
 real(kind=wp), allocatable :: rwork(:)
 complex(kind=wp), allocatable :: ap(:), work(:)
-real(kind=wp), external :: dznrm2_
 
 info = 0
 W(:) = Zero
@@ -61,7 +62,5 @@ else
     z(i,i) = cOne
   end do
 end if
-
-return
 
 end subroutine diag_c2

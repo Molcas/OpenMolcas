@@ -32,9 +32,9 @@ character(len=*), parameter :: Chars = ' 1234567890'
 iErr = 0
 iNumber = 0
 NaN = .true.
-do i=1,len(string)
+do i=1,len(string,kind=iwp)
   NaN = .true.
-  do j=1,len(Chars)
+  do j=1,len(Chars,kind=iwp)
     if (string(i:i) == Chars(j:j)) NaN = .false.
   end do
   if (NaN) exit
@@ -44,7 +44,5 @@ if (NaN) then
 else
   read(string,*) iNumber
 end if
-
-return
 
 end subroutine Get_iNumber

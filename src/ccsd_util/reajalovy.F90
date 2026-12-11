@@ -33,6 +33,4 @@ else
   call ddafile(lun,0,vector,length,daddr(lun))
 end if
 
-return
-
 end subroutine reajalovy

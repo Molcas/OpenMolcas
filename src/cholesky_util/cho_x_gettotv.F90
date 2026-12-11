@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_GetTotV(nV,n)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: return total number of vectors (over all nodes).

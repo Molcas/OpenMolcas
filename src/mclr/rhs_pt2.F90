@@ -18,7 +18,7 @@ subroutine RHS_PT2(rkappa,CLag,SLag)
 use MCLR_Data, only: LuPT2, nDens
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nCSF, nOrb, nRoots
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
@@ -50,13 +50,9 @@ do j=1,nRoots
   end do
 end do
 
-return
-
 contains
 
 subroutine Error()
-
-  use Definitions, only: u6
 
   write(u6,*)
   write(u6,'(1x,A)') 'The file which has to be written in CASPT2 module does not exist in RHS_PT2.'

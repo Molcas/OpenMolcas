@@ -22,6 +22,4 @@ implicit none
 nHer = (la+lb+lr+2)/2
 Mem = 3*nHer*(la+1)+3*nHer*(lb+1)+3*nHer*(lr+1)+3*(la+1)*(lb+1)*(lr+1)
 
-return
-
 end subroutine MltMmP

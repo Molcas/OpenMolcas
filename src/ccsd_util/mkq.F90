@@ -66,6 +66,4 @@ else
   return
 end if
 
-return
-
 end subroutine mkq

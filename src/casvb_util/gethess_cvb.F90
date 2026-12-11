@@ -26,6 +26,4 @@ do ivar=1,nfr
   call hess_cvb(hess(:,ivar))
 end do
 
-return
-
 end subroutine gethess_cvb

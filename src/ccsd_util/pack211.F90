@@ -26,6 +26,4 @@ do q=1,dimq
   b(:,q) = ap(:,q)-am(q,:)
 end do
 
-return
-
 end subroutine pack211

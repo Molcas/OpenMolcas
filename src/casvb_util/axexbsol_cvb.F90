@@ -19,6 +19,7 @@ subroutine axexbsol_cvb( &
 ! Solve linear equation in Davidson subspace.
 
 use casvb_global, only: cnrm, corenrg, ifollow, ipdd, nroot, safety, signtol
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ implicit none
 integer(kind=iwp) :: i, ioptc, nnegeig, nposeig
 real(kind=wp) :: alfastart, eigmn, eigmx, gnrm, ovr_dx_grad, safety_use
 real(kind=wp), allocatable :: dxp(:), eigval(:), eigvec(:,:), gradp(:), w2(:)
-real(kind=wp), external :: ddot_, dnrm2_
 
 #include "macros.fh"
 unused_var(nfrdim)
@@ -113,7 +113,5 @@ if (ipdd >= 2) then
   write(u6,'(a)') ' Solution vector :'
   call vecprint_cvb(solp,itdav)
 end if
-
-return
 
 end subroutine axexbsol_cvb

@@ -14,6 +14,62 @@
       use BLAS_MOD_F90
 
       implicit none
+      private
+
+      public ::                                                         &
+     &          caxpy,                                                  &
+     &          cgemm,                                                  &
+     &          dasum,                                                  &
+     &          daxpy,                                                  &
+     &          dcabs1,                                                 &
+     &          dcopy,                                                  &
+     &          ddot,                                                   &
+     &          dgemm,                                                  &
+     &          dgemv,                                                  &
+     &          dger,                                                   &
+     &          dnrm2,                                                  &
+     &          drot,                                                   &
+     &          dscal,                                                  &
+     &          dspmv,                                                  &
+     &          dspr,                                                   &
+     &          dspr2,                                                  &
+     &          dswap,                                                  &
+     &          dsymm,                                                  &
+     &          dsymv,                                                  &
+     &          dsyr2,                                                  &
+     &          dsyr2k,                                                 &
+     &          dsyrk,                                                  &
+     &          dtpmv,                                                  &
+     &          dtpsv,                                                  &
+     &          dtrmm,                                                  &
+     &          dtrmv,                                                  &
+     &          dtrsm,                                                  &
+     &          dtrsv,                                                  &
+     &          dznrm2,                                                 &
+     &          idamax,                                                 &
+     &          lsame,                                                  &
+     &          saxpy,                                                  &
+     &          scabs1,                                                 &
+     &          scopy,                                                  &
+     &          sgemm,                                                  &
+     &          xerbla,                                                 &
+     &          zaxpy,                                                  &
+     &          zcopy,                                                  &
+     &          zdotc,                                                  &
+     &          zdscal,                                                 &
+     &          zgemm,                                                  &
+     &          zgemv,                                                  &
+     &          zgerc,                                                  &
+     &          zhemv,                                                  &
+     &          zher2,                                                  &
+     &          zher2k,                                                 &
+     &          zhpmv,                                                  &
+     &          zhpr2,                                                  &
+     &          zscal,                                                  &
+     &          zswap,                                                  &
+     &          ztrmm,                                                  &
+     &          ztrmv,                                                  &
+     &          ztrsm
 
       contains
 

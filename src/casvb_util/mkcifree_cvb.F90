@@ -25,6 +25,4 @@ else
 end if
 nfr = nfrorb+nfrvb
 
-return
-
 end subroutine mkcifree_cvb

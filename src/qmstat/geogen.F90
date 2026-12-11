@@ -34,8 +34,8 @@
 
 subroutine Geogen(Ract,Rold,iCNum,iQ_Atoms)
 
-use qmstat_global, only: CordIm, Cordst, DelFi, DelR, delX, Diel, DipIm, iSeed, iSta, nCent, nCha, nPart, nPol, OldGeo, Sqrs, Qim, &
-                         Qimp, Qmeq, QmProd, Qsta, xyzMyp
+use qmstat_global, only: CordIm, Cordst, DelFi, DelR, delX, Diel, DipIm, iSeed, iSta, nCent, nCha, nPart, nPol, OldGeo, Qim, Qimp, &
+                         Qmeq, QmProd, Qsta, Sqrs, xyzMyp
 use Constants, only: Zero, One, Two, Three, Ten, Half
 use Definitions, only: wp, iwp
 
@@ -50,7 +50,7 @@ real(kind=wp), external :: Random_Molcas
 !----------------------------------------------------------------------*
 ! Store old configuration.                                             *
 !----------------------------------------------------------------------*
-OldGeo(:,:) = Cordst
+OldGeo(:,:) = Cordst(:,:)
 !----------------------------------------------------------------------*
 ! Query which type of simulation this is, and if quantum then change   *
 ! the quantum molecule.                                                *
@@ -187,7 +187,7 @@ do i=iImage,nPart
       qq = Zero
       Qim(Ind) = Zero
     end if
-    xyzMyp(:) = xyzMyp-qq*Cordst(:,Ind) !Total dipole of the cavity; used in polink.
+    xyzMyp(:) = xyzMyp(:)-qq*Cordst(:,Ind) !Total dipole of the cavity; used in polink.
     CordIm(:,Ind) = Cordst(:,Ind)*S2
   end do
 end do
@@ -195,6 +195,5 @@ end do
 !----------------------------------------------------------------------*
 ! Exit.                                                                *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Geogen

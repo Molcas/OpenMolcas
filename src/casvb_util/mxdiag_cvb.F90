@@ -14,6 +14,7 @@
 
 subroutine mxdiag_cvb(a,eigval,n)
 
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

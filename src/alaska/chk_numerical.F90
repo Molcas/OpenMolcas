@@ -20,8 +20,8 @@ integer(kind=iwp), intent(in) :: LuSpool
 logical(kind=iwp), intent(out) :: Numerical
 integer(kind=iwp) :: iDNG, iGO, iRoot, iRoot0, istatus, LuWr, nPtDisp
 real(kind=wp) :: rDelta
-logical(kind=iwp) :: Is_Root_Set, DNG, KeepOld, Found
-character(len=180) :: KWord, Key
+logical(kind=iwp) :: DNG, Found, Is_Root_Set, KeepOld
+character(len=180) :: Key, KWord
 character(len=180), external :: Get_Ln
 
 call Qpg_iScalar('DNG',DNG)
@@ -52,9 +52,7 @@ nPtDisp = 2 ! two calculations per degree of freedom
 
 Is_Root_Set = .false.
 call Qpg_iScalar('NumGradRoot',Is_Root_Set)
-if (Is_Root_Set) then
-  call Get_iScalar('NumGradRoot',iRoot)
-end if
+if (Is_Root_Set) call Get_iScalar('NumGradRoot',iRoot)
 
 rewind(LuSpool)
 call RdNLst(LuSpool,'ALASKA')
@@ -80,7 +78,7 @@ do
     case ('DELT')
       Key = Get_Ln(LuSpool)
       call Get_F1(1,rDelta)
-    case ('NAC ')
+    case ('NAC')
       Key = Get_Ln(LuSpool)
       call Get_I(1,NACstates,2)
       isNAC = .true.
@@ -91,7 +89,7 @@ do
       Auto = .true.
     case ('FIVE')
       nPtDisp = 4 ! four calculations per degree of freedom
-    case ('END ')
+    case ('END')
       exit
     case default
   end select
@@ -117,7 +115,5 @@ call Put_iScalar('nPtDisp',nPtDisp)
 ! These are really input options for numerical_gradient
 
 call Put_lScalar('Keep old gradient',KeepOld)
-
-return
 
 end subroutine Chk_Numerical

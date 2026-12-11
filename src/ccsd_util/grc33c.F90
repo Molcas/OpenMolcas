@@ -11,6 +11,7 @@
 
 subroutine grc33C(a,b,c,mvec,ssa,ssb,pbar,ix)
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -78,7 +79,7 @@ if (pbar == 1) then
       nhelp41 = dimm(a%d(0,2),sa2)
       nhelp42 = dimm(a%d(0,3),sa3)
       if ((ntest1 == 1) .and. (sa2 == sa3)) then
-        nhelp4 = nhelp41*(nhelp41-1)/2
+        nhelp4 = nTri_Elem(nhelp41-1)
       else
         nhelp4 = nhelp41*nhelp42
       end if
@@ -166,7 +167,7 @@ else if (pbar == 2) then
         nhelp21 = dimm(a%d(0,1),sa1)
         nhelp22 = dimm(a%d(0,2),sa2)
         if ((ntest1 == 1) .and. (sa1 == sa2)) then
-          nhelp2 = nhelp21*(nhelp21-1)/2
+          nhelp2 = nTri_Elem(nhelp21-1)
         else
           nhelp2 = nhelp21*nhelp22
         end if
@@ -175,7 +176,7 @@ else if (pbar == 2) then
         nhelp31 = dimm(b%d(0,2),sb2)
         nhelp32 = dimm(b%d(0,3),sb3)
         if ((ntest2 == 1) .and. (sb2 == sb3)) then
-          nhelp3 = nhelp31*(nhelp31-1)/2
+          nhelp3 = nTri_Elem(nhelp31-1)
         else
           nhelp3 = nhelp31*nhelp32
         end if
@@ -199,7 +200,5 @@ else if (pbar == 2) then
 
 end if
 ix = ix-1
-
-return
 
 end subroutine grc33C

@@ -11,6 +11,7 @@
 
 subroutine natureorb(nsbas,nsall,nsdel,ngsm,den1,lden,cmo,lcmo,bsbl,lenb,cno,occ,nmo,pror)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
@@ -18,8 +19,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nsbas(8), nsall(8), nsdel(8), ngsm, lden, lcmo, lenb, nmo
 real(kind=wp), intent(in) :: den1(lden), cmo(lcmo), pror
-real(kind=wp), intent(out) :: cno(lcmo), occ(nmo)
 character, intent(in) :: bsbl(lenb)
+real(kind=wp), intent(out) :: cno(lcmo), occ(nmo)
 integer(kind=iwp) :: i, im, j, nc, nc0, nc1, nc2, nc3, nc4, nc5, nsfrz(8)
 real(kind=wp) :: val
 integer(kind=iwp), allocatable :: nsort(:)
@@ -29,7 +30,7 @@ character(len=*), parameter :: header = 'MRCISD Natural orbital'
 nc0 = 1
 do im=1,ngsm
   if (nsall(im) == 0) cycle
-  nc1 = nsall(im)*(nsall(im)+1)/2
+  nc1 = nTri_Elem(nsall(im))
   nc0 = nc0+nc1
 end do
 !open(100,file='dat2')
@@ -54,7 +55,7 @@ do im=1,ngsm
   nsfrz(im) = nsbas(im)-nsall(im)-nsdel(im)
   ! For density matrix, we only have correlated orbital density matrix
   buff(:) = Zero
-  nc = nsall(im)*(nsall(im)+1)/2
+  nc = nTri_Elem(nsall(im))
   ! Diagonalize density matrix in symmetry block im and transform MO
   ! Copy density matrix
   buff(1:nc) = den1(nc2:nc2+nc-1)
@@ -65,7 +66,7 @@ do im=1,ngsm
   occ(nc3:nc3+nsfrz(im)-1) = Two
   nc3 = nc3+nsfrz(im)
   do i=1,nsall(im)
-    nc = i*(i+1)/2
+    nc = nTri_Elem(i)
     occ(nc3) = buff(nc)
     nc3 = nc3+1
   end do
@@ -109,7 +110,7 @@ do im=1,ngsm
 
   nc0 = nc0+nsbas(im)
   nc1 = nc1+nsbas(im)**2
-  nc2 = nc2+nsall(im)*(nsall(im)+1)/2
+  nc2 = nc2+nTri_Elem(nsall(im))
 end do
 
 call mma_deallocate(buff)
@@ -125,7 +126,5 @@ call mma_deallocate(nsort)
 !end do
 
 call primo(Header,.true.,.false.,pror,Zero,ngsm,nsbas,nsbas,bsbl,[val],occ,cno,-1)
-
-return
 
 end subroutine natureorb

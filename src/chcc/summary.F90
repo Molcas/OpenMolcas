@@ -407,6 +407,4 @@ do beGrp=1,NvGrp
   addbe = addbe+dimbe
 end do
 
-return
-
 end subroutine summary

@@ -73,6 +73,4 @@ do i=1,nsAtom
 end do
 #endif
 
-return
-
 end subroutine CofMss

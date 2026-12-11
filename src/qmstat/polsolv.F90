@@ -11,7 +11,7 @@
 
 subroutine PolSolv(DT,FI,FP,xx,yy,zz,rr3,xxi,yyi,zzi,Gri,FFp,iCNum,r2inv,difac,nSize)
 
-use qmstat_global, only: Cordst, DipIm, nCent, nPart, nPol, Sqrs, Qimp
+use qmstat_global, only: Cordst, DipIm, nCent, nPart, nPol, Qimp, Sqrs
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -75,7 +75,5 @@ do i=1+(nPol*iCnum),nSize
 end do
 
 ! The circle is now complete. I left you when I was about to learn and I meet you as the master.
-
-return
 
 end subroutine PolSolv

@@ -47,6 +47,4 @@ if (suse) then
   sxc(ioffs+ndim+1:,nvrestart) = Zero
 end if
 
-return
-
 end subroutine ddrestv_cvb

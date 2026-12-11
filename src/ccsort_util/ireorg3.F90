@@ -69,6 +69,4 @@ select case (typp)
     ! RC=5 : improper typp (Stup)
 end select
 
-return
-
 end subroutine ireorg3

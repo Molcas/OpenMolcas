@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_TraDrv(irc,CMO,Diag,DoDiag)
-!
 ! Jonas Bostrom, Jan. 2010. (modified from ChoMP2_TraDrv)
 !
 ! Purpose: AO-to-MO (pq) transformation of Cholesky vectors

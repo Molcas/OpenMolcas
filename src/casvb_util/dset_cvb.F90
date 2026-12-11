@@ -41,6 +41,4 @@ call wrioff_cvb(16,recinp,ioffs)
 call wris_cvb(izeta,nsyme,recinp,ioffs)
 call wrioff_cvb(17,recinp,ioffs)
 
-return
-
 end subroutine dset_cvb

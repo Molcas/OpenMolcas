@@ -150,6 +150,4 @@ do i2=1,iCmp(2)
   end do
 end do
 
-return
-
 end subroutine IndSft_RI_2

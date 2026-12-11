@@ -48,13 +48,15 @@ subroutine Pseudo(ai,xi,yi,zi,lit,aj,xj,yj,zj,ljt,gout,intmax,lmn1u,ccr,zcr,nkcr
 !
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use ppint_arrays, only: binom, dfac, hpt, hwt, lmf, lml, lmnv, lmx, lmy, lmz, zlm
+use BLAS_wrappers, only: dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: OneHalf, Pi
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: lproju = 9, imax = 100, kcrs = 1
+integer(kind=iwp), parameter :: imax = 100, kcrs = 1, lproju = 9
 integer(kind=iwp), intent(in) :: lit, ljt, intmax, lmn1u, nkcrl(lproju+1,kcrs), nkcru(lproju+1,kcrs), lcr(kcrs), ncr(imax), npot
 real(kind=wp), intent(in) :: ai, xi, yi, zi, aj, xj, yj, zj, ccr(npot), zcr(npot), xc, yc, zc
 real(kind=wp), intent(inout) :: gout(2*intmax)
@@ -71,7 +73,7 @@ real(kind=wp), parameter :: facij = Pi**OneHalf
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-lmnvmx = (lmn1u*(lmn1u+1)*(lmn1u+2))/6
+lmnvmx = nTri3_Elem(lmn1u)
 ncru = 0
 do i=1,npot
   ncru = max(ncru,ncr(i))
@@ -90,7 +92,7 @@ call mma_allocate(lml,l1max2,label='lml')
 call mma_allocate(lmx,lmnpwr,label='lmx')
 call mma_allocate(lmy,lmnpwr,label='lmy')
 call mma_allocate(lmz,lmnpwr,label='lmz')
-call mma_allocate(binom,lmn1u*(lmn1u+1)/2,label='binom')
+call mma_allocate(binom,nTri_Elem(lmn1u),label='binom')
 call mma_allocate(dfac,ndfac,label='dfac')
 call mma_allocate(zlm,lmnpwr,label='zlm')
 
@@ -133,8 +135,8 @@ call mma_deallocate(hwt)
 !faci = sqrt((Four*ai)**lit/Two*sqrt(Two*ai))/((Four*ai)**(Half*(lit-1))*(Two*ai/Pi)**(Three/Four))
 !facj = sqrt((Four*aj)**ljt/Two*sqrt(Two*aj))/((Four*aj)**(Half*(ljt-1))*(Two*aj/Pi)**(Three/Four))
 !facij = faci*facj
-litot = lit*(lit+1)/2
-ljtot = ljt*(ljt+1)/2
+litot = nTri_Elem(lit)
+ljtot = nTri_Elem(ljt)
 
 call DScal_(litot*ljtot,facij,gout,1)
 
@@ -152,6 +154,5 @@ call Molcas_Order(GOut,litot,ljtot)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Pseudo

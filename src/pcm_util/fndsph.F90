@@ -61,6 +61,4 @@ do I=1,NSinit
 end do
 Rad(1:NSinit) = Rad(1:NSinit)*Alpha
 
-return
-
 end subroutine FndSph

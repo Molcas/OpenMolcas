@@ -39,6 +39,4 @@ do iR=1,nR-1
 end do
 nR_Eff = nR-1
 
-return
-
 end subroutine GenRadQuad_MHL

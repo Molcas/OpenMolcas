@@ -21,7 +21,7 @@ integer(kind=iwp) :: i, kC1, kC2
 logical(kind=iwp) :: Debug
 character(len=12) :: BasNam
 integer(kind=iwp), allocatable :: nBas_per_Atom(:), nBas_Start(:)
-real(kind=wp), allocatable :: Coord(:,:), CAt(:), DAt(:), Den(:), XAt(:)
+real(kind=wp), allocatable :: CAt(:), Coord(:,:), DAt(:), Den(:), XAt(:)
 character(len=*), parameter :: SecNam = 'BitMap_Localisation_Atom'
 
 Debug = .false.

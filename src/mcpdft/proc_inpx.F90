@@ -17,21 +17,20 @@ use Cholesky, only: ChFracMem
 use PrintLevel, only: DEBUG, INSANE, TERSE
 use mcpdft_input, only: mcpdft_options
 use mcpdft_output, only: iPrLoc
-use rasscf_global, only: IPT2, iRoot, lRoots, NAC, NACPAR, NACPR2, NFR, NIN, NO2M, NORBT, NROOTS, NSEC, nTot3, nTot4, Weight, INVEC
+use rasscf_global, only: INVEC, IPT2, iRoot, lRoots, NAC, NACPAR, NACPR2, nconf, NFR, NIN, NO2M, NORBT, NROOTS, NSEC, nTot3, &
+                         nTot4, Weight
 use rasscf_files, only: jobiph, jobold
 use Orbital_Spaces, only: nash, nbas, ndel, ndelt, nfro, nish, norb, nssh, nsym, ntot, ntot1, ntot2
 use CI_Input, only: ispin, nactel, nelec3, nhole1, nrs1, nrs1t, nrs2, nrs2t, nrs3, nrs3t, stsym
-use rasscf_global, only: nconf
 use rctfld_module, only: lrf
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_open_file_r
-use stdalloc, only: mma_allocate, mma_deallocate
-use CI_States, only: CI_Space_Rd_H5
+use CI_Lib_States, only: CI_Space_Rd_H5
 #endif
-use CI_Info, only: Space_CI
-use CI_States, only: CI_Space_Free, CI_Space_Rd_JobIph
+use CI_Lib_States, only: CI_Space, CI_Space_Free, CI_Space_Rd_JobIph
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxTit
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -42,9 +41,11 @@ integer(kind=iwp) :: i, iad19, IADR19(30), iorbdata, iprlev, isym, ndiff
 real(kind=wp) :: potnucdummy
 logical(kind=iwp) :: DBG, FoundSpace, GAS, keyjobi, lExists, RunFile_Exists
 character(len=(LenIn+8)*mxOrb) :: lJobH1
-character(len=72) :: JobTit(mxTit), ReadStatus
-character(len=120) :: msg
 character(len=2*72) :: lJobH2
+character(len=120) :: msg
+character(len=72) :: JobTit(mxTit), ReadStatus
+! the CI space of the reference wave function (its CI-space record)
+type(CI_Space) :: Space_Ref
 #ifdef _HDF5_
 integer(kind=iwp) :: mh5id, NBAS_L(MxSym), nsym_l
 character, allocatable :: typestring(:)
@@ -105,7 +106,7 @@ INVEC = 0
 !       5, take from startorb (instead of jobold or jobiph) NOT IMPLEMENTED
 
 ! ---  ==== FILE(ORB) keyword =====
-if (len_trim(mcpdft_options%wfn_file) /= 0) then
+if (len_trim(mcpdft_options%wfn_file,kind=iwp) /= 0) then
   keyJOBI = .false.
   if (mcpdft_options%is_hdf5_wfn) then
     invec = 4
@@ -129,8 +130,8 @@ if (keyJOBI) then
     if (.not. lexists) then
       write(u6,*)
       write(u6,*) '******************************************'
-      write(u6,*) 'JOBIPH and JOBOLD does not seem to exist, '
-      write(u6,*) 'so the calculation cannot continue.       '
+      write(u6,*) 'JOBIPH and JOBOLD does not seem to exist,'
+      write(u6,*) 'so the calculation cannot continue.'
       write(u6,*) '******************************************'
       call Abend()
     end if
@@ -194,9 +195,7 @@ if (mcpdft_options%is_hdf5_wfn) then
     call Quit(_RC_INPUT_ERROR_)
   end if
 
-# ifdef _DMRG_
   if (.not. mh5_exists_dset(mh5id,'QCMAQUIS_CHECKPOINT')) then
-# endif
     if (mh5_exists_dset(mh5id,'CI_VECTORS')) then
       write(u6,*) ' CI vectors will be read from HDF5 ref file.'
     else
@@ -204,9 +203,7 @@ if (mcpdft_options%is_hdf5_wfn) then
       write(u6,*) 'Fatal error, the calculation will stop now.'
       call Quit(_RC_INPUT_ERROR_)
     end if
-# ifdef _DMRG_
   end if
-# endif
 
   call mh5_close_file(mh5id)
 # else
@@ -235,7 +232,7 @@ if (IORBDATA == 0) then
   call WR_RASSCF_Info(JobIPH,2,iAd19,NACTEL,ISPIN,NSYM,STSYM,NFRO,NISH,NASH,NDEL,NBAS,mxSym,lJobH1,(LenIn+8)*mxOrb,NCONF,lJobH2, &
                       2*72,JobTit,4*18*mxTit,POTNUCDUMMY,LROOTS,NROOTS,IROOT,mxRoot,NRS1,NRS2,NRS3,NHOLE1,NELEC3,IPT2,WEIGHT)
   ! the CI space of the wave function (record of RASSCF)
-  call CI_Space_Rd_JobIph(JOBIPH,IADR19(19),FoundSpace,GAS)
+  call CI_Space_Rd_JobIph(JOBIPH,IADR19(19),FoundSpace,GAS,Space_Ref)
 end if  !> IORBDATA
 
 !> read CI optimization parameters from HDF5 file
@@ -259,7 +256,7 @@ if (mcpdft_options%is_hdf5_wfn) then
   end if
   call mh5_fetch_attr(mh5id,'STATE_WEIGHT',weight)
   ! the CI space of the wave function (record of RASSCF)
-  call CI_Space_Rd_H5(mh5id,FoundSpace,GAS)
+  call CI_Space_Rd_H5(mh5id,FoundSpace,GAS,Space_Ref)
 
   call mh5_close_file(mh5id)
 end if
@@ -293,13 +290,13 @@ if (GAS) then
   end if
   do iSym=1,nSym
     nrs1(iSym) = 0
-    nrs2(iSym) = sum(Space_CI%nOrb(iSym,1:Space_CI%nPart))
+    nrs2(iSym) = sum(Space_Ref%nOrb(iSym,1:Space_Ref%nPart))
     nrs3(iSym) = 0
   end do
   nhole1 = 0
   nelec3 = 0
 end if
-call CI_Space_Free()
+call CI_Space_Free(Space_Ref)
 do iSym=1,nSym
   nash(isym) = nrs1(isym)+nrs2(isym)+nrs3(isym)
   NORB(ISYM) = NBAS(ISYM)-NFRO(ISYM)-NDEL(ISYM)
@@ -375,8 +372,8 @@ end if
 if (mcpdft_options%noneq .and. (.not. mcpdft_options%rf_scf)) then
   call WarningMessage(2,'NONEQ requires a reaction field')
   write(u6,*) ' ************* ERROR **************'
-  write(u6,*) ' NONEQ requires a reaction field   '
-  write(u6,*) ' defined in GATEWAY/SEWARD         '
+  write(u6,*) ' NONEQ requires a reaction field'
+  write(u6,*) ' defined in GATEWAY/SEWARD'
   write(u6,*) ' **********************************'
   call Quit_OnUserError()
 end if

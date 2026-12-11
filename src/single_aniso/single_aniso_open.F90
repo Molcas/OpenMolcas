@@ -41,7 +41,7 @@ end if !Ifrestart
 write(u6,'(A)') repeat('@',95)
 write(u6,'(A)') '   SINGLE_ANISO (OPEN)'
 write(u6,'(A)') '(last updated on 12-March-2018)'
-write(u6,'(A)') '   New features: '
+write(u6,'(A)') '   New features:'
 write(u6,*)
 write(u6,'(A)') '1.  Calculation of the SIGN of the product gX * gY * gZ for any moment;'
 write(u6,'(A)') '2.  Calculation of the parameters of the Crystal-Field for lanthanides (CRYS).'
@@ -60,7 +60,5 @@ write(u6,'(A)') repeat('@',95)
 call xFlush(u6)
 
 call SINGLE_ANISO2(nH,nT,nTempMagn,nDir,nDirZee,nss,nstate,nMult,input_file_name,Ifrestart,IReturn,GRAD)
-
-return
 
 end subroutine SINGLE_ANISO_OPEN

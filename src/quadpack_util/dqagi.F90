@@ -176,7 +176,7 @@ real(kind=wp), intent(in) :: bound, epsabs, epsrel
 integer(kind=iwp), intent(in) :: inf, limit, lenw
 real(kind=wp), intent(out) :: reslt, abserr, work(lenw)
 integer(kind=iwp), intent(out) :: neval, ier, last, iwork(limit)
-integer(kind=iwp) :: lvl, l1, l2, l3
+integer(kind=iwp) :: l1, l2, l3, lvl
 
 !***first executable statement  dqagi
 
@@ -204,7 +204,5 @@ end if
 lvl = 0
 if (ier == 6) lvl = 1
 if (ier /= 0) call xerror('abnormal return from dqagi',26,ier,lvl)
-
-return
 
 end subroutine dqagi

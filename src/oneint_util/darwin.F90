@@ -123,7 +123,7 @@ end do
 Factor = Pi*Half/c_in_au**2
 do ipa=1,nTri_Elem1(la)
   do ipb=1,nTri_Elem1(lb)
-    rFinal(:,ipa,ipb,1) = rKappa*Factor*rFinal(:,ipa,ipb,1)
+    rFinal(:,ipa,ipb,1) = rKappa(:)*Factor*rFinal(:,ipa,ipb,1)
   end do
 end do
 

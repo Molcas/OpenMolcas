@@ -99,6 +99,4 @@ if (ierr > 0) then
 end if
 if (iDbg > 0) call PrMat(idbg,P,n,0,'P')
 
-return
-
 end subroutine Sogr

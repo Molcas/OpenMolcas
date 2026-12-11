@@ -39,8 +39,6 @@ do
   if (IMAX >= M) exit
 end do
 
-return
-
 9008 format(1X)
 9028 format(10X,10(4X,I4,4X))
 9048 format(I5,1X,10F12.7)

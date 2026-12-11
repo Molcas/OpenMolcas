@@ -39,6 +39,4 @@ else
 end if
 GAM = G
 
-return
-
 end function GAM

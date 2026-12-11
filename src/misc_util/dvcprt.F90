@@ -50,7 +50,7 @@ character(len=20) :: FRMT
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 0
@@ -65,7 +65,7 @@ if (lTitle > 0) then
   end do
   write(u6,*)
   write(u6,'(2X,A)') Line
-  do i=1,len_trim(Line)
+  do i=1,len_trim(Line,kind=iwp)
     Line(i:i) = '-'
   end do
   write(u6,'(2X,A)') Line
@@ -74,7 +74,7 @@ end if
 !----------------------------------------------------------------------*
 ! determine the printing format                                        *
 !----------------------------------------------------------------------*
-lFmt = len_trim(FmtIn)
+lFmt = len_trim(FmtIn,kind=iwp)
 if (lFmt /= 0) then
   FRMT = FmtIn
 else
@@ -86,11 +86,11 @@ else
   end do
   Pmax = 0
   if (abs(Xmax) > 1.0e-72_wp) Pmax = log10(abs(Xmax))
-  iPmax = 1+int(Pmax)
+  iPmax = 1+int(Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = 0
   if (abs(Xmin) > 1.0e-72_wp) Pmin = log10(abs(Xmin))
-  iPmin = 1+int(Pmin)
+  iPmin = 1+int(Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 14
   nDecim = min(8,nDigit-max(iPmin,iPmax))
@@ -122,6 +122,5 @@ write(u6,FRMT) X(:)
 !----------------------------------------------------------------------*
 ! End procedure                                                        *
 !----------------------------------------------------------------------*
-return
 
 end subroutine DVcPrt

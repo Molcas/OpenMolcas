@@ -44,6 +44,4 @@ do I=1,K
 end do
 ExpSum = Dum
 
-return
-
 end function ExpSum

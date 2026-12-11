@@ -221,6 +221,4 @@ call mma_deallocate(Prim)
 call mma_deallocate(Scr2)
 call mma_deallocate(Scr1)
 
-return
-
 end subroutine gencoul

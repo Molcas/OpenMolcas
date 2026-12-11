@@ -12,6 +12,7 @@
 subroutine MKDAO(CNO,OCC,DAO)
 
 use mrci_global, only: NBAS, NBAST, NCMO, NSYM
+use BLAS_wrappers, only: dger_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -34,7 +35,5 @@ do ISYM=1,NSYM
     ICNO = ICNO+NB
   end do
 end do
-
-return
 
 end subroutine MKDAO

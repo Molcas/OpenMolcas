@@ -60,12 +60,12 @@ do i=1,nInter
   x0(i) = tmp+Delta
   call covarvector(1) ! for: 0-GEK, 1-Gradient of GEK, 2-Hessian of GEK
   call predict(1)
-  tgrad = gpred(:,1)
+  tgrad(:) = gpred(:,1)
 
   x0(i) = tmp-Delta
   call covarvector(1) ! for: 0-GEK, 1-Gradient of GEK, 2-Hessian of GEK
   call predict(1)
-  thgrad = gpred(:,1)
+  thgrad(:) = gpred(:,1)
 
   do j=1,nInter
     hpred(i,j,1) = (tgrad(j)-thgrad(j))/(Two*Delta)
@@ -92,7 +92,5 @@ end do
 call mma_deallocate(tgrad)
 call mma_deallocate(thgrad)
 #endif
-
-return
 
 end subroutine Hessian_Kriging

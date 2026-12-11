@@ -30,6 +30,4 @@ real(kind=wp), intent(in) :: Vic(ndimvi,ndimv1,ndimv2,ndimv3)
 
 vint(:,:,:) = Vic(i,:,:,:)
 
-return
-
 end subroutine unpackk_ic_1

@@ -91,11 +91,9 @@ else if (Do_option == 2) then
     xyz(:,i) = pX(:)*X+pY(:)*Y+pZ(:)*Z
   end do
 else
-  write(u6,'(A)') 'the Do_option is not specified. '
+  write(u6,'(A)') 'the Do_option is not specified.'
   write(u6,'(A)') 'the program continues without ABCC option'
   iReturn = 1
 end if
-
-return
 
 end subroutine abc_axes

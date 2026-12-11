@@ -42,8 +42,8 @@ integer(kind=iwp) :: i, ii, ist, iter, ivib, J, ngrid1
 real(kind=wp) :: Adif, AGi, Akk, AVi, const, D, D1, D1t, D2, dE, del, del12, del2, del56, delRN, diffm, DMem, E, E0x, E1, Emem, &
                  Est, Evib, fac, fact, GAM0, GAMn, Gmax, H11, H11a, H11c, Hnna, Hnnc, PotR0, PotRn1, R0, Redm2, Rn1, S11, S11a, &
                  S11c, Snna, Snnc, Svec0, SvecN1, term2, term4, V0, V1, Vmax, Vn, VN1, Wii, X2, Xrot
-real(kind=wp), allocatable :: V(:), G(:), Svec(:), alpha(:), beta(:), B(:), W(:), Vec(:), Ener(:), S(:,:), H(:,:)
-real(kind=wp), parameter :: Thre = 1.0e-8_wp, THR = 1.0e-3_wp
+real(kind=wp), allocatable :: alpha(:), B(:), beta(:), Ener(:), G(:), H(:,:), S(:,:), Svec(:), V(:), Vec(:), W(:)
+real(kind=wp), parameter :: THR = 1.0e-3_wp, Thre = 1.0e-8_wp
 
 #include "warnings.h"
 
@@ -140,9 +140,7 @@ do J=J1A,J2A
     do
       ! IFG Stop if above the dissociation limit
       !     (assuming energy at infinity is set to zero)
-      if (E > zero) then
-        call SysQuitMsg(_RC_NOT_CONVERGED_,'VibRot','Failed to find a state.','Try decreasing STEP.')
-      end if
+      if (E > zero) call SysQuitMsg(_RC_NOT_CONVERGED_,'VibRot','Failed to find a state.','Try decreasing STEP.')
       E = E+dE
       ! Compute h(1,1) and s(1,1)
       GAM0 = (fac+(PotR0-E)*term2)/(One+(PotR0-E)*term4)
@@ -229,7 +227,7 @@ do J=J1A,J2A
         Adif = abs(Vec(i))-abs(G(i))
         if (Adif > diffm) diffm = Adif
       end do
-      if ((diffm < 1.e-06) .and. (iter /= 0)) exit
+      if ((diffm < 1.0e-6_wp) .and. (iter /= 0)) exit
       iter = iter+1
       do i=1,ngrid
         G(i) = Vec(i)
@@ -281,8 +279,6 @@ call mma_deallocate(Vec)
 call mma_deallocate(Ener)
 call mma_deallocate(S)
 call mma_deallocate(H)
-
-return
 
 999 format(/1x,'Number of gridpoints',i4,' is larger than' &
            /1x,' dimension npoint=',i3,' in VIBROT.' &

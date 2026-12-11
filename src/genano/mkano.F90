@@ -21,15 +21,16 @@
 
 subroutine MkAno()
 
-use Genano_globals, only: MxLqn, nPrim, Ssym, tDSym, thr, rowise, Title, symlab
+use Index_Functions, only: iTri, nTri_Elem
+use Genano_globals, only: MxLqn, nPrim, rowise, Ssym, symlab, tDSym, thr, Title
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: Lu, i, iLqn, ind, iPtr, j, k, l, n, nBig, nOccNo, nTri, nContr(0:MxLqn)
+integer(kind=iwp) :: i, ij, iLqn, ind, iPtr, j, k, l, Lu, n, nBig, nContr(0:MxLqn), nOccNo, nTri
 real(kind=wp) :: ChkSum, p, t
-real(kind=wp), allocatable :: s(:), u(:), c(:), d(:), q(:), OccNo(:)
+real(kind=wp), allocatable :: c(:), d(:), OccNo(:), q(:), s(:), u(:)
 integer(kind=iwp), external :: IsFreeUnit
 
 Lu = IsFreeUnit(17)
@@ -52,7 +53,7 @@ do iLqn=0,MxLqn
   write(u6,*)
   write(u6,*) '*** Contraction coefficients for the ',symlab(iLqn*(iLqn+1)+1)(3:3),' shell ***'
   write(u6,*)
-  nTri = n*(n+1)/2
+  nTri = nTri_Elem(n)
   call mma_allocate(s,nTri,label='s')
   call mma_allocate(u,n*n,label='u')
   u(:) = Zero
@@ -72,7 +73,7 @@ do iLqn=0,MxLqn
   !call sqprt(u,n)
   !write(u6,*)
   do i=1,n
-    s(i) = sqrt(s(i*(i+1)/2))
+    s(i) = sqrt(s(nTri_Elem(i)))
   end do
   call mma_allocate(c,n*n,label='c')
   call mma_allocate(q,n*n,label='c')
@@ -91,18 +92,20 @@ do iLqn=0,MxLqn
   call mma_deallocate(s)
   call mma_deallocate(u)
   call mma_allocate(d,nTri,label='d')
+  ij = 0
   do i=1,n
     do j=1,i
       t = Zero
       do k=1,n
         do l=1,n
-          ind = min(k,l)+max(k,l)*(max(k,l)-1)/2
+          ind = iTri(k,l)
           p = q(i+(k-1)*n)*tDsym(ind+iPtr-1)*q(j+(l-1)*n)
           !write(u6,'(a,f12.6)') '   p:',p
           t = t+p
         end do
       end do
-      d(j+i*(i-1)/2) = t
+      ij = ij+1
+      d(ij) = t
     end do
   end do
   call mma_deallocate(q)
@@ -116,7 +119,7 @@ do iLqn=0,MxLqn
   !write(u6,*)
   nBig = 0
   do i=1,n
-    d(i) = d(i*(i+1)/2)
+    d(i) = d(nTri_Elem(i))
     if (d(i) > thr) nBig = nBig+1
   end do
   !nBig = n
@@ -180,7 +183,5 @@ call FigPrt(Lu,Title,MxLqn,nContr,OccNo)
 call FigCls(Lu)
 close(Lu)
 call mma_deallocate(OccNo)
-
-return
 
 end subroutine MkAno

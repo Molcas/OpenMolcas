@@ -67,6 +67,4 @@ if ((.not. YesNo(9)) .and. YesNo(10)) then
   call Quit(_RC_INPUT_ERROR_)
 end if
 
-return
-
 end subroutine MandatoryInp

@@ -21,6 +21,7 @@ subroutine Prpt()
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -68,15 +69,15 @@ nTriDim = 0
 n2Tot = 0
 do iSym=1,nIrrep
   nDim = nDim+nBas(iSym)
-  nTriDim = nTriDim+nBas(iSym)*(nBas(iSym)+1)/2
+  nTriDim = nTriDim+nTri_Elem(nBas(iSym))
   n2Tot = n2Tot+nBas(iSym)**2
 end do
 
-if ((Method == 'RHF-SCF ') .or. &
-    (Method == 'IVO-SCF ') .or. &
-    (Method == 'KS-DFT  ') .or. &
-    (Method == 'LOCALIS ') .or. &
-    (Method == 'UHF-SCF ')) then
+if ((Method == 'RHF-SCF') .or. &
+    (Method == 'IVO-SCF') .or. &
+    (Method == 'KS-DFT') .or. &
+    (Method == 'LOCALIS') .or. &
+    (Method == 'UHF-SCF')) then
   call Get_iScalar('SCF mode',iUHF)
 else
   iUHF = 0
@@ -90,7 +91,7 @@ end if
 
 if (Short) then
   call mma_allocate(Vec,0,2,label='Vec')
-  lbl = 'O '
+  lbl = 'O'
   n2Tot = 0
 else
   if ((iUHF /= 1) .or. (Method == 'RASSCFSA')) then
@@ -102,11 +103,11 @@ else
 end if
 
 Lu = IsFreeUnit(10)
-if ((Method == 'RHF-SCF ') .or. &
-    (Method == 'IVO-SCF ') .or. &
-    (Method == 'LOCALIS ') .or. &
-    (Method == 'KS-DFT  ') .or. &
-    (Method == 'UHF-SCF ')) then
+if ((Method == 'RHF-SCF') .or. &
+    (Method == 'IVO-SCF') .or. &
+    (Method == 'LOCALIS') .or. &
+    (Method == 'KS-DFT') .or. &
+    (Method == 'UHF-SCF')) then
   !write(u6,*) 'calculating properties after the localisation'
   if (iUHF /= 1) then
     call RdVec('SCFORB',Lu,Lbl,nIrrep,nBas,nBas,Vec(:,1),Occ(:,1),Dummy,iDummy,note,0,iError)
@@ -115,19 +116,17 @@ if ((Method == 'RHF-SCF ') .or. &
     call RdVec('LOCORB',Lu,Lbl,nIrrep,nBas,nBas,Vec(:,1),Occ(:,1),Dummy,iDummy,note,0,iError)
   else
     call RdVec_('UHFORB',Lu,Lbl,iUHF,nIrrep,nBas,nBas,Vec(:,1),Vec(:,2),Occ(:,1),Occ(:,2),Dummy,Dummy,iDummy,note,1,iError,iWFtype)
-    if (Short) then
-      Occ(:,1) = Occ(:,1)+Occ(:,2)
-    end if
+    if (Short) Occ(:,1) = Occ(:,1)+Occ(:,2)
   end if
-else if ((Method == 'RASSCF  ') .or. &
-         (Method == 'CASSCF  ') .or. &
-         (Method == 'CASDFT  ') .or. &
+else if ((Method == 'RASSCF') .or. &
+         (Method == 'CASSCF') .or. &
+         (Method == 'CASDFT') .or. &
          (Method == 'CASSCFSA') .or. &
-         (Method == 'CASPT2  ') .or. &
+         (Method == 'CASPT2') .or. &
          (Method == 'RASSCFSA')) then
   call RdVec('TMPORB',Lu,Lbl,nIrrep,nBas,nBas,Vec(:,1),Occ(:,1),Dummy,iDummy,note,0,iError)
   if (Note(2:4) == 'var') var = .true.
-else if (Method == 'MBPT2   ') then
+else if (Method == 'MBPT2') then
   ! MBPT2 has no occupation-numbers at the moment.
   Occ(:,:) = Zero
   var = .true.
@@ -139,7 +138,5 @@ call Prpt_(nIrrep,nBas,nDim,Occ,n2Tot,Vec,var,Short,iUHF,ifallorb)
 
 call mma_deallocate(Occ)
 call mma_deallocate(Vec)
-
-return
 
 end subroutine Prpt

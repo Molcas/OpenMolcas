@@ -25,9 +25,9 @@ real(kind=wp) :: tmp0
 do
   ! calculate theoretical efficiency for o2v4 step
   tmp0 = Half*real(NvGrp**2,kind=wp)
-  tmp1 = ceiling(tmp0) ! otazne ... zisti
+  tmp1 = ceiling(tmp0,kind=iwp) ! otazne ... zisti
   tmp0 = real(tmp1,kind=wp)/real(Nprocs,kind=wp)
-  tmp2 = ceiling(tmp0)
+  tmp2 = ceiling(tmp0,kind=iwp)
   eff = Half*real(NvGrp**2,kind=wp)/real(tmp2*Nprocs,kind=wp) ! mozno daj tu tmp
 
   ! report Np and efficiency
@@ -36,7 +36,5 @@ do
   if (((eff*100) >= eff_thrs) .or. (NvGrp >= maxGrp)) exit
   NvGrp = NvGrp+1
 end do
-
-return
 
 end subroutine findNextEffSeg

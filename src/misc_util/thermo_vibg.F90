@@ -11,7 +11,7 @@
 
 subroutine Thermo_VibG(nFreq,Freq,T,P,TotalM,nTR,nsRot,TRotA,TRotB,TRotC,iMult,Energy,S_Tot,G_Sum)
 
-use Constants, only: Zero, One, Two, Half, OneHalf, Pi, auTokcalmol, auTokJ, atmToPa, cal_to_J, hPlanck, kBoltzmann, Rgas, rNAVO
+use Constants, only: Zero, One, Two, Half, OneHalf, Pi, atmToPa, auTokcalmol, auTokJ, cal_to_J, hPlanck, kBoltzmann, Rgas, rNAVO
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -61,6 +61,8 @@ if (T > Zero) then
   dMT = (TotalM*1.0e-3_wp)*T  ! m = PM/1000
   q_tr = dFact*dMT
   q_tr = q_tr*sqrt(dMT)
+  ! For a monatomic system, report the translational partition function per m^3.
+  if (nTR == 3) q_tr = q_tr*1.0e3_wp**OneHalf
   ! Entropy
   dVM = Rgas/atmToPa*T/P ! Gas Molar Volume / m**3
   Const = log(dFact/rNAVO*1.0e3_wp**OneHalf)+2.5_wp ! ~ 18.605
@@ -176,7 +178,5 @@ write(u6,'(A,17X,F15.6,A)') ' INTERNAL ENERGY  ',Energy+dU_TOT/auTokcalmol,' au.
 write(u6,'(A,17X,F15.6,A)') ' ENTHALPY         ',Energy+dH_TOT/auTokcalmol,' au.'
 write(u6,'(A,17X,F15.6,A)') ' GIBBS FREE ENERGY',G_Sum,' au.'
 write(u6,'(A)') ' -----------------------------------------------------'
-
-return
 
 end subroutine Thermo_VibG

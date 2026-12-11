@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_AmpDiag(irc,Diag,EOcc,EVir)
-!
 ! Jonas Bostrom, Jan. 2010.
 !
 ! Purpose: Construct diagonal for decomposition of amplitude
@@ -58,7 +57,5 @@ do iSym=1,nSym
   end do
   kD0 = kD0+nMoMo(iSym,iVecType)
 end do
-
-return
 
 end subroutine ChoMP2g_AmpDiag

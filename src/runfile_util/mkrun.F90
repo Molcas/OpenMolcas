@@ -101,7 +101,7 @@ Toc(:)%Ptr = Tmp(:)
 Tmp(:) = 0
 RunHdr%DaLen = iDisk
 call iDaFile(Lu,icWr,Tmp,nToc,iDisk)
-Toc(:)%Len = Tmp(:)
+Toc(:)%Length = Tmp(:)
 
 RunHdr%DaMaxLen = iDisk
 call iDaFile(Lu,icWr,Tmp,nToc,iDisk)
@@ -123,6 +123,5 @@ call DaClos(Lu)
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine MkRun

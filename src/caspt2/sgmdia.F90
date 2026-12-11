@@ -34,7 +34,7 @@ integer(kind=iwp), intent(in) :: nRow, nCol, LDW
 real(kind=wp), intent(inout) :: W(LDW,nCol)
 real(kind=wp), intent(in) :: dIn(nRow), dIs(nCol)
 integer(kind=iwp) :: i, j, p
-real(kind=wp) :: delta, sigma, eps
+real(kind=wp) :: delta, eps, sigma
 
 do j=1,nCol
   do i=1,nRow

@@ -26,6 +26,4 @@ unused_var(lr)
 nHer = S%mCentr
 Mem = 3*(la+1)*nHer+3*(lb+1)*nHer
 
-return
-
 end subroutine D1Mem

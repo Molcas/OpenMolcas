@@ -11,13 +11,15 @@
 
 subroutine RdRfld()
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: HOne, nBas, nSym, PotNuc
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: iSym, nTemp
+integer(kind=iwp) :: nTemp
 real(kind=wp) :: ERFself
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: Temp(:)
@@ -27,10 +29,7 @@ real(kind=wp), allocatable :: Temp(:)
 ! modifiy the one-electron Hamiltonian by the reaction field and       *
 ! the nuclear attraction by the cavity self-energy                     *
 !----------------------------------------------------------------------*
-nTemp = 0
-do iSym=1,nSym
-  nTemp = nTemp+nBas(iSym)*(nBas(iSym)+1)/2
-end do
+nTemp = sum(nTri_Elem(nBas(1:nSym)))
 call mma_allocate(Temp,nTemp,label='RFFLD')
 call f_Inquire('RUNOLD',Found)
 if (Found) call NameRun('RUNOLD')
@@ -43,6 +42,5 @@ call mma_deallocate(Temp)
 !----------------------------------------------------------------------*
 ! Normal termination                                                   *
 !----------------------------------------------------------------------*
-return
 
 end subroutine RdRfld

@@ -30,6 +30,4 @@ end if
 call touch_cvb('CVB')
 call fx_cvb(fx,.false.)
 
-return
-
 end subroutine chgsgn_cvb

@@ -74,6 +74,4 @@ if (ITER /= 0) then
   if ((ITER /= 1) .or. (IREST /= 0)) call AB(INTSYM,INDX,C,S,FC,A,B,FK)
 end if
 
-return
-
 end subroutine FIJ

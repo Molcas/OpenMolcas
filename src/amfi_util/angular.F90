@@ -24,7 +24,7 @@ subroutine angular(Lhigh,keep,makemean,bonn,breit,sameorb,ifinite,onecartx,oneca
 !bs integrals are thrown away after each l,l,l,l-block
 
 use AMFI_global, only: AOcoeffs, ipowxyz, Lblocks, Lfirst, Llast, Lmax, Lstarter, MxcontL, MxprimL, ncontrac, noccorb, occup
-use index_functions, only: iTri
+use Index_Functions, only: iTri
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Quart
 use Definitions, only: wp, iwp, u6
@@ -45,7 +45,7 @@ integer(kind=iwp) :: iangfirst, icont4, indx, indy, indz, inter2, inter3, inter4
 real(kind=wp) :: preroots(2,0:Lmax), scratch(0:2*Lmax+1)
 logical(kind=iwp) :: cleaner, NFINI
 integer(kind=iwp), allocatable :: mcombcart(:,:,:,:,:), mcombina(:,:,:,:,:)
-real(kind=wp), allocatable :: clebsch(:,:,:,:), ConOO(:), ConSO(:), CartOO(:), CartSO(:), AngOO(:), AngSO(:)
+real(kind=wp), allocatable :: AngOO(:), AngSO(:), CartOO(:), CartSO(:), clebsch(:,:,:,:), ConOO(:), ConSO(:)
 !bs NFINI means not finite nucleus
 
 !bs ####################################################################
@@ -173,9 +173,8 @@ do l1=0,Lhigh   ! improving is probably possible...
                       m4 = m1+m2-m3+1
                       if (abs(m4) <= l4) then
                         if ((.not. makemean) .or. ((l1 == l3) .and. (l2 == l4) .and. (abs(m2) == abs(m4))) .or. &
-                            ((l1 == l2) .and. (l3 == l4) .and. ((abs(m1) == abs(m2)) .or. (abs(m3) == abs(m4))))) then
+                            ((l1 == l2) .and. (l3 == l4) .and. ((abs(m1) == abs(m2)) .or. (abs(m3) == abs(m4))))) &
                           jblock = jblock+1
-                        end if
                       end if
                     end do
                   end do
@@ -186,11 +185,8 @@ do l1=0,Lhigh   ! improving is probably possible...
                       m4 = m1+m2-m3
                       if ((.not. makemean) .or. ((l1 == l3) .and. (l2 == l4) .and. (abs(m2) == abs(m4))) .or. &
                           ((l1 == l2) .and. (l3 == l4) .and. ((abs(m1) == abs(m2)) .or. (abs(m3) == abs(m4))))) then
-                        if ((m1 /= 0) .or. (m2 /= 0) .or. (m3 /= 0)) then !  all m=0 make no sense
-                          if (abs(m4) <= l4) then
-                            jblock = jblock+1
-                          end if
-                        end if
+                        ! all m=0 make no sense
+                        if (((m1 /= 0) .or. (m2 /= 0) .or. (m3 /= 0)) .and. (abs(m4) <= l4)) jblock = jblock+1
                       end if
                     end do
                   end do
@@ -381,10 +377,9 @@ do l1=0,Lhigh   ! improving is probably possible...
                               !############  mean-field-part #########################################
                               !#######################################################################
                               if ((l1 == l3) .and. (l2 == l4)) then
-                                if ((m2 == m4) .and. (m1 < m3) .and. (abs(m1+m3) == 1) .and. (l1 /= 0)) then
+                                if ((m2 == m4) .and. (m1 < m3) .and. (abs(m1+m3) == 1) .and. (l1 /= 0)) &
                                   call two2mean13(CartSO,occup(1,l2),AOcoeffs(1,1,l2),onecartx(1,1,iTri(m1+l1+1,m3+l3+1),l1), &
                                                   ncontrac(l1),ncontrac(l2),noccorb(l2))
-                                end if
                               end if
 
                               if (NFINI) then
@@ -415,7 +410,7 @@ do l1=0,Lhigh   ! improving is probably possible...
                                       end if
                                     end if
                                   else if ((m3 == m4) .and. (l1 /= 0)) then
-                                    if (m1 < m2 .and. abs(m1+m2) == 1) then
+                                    if ((m1 < m2) .and. (abs(m1+m2) == 1)) then
                                       !bs for the "Bonn-approach"   exchange cartexOO by cartexSO
                                       if (bonn .or. breit) then
                                         if (NFINI) call two2mean12a(CartSO,CartSO,occup(1,l3),AOcoeffs(1,1,l3), &
@@ -469,10 +464,9 @@ do l1=0,Lhigh   ! improving is probably possible...
                               !############  mean-field-part #########################################
                               !#######################################################################
                               if ((l1 == l3) .and. (l2 == l4)) then
-                                if ((m2 == m4) .and. (m1 < m3) .and. (abs(m3-m1) == 1) .and. (l1 /= 0)) then
+                                if ((m2 == m4) .and. (m1 < m3) .and. (abs(m3-m1) == 1) .and. (l1 /= 0)) &
                                   call two2mean13(CartSO,occup(1,l2),AOcoeffs(1,1,l2),onecartY(1,1,iTri(m1+l1+1,m3+l3+1),l1), &
                                                   ncontrac(l1),ncontrac(l2),noccorb(l2))
-                                end if
                               end if
 
                               if (NFINI) then
@@ -557,10 +551,9 @@ do l1=0,Lhigh   ! improving is probably possible...
                               !############  mean-field-part #########################################
                               !#######################################################################
                               if ((l1 == l3) .and. (l2 == l4)) then
-                                if ((m2 == m4) .and. (m1 < m3) .and. (m1 == -m3) .and. (l1 /= 0)) then
+                                if ((m2 == m4) .and. (m1 < m3) .and. (m1 == -m3) .and. (l1 /= 0)) &
                                   call two2mean13(CartSO,occup(1,l2),AOcoeffs(1,1,l2),onecartz(1,1,iTri(m1+l1+1,m3+l3+1),l1), &
                                                   ncontrac(l1),ncontrac(l2),noccorb(l2))
-                                end if
                               end if
 
                               if (NFINI) then
@@ -591,7 +584,7 @@ do l1=0,Lhigh   ! improving is probably possible...
                                       end if
                                     end if
                                   else if ((m3 == m4) .and. (l1 /= 0)) then
-                                    if (m1 < m2 .and. m1 == -m2) then
+                                    if ((m1 < m2) .and. (m1 == -m2)) then
                                       !bs for the "Bonn-approach"   exchange carteOO by carteSO
                                       if (bonn .or. breit) then
                                         if (NFINI) call two2mean12a(CartSO,CartSO,occup(1,l3),AOcoeffs(1,1,l3), &
@@ -658,7 +651,5 @@ end do
 call mma_deallocate(clebsch)
 call mma_deallocate(mcombina)
 call mma_deallocate(mcombcart)
-
-return
 
 end subroutine angular

@@ -36,7 +36,7 @@ set (sources
      pa_diagham.F90
      pa_preigen.F90
      pa_prham.F90
-     poly_aniso.F90
+     poly_aniso_1.F90
      poly_aniso_open.F90
      popanalysis.F90
      pr_ito_int.F90

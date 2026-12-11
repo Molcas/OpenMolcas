@@ -43,7 +43,7 @@ subroutine OpnOrd(rc,Option,FName,Lu)
 !                                                                      *
 !***********************************************************************
 
-use TwoDat, only: AuxTwo, FInfoTwo, iNoNum, lTocTwo, isId, isForm, isPkPa, isVer, rcTwo, sNew, TocTwo
+use TwoDat, only: AuxTwo, FInfoTwo, iNoNum, isForm, isId, isPkPa, isVer, lTocTwo, rcTwo, sNew, TocTwo
 use Definitions, only: iwp
 
 implicit none
@@ -125,6 +125,5 @@ if (Option == 0) call GetOrd(rd_Dummy,lDummy,iDummy,nDummy1,nDummy2)
 !----------------------------------------------------------------------*
 ! normal end                                                           *
 !----------------------------------------------------------------------*
-return
 
 end subroutine OpnOrd

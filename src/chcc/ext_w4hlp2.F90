@@ -30,6 +30,4 @@ do app=1,dimapp
 
 end do
 
-return
-
 end subroutine Ext_W4hlp2

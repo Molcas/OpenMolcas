@@ -26,7 +26,9 @@ subroutine MkOrd(iDisk)
 !                                                                      *
 !*** M. Fuelscher and P.-Aa. Malmqvist, Univ. of Lund, Sweden, 1991 ****
 
-use TwoDat, only: AuxTwo, FInfoTwo, iNoNum, isBas, isDAdr, isId, isForm, isMxDa, isOrd, isPkPa, isPkTh, isSkip, isSym, isVer, &
+use Index_Functions, only: iTri, nTri_Elem
+use Symmetry_Info, only: Mul
+use TwoDat, only: AuxTwo, FInfoTwo, iNoNum, isBas, isDAdr, isForm, isId, isMxDa, isOrd, isPkPa, isPkTh, isSkip, isSym, isVer, &
                   lTocTwo, nBatch, TocTwo
 use Pack_mod, only: isPack, PkThrs
 use sort_data, only: iDVBin, LuTwo, mDaTwo, mxSyP, nBs, nSkip, nSln, nSyOp, Square
@@ -66,15 +68,15 @@ TocTwo(isSym) = nSyOp
 do iSymi=0,nSyOp-1
   TocTwo(isSkip+iSymi) = nSkip(iSymi+1)
 end do
-nPairs = nSyOp*(nSyOp+1)/2
+nPairs = nTri_Elem(nSyOp)
 iBatch = 0
 do iSymi=1,nSyOp
   do jSymj=1,iSymi
     do kSymk=1,nSyOp
       do lSyml=1,kSymk
-        if (ieor(iSymi-1,jSymj-1) == ieor(kSymk-1,lSyml-1)) then
-          ijPair = jSymj+iSymi*(iSymi-1)/2
-          klPair = lSyml+kSymk*(kSymk-1)/2
+        if (Mul(iSymi,jSymj) == Mul(kSymk,lSyml)) then
+          ijPair = iTri(iSymi,jSymj)
+          klPair = iTri(kSymk,lSyml)
           iSyBlk = (ijPair-1)*nPairs+klPair
           iBatch = iBatch+1
           nBatch(iSyBlk) = iBatch
@@ -106,8 +108,8 @@ do iSymi=1,nSyOp
   iFlit = nSkip(iSymi)
   do jSymj=1,iSymi
     jFlit = nSkip(jSymj)
-    iSymj = 1+ieor(iSymi-1,jSymj-1)
-    iSyblj = jSymj+iSymi*(iSymi-1)/2
+    iSymj = Mul(iSymi,jSymj)
+    iSyblj = iTri(iSymi,jSymj)
     kSymMx = iSymi
     if (Square) kSymMx = nSyOp
     do kSymk=1,kSymMx
@@ -116,10 +118,10 @@ do iSymi=1,nSyOp
       if ((kSymk /= iSymi) .or. Square) lSymMx = kSymk
       do lSyml=1,lSymMx
         lFlit = nSkip(lSyml)
-        kSyml = 1+ieor(kSymk-1,lSyml-1)
+        kSyml = Mul(kSymk,lSyml)
 
-        kSybll = lSyml+kSymk*(kSymk-1)/2
-        if (ieor(iSymj-1,kSyml-1) == 0) then
+        kSybll = iTri(kSymk,lSyml)
+        if (Mul(iSymj,kSyml) == 1) then
           if ((iFlit+jFlit+kFlit+lFlit) == 0) then
             iSyBlk = kSybll+mxSyP*(iSyblj-1)
             iBatch = nBatch(iSyBlk)
@@ -151,7 +153,5 @@ iOpt = 1
 LuTwo = AuxTwo%Unt
 call iDAFILE(LuTwo,iOpt,TocTwo,lTocTwo,iDisk)
 AuxTwo%DaDa = iDisk
-
-return
 
 end subroutine MkOrd

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Check()
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Check buffer integrity and stop if corrupted.
@@ -28,7 +27,7 @@ character :: Txt
 
 Tol = 1.0e-12_wp
 Verbose = .false.
-Txt = ' '
+Txt = ''
 call Cho_VecBuf_CheckIntegrity(Tol,Verbose,Txt,irc)
 if (irc /= 0) then
   write(LuPri,'(A,I3)') 'Cho_VecBuf_Check: buffer integrity check returned code',irc

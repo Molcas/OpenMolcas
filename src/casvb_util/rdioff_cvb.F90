@@ -30,6 +30,4 @@ end if
 call rdi_cvb(ioff,nbuf,file_id,0)
 ioffset = ioff(ifield)
 
-return
-
 end subroutine rdioff_cvb

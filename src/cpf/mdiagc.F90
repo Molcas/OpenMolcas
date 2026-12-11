@@ -17,7 +17,7 @@ subroutine MDIAGC(JSY,C,S,W,THET,ENP,NII)
 use cpf_global, only: IAD25S, ILIM, IRC, LN, LSYM, Lu_25, NSM, NSYS, NVIRT
 use guga_util_global, only: COP, nCOP
 use Symmetry_Info, only: Mul
-use Constants, only: One, Half, Two
+use Constants, only: One, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -79,7 +79,5 @@ do INDA=1,IRL
     end do
   end if
 end do
-
-return
 
 end subroutine MDIAGC

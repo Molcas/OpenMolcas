@@ -152,6 +152,4 @@ end if
 Lambda = Lambda_all(ij)
 iDCR(0:mDCR-1) = iDCR_all(0:mDCR-1,ij)
 
-return
-
 end subroutine DCR

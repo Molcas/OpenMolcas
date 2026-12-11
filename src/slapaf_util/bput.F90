@@ -18,7 +18,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nDim, nX, nQQ
 real(kind=wp), intent(in) :: EVec(nDim,nQQ), Degen(nX)
 real(kind=wp), intent(out) :: BMx(nX,nQQ)
-logical(kind=iwp) :: Smmtrc(nX)
+logical(kind=iwp), intent(in) :: Smmtrc(nX)
 integer(kind=iwp) :: i_Dim, iX
 
 !                                                                      *
@@ -40,7 +40,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt('BPut: BMx',' ',BMx,nX,nQQ)
 #endif
-
-return
 
 end subroutine BPut

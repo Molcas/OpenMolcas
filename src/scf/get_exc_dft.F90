@@ -66,6 +66,4 @@ do i=1,nh1
 end do
 #endif
 
-return
-
 end subroutine Get_Exc_dft

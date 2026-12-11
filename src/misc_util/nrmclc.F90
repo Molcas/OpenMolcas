@@ -54,6 +54,4 @@ do i=1,lth
 end do
 write(u6,'(5A,3ES24.16,I8)') ' Norm of ',MatNam,' in ',SubNam,' = ',R,Q,S,lth
 
-return
-
 end subroutine NrmClc

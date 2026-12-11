@@ -13,57 +13,53 @@
 
 module EDA_Data
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 implicit none
 private
 
-integer(kind=iwp), public :: EDA_nFrag = 0
-integer(kind=iwp), allocatable, public :: EDA_nAtom(:)
-integer(kind=iwp), allocatable, public :: EDA_Charge(:)
-integer(kind=iwp), allocatable, public :: EDA_Mult(:)
-character(len=8), public :: EDA_RefMethod = 'AUTO    '
-character(len=8), public :: EDA_FragBasis = 'OWN     '
-logical, public :: EDA_Debug = .false.
+integer(kind=iwp) :: EDA_nFrag = 0
+character(len=8) :: EDA_FragBasis = 'OWN', EDA_RefMethod = 'AUTO'
+integer(kind=iwp), allocatable :: EDA_Charge(:), EDA_Mult(:), EDA_nAtom(:)
 
-public :: EDA_Reset_Input, EDA_Allocate_Fragments
+public :: EDA_Allocate_Fragments, EDA_Charge, EDA_FragBasis, EDA_Free_Data, EDA_Mult, EDA_nAtom, EDA_nFrag, EDA_RefMethod, &
+          EDA_Reset_Input
 
 contains
 
 subroutine EDA_Reset_Input()
 
-  if (allocated(EDA_nAtom)) deallocate(EDA_nAtom)
-  if (allocated(EDA_Charge)) deallocate(EDA_Charge)
-  if (allocated(EDA_Mult)) deallocate(EDA_Mult)
+  call EDA_Free_Data()
 
   EDA_nFrag = 0
-  EDA_RefMethod = 'AUTO    '
-  EDA_FragBasis = 'OWN     '
-  EDA_Debug = .false.
+  EDA_RefMethod = 'AUTO'
+  EDA_FragBasis = 'OWN'
 
 end subroutine EDA_Reset_Input
 
-subroutine EDA_Allocate_Fragments(nFrag,ierr)
+subroutine EDA_Allocate_Fragments(nFrag)
 
   integer(kind=iwp), intent(in) :: nFrag
-  integer(kind=iwp), intent(out) :: ierr
-  integer :: AllocStat
 
-  ierr = 1
-  if (nFrag < 1) return
+  call EDA_Free_Data()
 
-  if (allocated(EDA_nAtom)) deallocate(EDA_nAtom)
-  if (allocated(EDA_Charge)) deallocate(EDA_Charge)
-  if (allocated(EDA_Mult)) deallocate(EDA_Mult)
-
-  allocate(EDA_nAtom(nFrag),EDA_Charge(nFrag),EDA_Mult(nFrag),stat=AllocStat)
-  if (AllocStat /= 0) return
+  call mma_allocate(EDA_nAtom,nFrag,Label='EDA_nAtom')
+  call mma_allocate(EDA_Charge,nFrag,Label='EDA_Charge')
+  call mma_allocate(EDA_Mult,nFrag,Label='EDA_Mult')
 
   EDA_nAtom(:) = 0
   EDA_Charge(:) = 0
   EDA_Mult(:) = 1
-  ierr = 0
 
 end subroutine EDA_Allocate_Fragments
+
+subroutine EDA_Free_Data()
+
+  call mma_deallocate(EDA_nAtom,safe='*')
+  call mma_deallocate(EDA_Charge,safe='*')
+  call mma_deallocate(EDA_Mult,safe='*')
+
+end subroutine EDA_Free_Data
 
 end module EDA_Data

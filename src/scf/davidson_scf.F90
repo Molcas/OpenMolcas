@@ -45,6 +45,8 @@ subroutine Davidson_SCF(g,m,k,Fact,Eig,Vec,iRC)
 use Index_Functions, only: iTri, nTri_Elem
 #endif
 use InfSCF, only: HDiag
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp, u6
@@ -62,7 +64,6 @@ integer(kind=iwp), allocatable :: Index_D(:)
 real(kind=wp), allocatable :: Ab(:,:), Diag(:), Eig_old(:), EVal(:), EVec(:), Proj(:), Sub(:,:), TAV(:), TmpVec(:), TRes(:), TVec(:)
 integer(kind=iwp), parameter :: maxiter = 100
 real(kind=wp), parameter :: Thr = 1.0e-6_wp, Thr2 = 1.0e-12_wp, Thr3 = 1.0e-16_wp
-real(kind=wp), external :: ddot_
 #ifdef _DEBUGCode_
 integer(kind=iwp) :: ij
 real(kind=wp), allocatable :: EVal(:), EVec(:), HAug(:,:), HM(:,:), Vec_(:)
@@ -340,7 +341,7 @@ do while (.not. Last)
       write(u6,*) 'info(2)/=0',info
       call Abend()
     end if
-    nTmp = max(1,int(Dum(1)))
+    nTmp = max(1,int(Dum(1),kind=iwp))
     call mma_allocate(TmpVec,nTmp,Label='TmpVec')
     info = 0
     call dsyev_('V','L',mk,EVec,maxk,EVal,TmpVec,nTmp,info)
@@ -453,7 +454,7 @@ do while (.not. Last)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-  else if (mk > mink .and. (min(mk+k,n) > maxk) .or. (iRC == 2)) then
+  else if (((mk > mink) .and. (min(mk+k,n) > maxk)) .or. (iRC == 2)) then
     !                                                                  *
     !*******************************************************************
     !                                                                  *

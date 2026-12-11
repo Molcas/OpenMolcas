@@ -12,7 +12,7 @@
 subroutine mkampqmap(ammap,syma,rc)
 ! this routine prepares ammap
 
-use ccsort_global, only: noa, mbas, NORB, NSYM, nvb, reclen
+use ccsort_global, only: mbas, noa, NORB, NSYM, nvb, reclen
 use Symmetry_Info, only: Mul
 use Definitions, only: iwp
 
@@ -48,7 +48,7 @@ do symm=1,nsym
     ! and determine shift in initial positions
 
     lengthmpq = noa(symm)*norb(symp)*norb(symq)
-    nrecc = int(lengthmpq/reclen)
+    nrecc = int(lengthmpq/reclen,kind=iwp)
     nrest = lengthmpq-nrecc*reclen
     if (nrest > 0) nrecc = nrecc+1
 
@@ -60,7 +60,5 @@ do symm=1,nsym
     end do
   end do
 end do
-
-return
 
 end subroutine mkampqmap

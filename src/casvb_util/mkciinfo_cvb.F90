@@ -195,6 +195,4 @@ call mma_deallocate(lunocc)
 call mma_deallocate(inewocc)
 call mma_deallocate(iaccm)
 
-return
-
 end subroutine mkciinfo_cvb

@@ -30,6 +30,7 @@ subroutine LToSph(F,nAlpha,iShll,la,iAng,nVecAC)
 use Index_Functions, only: nTri_Elem1
 use Real_Spherical, only: ipSph, RSph
 use Basis_Info, only: Shells
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -60,7 +61,5 @@ call DGetMo(Tmp2,nVecAC,nVecAC,nAlpha*nExpi*nTri_Elem1(la)*(2*iAng+1),F,nAlpha*n
 
 call mma_deallocate(Tmp2)
 call mma_deallocate(Tmp1)
-
-return
 
 end subroutine LToSph

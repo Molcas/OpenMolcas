@@ -38,7 +38,7 @@ logical(kind=iwp) :: DMRG, DoCumulant, G1SECIN, IfChol, IFDENS, IFDORTHO, IFDW, 
                      JMS, PRORB, PRSD, RFPERT, RHSDIRECT
 character(len=LenIn+8) :: BNAME(2*MXORB)
 character(len=32) :: HZERO
-character(len=12) :: PT2Method, CPT2Method
+character(len=12) :: CPT2Method, PT2Method
 character(len=8) :: BMATRIX, BSPECT, BTRANS, CLAB10(64), FOCKTYPE, ISNAM(MXEXT), ORBIN, ORBNAM(MXORB), OUTFMT, SDECOM, SMATRIX
 character(len=4) :: TITLE(18,MxTit)
 character(len=2) :: HEADER(72)

@@ -46,6 +46,4 @@ Exists = .false.
 call F_Inquire(FName,Exists)
 call Molcas_Open(Lu,FName)
 
-return
-
 end subroutine OpnFl

@@ -56,6 +56,4 @@ if (allocated(XF) .or. (nOrdEF == 1) .or. GIAO) mRys = max(mRys,(2*S%iAngMx+1+2+
 if (nOrdEF == 2) mRys = max(mRys,(2*S%iAngMx+2+2+nDiff)/2)
 if (DoRys) call SetUpR(mRys)
 
-return
-
 end subroutine SetUp_RW

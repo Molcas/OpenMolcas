@@ -45,6 +45,4 @@ if (iPrint >= 10) then !Print the stored configuration.
   call Cooout(Head,Cordst,nPart,nCent)
 end if
 
-return
-
 end subroutine PUT8

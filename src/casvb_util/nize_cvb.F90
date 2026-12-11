@@ -15,6 +15,7 @@
 subroutine nize_cvb(c,nnrm,s,n,metr,ierr)
 ! Normalizes NNRM vectors in C.
 
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -28,7 +29,6 @@ real(kind=wp) :: cnrm
 logical(kind=iwp) :: safe
 real(kind=wp), allocatable :: c2(:)
 real(kind=wp), parameter :: thresh = 1.0e-8_wp
-real(kind=wp), external :: ddot_, dnrm2_
 
 if (metr /= 0) call mma_allocate(c2,n,label='c2')
 safe = ierr /= 0
@@ -46,7 +46,5 @@ do i=1,nnrm
   end if
 end do
 if (metr /= 0) call mma_deallocate(c2)
-
-return
 
 end subroutine nize_cvb

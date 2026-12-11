@@ -10,7 +10,15 @@
 #***********************************************************************
 
 set (sources
-     msymapi.F90
+     fmsym_create_context.F90
+     fmsym_find_symmetry.F90
+     fmsym_generate_orbital_subspaces.F90
+     fmsym_release_context.F90
+     fmsym_set_ele_orb.F90
+     fmsym_set_elements.F90
+     fmsym_symmetrize_molecule.F90
+     fmsym_symmetrize_orb_file.F90
+     fmsym_symmetrize_orbitals.F90
      msymc.c
 )
 

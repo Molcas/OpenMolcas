@@ -19,16 +19,14 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "int_wrout_interface.fh"
-integer(kind=iwp) :: iAO(4), iAOst(4), iBas, iCmp(4), iShell(4), jBas, kBas, kOp(4), lBas
+integer(kind=iwp) :: iAO(4), iAOst(4), iBas, iCmp(4), jBas, kBas, kOp(4), lBas
 
 #include "macros.fh"
-unused_var(iShell)
 unused_var(SOInt(1))
 unused_var(nSOint)
 unused_var(iSOSym)
 
 iCmp(:) = iSD4(2,:)
-iShell(:) = iSD4(11,:)
 iAO(:) = iSD4(7,:)
 iAOst(:) = iSD4(8,:)
 iBas = iSD4(19,1)

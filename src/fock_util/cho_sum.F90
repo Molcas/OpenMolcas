@@ -21,7 +21,7 @@ subroutine CHO_SUM(rc,nSym,nBas,nD,DoExchange,FLT,FSQ)
 !           spin as defined in the calling routine
 !*****************************************************************
 
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Data_Structures, only: DSBA_Type
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
@@ -39,7 +39,7 @@ integer(kind=iwp) :: jDen
 #endif
 
 !*************************************************
-nDen = nD*(nD+1)/2
+nDen = nTri_Elem(nD)
 
 ! Accumulate the contributions and Square the final matrix
 ! FLT is in lower triangular storage

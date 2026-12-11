@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetShP2RS_2(irc,iLoc,iShlAB,nAB)
-!
 ! Purpose: set mapping from shell pair iShlAB to reduced shell pair
 !          Based on reduced set stored at location iLoc = 2 or 3.
 !          If a non-zero code (irc) is returned, nothing has been
@@ -43,7 +42,7 @@ else
 end if
 lTst = 2*NumAB
 l_iShP2RS = 0
-if (allocated(iShP2RS)) l_iShP2RS = size(iShP2RS)
+if (allocated(iShP2RS)) l_iShP2RS = size(iShP2RS,kind=iwp)
 if ((l_iShP2RS < 1) .or. (l_iShP2RS < lTst)) then
   irc = 102
   return

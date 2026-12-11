@@ -29,7 +29,7 @@ real(kind=wp), intent(_IN_) :: cvec(0:ndet)
 real(kind=wp), intent(in) :: recn
 integer(kind=iwp) :: iformat, ioffs, ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   ioffs = 0
@@ -40,7 +40,5 @@ else
   write(u6,*) ' Unsupported format in CIWR :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine ciwr_cvb

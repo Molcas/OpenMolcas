@@ -41,6 +41,4 @@ if (lb >= 1) MemDer = MemDer+3*nTri_Elem1(la)*nTri_Elem1(lb-1)
 Mem = Mem+MemDer+1
 Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb)*3
 
-return
-
 end subroutine dTdmu_mem

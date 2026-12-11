@@ -38,6 +38,7 @@ use SpinAV, only: Do_SpinAV
 use InfSCF, only: Aufb, CMO, DoHLGap, EOrb, FCKAuf, FlipThr, FMOMax, FockAO, HLGap, Iter, MaxBas, MaxBOF, MaxOrf, MxConstr, nBas, &
                   nBB, nBO, nBT, nConstr, nD, nFro, nnB, nnFr, nOcc, nOrb, nSym, Ovrlp, RotFac, RotLev, RotMax, ScrFac, Scrmbl, &
                   TEEE, TimFld, WarnCFG
+use BLAS_wrappers, only: ddot_, dgemm_, dswap_, idamax_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -54,15 +55,14 @@ real(kind=wp) :: CPU1, CPU2, Dummy, EHOMO, ELUMO, Fia, GapAdd, Q, Tim1, Tim2, Ti
 logical(kind=iwp) :: em_On, Muons_Present, Scram
 integer(kind=iwp), allocatable :: iFerm(:)
 real(kind=wp), allocatable :: eConstr(:), FckM(:), FckS(:), HlfF(:), Scratch(:), Temp(:), TraF(:)
-integer(kind=iwp), external :: iDAMax_
-real(kind=wp), external :: DDot_, Random_Molcas
+real(kind=wp), external :: Random_Molcas
 
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 call Timing(Cpu1,Tim1,Tim2,Tim3)
 #ifdef _DEBUGPRINT_
-call NrmClc(FockAO,size(FockAO),'NewOrb','FockAO')
+call NrmClc(FockAO,size(FockAO,kind=iwp),'NewOrb','FockAO')
 #endif
 
 Muons_Present = .false.
@@ -570,12 +570,10 @@ do iD=1,nD
     jOff = jOff+nBas(iSym)*nOrb(iSym)
   end do
 end do
-call RecPrt('NewOrb_scf: EOr',' ',EOrb,1,size(EOrb))
+call RecPrt('NewOrb_scf: EOr',' ',EOrb,1,size(EOrb,kind=iwp))
 #endif
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(8) = TimFld(8)+(Cpu2-Cpu1)
-
-return
 
 end subroutine NewOrb_SCF

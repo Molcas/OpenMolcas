@@ -11,7 +11,7 @@
 
 subroutine ReExpand(rMP,nij,nElem,A,B,ij,lMax)
 
-use Index_Functions, only: nTri3_Elem
+use Index_Functions, only: C3_Ind3, nTri3_Elem
 use define_af, only: Binom
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -20,7 +20,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nij, nElem, ij, lMax
 real(kind=wp), intent(inout) :: rMP(nij,nElem)
 real(kind=wp), intent(in) :: A(3), B(3)
-integer(kind=iwp) :: iElem, ix, iy, iz, jElem, jx, jy, jz, k, l
+integer(kind=iwp) :: iElem, ix, iy, iz, jElem, jx, jy, jz, l
 real(kind=wp) :: ABx, ABx_, ABy, ABy_, ABz, ABz_, temp
 
 !                                                                      *
@@ -64,8 +64,7 @@ do l=lMax,0,-1
             else
               ABz_ = ABz**(iz-jz)
             end if
-            k = jx+jy+jz
-            jElem = nTri3_Elem(k)+(jy+jz)*(jy+jz+1)/2+jz+1
+            jElem = C3_Ind3(jx,jy,jz)
             !write(u6,*) 'jElem=',jElem
             !write(u6,*) binom(ix,jx),binom(iy,jy),binom(iz,jz),rMP(ij,jElem),ABx_,ABy_,ABz_
             temp = temp+binom(ix,jx)*binom(iy,jy)*binom(iz,jz)*rMP(ij,jElem)*ABx_*ABy_*ABz_
@@ -79,7 +78,5 @@ do l=lMax,0,-1
   end do
 end do
 !call RecPrt('rMP',' ',rMP,nij,nElem)
-
-return
 
 end subroutine ReExpand

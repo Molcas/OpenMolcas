@@ -61,6 +61,4 @@ do iComp=1,nComp
   end do
 end do
 
-return
-
 end subroutine PrMtrx

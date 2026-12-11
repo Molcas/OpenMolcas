@@ -132,6 +132,4 @@ do NA=NA1,NA2
 end do
 call CSCALE(INDX,INTSYM,C,SQ2INV)
 
-return
-
 end subroutine AID

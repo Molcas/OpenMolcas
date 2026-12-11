@@ -21,6 +21,4 @@ call Put_iScalar('Number of roots',nEnergies)
 call Put_dArray('Last energies',Energies,nEnergies)
 call Put_dScalar('Last energy',Energies(iEnergy))
 
-return
-
 end subroutine Store_Energies

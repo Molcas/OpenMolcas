@@ -22,6 +22,7 @@ use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 use Para_Info, only: Is_Real_Par
 use Constants, only: Zero
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -63,7 +64,7 @@ subroutine BackupVecs(iMode,iVec,VecKeep)
         if (.not. any(Keep(iOff-NIN+1:iOff))) cycle
         if (iPass == 0) then
           call RHS_DISTRIBUTION(NIN,NIS,iLo,iHi,jLo,jHi)
-          nKeep = nKeep+count(Keep(iOff-NIN+1:iOff))*(jHi-jLo+1)
+          nKeep = nKeep+count(Keep(iOff-NIN+1:iOff),kind=iwp)*(jHi-jLo+1)
         else
           call RHS_ALLO(NIN,NIS,lg_V)
           call RHS_READ(NIN,NIS,lg_V,iCase,iSym,iVec)
@@ -128,7 +129,6 @@ subroutine SelectRows(nDimKeep,Keep)
 # endif
   real(kind=wp), allocatable :: BD(:), TN(:), TRANS(:,:)
   real(kind=wp), parameter :: ThrB = 1.0e+3_wp, ThrT = 1.0e+6_wp
-  real(kind=wp), external :: DDot_
 
   ! Select the rows (functions in the SR basis) for which the difference in the transformation matters.
   ! Large eigenvalue of B (BD) amplifies the difference in the residual.

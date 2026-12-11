@@ -33,6 +33,4 @@ call Hrr2Da(Arr1,nTR,nabMax,ncdMax,Arr2,A,B,la,lb,lc,ld,IfGrad)
 
 call Hrr2Db(Arr2,nTR,ncdMax,Arr1,C,D,la,lb,lc,ld,IfGrad)
 
-return
-
 end subroutine HrrCtl

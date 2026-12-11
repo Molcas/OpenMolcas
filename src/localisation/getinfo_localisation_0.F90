@@ -24,8 +24,8 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: i, iSym, kOff, n2Bas, nBasT, nOrbT
-character(len=80) :: Txt
 character(len=512) :: FName
+character(len=80) :: Txt
 character(len=*), parameter :: SecNam = 'GetInfo_Localisation_0'
 
 ! Read number of irreps.
@@ -114,6 +114,6 @@ if ((nAtoms < 1) .or. (nAtoms > MxAtom)) then
 end if
 call mma_allocate(BName,nBasT,label='BName')
 !call Get_cArray('Unique Atom Names',AtomLbl,4*nAtoms)
-call Get_cArray('Unique Basis Names',BName,len(BName)*nBasT)
+call Get_cArray('Unique Basis Names',BName,len(BName,kind=iwp)*nBasT)
 
 end subroutine GetInfo_Localisation_0

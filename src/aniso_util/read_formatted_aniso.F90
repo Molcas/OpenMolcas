@@ -141,6 +141,4 @@ call mma_deallocate(tmpI)
 
 close(LuAniso)
 
-return
-
 end subroutine read_formatted_aniso

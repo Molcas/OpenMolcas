@@ -12,6 +12,7 @@
 subroutine MatInvert(A,n)
 ! Inverts a square matrix
 
+use LAPACK_wrappers, only: dgetrf_, dgetri_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -26,12 +27,10 @@ real(kind=wp), allocatable :: wrk(:)
 call mma_allocate(ipiv,n)
 call dGeTRF_(n,n,A,n,ipiv,err)
 call dGeTRI_(n,A,n,ipiv,dum,-1,err)
-nw = int(dum(1))
+nw = int(dum(1),kind=iwp)
 call mma_allocate(wrk,nw)
 call dGeTRI_(n,A,n,ipiv,wrk,nw,err)
 call mma_deallocate(ipiv)
 call mma_deallocate(wrk)
-
-return
 
 end subroutine MatInvert

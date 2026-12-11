@@ -22,6 +22,4 @@ real(kind=wp), intent(in) :: b(dimij,dimb)
 
 a(:) = b(:,bb)
 
-return
-
 end subroutine extstackhlp1

@@ -19,7 +19,7 @@ subroutine SPIN_PHASE_RASSI(IPGLOB,DIPSO2,GMAIN,nDIM,ZIN,ZOUT)
 ! eigenfunctions
 
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, cZero, Onei
+use Constants, only: Zero, Half, Quart, cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -29,7 +29,7 @@ real(kind=wp), intent(in) :: GMAIN(3)
 complex(kind=wp), intent(out) :: ZOUT(nDIM,nDIM)
 integer(kind=iwp) :: i, i2, j, l, ms1, ms2, NPAR
 real(kind=wp), allocatable :: ALFA(:)
-complex(kind=wp), allocatable :: PHS(:,:,:), Spin2(:,:,:), PHSA(:,:), PHSA2(:,:)
+complex(kind=wp), allocatable :: PHS(:,:,:), PHSA(:,:), PHSA2(:,:), Spin2(:,:,:)
 
 ! Determine the Parity:
 NPAR = mod(nDIM,2)
@@ -135,8 +135,6 @@ call mma_deallocate(ALFA)
 contains
 
 function Spin_Constant(Comp,Mult,Ms1,Ms2)
-
-  use Constants, only: Half, Quart, cOne
 
   complex(kind=wp) :: spin_constant
   integer(kind=iwp), intent(in) :: Comp, Mult, Ms1, Ms2

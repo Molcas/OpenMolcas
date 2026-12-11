@@ -27,6 +27,4 @@ do i=1,nTmp
   end if
 end do
 
-return
-
 end subroutine Truncate_Grid

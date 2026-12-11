@@ -23,6 +23,4 @@ implicit none
 nHer = (la+(lb+1)+2)/2
 Mem = 3*nHer*(la+1)+3*nHer*(lb+2)+3*nHer+3*(la+1)*(lb+2)+3*(la+1)*(lb+1)+1+3*nTri_Elem1(la)*nTri_Elem1(lb)*nTri_Elem1(lr)
 
-return
-
 end subroutine VeMem

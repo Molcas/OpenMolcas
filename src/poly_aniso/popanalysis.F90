@@ -26,9 +26,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nneq, neq(nneq), exch, nexch(nneq), nmax, lmax, NmaxPop
 complex(kind=wp), intent(in) :: Z(exch,exch)
 integer(kind=iwp) :: i, i1, i2, il, isite, j, l, nb, nb1, nb2, nb3, tmp
+character(len=50) :: fmtline
 integer(kind=iwp), allocatable :: ibas(:,:), intc(:), nind(:,:)
 complex(kind=wp), allocatable :: pop(:,:,:,:) ! pop(exch,lmax,nmax,nmax)
-character(len=50) :: fmtline
 
 #ifdef _DEBUGPRINT_
 write(u6,'(A)') 'enter POPULATION ANALYSIS Subroutine'
@@ -178,7 +178,5 @@ end do ! nb1
 call mma_deallocate(pop)
 call mma_deallocate(ibas)
 call mma_deallocate(nind)
-
-return
 
 end subroutine PopAnalysis

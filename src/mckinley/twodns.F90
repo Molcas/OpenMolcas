@@ -77,6 +77,4 @@ call SphCr2(Work2,nijkl,mcd,Work3,nWork3,RSph(ipSph(la)),nTri_Elem1(la),iCmpa,Sh
 
 ! P is now in cartesian AO base
 
-return
-
 end subroutine TwoDns

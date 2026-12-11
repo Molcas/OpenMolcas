@@ -25,6 +25,7 @@ subroutine fokupdate1(foka,fokb,symp,i,vint,ndimv1,ndimv2,ndimv3)
 ! ndimv2  - second dimension (norb(symi)) (I)
 ! ndimv3  - third dimension (norb(symp)) (I)
 
+use Index_Functions, only: nTri_Elem
 use ccsort_global, only: NORB
 use Definitions, only: wp, iwp
 
@@ -38,7 +39,7 @@ integer(kind=iwp) :: nhelp1, nhelp2, p, pq, q
 
 nhelp1 = 0
 do nhelp2=1,symp-1
-  nhelp1 = nhelp1+(norb(nhelp2)**2+norb(nhelp2))/2
+  nhelp1 = nhelp1+nTri_Elem(norb(nhelp2))
 end do
 
 ! add integral
@@ -51,7 +52,5 @@ do p=1,norb(symp)
     fokb(pq) = fokb(pq)+vint(p,i,q)
   end do
 end do
-
-return
 
 end subroutine fokupdate1

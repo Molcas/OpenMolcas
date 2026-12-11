@@ -25,6 +25,4 @@ unused_var(lr)
 nHer = (la+1+lb+1+6)/2
 Mem = 3*nHer*(la+3)+3*nHer*(lb+3)+3*nHer+3*(la+3)*(lb+3)+3*(la+3)*(la+3)+3*(la+3)*(lb+3)+1+1
 
-return
-
 end subroutine KnEMmH

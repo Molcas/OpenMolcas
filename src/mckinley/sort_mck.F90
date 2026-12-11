@@ -87,6 +87,4 @@ do iVec=1,nVec
   end do
 end do
 
-return
-
 end subroutine Sort_mck

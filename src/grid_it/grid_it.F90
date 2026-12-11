@@ -102,6 +102,4 @@ call ClsSew()
 !end if
 !ireturn = 0
 
-return
-
 end subroutine Grid_it

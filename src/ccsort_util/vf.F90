@@ -25,6 +25,4 @@ call molcas_open(lun,fname)
 write(lun,*) ' File scratched'
 close(lun)
 
-return
-
 end subroutine vf

@@ -53,6 +53,4 @@ do i=1,itri
   end do
 end do
 
-return
-
 end subroutine Hel

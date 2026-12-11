@@ -45,6 +45,7 @@ use iSD_data, only: iSD
 use Basis_Info, only: MolWgh, Shells
 use Center_Info, only: DC
 use Symmetry_Info, only: iOper, nIrrep
+use BLAS_wrappers, only: dgemm_, idamax_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -56,17 +57,17 @@ use Symmetry_Info, only: ChOper
 #endif
 
 implicit none
-integer(kind=iwp), intent(in) :: nFD, mFD, nOffD, ipDeDe, MaxDe, nDeDe
+integer(kind=iwp), intent(in) :: nFD, mFD, nOffD, ipDeDe, ipD00, MaxDe, nDeDe
 real(kind=wp), intent(in) :: FD(nFD,mFD)
 integer(kind=iwp), intent(out) :: ipOffD(2+mFD,nOffD), mDeDe, mIndij
 logical(kind=iwp), intent(in) :: Special_NoSym, DFT_Storage
 real(kind=wp), intent(inout) :: DeDe(nDeDe)
-integer(kind=iwp) :: i, iAO, iAOi, iBas, iBasi, iCmp, iCmpi, iDCRR(0:7), iFD, iHigh, ij, ijCmp, ijShll, ipD00, iPrim, iPrimi, &
-                     ipStart, iS, iSh, iShell, iShll, iSmLbl, iuv, j, jAO, jAOj, jBas, jBasj, jCMp, jCmpj, jOffD, jpDAO, jPrim, &
-                     jPrimj, jS, jSh, jShell, jShll, lDCRR, LmbdR, mdci, mdcj, nDCRR, nOp(2), nSkal, nSO
+integer(kind=iwp) :: i, iAO, iAOi, iBas, iBasi, iCmp, iCmpi, iDCRR(0:7), iFD, iHigh, ij, ijCmp, ijShll, iPrim, iPrimi, ipStart, &
+                     iS, iSh, iShell, iShll, iSmLbl, iuv, j, jAO, jAOj, jBas, jBasj, jCMp, jCmpj, jOffD, jpDAO, jPrim, jPrimj, jS, &
+                     jSh, jShell, jShll, lDCRR, LmbdR, mdci, mdcj, nDCRR, nOp(2), nSkal, nSO
 real(kind=wp) :: FactND, Temp
 real(kind=wp), allocatable :: DAO(:), DSO(:), DSOc(:), DSOp(:), Scrt(:)
-integer(kind=iwp), external :: iDAMax_, MemSO1, n2Tri, NrOpr
+integer(kind=iwp), external :: MemSO1, n2Tri, NrOpr
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iIrrep, jFD
 #endif
@@ -355,7 +356,5 @@ if (mDeDe /= nDeDe) then
   write(u6,*) 'DeDe:  mDeDe =',mDeDe,' nDeDe =',nDeDe
   call Abend()
 end if
-
-return
 
 end subroutine mk_DeDe

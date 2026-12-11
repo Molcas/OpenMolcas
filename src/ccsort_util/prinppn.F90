@@ -81,15 +81,15 @@ integer(kind=iwp) :: iSym
 !----------------------------------------------------------------------*
 if (noop == 1) then
   write(u6,'(6X,A)') ' No operation is required'
-  write(u6,'(6X,A)') ' Happy Landing '
+  write(u6,'(6X,A)') ' Happy Landing'
   call Finish(0)
 end if
 !----------------------------------------------------------------------*
 !     Print iokey                                                      *
 !----------------------------------------------------------------------*
-if (iokey == 1) write(u6,'(6X,A)') 'Standard Fortran IO handling used '
+if (iokey == 1) write(u6,'(6X,A)') 'Standard Fortran IO handling used'
 
-if (iokey == 2) write(u6,'(6X,A)') 'MOLCAS DA IO handling used '
+if (iokey == 2) write(u6,'(6X,A)') 'MOLCAS DA IO handling used'
 !----------------------------------------------------------------------*
 !     Print zrkey                                                      *
 !----------------------------------------------------------------------*
@@ -121,7 +121,7 @@ end if
 !if (fullprint == 0) then
 !  write(u6,'(6X,A)') ' Level of output printing : Minimal'
 !else if (fullprint == 1) then
-!  write(u6,'(6X,A)') ' Level of output printing : Medium '
+!  write(u6,'(6X,A)') ' Level of output printing : Medium'
 !else if (fullprint == 2) then
 !  write(u6,'(6X,A)') ' Level of output printing : Full'
 !end if
@@ -179,6 +179,5 @@ write(u6,*)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine PrInpPN

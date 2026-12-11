@@ -22,9 +22,9 @@ integer(kind=iwp), intent(out) :: LEX(NLEV)
 real(kind=wp), intent(in) :: coef
 integer(kind=iwp) :: I, IA, IALPHA, IB, IBETA, ICOEF(2), ILEX, ISOMO, J, K, NALPHA, NSOMO
 real(kind=wp) :: qdet
+logical(kind=iwp) :: LAST, lod39, LPHASE
 character(len=256) :: LINE
 character(len=6) :: STRING
-logical(kind=iwp) :: LAST, lod39, LPHASE
 
 ! find number of singly occupied orbitals
 NSOMO = 0
@@ -45,7 +45,7 @@ do while (.not. LAST)
   ILEX = 1
   IA = 0
   IB = 0
-  LINE = ' '
+  LINE = ''
   K = 26
   write(LINE(K:K),'(A)') '|'
   K = K+NLEV+1

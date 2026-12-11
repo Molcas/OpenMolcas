@@ -18,24 +18,22 @@ subroutine WfCtl_pdft(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iP
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: Do_Hybrid, ipCI, ipDia, ipMat, IRLXROOT, ISNAC, LuTemp, nAcPar, nAcPr2, NACSTATES, nConf1, nDens, nDensC, &
-                     nNA, PDFT_Ratio, WF_Ratio, XISPSM
+                     nNA, PDFT_Ratio, WF_Ratio
 use MCLR_procedures, only: CISigma_sa
 use Orbital_Spaces, only: nAsh, nSym
-use CI_Input, only: nRs2
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nBas, nCSF, nDisp, nIter, nRoots, ntAsh, Weight
-use dmrginfo, only: DoDMRG, RGRAS2
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
@@ -49,7 +47,7 @@ integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: dKappa(:), Fancy(:), FMO1(:), FMO1t(:), FMO2t(:), FOSq(:), FOTr(:), FT99(:), Kap_New(:), &
                               Kap_New_Temp(:), Kappa(:), lmroots(:), lmroots_new(:), P2PDFT(:), P2WF(:), rCHC(:), Sc1(:), Sc2(:), &
                               Sigma(:), Temp4(:), Temp5(:), WFOrb(:), X0c(:), X0k(:), X0s(:)
-real(kind=wp), external :: DDot_
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: niPre, nPre
 
 !----------------------------------------------------------------------*
@@ -78,13 +76,10 @@ if (lSAVE) then
   call Abend()
 end if
 isym = 1
-nconf1 = ncsf(CI_St(iState)%STSym)
+nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
 
 CI = .false.
 if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
-
-! Initiate CSF <-> SD
-call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 
 ! Calculate length of the density, Fock and Kappa matrix etc
 ! notice that this matrices are not necessarily symmetric.
@@ -95,7 +90,7 @@ call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 !
 ! Output: Commonblocks (Pointers.fh)
 
-nConf3 = nint(max(xispsm(CI_St(iState)%STSym,1),xispsm(CI_St(iState)%STSym,1)))
+nConf3 = CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym)
 
 call Setup_MCLR(iSym)
 
@@ -109,7 +104,7 @@ call mma_allocate(rCHC,nRoots,Label='rCHC')
 !AMS - what to do here?
 ! What should rCHC be?  is it computed with E(mcscf) or E(pdft)?
 !____________________
-call CIDia_SA(CI_St(iState)%STSym,rCHC,Fancy)
+call CIDia_SA(CI_Lib_Space(iState)%STSym,rCHC,Fancy)
 call mma_deallocate(rCHC)
 call ipOut(ipdia)
 
@@ -229,7 +224,8 @@ do iDisp=1,nDisp
 
   call get_darray('F2_PDFT',FMO2t,nacpr2)
 
-  call CISigma_sa(0,CI_St(iState)%STSym,CI_St(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t),rdum,1,ipci,ipST,.true.)
+  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t,kind=iwp),rdum,1,ipci,ipST, &
+                  .true.)
   call mma_deallocate(FMO2t)
 
   troot = (irlxroot-1)
@@ -439,7 +435,7 @@ do iDisp=1,nDisp
   ! Warm start from the solution at the previous geometry: add x0 to the
   ! solution and subtract A*x0 from the residual. The stored CI part has the
   ! reference space projected out; that part is set analytically above.
-  WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. doDMRG)
+  WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI
   Warm = .false.
   if (WarmOK) then
     call mma_allocate(X0k,nDensC,Label='X0k')
@@ -628,7 +624,6 @@ do iDisp=1,nDisp
       if (abs(delta) < abs(Eps**2*delta0)) exit
     else if (iBreak == 2) then
       res = sqrt(resk**2+resci**2)
-      if (doDMRG) res = sqrt(resk**2)
       if (res < abs(Eps)) exit
     else
       if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -710,6 +705,7 @@ call mma_deallocate(Sigma)
 call mma_deallocate(dKappa)
 call mma_deallocate(Kappa)
 call mma_deallocate(Fancy)
+call ExplH_SA_Free()
 
 ! Free all memory and remove from disk all data
 ! related to this symmetry
@@ -722,10 +718,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 
 !----------------------------------------------------------------------*

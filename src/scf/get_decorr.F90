@@ -94,6 +94,4 @@ DE_KSDFT_c = Ec_AB(1)-Ec_AB(2)
 call mma_deallocate(D_DS)
 call mma_deallocate(F_DFT)
 
-return
-
 end subroutine Get_DEcorr

@@ -20,8 +20,8 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: recn
 integer(kind=iwp) :: iadd
-logical(kind=iwp), external :: tstfile_cvb ! ... Files/Hamiltonian available ...
 real(kind=wp), parameter :: recdef = 3200.2_wp
+logical(kind=iwp), external :: tstfile_cvb ! ... Files/Hamiltonian available ...
 
 if (recn /= Zero) return
 do iadd=0,99
@@ -31,7 +31,5 @@ do iadd=0,99
   end if
 end do
 recn = recdef+99.0_wp
-
-return
 
 end subroutine setsavvb_cvb

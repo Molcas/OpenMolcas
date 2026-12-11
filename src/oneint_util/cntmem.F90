@@ -14,6 +14,7 @@ subroutine CntMem( &
 #                 include "mem_interface.fh"
                  )
 
+use Index_Functions, only: nTri_Elem1
 use Sizes_of_Seward, only: s
 use Definitions, only: iwp
 
@@ -24,8 +25,6 @@ implicit none
 unused_var(lr)
 
 nHer = S%mCentr
-Mem = 3*(la+1)*nHer+3*(lb+1)*nHer+((la+1)*(la+2)/2)*((lb+1)*(lb+2)/2)
-
-return
+Mem = 3*(la+1)*nHer+3*(lb+1)*nHer+nTri_Elem1(la)*nTri_Elem1(lb)
 
 end subroutine CntMem

@@ -25,6 +25,7 @@ subroutine SPEC1A(IFC,FACT,ISYM,X,nX,Y,nY)
 use SUPERINDEX, only: KTUV
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nAES, nAshT, nIsh, nTUV, nTUVES
+use BLAS_wrappers, only: daxpy_
 use Definitions, only: wp, iwp
 
 implicit none

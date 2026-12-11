@@ -55,6 +55,4 @@ Mem3 = 6*nTri_Elem1(la)*nTri_Elem1(lb)
 
 Mem = Mem1+Mem2+Mem3+1
 
-return
-
 end subroutine AMPMem

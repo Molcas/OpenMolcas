@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_IndxSwp()
-!
 ! Purpose: swap global and local reduced set index arrays.
 !          Note that arrays InfRed and InfVec are swapped as well.
 !

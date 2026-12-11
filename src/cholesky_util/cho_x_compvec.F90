@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_CompVec(irc,NVT,l_NVT,nBlock,l_nBlock,nV,l_nV1,l_nV2,iV1,l_iV11,l_iV12,ip_Z,l_Z1,l_Z2,Z,l_Z,Free_Z)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Compute Cholesky vectors from Z vectors in core
@@ -43,6 +42,7 @@ use Cholesky, only: iSP2F
 use Cholesky, only: IndRSh, INF_PASS, iOff_Batch, IPRINT, iQuAB, iQuAB_here, LuPri, LuTmp, MaxQual, nDGM_call, nDim_Batch, &
                     nnBstRSh, nnShl, nQual, nSym, pTemp, TDECOM
 use Cholesky_procedures, only: Cho_X_GetIP_InfVec
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, OneHalf
 use Definitions, only: wp, iwp
@@ -52,7 +52,7 @@ integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp), intent(in) :: l_NVT, NVT(l_NVT), l_nBlock, nBlock(l_nBlock), l_nV1, l_nV2, nV(l_NV1,l_NV2), l_iV11, l_iV12, &
                                  iV1(l_IV11,l_iV12), l_Z1, l_Z2, ip_Z(l_Z1,l_Z2), l_Z
 real(kind=wp), intent(inout) :: Z(l_Z)
-logical(kind=iwp) :: Free_Z
+logical(kind=iwp), intent(in) :: Free_Z
 integer(kind=iwp) :: iAdr(8), iCountSP, incZd, iSp, iSP_, iSP_1, iSP_2, iSym, J, J_inBlock, jBlock, K, K_inBlock, kBlock, kI, kL, &
                      kOffI, kOffZ, kZ, kZd, l_Int, l_Wrk, l_Zd, ldL, ldZ, Left, lTot, MaxQual_SAVE, n, nBatch, nSP, nSP_Max, &
                      nSP_this_batch
@@ -138,7 +138,7 @@ do iSP=1,nnShl
   end if
 end do
 #ifdef _DEBUGPRINT_
-if (nSP /= size(XCVLSP)) call Cho_Quit('SP counting error [1] in '//SecNam,103)
+if (nSP /= size(XCVLSP,kind=iwp)) call Cho_Quit('SP counting error [1] in '//SecNam,103)
 nTot = sum(NVT(1:nSym))
 nTot2 = 0
 do i=1,nSP
@@ -211,7 +211,7 @@ end do
 
 ! Distribute shell pairs across nodes according to dimension
 ! (helps load balance the linear algebra part below)
-call Cho_XCV_Distrib_SP(XCVTMP,size(XCVTMP),iCountSP)
+call Cho_XCV_Distrib_SP(XCVTMP,size(XCVTMP,kind=iwp),iCountSP)
 
 ! Allocate batch dimension array
 call mma_allocate(XCVnBt,max(iCountSP,1),Label='XCVnBt')
@@ -223,7 +223,7 @@ call mma_allocate(iOff_Batch,nSym,nnShl,Label='iOff_Batch')
 ! One for integrals/vectors, one for Seward.
 call mma_maxDBLE(l_Wrk)
 if (l_Wrk < 3) call Cho_Quit('Insufficient memory in '//SecNam,101)
-l_Int = int(real(l_Wrk,kind=wp)/OneHalf)
+l_Int = int(real(l_Wrk,kind=wp)/OneHalf,kind=iwp)
 call mma_allocate(XCVInt,l_Int,Label='XCVInt')
 call mma_MaxDBLE(l_Wrk)
 call xSetMem_Ints(l_Wrk)
@@ -279,7 +279,7 @@ do while (iSP_1 <= iCountSP)
   ! Calculate integrals (uv|J) for uv in shell pair batch and
   ! for all J (shell pairs that give rise to vectors are
   ! listed in ListSP).
-  call Cho_XCV_GetInt(irc,XCVTMP(iSP_1),nSP_this_batch,XCVLSP,size(XCVLSP),NVT,l_NVT,XCVInt,size(XCVInt))
+  call Cho_XCV_GetInt(irc,XCVTMP(iSP_1),nSP_this_batch,XCVLSP,size(XCVLSP,kind=iwp),NVT,l_NVT,XCVInt,size(XCVInt,kind=iwp))
   if (irc /= 0) then
     write(LuPri,'(A,A,I8)') SecNam,': Cho_XCV_GetInt returned code',irc
     call Cho_Quit(SecNam//': Error in Cho_XCV_GetInt',104)
@@ -359,7 +359,7 @@ do while (iSP_1 <= iCountSP)
   XCVnBt(nBatch) = nSP_this_batch
 end do
 if (iPrint >= Inf_Pass) then
-  write(LuPri,'(A)') '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - '
+  write(LuPri,'(A)') '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
   call Cho_RWord2Byte(TotMem,Byte,Unt)
   write(LuPri,'(32X,F10.3,1X,A,12X,F9.2,1X,F9.2)') Byte,Unt,TotCPU,TotWall
   write(LuPri,'(A)') '----------------------------------------------------------------------------'

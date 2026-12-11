@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nDir, nDirZee, nP, nsymm, ngrid, nDirTot
 real(kind=wp), intent(in) :: dirX(nDir), dirY(nDir), dirZ(nDir), dir_weight(nDirZee,3)
 real(kind=wp), intent(out) :: dHX(nDirTot), dHY(nDirTot), dHZ(nDirTot), dHW(nDirTot)
-real(kind=wp) :: X(nP), Y(nP), Z(nP), W(nP)
+real(kind=wp) :: W(nP), X(nP), Y(nP), Z(nP)
 
 if ((nDirTot-nDir-nDirZee-nP) /= 0) then
   write(u6,'(A   )') 'the number of directions of applied magnetic field is not consistent:'
@@ -51,7 +51,5 @@ dHX(nDir+nDirZee+1:nDir+nDirZee+nP) = X(:)
 dHY(nDir+nDirZee+1:nDir+nDirZee+nP) = Y(:)
 dHZ(nDir+nDirZee+1:nDir+nDirZee+nP) = Z(:)
 dHW(nDir+nDirZee+1:nDir+nDirZee+nP) = W(:)
-
-return
 
 end subroutine hdir

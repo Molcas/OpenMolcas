@@ -11,6 +11,7 @@
 
 subroutine SORT_MRCI(BUFS,INDS,FC,FIIJJ,FIJIJ)
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: IAD25S, ICH, IPRINT, IROW, ITOC17, LASTAD, LN, Lu_25, Lu_60, LUONE, LUTRA, MCHAIN, NBITM3, NBTRI, NCHN3, &
                        NELEC, NORB, NORBT, NSM, NSYM, NVIR, NVIRP, NVIRT, POTNUC, TIBUF
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
@@ -66,7 +67,7 @@ end do
 ! READ ONE-ELECTRON ORBITALS. USE FIIJJ TEMPORARILY AS READ BUFFER.
 NORBTT = 0
 do ISYM=1,NSYM
-  NORBTT = NORBTT+(NORB(ISYM)*(NORB(ISYM)+1))/2
+  NORBTT = NORBTT+nTri_Elem(NORB(ISYM))
 end do
 EFROZ = POTNUC
 FC(:) = Zero
@@ -182,7 +183,7 @@ do NSP=1,NSYM
                   cycle
                 end if
                 DFINI = abs(FINI)+1.0e-20_wp
-                IEXP = int(-log10(DFINI))+5
+                IEXP = int(-log10(DFINI),kind=iwp)+5
                 if (IEXP <= 20) IVEC(IEXP) = IVEC(IEXP)+1
                 if ((NI == NJ) .and. (NK == NL)) then
                   IJ = IROW(NI)+NK
@@ -295,8 +296,6 @@ IAD25S = IADD25
 write(u6,154)
 write(u6,155) (IVEC(I),I=1,20)
 !end if
-
-return
 
 154 format(//6X,'STATISTICS FOR INTEGRALS, FIRST ENTRY 10**3-10**4',/)
 155 format(6X,5I10)

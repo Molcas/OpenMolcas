@@ -20,7 +20,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: nel_c, norb_c, i2s_c, isym_c, neltot_c
+integer(kind=iwp), intent(out) :: nel_c, norb_c, i2s_c, isym_c, neltot_c
 integer(kind=iwp) :: i, j
 real(kind=wp) :: wgt
 
@@ -58,7 +58,5 @@ mcore_c = sum(nfro_j(:)+nish_j(:))
 neltot_c = nel_c+2*mcore_c
 ! MO common block:
 call setmocom_cvb()
-
-return
 
 end subroutine setjobiph_cvb

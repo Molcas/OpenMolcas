@@ -49,6 +49,4 @@ do I=1,IDimEnd
   end if
 end do
 
-return
-
 end subroutine CkAltT

@@ -17,6 +17,7 @@ subroutine esb_ic_2(symp,symq,Vic,dimp,dimq,pqind)
 ! It finds corresponding (IJ|KL) and expands it to
 ! matrix vic (pr,qs)
 
+use Index_Functions, only: iTri, nTri_Elem
 use ccsort_global, only: idis, LUINTM, mbas, NORB, np, nq, nr, ns, typ
 use TraToc, only: NTRABUF
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -24,7 +25,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: symp, symq, dimp, dimq
-real(kind=wp), intent(out) :: Vic(dimp*(dimp+1)/2,dimq*(dimq+1)/2)
+real(kind=wp), intent(out) :: Vic(nTri_Elem(dimp),nTri_Elem(dimq))
 integer(kind=iwp), intent(out) :: pqind(mbas,mbas)
 integer(kind=iwp) :: i, i1, idis13, ilow, ind(4), indtemp, iold, iup, j, j1, jlow, jold, jup, k1, kold, kup, l1, lold, lup, maxx, &
                      ni, nj, nk, nl, nsi, nsj, nsk, nsl, typp, yes234, yes5, yes678
@@ -39,13 +40,9 @@ else
   maxx = dimq
 end if
 
-do i=1,maxx
-  do j=1,maxx
-    if (i >= j) then
-      pqind(i,j) = i*(i-1)/2+j
-    else
-      pqind(i,j) = j*(j-1)/2+i
-    end if
+do j=1,maxx
+  do i=1,maxx
+    pqind(i,j) = iTri(i,j)
   end do
 end do
 
@@ -254,7 +251,5 @@ do KOLD=1,KUP
 end do
 
 call mma_deallocate(TWO)
-
-return
 
 end subroutine esb_ic_2

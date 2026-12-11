@@ -142,6 +142,4 @@ do iab=0,nabMax
 end do
 #endif
 
-return
-
 end subroutine vRys2Dm

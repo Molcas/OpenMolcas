@@ -90,6 +90,4 @@ do iix=1,ix
 
 end do
 
-return
-
 end subroutine cct3_multc0

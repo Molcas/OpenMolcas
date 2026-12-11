@@ -18,6 +18,7 @@ subroutine divt(wrk,wrksize,nind,t,dp1,dp2,rc)
 ! dp2  - map type of dpb (I)
 ! rc   - return (error) code
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: Map_Type, noa, nob, nva, nvb
 use Definitions, only: wp, iwp
 
@@ -135,8 +136,8 @@ else if (nind == 4) then
 
       else
         ! same symmetries a,b; i,j
-        dimab = (dima*(dima-1))/2
-        dimij = (dimi*(dimi-1))/2
+        dimab = nTri_Elem(dima-1)
+        dimij = nTri_Elem(dimi-1)
         call divthelp3(wrk(post),dimab,dimij,wrk(posdpa),wrk(posdpi),dima,dimi,noa(syma))
       end if
 
@@ -173,8 +174,8 @@ else if (nind == 4) then
 
       else
         ! same symmetries a,b; i,j
-        dimab = (dima*(dima-1))/2
-        dimij = (dimi*(dimi-1))/2
+        dimab = nTri_Elem(dima-1)
+        dimij = nTri_Elem(dimi-1)
         call divthelp3(wrk(post),dimab,dimij,wrk(posdpa),wrk(posdpi),dima,dimi,nob(syma))
       end if
 
@@ -191,7 +192,5 @@ else
   ! RC=3 : nind is not 2 or 4 (Stup)
   rc = 3
 end if
-
-return
 
 end subroutine divt

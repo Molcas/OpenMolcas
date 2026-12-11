@@ -11,7 +11,7 @@
 
 subroutine MxLbls(nInter,Grad,Shift,Lbl)
 
-use Slapaf_Info, only: GrdLbl, StpLbl, GrdMax, StpMax
+use Slapaf_Info, only: GrdLbl, GrdMax, StpLbl, StpMax
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -46,7 +46,5 @@ write(u6,*) ' Tmp output in MxLbls'
 write(u6,*) GrdLbl,' ',GrdMax
 write(u6,*) StpLbl,' ',StpMax
 #endif
-
-return
 
 end subroutine MxLbls

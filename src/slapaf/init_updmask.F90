@@ -23,7 +23,7 @@ integer(kind=iwp), intent(in) :: nInter
 integer(kind=iwp) :: iAtom, nAtMM, nsAtom
 integer(kind=iwp), allocatable :: IsMM(:)
 
-nsAtom = size(Coor,2)
+nsAtom = size(Coor,2,kind=iwp)
 
 ! If redundant Cartesians and no symmetry, use unit matrix for MM atoms
 
@@ -36,7 +36,5 @@ if (Redundant .and. (.not. Curvilinear) .and. (3*nsAtom == nInter)) then
   end do
   call mma_deallocate(IsMM)
 end if
-
-return
 
 end subroutine Init_UpdMask

@@ -120,8 +120,8 @@ real(kind=wp) :: CPE, CPU0, CPU1, CPU2, CPU3, CPU4, CPU_Gen, CPU_Tot, CPU_Tra, t
 logical(kind=iwp) :: Found
 character(len=6) :: CHName
 character(len=*), parameter :: CHNm = 'CHFV'
-integer(kind=iwp), external:: iPrintLevel
-logical(kind=iwp), external:: Reduce_Prt
+integer(kind=iwp), external :: iPrintLevel
+logical(kind=iwp), external :: Reduce_Prt
 
 !-----------------------------------------------------------------------
 IfTest = .false.
@@ -214,9 +214,7 @@ do i=1,nSym
   nAsh(i) = 0
 end do
 call qpg_iArray('nAsh',Found,nData)
-if (Found .and. (nData == nSym)) then
-  call Get_iArray('nAsh',nAsh,nSym)
-end if
+if (Found .and. (nData == nSym)) call Get_iArray('nAsh',nAsh,nSym)
 ! End of replacement
 call Get_NVnode(NumCho)
 nBasT = 0
@@ -382,9 +380,9 @@ do iSymL=1,nSym
     end do
     ! End Loop on I, J, A, B Symmetries
 
-    do iType=1,size(TCVX,1)
-      do iSym=1,size(TCVX,2)
-        do jSym=1,size(TCVX,3)
+    do iType=1,size(TCVX,1,kind=iwp)
+      do iSym=1,size(TCVX,2,kind=iwp)
+        do jSym=1,size(TCVX,3,kind=iwp)
 
           call mma_deallocate(TCVX(iType,iSym,jSym)%A,safe='*')
 

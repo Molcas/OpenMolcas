@@ -15,6 +15,7 @@ subroutine MKPROJ(CRVEC,CMO,TUVX)
 
 use rasscf_global, only: CORESHIFT, NCRVEC
 use Orbital_Spaces, only: NASH, NBAS, NTOT2
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(inout) :: TUVX(*)
 integer(kind=iwp) :: IPOS, IT, ITU, IU, IV, IVX, IX, IXMX, NA, NB
 real(kind=wp) :: COREPROJ, CS_TU, CS_TUV
 real(kind=wp), allocatable :: CS_TMP(:)
-real(kind=wp), external :: DDot_
 
 NA = NASH(1)
 NB = NBAS(1)

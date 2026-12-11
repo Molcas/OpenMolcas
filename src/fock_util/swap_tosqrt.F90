@@ -73,6 +73,4 @@ end if
 
 irc = 0
 
-return
-
 end subroutine swap_tosqrt

@@ -69,7 +69,7 @@ do iCASE=1,11
     end if
 #   endif
     if (IPRGLB >= VERBOSE) write(u6,'(3X,A6,A1,I1,A1,1X,3I12,G11.2,I9)') &
-      CASES(ICASE),'(',ISYM,')',NASUP(ISYM,ICASE),NISUP(ISYM,ICASE),NINDEP(ISYM,ICASE),CONDNR,nint(CPU)
+      CASES(ICASE),'(',ISYM,')',NASUP(ISYM,ICASE),NISUP(ISYM,ICASE),NINDEP(ISYM,ICASE),CONDNR,nint(CPU,kind=iwp)
 
   end do
 end do

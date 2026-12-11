@@ -19,8 +19,8 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: Columbus, i, iDummy, iMode, i_N, iRoot, j, Length, mLambda, nData, nDip, nGrad, nqInt, nQQ, nRoots
-real(kind=wp) :: Columbus_Energy(2), E0, Temp, Value_l, CoM(3), q_tot
+integer(kind=iwp) :: Columbus, i, i_N, iDummy, iMode, iRoot, j, Length, mLambda, nData, nDip, nGrad, nqInt, nQQ, nRoots
+real(kind=wp) :: Columbus_Energy(2), CoM(3), E0, q_tot, Temp, Value_l
 logical(kind=iwp) :: Exist_2, Found, Is_Roots_Set, lMMGrd
 real(kind=wp), allocatable :: DMs(:,:), MMGrd(:,:), Tmp(:)
 
@@ -38,7 +38,7 @@ call Merge_Constraints('purge.Udc','UDC.Saddle','purge.Udc',mLambda,iDummy)
 !                                                                      *
 ! Get some basic information from the runfile.
 
-call Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,size(Coor,2),mLambda)
+call Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,size(Coor,2,kind=iwp),mLambda)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -49,7 +49,7 @@ Gx(:,:,iter) = Grd(:,:)
 
 if (iter > 1) then
   Temp = Zero
-  do i=1,size(Coor,2)
+  do i=1,size(Coor,2,kind=iwp)
     do j=1,3
       Temp = max(Temp,abs(Cx(j,i,iter)-Cx(j,i,iter-1)))
     end do
@@ -72,13 +72,13 @@ end if
 call Qpg_dArray('MM Grad',lMMGrd,nData)
 lMMGrd = .false.
 if (lMMGrd) then
-  call mma_allocate(MMGrd,3*size(Coor,2),2,Label='MMGrd')
-  call Get_dArray('MM Grad',MMGrd,3*size(Coor,2)*2)
+  call mma_allocate(MMGrd,3*size(Coor,2,kind=iwp),2,Label='MMGrd')
+  call Get_dArray('MM Grad',MMGrd,3*size(Coor,2,kind=iwp)*2)
   do i_N=1,iter-1
     write(u6,*) 'Grad at iteration :',i_N
-    call RecPrt('Old:',' ',Gx(:,:,i_N),3,size(Coor,2))
-    Gx(:,:,i_N) = Gx(:,:,i_N)+reshape(MMGrd(:,2)-MMGrd(:,1),[3,size(Coor,2)])
-    call RecPrt('New:',' ',Gx(:,:,i_N),3,size(Coor,2))
+    call RecPrt('Old:',' ',Gx(:,:,i_N),3,size(Coor,2,kind=iwp))
+    Gx(:,:,i_N) = Gx(:,:,i_N)+reshape(MMGrd(:,2)-MMGrd(:,1),[3,size(Coor,2,kind=iwp)])
+    call RecPrt('New:',' ',Gx(:,:,i_N),3,size(Coor,2,kind=iwp))
   end do
   call mma_deallocate(MMGrd)
 end if
@@ -94,22 +94,22 @@ if (Iter == 1) then
 
   call qpg_dArray('Ref_Geom',Found,nData)
   if (Found) then
-    call mma_allocate(RefGeo,3,size(Coor,2),Label='RefGeo',safe='*')
-    call Get_dArray('Ref_Geom',RefGeo,3*size(Coor,2))
+    call mma_allocate(RefGeo,3,size(Coor,2,kind=iwp),Label='RefGeo',safe='*')
+    call Get_dArray('Ref_Geom',RefGeo,3*size(Coor,2,kind=iwp))
   else
 
     ! Not defined: default reference structure to the starting structure.
 
-    call mma_allocate(RefGeo,3,size(Coor,2),Label='RefGeo',safe='*')
+    call mma_allocate(RefGeo,3,size(Coor,2,kind=iwp),Label='RefGeo',safe='*')
     RefGeo(:,:) = Cx(:,:,1)
-    call Put_dArray('Ref_Geom',RefGeo,3*size(Coor,2))
+    call Put_dArray('Ref_Geom',RefGeo,3*size(Coor,2,kind=iwp))
   end if
 else
 
   ! Pick up the reference structure.
 
-  call mma_allocate(RefGeo,3,size(Coor,2),Label='RefGeo',safe='*')
-  call Get_dArray('Ref_Geom',RefGeo,3*size(Coor,2))
+  call mma_allocate(RefGeo,3,size(Coor,2,kind=iwp),Label='RefGeo',safe='*')
+  call Get_dArray('Ref_Geom',RefGeo,3*size(Coor,2,kind=iwp))
 end if
 
 ! Align the reference structure to the current one, otherwise
@@ -181,12 +181,12 @@ else
   end if
   ! Note that the dipole moment operator should be expanded around the origin, not the center of mass.
   ! Hence, we need to correct for that.
-  Call Get_dArray('Center of Mass',CoM,3)
-  Call Qpg_dScalar('Total Charge',Found)
-  If (Found) Then
-     Call Get_dScalar('Total Charge',q_tot)
-     DipM(:,Iter) = DipM(:,Iter) + q_tot*CoM(:)
-  End If
+  call Get_dArray('Center of Mass',CoM,3)
+  call Qpg_dScalar('Total Charge',Found)
+  if (Found) then
+    call Get_dScalar('Total Charge',q_tot)
+    DipM(:,Iter) = DipM(:,Iter)+q_tot*CoM(:)
+  end if
 
 end if
 !                                                                      *
@@ -243,7 +243,7 @@ else
     end if
     Energy0(iter) = E0
 
-    nGrad = 3*size(Coor,2)
+    nGrad = 3*size(Coor,2,kind=iwp)
     call Get_dArray_chk('GRAD',Gx0(:,:,iter),nGrad)
     Gx0(:,:,iter) = -Gx0(:,:,iter)
     nSet = 2
@@ -286,6 +286,5 @@ if (.not. Found) call Put_dScalar('Value_l',Value_l)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Init2

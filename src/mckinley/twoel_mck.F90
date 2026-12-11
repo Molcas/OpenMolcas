@@ -100,13 +100,13 @@ integer(kind=iwp) :: iAngV(4), iAO(4), iAOst(4), iBasi, iCar, iCmp(4), iCmpa, iC
                      lPrInc, lS, lShlld, lZeta, mab, mcd, mEta, mZeta, n, nabcd, nAlpha, nBeta, nDCR1, nDCR2, nDCRR, nDCRS, nDCRT, &
                      nDelta, nEta, nEta_Tot, nGamma, nGr, niag, nOp(4), nS1, nS2, nTe, nw3, nw3_2, nZeta, nZeta_Tot
 real(kind=wp) :: CoorAC(3,2), CoorM(3,4), dum1, dum2, dum3, Fact, Time
-logical(kind=iwp) :: ABeqCD, AeqB, AeqC, CeqD, first, JfGrd(3,4), JfHss(4,3,4,3), l_og, ldot2, Tr(4), Shijij
+logical(kind=iwp) :: ABeqCD, AeqB, AeqC, CeqD, first, JfGrd(3,4), JfHss(4,3,4,3), l_og, ldot2, Shijij, Tr(4)
+real(kind=wp), pointer :: Coeff1(:,:), Coeff2(:,:), Coeff3(:,:), Coeff4(:,:), Dij1(:,:), Dij2(:,:), Dik1(:,:), Dik2(:,:), &
+                          Dil1(:,:), Dil2(:,:), Djk1(:,:), Djk2(:,:), Djl1(:,:), Djl2(:,:), Dkl1(:,:), Dkl2(:,:)
+type(k2_type), pointer :: k2data1(:), k2data2(:)
 procedure(cff2d_kernel) :: Cff2D
 procedure(modu2_kernel) :: ModU2
 procedure(tval1_kernel) :: TERI1
-type(k2_type), pointer :: k2data1(:), k2data2(:)
-real(kind=wp), pointer :: Coeff1(:,:), Coeff2(:,:), Coeff3(:,:), Coeff4(:,:), Dij1(:,:), Dij2(:,:), Dik1(:,:), Dik2(:,:), &
-                          Dil1(:,:), Dil2(:,:), Djk1(:,:), Djk2(:,:), Djl1(:,:), Djl2(:,:), Dkl1(:,:), Dkl2(:,:)
 integer(kind=iwp), external :: NrOpr
 logical(kind=iwp), external :: EQ
 
@@ -208,7 +208,7 @@ Coeff2(1:nBeta,1:jBasj) => Shells(iShll(2))%pCff(:,iAOst(2)+1:)
 Coeff3(1:nGamma,1:kBask) => Shells(iShll(3))%pCff(:,iAOst(3)+1:)
 Coeff4(1:nDelta,1:lBasl) => Shells(iShll(4))%pCff(:,iAOst(4)+1:)
 
-if (lbound(DeDe,1) >= 1) then
+if (lbound(DeDe,1,kind=iwp) >= 1) then
   Dij1(1:mDij,1:mDCRij) => DeDe(ipDDij:ipDDij+mDij*mDCRij-1)
   Dkl1(1:mDkl,1:mDCRkl) => DeDe(ipDDkl:ipDDkl+mDkl*mDCRkl-1)
   Dik1(1:mDik,1:mDCRik) => DeDe(ipDDik:ipDDik+mDik*mDCRik-1)
@@ -217,15 +217,15 @@ if (lbound(DeDe,1) >= 1) then
   Djl1(1:mDjl,1:mDCRjl) => DeDe(ipDDjl:ipDDjl+mDjl*mDCRjl-1)
 else
   ! dummy associations
-  Dij1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dkl1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dik1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dil1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djk1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djl1(1:1,1:1) => DeDe(lbound(DeDe,1):)
+  Dij1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dkl1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dik1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dil1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djk1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djl1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
 end if
 
-if (lbound(DeDe2,1) >= 1) then
+if (lbound(DeDe2,1,kind=iwp) >= 1) then
   Dij2(1:mDij,1:mDCRij) => DeDe2(ipDDij2:ipDDij2+mDij*mDCRij-1)
   Dkl2(1:mDkl,1:mDCRkl) => DeDe2(ipDDkl2:ipDDkl2+mDkl*mDCRkl-1)
   Dik2(1:mDik,1:mDCRik) => DeDe2(ipDDik2:ipDDik2+mDik*mDCRik-1)
@@ -234,12 +234,12 @@ if (lbound(DeDe2,1) >= 1) then
   Djl2(1:mDjl,1:mDCRjl) => DeDe2(ipDDjl2:ipDDjl2+mDjl*mDCRjl-1)
 else
   ! dummy associations
-  Dij2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dkl2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dik2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dil2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Djk2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Djl2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
+  Dij2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dkl2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dik2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dil2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Djk2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Djl2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
 end if
 
 !                                                                      *
@@ -326,8 +326,8 @@ do lDCRR=0,nDCRR-1
       ! translation invariance as efficiently as possible.
       !
       !----------------------------------------------------------------*
-      JfHss(:,:,:,:) = IfHss
-      JfGrd(:,:) = IfGrd
+      JfHss(:,:,:,:) = IfHss(:,:,:,:)
+      JfGrd(:,:) = IfGrd(:,:)
       ifg(:) = .true.
       Tr(:) = .false.
       JndHss(:,:,:,:,0:nIrrep-1) = IndHss(:,:,:,:,0:nIrrep-1)

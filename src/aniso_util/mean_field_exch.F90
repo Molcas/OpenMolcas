@@ -119,6 +119,4 @@ call mma_deallocate(HZEE)
 call mma_deallocate(WORK)
 call mma_deallocate(W_c)
 
-return
-
 end subroutine mean_field_exch

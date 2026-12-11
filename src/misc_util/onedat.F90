@@ -12,7 +12,7 @@
 module OneDat
 
 use Molcas, only: MxAtom, MxBas, MxSym
-use Definitions, only: iwp, ItoB
+use Definitions, only: wp, iwp, ItoB
 
 implicit none
 private
@@ -76,6 +76,41 @@ private
 !                                                                      *
 !----------------------------------------------------------------------*
 
+integer(kind=iwp), parameter :: sOpSiz = 0, &
+                                sNoOri = sOpSiz+1, &
+                                sNoNuc = sNoOri+1, &
+                                sRdFst = sNoNuc+1, &
+                                sRdNxt = sRdFst+1, &
+                                sRdCur = sRdNxt+1, &
+                                sDbg   = sRdCur+1
+integer(kind=iwp), parameter :: sNew = 0, &
+                                sDmp = sNew+1
+integer(kind=iwp), parameter :: LenOp = 5, MxOp = 16384, NaN = -1, nAuxDt = 4, nTitle = (72*2)/ItoB
+integer(kind=iwp), parameter :: pFID    = 1, &
+                                pVersN  = pFID+1, &
+                                pTitle  = pVersN+1, &
+                                pOp     = pTitle+nTitle+1, &
+                                pSym    = pOp+MxOp*LenOp, &
+                                pSymOp  = pSym+1, &
+                                pBas    = pSymOp+MxSym, &
+                                pAtom   = pBas+MxSym, &
+                                pCoord  = pAtom+1, &
+                                pPot    = pCoord+6*MxAtom+1, &
+                                pCoM    = pPot+2+1, &
+                                pCoC    = pCoM+6+1, &
+                                pALbl   = pCoC+6+1, &
+                                pType   = pALbl+MxAtom+1, &
+                                pChrge  = pType+4*MxBas+1, &
+                                pIndex  = pChrge+2*MxAtom+1, &
+                                pNext   = pIndex+2*MxAtom+1, &
+                                pOption = pNext+1, &
+                                pEnd    = pOption+1
+integer(kind=iwp), parameter :: oLabel = 0, &
+                                oComp  = oLabel+2, &
+                                oSymLb = oComp+1, &
+                                oAddr  = oSymLb+1
+integer(kind=iwp), parameter :: lTocOne = 1024*floor(real(pEnd+1023,kind=wp)/1024.0_wp,kind=iwp)
+
 type FInfo_type
   integer(kind=iwp) :: ID = 4101, VN = 1024
 end type FInfo_type
@@ -89,48 +124,11 @@ type rc_type
 end type rc_type
 type(rc_type), parameter :: rcOne = rc_type()
 
-integer(kind=iwp), parameter :: sOpSiz = 0, &
-                                sNoOri = sOpSiz +1, &
-                                sNoNuc = sNoOri +1, &
-                                sRdFst = sNoNuc +1, &
-                                sRdNxt = sRdFst +1, &
-                                sRdCur = sRdNxt +1, &
-                                sDbg   = sRdCur +1
-integer(kind=iwp), parameter :: sNew = 0, &
-                                sDmp = sNew +1
-integer(kind=iwp), parameter :: NaN = -1, &
-                                nAuxDt = 4, nTitle = (72*2)/ItoB, &
-                                MxOp = 16384, LenOp = 5
-integer(kind=iwp), parameter :: pFID    = 1, &
-                                pVersN  = pFID    +1, &
-                                pTitle  = pVersN  +1, &
-                                pOp     = pTitle  +nTitle+1, &
-                                pSym    = pOp     +MxOp*LenOp, &
-                                pSymOp  = pSym    +1, &
-                                pBas    = pSymOp  +MxSym, &
-                                pAtom   = pBas    +MxSym, &
-                                pCoord  = pAtom   +1, &
-                                pPot    = pCoord  +6*MxAtom+1, &
-                                pCoM    = pPot    +2+1, &
-                                pCoC    = pCoM    +6+1, &
-                                pALbl   = pCoC    +6+1, &
-                                pType   = pALbl   +MxAtom+1, &
-                                pChrge  = pType   +4*MxBas+1, &
-                                pIndex  = pChrge  +2*MxAtom+1, &
-                                pNext   = pIndex  +2*MxAtom+1, &
-                                pOption = pNext   +1, &
-                                pEnd    = pOption +1
-integer(kind=iwp), parameter :: oLabel = 0, &
-                                oComp  = oLabel +2, &
-                                oSymLb = oComp  +1, &
-                                oAddr  = oSymLb +1
-
 type AuxOne_type
   integer(kind=iwp) :: Lu = 0
   logical(kind=iwp) :: Opn = .false.
 end type AuxOne_type
 
-integer(kind=iwp), parameter :: lTocOne = 1024*int(real(pEnd+1023)/1024.0)
 integer(kind=iwp) :: nBas(8), nSym
 type(AuxOne_type) :: AuxOne
 integer(kind=iwp), allocatable :: TocOne(:)

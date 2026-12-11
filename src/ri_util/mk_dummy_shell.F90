@@ -54,12 +54,12 @@ nCntrc = 1
 
 iShll = iShll+1
 Shells(iShll)%Aux = .true.
-call mma_allocate(Shells(iShll)%Exp,nPrim,Label='ExpDummy')
+call mma_allocate(Shells(iShll)%Expn,nPrim,Label='ExpDummy')
 Shells(iShll)%nExp = nPrim
 Shells(iShll)%nBasis = nCntrc
 Shells(iShll)%nBasis_c = nCntrc
 ! Exponent
-Shells(iShll)%Exp(1) = Zero
+Shells(iShll)%Expn(1) = Zero
 ! Coefficients
 call mma_allocate(Shells(iShll)%Cff_c,nPrim,nCntrc,2,Label='Cff_c')
 call mma_allocate(Shells(iShll)%pCff,nPrim,nCntrc,Label='pCff')
@@ -103,6 +103,5 @@ iCnttp_Dummy = nCnttp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_Dummy_Shell

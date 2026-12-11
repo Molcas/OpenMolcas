@@ -46,7 +46,7 @@ real(kind=wp), intent(inout) :: rout(*)
 real(kind=wp), intent(out) :: Temp1(nBa,nBa), Scr(nTemp), Temp2(nBa,nBa)
 real(kind=wp), intent(in) :: Fockti, Focki(nBa,nBa), Sgn
 integer(kind=iwp) :: ii, iib, ip, jB, jVert, kBB, kCC, kkB, kkC, kS, lB
-real(kind=wp) :: rf, rDens, Rho
+real(kind=wp) :: rDens, rf, Rho
 
 !                                                                      *
 !***********************************************************************

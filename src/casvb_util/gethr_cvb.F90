@@ -25,6 +25,4 @@ call geth_cvb(iaux,1)
 n = iaux(1)
 call geth_cvb(iarr,RtoI*n)
 
-return
-
 end subroutine gethr_cvb

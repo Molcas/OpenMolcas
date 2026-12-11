@@ -17,9 +17,8 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp) :: Coo(3,nCent), CooRef(3,nCent)
 integer(kind=iwp) :: i, iCent, iDisk, iLu, ind, indMax, iPart, j, jnd1, jnd2, jP, k, l, nRemoved, nTmp
-real(kind=wp) :: dCMx, dCMy, dCMz, dSpread, Esub, Etot, Gamold, GaOld, r, Ract, rMax
+real(kind=wp) :: Coo(3,nCent), CooRef(3,nCent), dCMx, dCMy, dCMz, dSpread, Esub, Etot, Gamold, GaOld, r, Ract, rMax
 logical(kind=iwp) :: Exists, ValidOrNot
 character(len=200) :: Head
 character(len=6) :: FilSlut, Filstart
@@ -242,7 +241,5 @@ end if
 call mma_deallocate(C)
 
 ! This routine ends now!
-
-return
 
 end subroutine EditStart

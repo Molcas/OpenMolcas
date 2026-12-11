@@ -43,12 +43,12 @@ call dashes()
 ! initialize parameters for solution of Liouville equation
 ii = 1 ! counts output of populations
 Ntime = 1 !counts steps
-Nstep = int((finaltime-initialtime)/timestep)+1
-Npop = int((finaltime-initialtime)/tout)+1
-Ntime_tmp_dm = int(finaltime/time_fdm)+1 !fdm
+Nstep = int((finaltime-initialtime)/timestep,kind=iwp)+1
+Npop = int((finaltime-initialtime)/tout,kind=iwp)+1
+Ntime_tmp_dm = int(finaltime/time_fdm,kind=iwp)+1 !fdm
 time = initialtime
 oldstep = timestep
-densityt(:,:) = density0
+densityt(:,:) = density0(:,:)
 ! create and initialize h5 output file
 call cre_out()
 call mh5_put_dset(out_ham_r,real(hamiltonian))
@@ -60,7 +60,7 @@ end if
 if (flag_emiss) then
   call mh5_put_dset(out_freq,emiss)
   !write(u6,*) 'frequencies have been written to hdf5 file'
-  emiss = Zero
+  emiss(:) = Zero
 end if
 if (flag_fdm) then
   jj = 1 ! counts output of full density matrix
@@ -107,12 +107,12 @@ if ((method == 'RKCK') .or. (method == 'RK45')) then
         call pulse(hamiltonian,hamiltoniant,time,-1)
       end if
     else
-      hamiltoniant(:,:) = hamiltonian
+      hamiltoniant(:,:) = hamiltonian(:,:)
     end if
     ! run loop to find the step with acceptable accuracy
     ! use density0 as storage for initial value
     loopstep: do
-      density0(:,:) = densityt
+      density0(:,:) = densityt(:,:)
       if (method == 'RKCK') then
         call rkck(time,densityt,error_rk)
       else if (method == 'RK45') then
@@ -120,7 +120,7 @@ if ((method == 'RKCK') .or. (method == 'RK45')) then
       end if
       if (error_rk <= errorthreshold) exit loopstep
       ! then step rejected, try new smaller step
-      densityt(:,:) = density0
+      densityt(:,:) = density0(:,:)
       t_temp = safety*dt*(errorthreshold/error_rk)**Quart
       dt = max(t_temp,0.2_wp*dt)
       if (ipglob > 2) write(u6,*) ' ------',error_rk,dt*auToFs
@@ -141,9 +141,9 @@ if ((method == 'RKCK') .or. (method == 'RK45')) then
     end if
     call Timing(dum(1),dum(2),timer(2),dum(3))
     timer(3) = timer(2)-timer(1)
-    ihh = int(timer(3)/3600.0_wp)
-    imm = int((timer(3)-ihh*3600.0_wp)/60.0_wp)
-    iss = int(timer(3)-ihh*3600.0_wp-imm*60.0_wp)
+    ihh = int(timer(3)/3600.0_wp,kind=iwp)
+    imm = int((timer(3)-ihh*3600.0_wp)/60.0_wp,kind=iwp)
+    iss = int(timer(3)-ihh*3600.0_wp-imm*60.0_wp,kind=iwp)
     if (ipglob > 2) write(u6,out3_fmt) time*auToFs,error_rk,dt*auToFs,ihh,':',imm,':',iss
     ! next step size
     if (method == 'RKCK') then
@@ -168,7 +168,7 @@ else
       ! update hamiltonian with dipole term
       call pulse(hamiltonian,hamiltoniant,time,Ntime)
     else
-      hamiltoniant(:,:) = hamiltonian
+      hamiltoniant(:,:) = hamiltonian(:,:)
     end if
     select case (method)
       case ('CLASSIC_RK4')

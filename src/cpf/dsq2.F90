@@ -35,6 +35,4 @@ do I=1,INUM
   end do
 end do
 
-return
-
 end subroutine DSQ2

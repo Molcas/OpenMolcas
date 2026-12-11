@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_CALCINT_2(ISHLAB)
-!
 ! Purpose: calculate qualified integral columns from
 !          shell pair distribution (**|ISHLA ISHLB).
 !
@@ -27,7 +26,7 @@ implicit none
 integer(kind=iwp), intent(in) :: ISHLAB
 integer(kind=iwp) :: IADR, ILOC, IOPT, IRC, ISCD, ISHLA, ISHLB, ISHLC, ISHLCD, ISHLD, ISYM, KOFF, LCOL, LINT, LTOT, NAB(8)
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: MEM_END, MEM_START, LEAK
+integer(kind=iwp) :: LEAK, MEM_END, MEM_START
 #endif
 real(kind=wp) :: C1, C2, PCT, W1, W2, XSKIP, XXSHL
 logical(kind=iwp) :: DOINTS

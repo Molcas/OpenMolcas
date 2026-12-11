@@ -157,6 +157,4 @@ do IOL=1,N
 end do
 IER = 0
 
-return
-
 end subroutine LEVEL_SPLINE

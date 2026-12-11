@@ -43,7 +43,8 @@ subroutine FFPT(ireturn)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nBas, nSym, Cleanup
+use Index_Functions, only: nTri_Elem
+use FFPT_Global, only: Cleanup, nBas, nSym
 use Spool, only: Close_LuSpool, Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
@@ -61,7 +62,7 @@ call Rd1Int_FFPT()
 nSize = 0
 nTemp = 0
 do i=1,nSym
-  nSize = nSize+nBas(i)*(nBas(i)+1)/2
+  nSize = nSize+nTri_Elem(nBas(i))
   nTemp = nTemp+nBas(i)
 end do
 nTemp = nTemp**2+4
@@ -91,7 +92,5 @@ iOption = ibset(iOption,14)
 call Put_iScalar('System Bitswitch',iOption)
 
 ireturn = 0
-
-return
 
 end subroutine FFPT

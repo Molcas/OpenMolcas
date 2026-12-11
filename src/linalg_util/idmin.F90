@@ -50,6 +50,4 @@ if (N >= 1) then
   end if
 end if
 
-return
-
 end function IDMIN

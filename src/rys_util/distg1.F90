@@ -22,7 +22,7 @@ subroutine Distg1(Temp,Grad,nGrad,IfGrad,IndGrd,iStab,kOp)
 !             October '91                                              *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChBas
+use Symmetry_Info, only: iChBas, nIrrep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -96,7 +96,5 @@ end do
 call RecPrt('PAOg1',' ',PAOg1,12,1)
 call RecPrt('Accumulated gradient on exit',' ',Grad,nGrad,1)
 #endif
-
-return
 
 end subroutine Distg1

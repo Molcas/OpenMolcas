@@ -144,6 +144,4 @@ do iCent=1,4
   end do
 end do
 
-return
-
 end subroutine MakeMO

@@ -29,6 +29,7 @@ subroutine Fmod1s()
 use Index_Functions, only: nTri_Elem
 use GuessOrb_Global, only: Label, nBas, nSym, PrintMOs
 use OneDat, only: sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -239,7 +240,7 @@ call put_darray('Guessorb',CMOs,nSqrTot)
 call put_darray('Guessorb energies',Evec,nBasTot)
 call Put_iArray('nOrb',nBas,nSym)
 call mma_allocate(Aux1,nBasTot)
-Aux1(:) = 0.0d0
+Aux1(:) = Zero
 Lu = 20
 Title = 'Guess orbitals'
 call WrVec('GSSORB',Lu,'COE',nSym,nBas,nBas,CMOs,Aux1,Evec,iDummy,Title)

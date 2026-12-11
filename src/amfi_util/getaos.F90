@@ -19,11 +19,11 @@ implicit none
 integer(kind=iwp), intent(in) :: lhigh
 integer(kind=iwp) :: icont, iorbital, lrun, Lu_33
 logical(kind=iwp) :: EX
-character(len=12) :: occread, occtext
 character(len=18) :: textnorbmf, textnorbmf2
+character(len=12) :: occread, occtext
 integer(kind=iwp), external :: IsFreeUnit
 
-occtext = 'OCCUPATION: '
+occtext = 'OCCUPATION:'
 textnorbmf = 'Number of orbitals'
 call f_inquire('AO-expansion',EX)
 if (.not. EX) then
@@ -51,7 +51,5 @@ else
   end do
   close(Lu_33)
 end if
-
-return
 
 end subroutine getAOs

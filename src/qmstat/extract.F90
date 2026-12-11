@@ -28,6 +28,4 @@ else if (QmType(1:3) == 'SCF') then
   call ExtractS(iLu,i9,Etot,xyzMy,xyzQuQ,lExtr,ExpVal,ExpCento,ENR,ENP)
 end if
 
-return
-
 end subroutine Extract

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_ChkInt(xInt,Diag,iSym,nErr,Tol,Report)
-!
 ! Purpose: check diagonals in qualified integral columns.
 
 use Cholesky, only: Cho_Real_Par
@@ -20,7 +19,7 @@ implicit none
 real(kind=wp), intent(in) :: xInt(*), Diag(*), Tol
 integer(kind=iwp), intent(in) :: iSym
 integer(kind=iwp), intent(out) :: nErr
-logical(kind=iwp) :: Report
+logical(kind=iwp), intent(in) :: Report
 
 if (Cho_Real_Par) then
   call Cho_P_QualSwp()

@@ -138,6 +138,4 @@ call diisra(wrk,wrksize,diispointt,cycext,v1,v2,v3,v4)
 !2.3.6.2 make new T14
 call diish3(wrk,wrksize,t14,v1,v2,v3,v4,cdiis,cycext)
 
-return
-
 end subroutine diis

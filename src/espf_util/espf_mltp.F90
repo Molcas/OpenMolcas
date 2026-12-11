@@ -44,7 +44,7 @@ do iAtom=1,natom
   end if
 end do
 call mma_deallocate(Charge)
-opnuc = Zero
+opnuc(1) = Zero
 molecular_dipole(:) = Zero
 ncmp = 1
 iAddPot = -2
@@ -77,7 +77,7 @@ if (iPL >= 3) then
         molecular_dipole(:) = molecular_dipole(:)+Mltp(jMlt)*(Cord(:,iAtom)-CoM(:))
       else
         write(u6,1001) Axis(kOrd),Mltp(jMlt+kOrd)
-        molecular_dipole(kOrd) = molecular_dipole(kOrd) + Mltp(jMlt+kOrd)
+        molecular_dipole(kOrd) = molecular_dipole(kOrd)+Mltp(jMlt+kOrd)
       end if
       EI(iAtom) = EI(iAtom)+Mltp(jMlt+kOrd)*Ext(kOrd+1,iAtom)
     end do
@@ -93,8 +93,6 @@ if (iPL >= 3) then
   call mma_deallocate(EI)
   call mma_deallocate(CName)
 end if
-
-return
 
 1000 format('        Charge on ',A,'      = ',F10.4)
 1001 format('        + Dipole component ',A3,'= ',F10.4)

@@ -39,6 +39,4 @@ else
   call mma_deallocate(DTemp)
 end if
 
-return
-
 end subroutine DensAB

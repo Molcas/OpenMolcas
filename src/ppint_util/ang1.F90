@@ -16,7 +16,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: ltot1, nanb, lalb, mamb, lamu, lmf(*), lml(*), lmx(*), lmy(*), lmz(*)
+integer(kind=iwp), intent(in) :: nanb, lalb, mamb, lamu, lmf(*), lml(*), lmx(*), lmy(*), lmz(*), ltot1
 real(kind=wp), intent(out) :: ang(ltot1,lamu)
 real(kind=wp), intent(in) :: dfac(*), xab(*), yab(*), zab(*), xk, yk, zk, zlm(*)
 integer(kind=iwp) :: i, iend, indx, indy, indz, istart, l, l2, lam, lamhi, lamlo, loc, m, mu1, n, nlm
@@ -74,7 +74,5 @@ do n=1,nanb
     end do
   end do
 end do
-
-return
 
 end subroutine ang1

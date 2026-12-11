@@ -14,7 +14,7 @@
 
 subroutine Print_CI_Mix(EigVec)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use RefWfn, only: iadr15, refwfn_active, refwfn_close, refwfn_filename, refwfn_id, refwfn_is_h5
 use caspt2_module, only: CIThr, nConf, nState
 #ifdef _HDF5_
@@ -26,7 +26,6 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: jState = 1
 real(kind=wp), intent(in) :: EigVec(nState,nState)
 integer(kind=iwp) :: iDisk, iiState, iState
 #ifdef _HDF5_
@@ -34,6 +33,7 @@ integer(kind=iwp) :: jSNum
 #endif
 logical(kind=iwp) :: Close_refwfn
 real(kind=wp), allocatable :: cCI(:), mCI(:)
+integer(kind=iwp), parameter :: jState = 1
 
 call mma_allocate(mCI,nConf,Label='MixCICoeff')
 call mma_allocate(cCI,nConf,Label='CICoeff')
@@ -80,7 +80,7 @@ do iState=1,nState
     mCI(:) = EigVec(iiState,iState)*cCI(:)
   end do
   write(u6,'(1X,A,I3)') ' The CI coefficients for the MIXED state nr. ',iState
-  call PrWf_CP2(CI_St(jState)%STSym,nConf,mCI,CITHR)
+  call PrWf_CP2(CI_Lib_Space(jState)%STSym,nConf,mCI,CITHR)
 end do
 
 call CollapseOutput(0,'Mixed CI coefficients:')

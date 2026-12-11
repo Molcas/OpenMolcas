@@ -12,6 +12,7 @@
 subroutine XDR_Local_Ham(nbas,isize,jsize,imethod,paratyp,dkhorder,xorder,inS,inK,inV,inpVp,inUL,inUS,nbl,ibl,Lmap,DoFullLT,clight)
 ! Local (Atom/Block) relativistic transformation of Hamiltonian
 
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -22,9 +23,9 @@ real(kind=wp), intent(in) :: inS(isize), inV(isize), inpVp(isize), clight
 real(kind=wp), intent(inout) :: inK(isize)
 real(kind=wp), intent(out) :: inUL(jsize), inUS(jsize)
 logical(kind=iwp), intent(in) :: doFullLT
-integer(kind=iwp) :: i, j, k, iblock, mbl, ks, kL
-real(kind=wp), allocatable :: sK(:,:), sS(:,:), sV(:,:), spVp(:,:), sH(:,:), sB(:,:), sKL(:,:), sSL(:,:), sVL(:,:), spVpL(:,:), &
-                              sULL(:,:), sUSL(:,:), tmp(:,:)
+integer(kind=iwp) :: i, iblock, j, k, kL, ks, mbl
+real(kind=wp), allocatable :: sB(:,:), sH(:,:), sK(:,:), sKL(:,:), spVp(:,:), spVpL(:,:), sS(:,:), sSL(:,:), sULL(:,:), sUSL(:,:), &
+                              sV(:,:), sVL(:,:), tmp(:,:)
 
 ! Convert triangle matrices to square matrices
 
@@ -52,9 +53,7 @@ do i=1,nbas
 end do
 inUL(:) = Zero
 inUS(:) = Zero
-if (.not. DoFullLT) then
-  sH(:,:) = sK(:,:)+sV(:,:)
-end if
+if (.not. DoFullLT) sH(:,:) = sK(:,:)+sV(:,:)
 
 ! Cycle for each local blocks
 
@@ -175,7 +174,5 @@ call mma_deallocate(sV)
 call mma_deallocate(spVp)
 call mma_deallocate(sH)
 call mma_deallocate(sB)
-
-return
 
 end subroutine XDR_Local_Ham

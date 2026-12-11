@@ -50,6 +50,4 @@ do iconf=1,nconf1
 end do
 call mma_deallocate(tmp)
 
-return
-
 end subroutine cnfprt_cvb

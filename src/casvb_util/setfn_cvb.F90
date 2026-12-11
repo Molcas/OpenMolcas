@@ -20,11 +20,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(out) :: fileid
 character(len=*), intent(in) :: fn
-real(kind=wp) :: fileid_try
 integer(kind=iwp) :: i, itry, lenfn
+real(kind=wp) :: fileid_try
 logical(kind=iwp), parameter :: debug = .false.
 
-lenfn = len_trim(fn)
+lenfn = len_trim(fn,kind=iwp)
 do i=1,nrec
   if (fn(1:lenfn) == filename(i)) then
     fileid = fileids(i)
@@ -55,7 +55,5 @@ if (debug) then
   write(u6,*) ' File name is :',filename(nrec)
 end if
 fileid = fileids(nrec)
-
-return
 
 end subroutine setfn_cvb

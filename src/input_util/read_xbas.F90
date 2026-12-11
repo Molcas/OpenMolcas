@@ -30,8 +30,8 @@ do
     ierr = 1
     exit
   end if
-  if ((Line == ' ') .or. (Line(1:3) == 'END') .or. (Line(1:3) == 'end') .or. (Line(1:3) == 'End')) exit
-  i = index(Line,'.')
+  if ((Line == '') .or. (Line(1:3) == 'END') .or. (Line(1:3) == 'end') .or. (Line(1:3) == 'End')) exit
+  i = index(Line,'.',kind=iwp)
   if (i == 0) then
     if (icount == 0) then
       iglobal = 1
@@ -47,7 +47,5 @@ do
   xb_label(nxbas) = Line(1:i-1)
   xb_bas(nxbas) = Line(i+1:)
 end do
-
-return
 
 end subroutine read_xbas

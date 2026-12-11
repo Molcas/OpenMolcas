@@ -37,6 +37,4 @@ if (length > 0) then
   wrk(pos1:pos1+length-1) = wrk(pos1:pos1+length-1)-wrk(pos2:pos2+length-1)
 end if
 
-return
-
 end subroutine calcrh1

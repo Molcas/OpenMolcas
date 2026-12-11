@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CHO_SUBTR0(XINT,WRK,LWRK,ISYM)
-!
 ! Purpose: subtract contributions from previous vectors
 !          from the qualified integrals (in XINT).
 !          This version is memory-driven.
@@ -21,6 +20,7 @@ subroutine CHO_SUBTR0(XINT,WRK,LWRK,ISYM)
 
 use Cholesky, only: Cho_SScreen, DSPNm, DSubScr, iiBstR, iiBstRSh, iQuAB, LQ, LuPri, nDGM_call, nnBstR, nnBstRSh, nnShl, nQual, &
                     NumCho, nVec_in_Buf, SSNorm, SSTau, SubScrStat, TDECOM
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -148,8 +148,8 @@ do IBATCH=1,NBATCH
       ! use this block.
       ! -------------------------------------------------------
 
-      call DGEMM_('N','T',NNBSTR(ISYM,2),NQUAL(ISYM),NUMV,-One,WRK(KCHO1),NNBSTR(ISYM,2),LQ(ISYM)%A(:,IVEC1),size(LQ(ISYM)%A,1), &
-                  One,XINT,NNBSTR(ISYM,2))
+      call DGEMM_('N','T',NNBSTR(ISYM,2),NQUAL(ISYM),NUMV,-One,WRK(KCHO1),NNBSTR(ISYM,2),LQ(ISYM)%A(:,IVEC1), &
+                  size(LQ(ISYM)%A,1,kind=iwp),One,XINT,NNBSTR(ISYM,2))
 
     else
 

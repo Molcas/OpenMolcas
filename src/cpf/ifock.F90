@@ -14,6 +14,7 @@
 
 subroutine IFOCK(FC,NI,NJ,NK,FINI,II)
 
+use Index_Functions, only: iTri
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
@@ -27,14 +28,11 @@ integer(kind=iwp) :: JKPOS
 
 if (NI > 0) return
 if ((NJ <= 0) .or. (NK <= 0)) return
-JKPOS = NJ*(NJ-1)/2+NK
-if (NK > NJ) JKPOS = NK*(NK-1)/2+NJ
+JKPOS = iTri(NJ,NK)
 if (II /= 0) then
   FC(JKPOS) = FC(JKPOS)+Two*FINI
 else
   FC(JKPOS) = FC(JKPOS)-FINI
 end if
-
-return
 
 end subroutine IFOCK

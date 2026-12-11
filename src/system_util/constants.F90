@@ -18,9 +18,9 @@ private
 
 ! Common numbers
 
-real(kind=wp), parameter :: Zero = 0.0_wp, One = 1.0_wp, Two = 2.0_wp, Three = 3.0_wp, Four = 4.0_wp, Five = 5.0_wp, &
-                            Six = 6.0_wp, Seven = 7.0_wp, Eight = 8.0_wp, Nine = 9.0_wp, Ten = 10.0_wp, Eleven = 11.0_wp, &
-                            Twelve = 12.0_wp, Half = 0.5_wp, Quart = 0.25_wp, OneHalf = 1.5_wp
+real(kind=wp), parameter :: Zero = 0.0_wp, One = 1.0_wp, Two = 2.0_wp, Three = 3.0_wp, Four = 4.0_wp, Five = 5.0_wp, Six = 6.0_wp, &
+                            Seven = 7.0_wp, Eight = 8.0_wp, Nine = 9.0_wp, Ten = 10.0_wp, Eleven = 11.0_wp, Twelve = 12.0_wp, &
+                            Half = 0.5_wp, Quart = 0.25_wp, OneHalf = 1.5_wp
 
 complex(kind=wp), parameter :: cZero = (Zero,Zero), cOne = (One,Zero), Onei = (Zero,One)
 
@@ -233,7 +233,7 @@ real(kind=wp), parameter :: Angstrom = CONST_BOHR_RADIUS_IN_SI_*1.0e10_wp, &
                             auTokcalmol = CONV_AU_TO_KJ_PER_MOLE_/CONV_CAL_TO_J_, &
                             auTokJ = CONV_AU_TO_KJ_, &
                             auTokJmol = CONV_AU_TO_KJ_PER_MOLE_, &
-                            auTokJmolnm = 1.0e-9*CONV_AU_TO_KJ_PER_MOLE_/CONST_BOHR_RADIUS_IN_SI_, &
+                            auTokJmolnm = 1.0e-9_wp*CONV_AU_TO_KJ_PER_MOLE_/CONST_BOHR_RADIUS_IN_SI_, &
                             auToN = CONV_AU_TO_KJ_/CONST_BOHR_RADIUS_IN_SI_*1.0e3_wp, &
                             auToT = CONV_AU_TO_T_, &
                             c_in_au = CONST_C_IN_AU_, &

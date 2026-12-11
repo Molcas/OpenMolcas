@@ -21,6 +21,4 @@ real(kind=wp), intent(in) :: TUVX(*)
 
 GETH2A = TUVX(iTri(iTri(I,J),iTri(K,L)))
 
-return
-
 end function GETH2A

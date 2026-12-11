@@ -11,7 +11,7 @@
 
 subroutine GenGnu_Localisation(FilNam,Den,Coord,n)
 
-use Constants, only: One
+use Constants, only: One, Ten
 use Definitions, only: wp, iwp
 
 implicit none
@@ -19,7 +19,7 @@ character(len=12), intent(in) :: FilNam
 integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: Den(n,n), Coord(3,n)
 integer(kind=iwp) :: i, j, Lu
-real(kind=wp) :: Dist, D, Fac
+real(kind=wp) :: D, Dist, Fac
 character(len=16) :: FName
 character(len=4) :: Postfix = '.dat'
 integer(kind=iwp), external :: isFreeUnit
@@ -39,7 +39,7 @@ rewind(Lu)
 ! Write data file.
 ! ----------------
 
-Fac = One/log(10.0_wp)
+Fac = One/log(Ten)
 do j=1,n
   do i=j,n
     Dist = sqrt((Coord(1,j)-Coord(1,i))**2+(Coord(2,j)-Coord(2,i))**2+(Coord(3,j)-Coord(3,i))**2)

@@ -18,6 +18,7 @@ use Basis_Info, only: nBas
 use pso_stuff, only: CMO, nDens
 use Symmetry_Info, only: nIrrep
 use Etwas, only: nIsh
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp
@@ -58,7 +59,5 @@ do iIrr=0,nIrrep-1
 end do
 
 call mma_deallocate(Temp2)
-
-return
 
 end subroutine DIN

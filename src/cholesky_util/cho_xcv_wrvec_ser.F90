@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_WrVec_Ser(irc,Vec,iSP)
-!
 ! SERIAL VERSION
 !     Simply write the partial vectors to disk at the appropriate
 !     addresses on the vector files.
@@ -24,8 +23,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: iSP
 real(kind=wp), intent(_IN_) :: Vec(*)
+integer(kind=iwp), intent(in) :: iSP
 integer(kind=iwp) :: iAdr, iAdr0, iSym, j, kV, lTot
 integer(kind=iwp), parameter :: iOpt = 1
 

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy(irc,EMP2,EOcc,EVir,Sorted,DelOrig)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute MP2 energy correction from MO Cholesky vectors,

@@ -513,6 +513,4 @@ end if
 !call Chck_A(wrk(PosA))
 !@@
 
-return
-
 end subroutine o3v3jk

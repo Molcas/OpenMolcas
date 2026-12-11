@@ -71,7 +71,7 @@ end if
 
 ! Compute the cartesian values of the basis functions angular part
 
-Array(ipTemp1:ipTemp2-1) = Zeta**(-Half)
+Array(ipTemp1:ipTemp2-1) = Zeta(:)**(-Half)
 
 call vCrtCmp(Array(ipTemp1),P,nZeta,A,Array(ipAxyz),la+1,HerR(iHerR(nHer)),nHer,ABeq)
 call vCrtCmp(Array(ipTemp1),P,nZeta,B,Array(ipBxyz),lb+1,HerR(iHerR(nHer)),nHer,ABeq)
@@ -90,7 +90,7 @@ call vAssmbl(Array(ipRnxyz),Array(ipAxyz),la+1,Array(ipRxyz),nOrdOp,Array(ipBxyz
 
 ip = ipAlph
 do iBeta=1,nBeta
-  Array(ip:ip+nAlpha-1) = Alpha
+  Array(ip:ip+nAlpha-1) = Alpha(:)
   ip = ip+nAlpha
 end do
 ip = ipBeta
@@ -108,7 +108,5 @@ rFinal(:,:,:) = Zero
 
 call SymAdO_mck2(Array(ipFinal),nZeta*nTri_Elem1(la)*nTri_Elem1(lb),rFinal,nrOp,nop,IndGrd,ksym,iu,iv,ifgrad,idcar,trans)
 if (iPrint >= 49) call RecPrt(' Primitive Integrals SO',' ',rFinal,nZeta,nTri_Elem1(la)*nTri_Elem1(lb)*nrOp)
-
-return
 
 end subroutine ElGrd

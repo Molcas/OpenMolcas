@@ -19,6 +19,4 @@ logical(kind=iwp), intent(in) :: Logc
 
 call Put_iScalar(Label,merge(1,0,Logc))
 
-return
-
 end subroutine Put_lScalar

@@ -18,7 +18,7 @@ implicit none
 private
 
 ! Valid modes for mode in DLOpen, obtained from the output of a C program:
-integer, parameter :: RTLD_LAZY = 1, RTLD_GLOBAL = 256
+integer(kind=c_int), parameter :: RTLD_LAZY = 1, RTLD_GLOBAL = 256
 
 ! Struct for DLAddr
 type, bind(C) :: DL_info
@@ -32,18 +32,18 @@ public :: DL_info, DLAddr, DLClose, DLError, DLOpen, DLSym, RTLD_GLOBAL, RTLD_LA
 
 interface ! All we need is interfaces for the prototypes in <dlfcn.h>
 
-  function DLOpen(filename,mode) result(handle) bind(C,name="dlopen")
+  function DLOpen(filename,mode) result(handle) bind(C,name='dlopen')
     ! void *dlopen(const char *file, int mode);
 
     import :: c_char, c_int, c_ptr
     character(kind=c_char), intent(in) :: filename(*)
     ! C strings should be declared as character arrays
-    integer(c_int), value :: mode
+    integer(kind=c_int), value :: mode
     type(c_ptr) :: handle
 
   end function DLOpen
 
-  function DLSym(handle,funcname) result(funptr) bind(C,name="dlsym")
+  function DLSym(handle,funcname) result(funptr) bind(C,name='dlsym')
     ! void *dlsym(void *handle, const char *name);
 
     import :: c_char, c_funptr, c_ptr
@@ -53,16 +53,16 @@ interface ! All we need is interfaces for the prototypes in <dlfcn.h>
 
   end function DLSym
 
-  function DLClose(handle) result(status) bind(C,name="dlclose")
+  function DLClose(handle) result(status) bind(C,name='dlclose')
     ! int dlclose(void *handle);
 
     import :: c_int, c_ptr
     type(c_ptr), value :: handle
-    integer(c_int) :: status
+    integer(kind=c_int) :: status
 
   end function DLClose
 
-  function DLError() result(error) bind(C,name="dlerror")
+  function DLError() result(error) bind(C,name='dlerror')
     ! char *dlerror(void);
 
     import :: c_ptr
@@ -71,13 +71,13 @@ interface ! All we need is interfaces for the prototypes in <dlfcn.h>
   end function DLError
 
   ! dladdr is a Glibc extension, not POSIX
-  function DLAddr(funptr,info) result(output) bind(C,name="dladdr")
+  function DLAddr(funptr,info) result(output) bind(C,name='dladdr')
     ! int dladdr(void *addr, Dl_info *info)
 
     import :: c_funptr, c_int, c_ptr
     type(c_funptr), value :: funptr ! A function pointer
     type(c_ptr), value :: info
-    integer(c_int) :: output
+    integer(kind=c_int) :: output
 
   end function DLAddr
 

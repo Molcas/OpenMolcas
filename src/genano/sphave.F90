@@ -21,6 +21,7 @@
 
 subroutine SphAve()
 
+use Index_Functions, only: nTri_Elem
 use Genano_globals, only: MxLqn, nPrim, tDsym
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -31,7 +32,7 @@ real(kind=wp) :: t
 
 iPtr = 0
 do iLqn=0,MxLqn
-  nDim = nPrim(iLqn)*(nPrim(iLqn)+1)/2
+  nDim = nTri_Elem(nPrim(iLqn))
   do ij=1,nDim
     ind = iPtr+ij
     t = Zero
@@ -56,7 +57,5 @@ end do
 !    end if
 !  end do
 !end do
-
-return
 
 end subroutine SphAve

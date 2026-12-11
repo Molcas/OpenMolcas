@@ -12,6 +12,7 @@
 subroutine TransMu(SqMu,nDim,TTot,Temp)
 ! Transform with TTOT the multipole moment integral matrix
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -30,6 +31,5 @@ call DGEMM_('T','N',nDim,nDim,nDim,One,Ttot,nDim,Temp,nDim,Zero,SqMu,nDim)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine TransMu

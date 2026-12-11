@@ -58,6 +58,4 @@ call permvb2_cvb(v1(iv1),iperm,vb,iapr,ixapr,v2,ialg)
 
 call mma_deallocate(v2)
 
-return
-
 end subroutine permci_cvb

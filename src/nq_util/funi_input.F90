@@ -55,28 +55,28 @@ do
 
       KWord = Get_Ln(LuRd)
       call UpCase(KWord)
-      if (index(KWord,'COARSE') /= 0) then
+      if (index(KWord,'COARSE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 35
         L_Quad = 17
         Crowding = 0.9_wp
         Fade = Three
         Quadrature = 'MHL'
-      else if (index(KWord,'ULTRAFINE') /= 0) then
+      else if (index(KWord,'ULTRAFINE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 99
         L_Quad = 41
         Crowding = 1.0e10_wp
         Fade = Ten
         Quadrature = 'MHL'
-      else if (index(KWord,'FINE') /= 0) then
+      else if (index(KWord,'FINE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 75
         L_Quad = 29
         Crowding = Three
         Fade = Six
         Quadrature = 'MHL'
-      else if (index(KWord,'SG1GRID') /= 0) then
+      else if (index(KWord,'SG1GRID',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 50
         L_Quad = 23
@@ -108,7 +108,7 @@ do
       Quadrature = KWord(1:10)
       call Upcase(Quadrature)
 
-    case ('NR  ')
+    case ('NR')
       !                                                                *
       !***** NR   ******************************************************
       !                                                                *
@@ -134,7 +134,7 @@ do
 
       iOpt_Angular = ibset(ibclr(iOpt_Angular,2),0)
 
-    case ('GGL ')
+    case ('GGL')
       !                                                                *
       !***** GGL  ******************************************************
       !                                                                *
@@ -237,7 +237,7 @@ do
       Crowding = 1.0e10_wp
       Angular_Pruning = Off
 
-    case ('T_Y ')
+    case ('T_Y')
       !                                                                *
       !***** T_Y  ******************************************************
       !                                                                *
@@ -281,14 +281,14 @@ do
       MBC = KWord(1:8)
       call UpCase(MBC)
 
-    case ('END ')
+    case ('END')
       !                                                                *
       !***** END  ******************************************************
       !                                                                *
       exit
 
     case default
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,*)
       call WarningMessage(2,'Error in FUNI_input')
@@ -311,7 +311,5 @@ if (btest(iOpt_Angular,2)) then
     iOpt_Angular = ibset(iOpt_Angular,0)
   end if
 end if
-
-return
 
 end subroutine Funi_Input

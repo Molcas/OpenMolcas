@@ -32,9 +32,7 @@ irc = 0
 ! Setup index arrays and counters.
 ! --------------------------------
 
-if (DecoMP2 .and. (ThrMP2 <= Zero)) then
-  call Get_dScalar('Cholesky Threshold',ThrMP2)
-end if
+if (DecoMP2 .and. (ThrMP2 <= Zero)) call Get_dScalar('Cholesky Threshold',ThrMP2)
 
 call ChoMP2_GetInf(nOrb,nOcc,nFro,nDel,nVir)
 iOcc(1) = 0

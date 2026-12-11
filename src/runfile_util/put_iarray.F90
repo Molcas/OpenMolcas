@@ -61,7 +61,7 @@ character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocIA) = ''
 !----------------------------------------------------------------------*
 call ffRun('iArray labels',nTmp,iTmp)
 if (nTmp == 0) then
-  RecLab(:) = LabelsIA
+  RecLab(:) = LabelsIA(:)
   RecIdx(:) = sNotUsed
   RecLen(:) = 0
   call cWrRun('iArray labels',RecLab,lw*nTocIA)
@@ -88,7 +88,7 @@ end do
 
 if (item == -1) then
   do i=1,nTocIA
-    if (RecLab(i) == ' ') item = i
+    if (RecLab(i) == '') item = i
   end do
   if (item /= -1) then
     RecLab(item) = Label
@@ -127,6 +127,5 @@ end if
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Put_iArray

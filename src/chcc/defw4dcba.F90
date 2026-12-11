@@ -39,6 +39,4 @@ do a=1,dima
   ba = ba+dimb
 end do
 
-return
-
 end subroutine DefW4dcba

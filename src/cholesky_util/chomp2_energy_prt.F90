@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Prt(Caller,Job,iBatch)
-!
 ! Thomas Bondo Pedersen, March 2005.
 !
 ! Purpose: print progress reports for the MP2 energy evaluation.

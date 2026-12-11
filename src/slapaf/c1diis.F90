@@ -24,6 +24,8 @@ subroutine C1DIIS(q,nInter,nIter,dq,H,g,error,B,RHS,nFix,iP,MinWdw)
 !***********************************************************************
 
 use Slapaf_Info, only: iOptC
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dpotrf_, dpotrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -37,7 +39,6 @@ integer(kind=iwp), intent(out) :: iP(nIter)
 integer(kind=iwp) :: i, ii, ij, iOff, iRc, iSave, j, jIter, MaxWdw, mIter
 real(kind=wp) :: Err1, Err2
 real(kind=wp), allocatable :: A(:,:), C(:)
-real(kind=wp), external :: DDot_
 
 call mma_allocate(A,nInter,nInter,Label='A')
 A(:,:) = H(:,:)
@@ -52,7 +53,7 @@ end if
 
 Error(:,:) = g(:,1:nIter)
 iRc = 0
-call DPOTRS('U',nInter,nIter,A,nInter,Error,nInter,iRC)
+call DPOTRS_('U',nInter,nIter,A,nInter,Error,nInter,iRC)
 if (iRC /= 0) then
   write(u6,*) 'C1DIIS(DPOTRS): iRC=',iRC
   call Abend()
@@ -169,7 +170,7 @@ call RecPrt(' The igv',' ',g(:,nIter+1),1,nInter)
 ! the interpolated gradient vector.
 
 dq(:,nIter) = g(:,nIter+1)
-call DPOTRS('U',nInter,1,A,nInter,dq(:,nIter),nInter,iRC)
+call DPOTRS_('U',nInter,1,A,nInter,dq(:,nIter),nInter,iRC)
 if (iRC /= 0) then
   write(u6,*) 'C1DIIS(DPOTRS): iRC=',iRC
   call Abend()
@@ -188,7 +189,5 @@ call RecPrt(' dq(corr.)',' ',dq(:,nIter),1,nInter)
 #endif
 
 call mma_deallocate(A)
-
-return
 
 end subroutine C1DIIS

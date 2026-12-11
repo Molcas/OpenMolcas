@@ -38,7 +38,7 @@ subroutine page_in(KeyWord,nConf,Vector,LuDavid)
 !                                                                      *
 !***********************************************************************
 
-use davctl_mod, only: disk_address, llab, LblStk, memory_vectors, mxDiskStk, mxMemStk
+use davctl_mod, only: disk_address, LblStk, llab, memory_vectors, mxDiskStk, mxMemStk
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -74,7 +74,5 @@ else
   iDisk = disk_address(nStk-mxMemStk)
   call DDaFile(LuDavid,2,Vector,nConf,iDisk)
 end if
-
-return
 
 end subroutine page_in

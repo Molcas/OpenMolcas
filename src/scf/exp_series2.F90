@@ -28,18 +28,18 @@
 
 subroutine exp_series2(N,No,U)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: N, No
 real(kind=wp), intent(inout) :: U(N,N)
 integer(kind=iwp) :: i, k, Nv
 real(kind=wp) :: f1, f2, f3, mval
-real(kind=wp), allocatable :: cosP(:,:), mcosP(:,:), sincP(:,:), P(:,:), tmp(:,:), Uaa(:,:), Uab(:,:), Ubb(:,:)
-integer(kind=iwp), parameter :: maxorder=50
+real(kind=wp), allocatable :: cosP(:,:), mcosP(:,:), P(:,:), sincP(:,:), tmp(:,:), Uaa(:,:), Uab(:,:), Ubb(:,:)
+integer(kind=iwp), parameter :: maxorder = 50
 real(kind=wp), parameter :: thrs = 1.0e-16_wp
 
 if (N < 1) return

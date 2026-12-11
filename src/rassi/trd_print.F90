@@ -20,7 +20,7 @@ subroutine TRD_PRINT(ISTATE,JSTATE,DO22,TDMAB,TDM2,CMO1,CMO2,SIJ)
 use Index_Functions, only: iTri
 use Cntrl, only: LSYM1, LSYM2
 use Symmetry_Info, only: MUL, nIrrep
-use rassi_data, only: NASHT, NAES, NASH, NBASF, NFRO, NISH, NOSH
+use rassi_data, only: NAES, NASH, NASHT, NBASF, NFRO, NISH, NOSH
 use Definitions, only: wp, iwp
 
 implicit none

@@ -28,8 +28,6 @@ integer(kind=iwp), external :: isStructure
 
 iStop = -1
 call RlxCtl(iStop)
-! in case it is dmrg calculation
-!      call read_dmrg_parameter_for_mclr()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -113,6 +111,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine SlapAf

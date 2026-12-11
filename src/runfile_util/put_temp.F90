@@ -22,6 +22,4 @@ call NameRun('.RUNTMP')
 call Put_dArray(Label,Temp,nTemp)
 call NameRun('#Pop')
 
-return
-
 end subroutine Put_Temp

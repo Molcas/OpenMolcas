@@ -82,6 +82,4 @@ if (isFirst == 0) then
 end if
 iPrintLevel = nPrintLevel
 
-return
-
 end function iPrintLevel

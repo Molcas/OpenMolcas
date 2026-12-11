@@ -96,6 +96,4 @@ do i=1,latato
 end do
 Anal_Gitt = gatom
 
-return
-
 end function Anal_Gitt

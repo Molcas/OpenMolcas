@@ -31,6 +31,4 @@ end if
 q1(:,:) = t1(:,:)
 q2(:,:) = t2(:,:)
 
-return
-
 end subroutine dkh_woprig

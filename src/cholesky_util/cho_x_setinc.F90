@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_SetInc(irc)
-!
 ! T.B. Pedersen, July 2004.
 !
 ! Purpose: define some entries in the module Cholesky

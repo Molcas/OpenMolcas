@@ -11,6 +11,7 @@
 
 subroutine Eq_Solver(Mode,M,N,NRHS,B,Curvilinear,Degen,dSS,DFC)
 
+use LAPACK_wrappers, only: dgels_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -37,6 +38,16 @@ real(kind=wp), allocatable :: A(:,:), Btmp(:,:), Work(:)
 !***********************************************************************
 !                                                                      *
 ! Solve the equation Ax=b
+
+! The minimum-norm solution of an empty least-squares problem is zero.
+if ((M == 0) .or. (N == 0) .or. (NRHS == 0)) then
+  if (Mode == 'T') then
+    DFC(1:M*NRHS) = Zero
+  else
+    DFC(1:N*NRHS) = Zero
+  end if
+  return
+end if
 
 LDA = M
 LDB = max(1,M,N)
@@ -94,7 +105,7 @@ call RecPrt('B(in)',' ',Btmp,LDB,NRHS)
 LWork = -1
 INFO = 0
 call dgels_(Mode,M,N,NRHS,A,LDA,Btmp,LDB,Temp,LWork,INFO)
-LWork = int(Temp(1))
+LWork = int(Temp(1),kind=iwp)
 call mma_allocate(Work,LWork,Label='Work')
 INFO = 0
 call dgels_(Mode,M,N,NRHS,A,LDA,Btmp,LDB,Work,LWork,INFO)
@@ -102,8 +113,8 @@ if (INFO > 0) then
   call WarningMessage(2,'Error in Eq_Solver')
   write(u6,*)
   write(u6,*) '***********************************************'
-  write(u6,*) ' ERROR: Eq_Solver could not find a solution.   '
-  write(u6,*) ' The matrix is rank deficient.                 '
+  write(u6,*) ' ERROR: Eq_Solver could not find a solution.'
+  write(u6,*) ' The matrix is rank deficient.'
   write(u6,*) '***********************************************'
   call Quit(_RC_INTERNAL_ERROR_)
 end if
@@ -130,6 +141,5 @@ call mma_deallocate(A)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Eq_Solver

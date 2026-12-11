@@ -47,6 +47,4 @@ do jIrrep=0,nirrep-1
   end do
 end do
 
-return
-
 end subroutine Drvel1

@@ -60,6 +60,4 @@ end do
 call mma_deallocate(AOG)
 call mma_deallocate(O)
 
-return
-
 end subroutine StateMMEao

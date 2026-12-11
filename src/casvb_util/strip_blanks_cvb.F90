@@ -27,7 +27,7 @@ logical(kind=iwp), intent(in) :: blankdelim
 integer(kind=iwp) :: iblank, ich, ich2, lenline
 integer(kind=iwp), allocatable :: lv(:)
 
-lenline = len_trim(line)
+lenline = len_trim(line,kind=iwp)
 do iblank=1,nblank
   if (blanks(iblank) /= ' ') then
     do ich=1,lenline
@@ -52,7 +52,5 @@ do ich=1,ich2
 end do
 lenline = ich2
 call mma_deallocate(lv)
-
-return
 
 end subroutine strip_blanks_cvb

@@ -39,6 +39,4 @@ else
   call biksmain_cvb(aikcof,bikcof,nel,nalf,ndet,ifns,kbasis,share,iprint)
 end if
 
-return
-
 end subroutine bikset_cvb

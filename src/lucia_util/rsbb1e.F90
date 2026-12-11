@@ -70,6 +70,7 @@ use lucia_data, only: MXPNGAS, MXPTSOB, RSBB1E_CPU_D1_MAX, RSBB1E_CPU_D2_MAX
 use, intrinsic :: iso_c_binding, only: c_int64_t
 use LUCIA_CUDA_INTERFACE, only: LUCIA_RSBB1E_CUDA_BEGIN, LUCIA_RSBB1E_CUDA_END, LUCIA_RSBB1E_CUDA_ROUTE
 #endif
+use BLAS_wrappers, only: dgemm_cpu_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -355,9 +356,7 @@ end if
 #ifdef _CUDA_BLAS_
 if (CudaSession) then
   CudaStatus = LUCIA_RSBB1E_CUDA_END()
-  if (CudaStatus == -1) then
-    call SYSABENDMSG('lucia_util/rsbb1e','CUDA execution failed','')
-  end if
+  if (CudaStatus == -1) call SYSABENDMSG('lucia_util/rsbb1e','CUDA execution failed','')
 end if
 #endif
 

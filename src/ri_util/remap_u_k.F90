@@ -32,6 +32,4 @@ do k=1,nU_k
   end if
 end do
 
-return
-
 end subroutine ReMap_U_k

@@ -64,8 +64,8 @@ unused_var(iAddPot)
 
 rFinal(:,:,:,:) = Zero
 
-Coori(:,1) = A
-Coori(:,2) = RB
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 
 iAnga_EF(1) = la
 iAnga_EF(2) = lb
@@ -106,9 +106,9 @@ ipHRR = ipRys+nZeta*mArr
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 
 llOper = lOper(1)
@@ -120,7 +120,7 @@ end do
 
 call mma_allocate(rKappa_mod,nZeta,label='rKappa_mod')
 if (Nuclear_Model == Gaussian_Type) then
-  rKappa_mod(:) = rKappa(:)*(TwoP54/Zeta)
+  rKappa_mod(:) = rKappa(:)*(TwoP54/Zeta(:))
 else
   rKappa_mod(:) = rKappa(:)
 end if
@@ -146,9 +146,9 @@ do kCnttp=1,nCnttp
 
     do lDCRT=0,nDCRT-1
       call OA(iDCRT(lDCRT),C,TC)
-      CoorAC(:,2) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -175,7 +175,7 @@ do kCnttp=1,nCnttp
       else
         ! ...more to come...
       end if
-      !
+
       ! The integrals are now ordered as ijkl,e,f
       !
       !  a) Change the order to f,ijkl,e

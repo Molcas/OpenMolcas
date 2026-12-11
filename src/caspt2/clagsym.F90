@@ -86,6 +86,4 @@ select case (mode)
   case (2)
 end select
 
-return
-
 end subroutine CLagSym

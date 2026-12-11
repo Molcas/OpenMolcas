@@ -17,6 +17,7 @@
 
 module Lebedev_quadrature
 
+use Constants, only: Zero, One, Two, Three, Four, Six, Eight, Nine, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -36,27 +37,27 @@ integer(kind=iwp), parameter :: rule_max = 65, &
                                                         3590,3722,3890,4010,4154,4334,4466,4610,4802,4934,5090,5294,5438,5606, &
                                                         5810, &
                                                         ! sym = 1  N = 9(+8)+12*N1+16*N2+24*N3
-                                                        5, 9,17,25,29,45,49, 61, 77, 93,105,125,141,161,185,209,229,261,281,309, &
-                                                        341,373,401,437,469,505, 545, 585, 621, 669, 705, 749, 797, 845, 889, 941, &
-                                                         989,1041,1097,1153,1205,1269,1321,1381,1445,1509,1569,1637,1701,1769, &
+                                                        5,9,17,25,29,45,49,61,77,93,105,125,141,161,185,209,229,261,281,309, &
+                                                        341,373,401,437,469,505,545,585,621,669,705,749,797,845,889,941, &
+                                                        989,1041,1097,1153,1205,1269,1321,1381,1445,1509,1569,1637,1701,1769, &
                                                         1841,1913,1981,2061,2129,2205,2285,2365,2441,2525,2605,2689,2777,2865, &
                                                         2949, &
                                                         ! sym = 2  N = 6(+5)+6*N1+10*N2+12*N3
-                                                        4, 6,11,16,17,27,28, 34, 41, 51, 57, 68, 75, 86, 98,113,121,141,149,162, &
-                                                        179,199,209,230,247,262, 284, 306, 321, 351, 366, 386, 413, 440, 457, 488, &
-                                                         512, 534, 566, 598, 617, 657, 682, 706, 743, 777, 801, 842, 873, 902, &
-                                                         944, 983,1009,1059,1091,1122,1169,1213,1241,1292,1333,1366,1418,1464, &
-                                                        1497, &
+                                                        4,6,11,16,17,27,28,34,41,51,57,68,75,86,98,113,121,141,149,162, &
+                                                        179,199,209,230,247,262,284,306,321,351,366,386,413,440,457,488, &
+                                                        512,534,566,598,617,657,682,706,743,777,801,842,873,902, &
+                                                        944,983,1009,1059,1091,1122,1169,1213,1241,1292,1333,1366,1418,1464,&
+                                                        1497,&
                                                         ! sym = 3  N = 4(+3)+3*N1+6*(N2+N3)
-                                                        3, 4, 7,10,10,16,16, 19, 22, 28, 31, 37, 40, 46, 52, 61, 64, 76, 79, 85, &
-                                                         94,106,109,121,130,136, 148, 160, 166, 184, 190, 199, 214, 229, 235, 253, &
-                                                         265, 274, 292, 310, 316, 340, 352, 361, 382, 400, 409, 433, 448, 460, &
-                                                         484, 505, 514, 544, 559, 571, 598, 622, 631, 661, 682, 694, 724, 748, &
-                                                         760, &
+                                                        3,4,7,10,10,16,16,19,22,28,31,37,40,46,52,61,64,76,79,85, &
+                                                        94,106,109,121,130,136,148,160,166,184,190,199,214,229,235,253, &
+                                                        265,274,292,310,316,340,352,361,382,400,409,433,448,460, &
+                                                        484,505,514,544,559,571,598,622,631,661,682,694,724,748, &
+                                                        760, &
                                                         ! sym = 4  N = 7(+6)+12*(N1+N2)+24*N3
-                                                        3, 7,13,19,25,37,43, 55, 73, 85, 97,115,133,151,175,193,217,241,265,295, &
-                                                        325,349,385,415,445,487, 523, 559, 601, 637, 679, 727, 769, 811, 865, 907, &
-                                                         955,1015,1063,1111,1177,1225,1279,1351,1405,1465,1537,1591,1657,1735, &
+                                                        3,7,13,19,25,37,43,55,73,85,97,115,133,151,175,193,217,241,265,295, &
+                                                        325,349,385,415,445,487,523,559,601,637,679,727,769,811,865,907, &
+                                                        955,1015,1063,1111,1177,1225,1279,1351,1405,1465,1537,1591,1657,1735, &
                                                         1795,1861,1945,2005,2077,2167,2233,2305,2401,2467,2545,2647,2719,2803, &
                                                         2905 &
                                                       ],[rule_max,5])
@@ -113,8 +114,6 @@ function available_table(rule)
     available_table = available(rule)
   end if
 
-  return
-
 end function available_table
 
 function order_table(sym,rule)
@@ -157,27 +156,25 @@ function order_table(sym,rule)
   integer(kind=iwp), intent(in) :: sym, rule
 
   if ((sym < 0) .or. (sym > 4)) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,'(a)') 'ORDER_TABLE - Fatal error!'
     write(u6,'(a)') '  Illegal value of SYM.'
     call Abend()
   end if
 
   if (rule < 1) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,'(a)') 'ORDER_TABLE - Fatal error!'
     write(u6,'(a)') '  RULE < 1.'
     call Abend()
   else if (rule_max < rule) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,'(a)') 'ORDER_TABLE - Fatal error!'
     write(u6,'(a)') '  RULE_MAX < RULE.'
     call Abend()
   end if
 
   order_table = order(rule,sym)
-
-  return
 
 end function order_table
 
@@ -228,7 +225,7 @@ subroutine ld_by_rule(sym,rule,x,y,z,w)
   real(kind=wp), intent(out) :: x(order(rule,sym)), y(order(rule,sym)), z(order(rule,sym)), w(order(rule,sym))
 
   if ((sym < 0) .or. (sym > 4)) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,'(a)') 'LD_BY_RULE - Fatal error!'
     write(u6,'(a)') '  Illegal value of SYM.'
     call Abend()
@@ -366,13 +363,11 @@ subroutine ld_by_rule(sym,rule,x,y,z,w)
     case (65)
       call ld5810(sym,x,y,z,w)
     case default
-      write(u6,'(a)') ' '
+      write(u6,'(a)')
       write(u6,'(a)') 'LD_BY_RULE - Fatal error!'
       write(u6,'(a,i4)') '  Unexpected value of RULE.'
       call Abend()
   end select
-
-  return
 
 end subroutine ld_by_rule
 
@@ -441,13 +436,11 @@ subroutine gen_oh(sym,code,num,a_in,b_in,v,x,y,z,w)
   !    Output, real ( kind = wp ) X(NUM), Y(NUM), Z(NUM), W(NUM), the coordinates
   !    and weights of the symmetric points generated on this call.
 
-  use Constants, only: Zero, One, Two, Three, Four, Eight, Half
-
-  integer(kind=iwp), parameter :: points(6,0:4) =  reshape([6,12,8,24,24,48, &
-                                                            5, 8,4,12,16,24, &
-                                                            4, 5,2, 6,10,12, &
-                                                            3, 3,1, 3, 6, 6, &
-                                                            3, 6,4,12,12,24],[6,5])
+  integer(kind=iwp), parameter :: points(6,0:4) = reshape([6,12, 8,24,24,48, &
+                                                           5, 8, 4,12,16,24, &
+                                                           4, 5, 2, 6,10,12, &
+                                                           3, 3, 1, 3, 6, 6, &
+                                                           3, 6, 4,12,12,24],[6,5])
   integer(kind=iwp), intent(in) :: sym, code
   integer(kind=iwp), intent(inout) :: num
   real(kind=wp), intent(in) :: a_in, b_in, v
@@ -455,7 +448,7 @@ subroutine gen_oh(sym,code,num,a_in,b_in,v,x,y,z,w)
   real(kind=wp) :: a, b, c
 
   if ((sym < 0) .or. (sym > 4)) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,'(a)') 'GEN_OH - Fatal error!'
     write(u6,'(a)') '  Illegal value of SYM.'
     call Abend()
@@ -643,7 +636,7 @@ subroutine gen_oh(sym,code,num,a_in,b_in,v,x,y,z,w)
 
     case default
 
-      write(u6,'(a)') ' '
+      write(u6,'(a)')
       write(u6,'(a)') 'GEN_OH - Fatal error!'
       write(u6,'(a)') '  Illegal value of CODE.'
       call Abend()
@@ -651,8 +644,6 @@ subroutine gen_oh(sym,code,num,a_in,b_in,v,x,y,z,w)
   end select
 
   num = num+points(code,sym)
-
-  return
 
 end subroutine gen_oh
 
@@ -684,10 +675,7 @@ subroutine ld_all(sym,N,N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
-  integer(kind=iwp), intent(in) :: sym
-  integer(kind=iwp), intent(in) :: N, N1, N2, N3
+  integer(kind=iwp), intent(in) :: sym, N, N1, N2, N3
   real(kind=wp), intent(in) :: a4(N1), a5(N2), a6(N3), b6(N3), v1, v2, v3, v4(N1), v5(N2), v6(N3)
   real(kind=wp), intent(out) :: x(N), y(N), z(N), w(N)
   integer(kind=iwp) :: i, m
@@ -705,8 +693,6 @@ subroutine ld_all(sym,N,N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
   do i=1,N3
     call gen_oh(sym,6,m,a6(i),b6(i),v6(i),x(m),y(m),z(m),w(m))
   end do
-
-  return
 
 end subroutine ld_all
 
@@ -738,23 +724,21 @@ subroutine ld0006(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero, One, Six
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(1,sym)), y(order(1,sym)), z(order(1,sym)), w(order(1,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 0, N3 = 0
-  real(kind=wp), parameter :: a4(N1) = [real(kind=wp)::], &
-                              a5(N2) = [real(kind=wp)::], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = One/Six, v2 = Zero, v3 = Zero, &
-                              v4(N1) = [real(kind=wp)::], &
-                              v5(N2) = [real(kind=wp)::], &
-                              v6(N3) = [real(kind=wp)::]
+  real(kind=wp), parameter :: a4(N1) = [real(kind=wp) ::], &
+                              a5(N2) = [real(kind=wp) ::], &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = One/Six, &
+                              v2 = Zero, &
+                              v3 = Zero, &
+                              v4(N1) = [real(kind=wp) ::], &
+                              v5(N2) = [real(kind=wp) ::], &
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(1,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0006
 
@@ -786,23 +770,21 @@ subroutine ld0014(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero, One, Three
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(2,sym)), y(order(2,sym)), z(order(2,sym)), w(order(2,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 0, N3 = 0
-  real(kind=wp), parameter :: a4(N1) = [real(kind=wp)::], &
-                              a5(N2) = [real(kind=wp)::], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = One/15.0_wp, v2 = Zero, v3 = Three/40.0_wp, &
-                              v4(N1) = [real(kind=wp)::], &
-                              v5(N2) = [real(kind=wp)::], &
-                              v6(N3) = [real(kind=wp)::]
+  real(kind=wp), parameter :: a4(N1) = [real(kind=wp) ::], &
+                              a5(N2) = [real(kind=wp) ::], &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = One/15.0_wp, &
+                              v2 = Zero, &
+                              v3 = Three/40.0_wp, &
+                              v4(N1) = [real(kind=wp) ::], &
+                              v5(N2) = [real(kind=wp) ::], &
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(2,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0014
 
@@ -834,23 +816,21 @@ subroutine ld0026(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: One, Four, Nine
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(3,sym)), y(order(3,sym)), z(order(3,sym)), w(order(3,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 0, N3 = 0
-  real(kind=wp), parameter :: a4(N1) = [real(kind=wp)::], &
-                              a5(N2) = [real(kind=wp)::], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = One/21.0_wp, v2 = Four/105.0_wp, v3 = Nine/280.0_wp, &
-                              v4(N1) = [real(kind=wp)::], &
-                              v5(N2) = [real(kind=wp)::], &
-                              v6(N3) = [real(kind=wp)::]
+  real(kind=wp), parameter :: a4(N1) = [real(kind=wp) ::], &
+                              a5(N2) = [real(kind=wp) ::], &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = One/21.0_wp, &
+                              v2 = Four/105.0_wp, &
+                              v3 = Nine/280.0_wp, &
+                              v4(N1) = [real(kind=wp) ::], &
+                              v5(N2) = [real(kind=wp) ::], &
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(3,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0026
 
@@ -882,23 +862,21 @@ subroutine ld0038(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(4,sym)), y(order(4,sym)), z(order(4,sym)), w(order(4,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 1, N3 = 0
-  real(kind=wp), parameter :: a4(N1) = [real(kind=wp)::], &
+  real(kind=wp), parameter :: a4(N1) = [real(kind=wp) ::], &
                               a5(N2) = [0.4597008433809831_wp], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = 0.9523809523809524e-2_wp, v2 = Zero, v3 = 0.3214285714285714e-1_wp, &
-                              v4(N1) = [real(kind=wp)::], &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = 0.9523809523809524e-2_wp, &
+                              v2 = Zero, &
+                              v3 = 0.3214285714285714e-1_wp, &
+                              v4(N1) = [real(kind=wp) ::], &
                               v5(N2) = [0.2857142857142857e-1_wp], &
-                              v6(N3) = [real(kind=wp)::]
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(4,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0038
 
@@ -934,17 +912,17 @@ subroutine ld0050(sym,x,y,z,w)
   real(kind=wp), intent(out) :: x(order(5,sym)), y(order(5,sym)), z(order(5,sym)), w(order(5,sym))
   integer(kind=iwp), parameter :: N1 = 1, N2 = 0, N3 = 0
   real(kind=wp), parameter :: a4(N1) = [0.3015113445777636_wp], &
-                              a5(N2) = [real(kind=wp)::], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = 0.1269841269841270e-1_wp, v2 = 0.2257495590828924e-1_wp, v3 = 0.2109375000000000e-1_wp, &
+                              a5(N2) = [real(kind=wp) ::], &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = 0.1269841269841270e-1_wp, &
+                              v2 = 0.2257495590828924e-1_wp, &
+                              v3 = 0.2109375000000000e-1_wp, &
                               v4(N1) = [0.2017333553791887e-1_wp], &
-                              v5(N2) = [real(kind=wp)::], &
-                              v6(N3) = [real(kind=wp)::]
+                              v5(N2) = [real(kind=wp) ::], &
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(5,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0050
 
@@ -981,16 +959,16 @@ subroutine ld0074(sym,x,y,z,w)
   integer(kind=iwp), parameter :: N1 = 1, N2 = 1, N3 = 0
   real(kind=wp), parameter :: a4(N1) = [0.4803844614152614_wp], &
                               a5(N2) = [0.2657620708215946e-1_wp], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = 0.5130671797338464e-3_wp, v2 = 0.1660406956574204e-1_wp, v3 = -0.2958603896103896e-1_wp, &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = 0.5130671797338464e-3_wp, &
+                              v2 = 0.1660406956574204e-1_wp, &
+                              v3 = -0.2958603896103896e-1_wp, &
                               v4(N1) = [0.3207726489807764_wp], &
                               v5(N2) = [0.1652217099371571e-1_wp], &
-                              v6(N3) = [real(kind=wp)::]
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(6,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0074
 
@@ -1022,23 +1000,21 @@ subroutine ld0086(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(7,sym)), y(order(7,sym)), z(order(7,sym)), w(order(7,sym))
   integer(kind=iwp), parameter :: N1 = 2, N2 = 1, N3 = 0
   real(kind=wp), parameter :: a4(N1) = [0.3696028464541502_wp,0.6943540066026664_wp], &
                               a5(N2) = [0.3742430390903412_wp], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = 0.1154401154401154e-1_wp, v2 = Zero, v3 = 0.1194390908585628e-1_wp, &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = 0.1154401154401154e-1_wp, &
+                              v2 = Zero, &
+                              v3 = 0.1194390908585628e-1_wp, &
                               v4(N1) = [0.1111055571060340e-1_wp,0.1187650129453714e-1_wp], &
                               v5(N2) = [0.1181230374690448e-1_wp], &
-                              v6(N3) = [real(kind=wp)::]
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(7,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0086
 
@@ -1070,23 +1046,21 @@ subroutine ld0110(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(8,sym)), y(order(8,sym)), z(order(8,sym)), w(order(8,sym))
   integer(kind=iwp), parameter :: N1 = 3, N2 = 1, N3 = 0
   real(kind=wp), parameter :: a4(N1) = [0.1851156353447362_wp,0.6904210483822922_wp,0.3956894730559419_wp], &
                               a5(N2) = [0.4783690288121502_wp], &
-                              a6(N3) = [real(kind=wp)::], &
-                              b6(N3) = [real(kind=wp)::], &
-                              v1 = 0.3828270494937162e-2_wp, v2 = Zero, v3 = 0.9793737512487512e-2_wp, &
+                              a6(N3) = [real(kind=wp) ::], &
+                              b6(N3) = [real(kind=wp) ::], &
+                              v1 = 0.3828270494937162e-2_wp, &
+                              v2 = Zero, &
+                              v3 = 0.9793737512487512e-2_wp, &
                               v4(N1) = [0.8211737283191111e-2_wp,0.9942814891178103e-2_wp,0.9595471336070963e-2_wp], &
                               v5(N2) = [0.9694996361663028e-2_wp], &
-                              v6(N3) = [real(kind=wp)::]
+                              v6(N3) = [real(kind=wp) ::]
 
   call ld_all(sym,order(8,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0110
 
@@ -1122,17 +1096,17 @@ subroutine ld0146(sym,x,y,z,w)
   real(kind=wp), intent(out) :: x(order(9,sym)), y(order(9,sym)), z(order(9,sym)), w(order(9,sym))
   integer(kind=iwp), parameter :: N1 = 3, N2 = 0, N3 = 1
   real(kind=wp), parameter :: a4(N1) = [0.6764410400114264_wp,0.4174961227965453_wp,0.1574676672039082_wp], &
-                              a5(N2) = [real(kind=wp)::], &
+                              a5(N2) = [real(kind=wp) ::], &
                               a6(N3) = [0.1403553811713183_wp], &
                               b6(N3) = [0.4493328323269557_wp], &
-                              v1 = 0.5996313688621381e-3_wp, v2 = 0.7372999718620756e-2_wp, v3 = 0.7210515360144488e-2_wp, &
+                              v1 = 0.5996313688621381e-3_wp, &
+                              v2 = 0.7372999718620756e-2_wp, &
+                              v3 = 0.7210515360144488e-2_wp, &
                               v4(N1) = [0.7116355493117555e-2_wp,0.6753829486314477e-2_wp,0.7574394159054034e-2_wp], &
-                              v5(N2) = [real(kind=wp)::], &
+                              v5(N2) = [real(kind=wp) ::], &
                               v6(N3) = [0.6991087353303262e-2_wp]
 
   call ld_all(sym,order(9,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0146
 
@@ -1171,14 +1145,14 @@ subroutine ld0170(sym,x,y,z,w)
                               a5(N2) = [0.2613931360335988_wp], &
                               a6(N3) = [0.4990453161796037_wp], &
                               b6(N3) = [0.1446630744325115_wp], &
-                              v1 = 0.5544842902037365e-2_wp, v2 = 0.6071332770670752e-2_wp, v3 = 0.6383674773515093e-2_wp, &
+                              v1 = 0.5544842902037365e-2_wp, &
+                              v2 = 0.6071332770670752e-2_wp, &
+                              v3 = 0.6383674773515093e-2_wp, &
                               v4(N1) = [0.5183387587747790e-2_wp,0.6317929009813725e-2_wp,0.6201670006589077e-2_wp], &
                               v5(N2) = [0.5477143385137348e-2_wp], &
                               v6(N3) = [0.5968383987681156e-2_wp]
 
   call ld_all(sym,order(10,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0170
 
@@ -1217,15 +1191,15 @@ subroutine ld0194(sym,x,y,z,w)
                               a5(N2) = [0.3457702197611283_wp], &
                               a6(N3) = [0.1590417105383530_wp], &
                               b6(N3) = [0.8360360154824589_wp], &
-                              v1 = 0.1782340447244611e-2_wp, v2 = 0.5716905949977102e-2_wp, v3 = 0.5573383178848738e-2_wp, &
+                              v1 = 0.1782340447244611e-2_wp, &
+                              v2 = 0.5716905949977102e-2_wp, &
+                              v3 = 0.5573383178848738e-2_wp, &
                               v4(N1) = [0.5608704082587997e-2_wp,0.5158237711805383e-2_wp,0.5518771467273614e-2_wp, &
                                         0.4106777028169394e-2_wp], &
                               v5(N2) = [0.5051846064614808e-2_wp], &
                               v6(N3) = [0.5530248916233094e-2_wp]
 
   call ld_all(sym,order(11,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0194
 
@@ -1257,8 +1231,6 @@ subroutine ld0230(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(12,sym)), y(order(12,sym)), z(order(12,sym)), w(order(12,sym))
   integer(kind=iwp), parameter :: N1 = 5, N2 = 2, N3 = 1
@@ -1267,15 +1239,15 @@ subroutine ld0230(sym,x,y,z,w)
                               a5(N2) = [0.5823842309715585_wp,0.3545877390518688_wp], &
                               a6(N3) = [0.2272181808998187_wp], &
                               b6(N3) = [0.4864661535886647_wp], &
-                              v1 = -0.5522639919727325e-1_wp, v2 = Zero, v3 = 0.4450274607445226e-2_wp, &
+                              v1 = -0.5522639919727325e-1_wp, &
+                              v2 = Zero, &
+                              v3 = 0.4450274607445226e-2_wp, &
                               v4(N1) = [0.4496841067921404e-2_wp,0.5049153450478750e-2_wp,0.3976408018051883e-2_wp, &
                                         0.4401400650381014e-2_wp,0.1724544350544401e-1_wp], &
                               v5(N2) = [0.4231083095357343e-2_wp,0.5198069864064399e-2_wp], &
                               v6(N3) = [0.4695720972568883e-2_wp]
 
   call ld_all(sym,order(12,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0230
 
@@ -1315,15 +1287,15 @@ subroutine ld0266(sym,x,y,z,w)
                               a5(N2) = [0.8506508083520399_wp], &
                               a6(N3) = [0.3233484542692899_wp,0.2314790158712601_wp], &
                               b6(N3) = [0.1153112011009701_wp,0.5244939240922365_wp], &
-                              v1 = -0.1313769127326952e-2_wp, v2 = -0.2522728704859336e-2_wp, v3 = 0.4186853881700583e-2_wp, &
+                              v1 = -0.1313769127326952e-2_wp, &
+                              v2 = -0.2522728704859336e-2_wp, &
+                              v3 = 0.4186853881700583e-2_wp, &
                               v4(N1) = [0.5315167977810885e-2_wp,0.4047142377086219e-2_wp,0.4112482394406990e-2_wp, &
                                         0.3595584899758782e-2_wp,0.4256131351428158e-2_wp], &
                               v5(N2) = [0.4229582700647240e-2_wp], &
                               v6(N3) = [0.4080914225780505e-2_wp,0.4071467593830964e-2_wp]
 
   call ld_all(sym,order(13,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0266
 
@@ -1355,8 +1327,6 @@ subroutine ld0302(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(14,sym)), y(order(14,sym)), z(order(14,sym)), w(order(14,sym))
   integer(kind=iwp), parameter :: N1 = 6, N2 = 2, N3 = 2
@@ -1365,15 +1335,15 @@ subroutine ld0302(sym,x,y,z,w)
                               a5(N2) = [0.2644152887060663_wp,0.5718955891878961_wp], &
                               a6(N3) = [0.2510034751770465_wp,0.1233548532583327_wp], &
                               b6(N3) = [0.8000727494073952_wp,0.4127724083168531_wp], &
-                              v1 = 0.8545911725128148e-3_wp, v2 = Zero, v3 = 0.3599119285025571e-2_wp, &
+                              v1 = 0.8545911725128148e-3_wp, &
+                              v2 = Zero, &
+                              v3 = 0.3599119285025571e-2_wp, &
                               v4(N1) = [0.3449788424305883e-2_wp,0.3604822601419882e-2_wp,0.3576729661743367e-2_wp, &
                                         0.2352101413689164e-2_wp,0.3108953122413675e-2_wp,0.3650045807677255e-2_wp], &
                               v5(N2) = [0.2982344963171804e-2_wp,0.3600820932216460e-2_wp], &
                               v6(N3) = [0.3571540554273387e-2_wp,0.3392312205006170e-2_wp]
 
   call ld_all(sym,order(14,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0302
 
@@ -1405,8 +1375,6 @@ subroutine ld0350(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(15,sym)), y(order(15,sym)), z(order(15,sym)), w(order(15,sym))
   integer(kind=iwp), parameter :: N1 = 6, N2 = 2, N3 = 3
@@ -1415,15 +1383,15 @@ subroutine ld0350(sym,x,y,z,w)
                               a5(N2) = [0.1932945013230339_wp,0.3800494919899303_wp], &
                               a6(N3) = [0.2899558825499574_wp,0.9684121455103957e-1_wp,0.1833434647041659_wp], &
                               b6(N3) = [0.7934537856582316_wp,0.8280801506686862_wp,0.9074658265305127_wp], &
-                              v1 = 0.3006796749453936e-2_wp, v2 = Zero, v3 = 0.3050627745650771e-2_wp, &
+                              v1 = 0.3006796749453936e-2_wp, &
+                              v2 = Zero, &
+                              v3 = 0.3050627745650771e-2_wp, &
                               v4(N1) = [0.1621104600288991e-2_wp,0.3005701484901752e-2_wp,0.2990992529653774e-2_wp, &
                                         0.2982170644107595e-2_wp,0.2721564237310992e-2_wp,0.3033513795811141e-2_wp], &
                               v5(N2) = [0.3007949555218533e-2_wp,0.2881964603055307e-2_wp], &
                               v6(N3) = [0.2958357626535696e-2_wp,0.3036020026407088e-2_wp,0.2832187403926303e-2_wp]
 
   call ld_all(sym,order(15,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0350
 
@@ -1433,8 +1401,6 @@ subroutine ld0386(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(16,sym)), y(order(16,sym)), z(order(16,sym)), w(order(16,sym))
   integer(kind=iwp) :: i
@@ -1443,19 +1409,19 @@ subroutine ld0386(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(16,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0386
 
@@ -1495,7 +1461,9 @@ subroutine ld0434(sym,x,y,z,w)
                               a5(N2) = [0.8818132877794288_wp,0.9776428111182649_wp], &
                               a6(N3) = [0.2054823696403044_wp,0.5905157048925271_wp,0.5550152361076807_wp,0.9371809858553722_wp], &
                               b6(N3) = [0.8689460322872412_wp,0.7999278543857286_wp,0.7717462626915901_wp,0.3344363145343455_wp], &
-                              v1 = 0.5265897968224436e-3_wp, v2 = 0.2548219972002607e-2_wp, v3 = 0.2512317418927307e-2_wp, &
+                              v1 = 0.5265897968224436e-3_wp, &
+                              v2 = 0.2548219972002607e-2_wp, &
+                              v3 = 0.2512317418927307e-2_wp, &
                               v4(N1) = [0.2530403801186355e-2_wp,0.2014279020918528e-2_wp,0.2501725168402936e-2_wp, &
                                         0.2513267174597564e-2_wp,0.2302694782227416e-2_wp,0.1462495621594614e-2_wp, &
                                         0.2445373437312980e-2_wp], &
@@ -1505,8 +1473,6 @@ subroutine ld0434(sym,x,y,z,w)
 
   call ld_all(sym,order(17,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld0434
 
 subroutine ld0482(sym,x,y,z,w)
@@ -1514,8 +1480,6 @@ subroutine ld0482(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(18,sym)), y(order(18,sym)), z(order(18,sym)), w(order(18,sym))
@@ -1525,19 +1489,19 @@ subroutine ld0482(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(18,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0482
 
@@ -1547,8 +1511,6 @@ subroutine ld0530(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(19,sym)), y(order(19,sym)), z(order(19,sym)), w(order(19,sym))
   integer(kind=iwp) :: i
@@ -1557,19 +1519,19 @@ subroutine ld0530(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(19,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0530
 
@@ -1601,8 +1563,6 @@ subroutine ld0590(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(20,sym)), y(order(20,sym)), z(order(20,sym)), w(order(20,sym))
   integer(kind=iwp), parameter :: N1 = 9, N2 = 3, N3 = 6
@@ -1614,7 +1574,9 @@ subroutine ld0590(sym,x,y,z,w)
                                         0.2778673190586244_wp,0.5033564271075117_wp], &
                               b6(N3) = [0.3518280927733519_wp,0.2634716655937950_wp,0.1816640840360209_wp,0.1720795225656878_wp, &
                                         0.8213021581932511e-1_wp,0.8999205842074875e-1_wp], &
-                              v1 = 0.3095121295306187e-3_wp, v2 = Zero, v3 = 0.1852379698597489e-2_wp, &
+                              v1 = 0.3095121295306187e-3_wp, &
+                              v2 = Zero, &
+                              v3 = 0.1852379698597489e-2_wp, &
                               v4(N1) = [0.1871790639277744e-2_wp,0.1858812585438317e-2_wp,0.1852028828296213e-2_wp, &
                                         0.1846715956151242e-2_wp,0.1818471778162769e-2_wp,0.1749564657281154e-2_wp, &
                                         0.1617210647254411e-2_wp,0.1384737234851692e-2_wp,0.9764331165051050e-3_wp], &
@@ -1624,8 +1586,6 @@ subroutine ld0590(sym,x,y,z,w)
 
   call ld_all(sym,order(20,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld0590
 
 subroutine ld0650(sym,x,y,z,w)
@@ -1633,8 +1593,6 @@ subroutine ld0650(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(21,sym)), y(order(21,sym)), z(order(21,sym)), w(order(21,sym))
@@ -1644,19 +1602,19 @@ subroutine ld0650(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(21,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0650
 
@@ -1666,8 +1624,6 @@ subroutine ld0698(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(22,sym)), y(order(22,sym)), z(order(22,sym)), w(order(22,sym))
   integer(kind=iwp) :: i
@@ -1676,19 +1632,19 @@ subroutine ld0698(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(22,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0698
 
@@ -1733,7 +1689,9 @@ subroutine ld0770(sym,x,y,z,w)
                               b6(N3) = [0.2355187894242326_wp,0.4102182474045730_wp,0.6214302417481605_wp,0.3245284345717394_wp, &
                                         0.5224482189696630_wp,0.6017546634089558_wp,0.4346575516141163_wp,0.4908826589037616_wp, &
                                         0.5648768149099500_wp], &
-                              v1 = 0.2192942088181184e-3_wp, v2 = 0.1436433617319080e-2_wp, v3 = 0.1421940344335877e-2_wp, &
+                              v1 = 0.2192942088181184e-3_wp, &
+                              v2 = 0.1436433617319080e-2_wp, &
+                              v3 = 0.1421940344335877e-2_wp, &
                               v4(N1) = [0.6798123511050502e-3_wp,0.9913184235294912e-3_wp,0.1180207833238949e-2_wp, &
                                         0.1296599602080921e-2_wp,0.1365871427428316e-2_wp,0.1402988604775325e-2_wp, &
                                         0.1418645563595609e-2_wp,0.1421376741851662e-2_wp,0.1423996475490962e-2_wp, &
@@ -1745,8 +1703,6 @@ subroutine ld0770(sym,x,y,z,w)
 
   call ld_all(sym,order(23,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld0770
 
 subroutine ld0830(sym,x,y,z,w)
@@ -1754,8 +1710,6 @@ subroutine ld0830(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(24,sym)), y(order(24,sym)), z(order(24,sym)), w(order(24,sym))
@@ -1765,19 +1719,19 @@ subroutine ld0830(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(24,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0830
 
@@ -1787,8 +1741,6 @@ subroutine ld0890(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(25,sym)), y(order(25,sym)), z(order(25,sym)), w(order(25,sym))
   integer(kind=iwp) :: i
@@ -1797,19 +1749,19 @@ subroutine ld0890(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(25,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld0890
 
@@ -1841,8 +1793,6 @@ subroutine ld0974(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(26,sym)), y(order(26,sym)), z(order(26,sym)), w(order(26,sym))
   integer(kind=iwp), parameter :: N1 = 12, N2 = 4, N3 = 12
@@ -1858,7 +1808,9 @@ subroutine ld0974(sym,x,y,z,w)
                               b6(N3) = [0.2029128752777523_wp,0.4602621942484054_wp,0.5030673999662036_wp,0.2817606422442134_wp, &
                                         0.4331561291720157_wp,0.6256167358580814_wp,0.3798395216859157_wp,0.5517505421423520_wp, &
                                         0.6029619156159187_wp,0.3589606329589096_wp,0.5348666438135476_wp,0.5674997546074373_wp], &
-                              v1 = 0.1438294190527431e-3_wp, v2 = Zero, v3 = 0.1125772288287004e-2_wp, &
+                              v1 = 0.1438294190527431e-3_wp, &
+                              v2 = Zero, &
+                              v3 = 0.1125772288287004e-2_wp, &
                               v4(N1) = [0.4948029341949241e-3_wp,0.7357990109125470e-3_wp,0.8889132771304384e-3_wp, &
                                         0.9888347838921435e-3_wp,0.1053299681709471e-2_wp,0.1092778807014578e-2_wp, &
                                         0.1114389394063227e-2_wp,0.1123724788051555e-2_wp,0.1125239325243814e-2_wp, &
@@ -1872,8 +1824,6 @@ subroutine ld0974(sym,x,y,z,w)
 
   call ld_all(sym,order(26,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld0974
 
 subroutine ld1046(sym,x,y,z,w)
@@ -1881,8 +1831,6 @@ subroutine ld1046(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(27,sym)), y(order(27,sym)), z(order(27,sym)), w(order(27,sym))
@@ -1892,19 +1840,19 @@ subroutine ld1046(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(27,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1046
 
@@ -1914,8 +1862,6 @@ subroutine ld1118(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(28,sym)), y(order(28,sym)), z(order(28,sym)), w(order(28,sym))
   integer(kind=iwp) :: i
@@ -1924,19 +1870,19 @@ subroutine ld1118(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(28,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1118
 
@@ -1984,7 +1930,9 @@ subroutine ld1202(sym,x,y,z,w)
                                         0.4090268427085357_wp,0.3854291150669224_wp,0.4932221184851285_wp,0.4785320675922435_wp, &
                                         0.4507422593157064_wp,0.5632123020762100_wp,0.5434303569693900_wp,0.5123518486419871_wp, &
                                         0.6394279634749102_wp,0.6269805509024392_wp,0.6031161693096310_wp,0.5693702498468441_wp], &
-                              v1 = 0.1105189233267572e-3_wp, v2 = 0.9205232738090741e-3_wp, v3 = 0.9133159786443561e-3_wp, &
+                              v1 = 0.1105189233267572e-3_wp, &
+                              v2 = 0.9205232738090741e-3_wp, &
+                              v3 = 0.9133159786443561e-3_wp, &
                               v4(N1) = [0.3690421898017899e-3_wp,0.5603990928680660e-3_wp,0.6865297629282609e-3_wp, &
                                         0.7720338551145630e-3_wp,0.8301545958894795e-3_wp,0.8686692550179628e-3_wp, &
                                         0.8927076285846890e-3_wp,0.9060820238568219e-3_wp,0.9119777254940867e-3_wp, &
@@ -2001,8 +1949,6 @@ subroutine ld1202(sym,x,y,z,w)
 
   call ld_all(sym,order(29,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld1202
 
 subroutine ld1274(sym,x,y,z,w)
@@ -2010,8 +1956,6 @@ subroutine ld1274(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(30,sym)), y(order(30,sym)), z(order(30,sym)), w(order(30,sym))
@@ -2021,19 +1965,19 @@ subroutine ld1274(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(30,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1274
 
@@ -2043,8 +1987,6 @@ subroutine ld1358(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(31,sym)), y(order(31,sym)), z(order(31,sym)), w(order(31,sym))
   integer(kind=iwp) :: i
@@ -2053,19 +1995,19 @@ subroutine ld1358(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(31,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1358
 
@@ -2097,8 +2039,6 @@ subroutine ld1454(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(32,sym)), y(order(32,sym)), z(order(32,sym)), w(order(32,sym))
   integer(kind=iwp), parameter :: N1 = 15, N2 = 5, N3 = 20
@@ -2120,7 +2060,9 @@ subroutine ld1454(sym,x,y,z,w)
                                         0.5251989784120085e-1_wp,0.2297523657550023_wp,0.1723080607093800_wp, &
                                         0.1140238465390513_wp,0.5611522095882537e-1_wp,0.1164174423140873_wp, &
                                         0.5797589531445219e-1_wp], &
-                              v1 = 0.7777160743261247e-4_wp, v2 = Zero, v3 = 0.7557646413004701e-3_wp, &
+                              v1 = 0.7777160743261247e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.7557646413004701e-3_wp, &
                               v4(N1) = [0.2841633806090617e-3_wp,0.4374419127053555e-3_wp,0.5417174740872172e-3_wp, &
                                         0.6148000891358593e-3_wp,0.6664394485800705e-3_wp,0.7025039356923220e-3_wp, &
                                         0.7268511789249627e-3_wp,0.7422637534208629e-3_wp,0.7509545035841214e-3_wp, &
@@ -2138,8 +2080,6 @@ subroutine ld1454(sym,x,y,z,w)
 
   call ld_all(sym,order(32,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld1454
 
 subroutine ld1538(sym,x,y,z,w)
@@ -2147,8 +2087,6 @@ subroutine ld1538(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(33,sym)), y(order(33,sym)), z(order(33,sym)), w(order(33,sym))
@@ -2158,19 +2096,19 @@ subroutine ld1538(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(33,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1538
 
@@ -2180,8 +2118,6 @@ subroutine ld1622(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(34,sym)), y(order(34,sym)), z(order(34,sym)), w(order(34,sym))
   integer(kind=iwp) :: i
@@ -2190,19 +2126,19 @@ subroutine ld1622(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(34,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1622
 
@@ -2259,7 +2195,9 @@ subroutine ld1730(sym,x,y,z,w)
                                         0.5063389934378671e-1_wp,0.1032422269160612_wp,0.1566322094006254_wp, &
                                         0.2098082827491099_wp,0.2618824114553391_wp,0.5263245019338556e-1_wp, &
                                         0.1061059730982005_wp,0.1594171564034221_wp,0.5354789536565540e-1_wp], &
-                              v1 = 0.6309049437420976e-4_wp, v2 = 0.6398287705571748e-3_wp, v3 = 0.6357185073530720e-3_wp, &
+                              v1 = 0.6309049437420976e-4_wp, &
+                              v2 = 0.6398287705571748e-3_wp, &
+                              v3 = 0.6357185073530720e-3_wp, &
                               v4(N1) = [0.2221207162188168e-3_wp,0.3475784022286848e-3_wp,0.4350742443589804e-3_wp, &
                                         0.4978569136522127e-3_wp,0.5435036221998053e-3_wp,0.5765913388219542e-3_wp, &
                                         0.6001200359226003e-3_wp,0.6162178172717512e-3_wp,0.6265218152438485e-3_wp, &
@@ -2280,8 +2218,6 @@ subroutine ld1730(sym,x,y,z,w)
 
   call ld_all(sym,order(35,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld1730
 
 subroutine ld1814(sym,x,y,z,w)
@@ -2289,8 +2225,6 @@ subroutine ld1814(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(36,sym)), y(order(36,sym)), z(order(36,sym)), w(order(36,sym))
@@ -2300,19 +2234,19 @@ subroutine ld1814(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(36,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1814
 
@@ -2322,8 +2256,6 @@ subroutine ld1910(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(37,sym)), y(order(37,sym)), z(order(37,sym)), w(order(37,sym))
   integer(kind=iwp) :: i
@@ -2332,19 +2264,19 @@ subroutine ld1910(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(37,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld1910
 
@@ -2376,8 +2308,6 @@ subroutine ld2030(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(38,sym)), y(order(38,sym)), z(order(38,sym)), w(order(38,sym))
   integer(kind=iwp), parameter :: N1 = 18, N2 = 6, N3 = 30
@@ -2405,7 +2335,9 @@ subroutine ld2030(sym,x,y,z,w)
                                         0.1431377109091971_wp,0.1924186388843570_wp,0.2411590944775190_wp,0.2886871491583605_wp, &
                                         0.4804978774953206e-1_wp,0.9716857199366665e-1_wp,0.1465205839795055_wp, &
                                         0.1953579449803574_wp,0.4916375015738108e-1_wp,0.9861621540127005e-1_wp], &
-                              v1 = 0.4656031899197431e-4_wp, v2 = Zero, v3 = 0.5421549195295507e-3_wp, &
+                              v1 = 0.4656031899197431e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.5421549195295507e-3_wp, &
                               v4(N1) = [0.1778522133346553e-3_wp,0.2811325405682796e-3_wp,0.3548896312631459e-3_wp, &
                                         0.4090310897173364e-3_wp,0.4493286134169965e-3_wp,0.4793728447962723e-3_wp, &
                                         0.5015415319164265e-3_wp,0.5175127372677937e-3_wp,0.5285522262081019e-3_wp, &
@@ -2427,8 +2359,6 @@ subroutine ld2030(sym,x,y,z,w)
 
   call ld_all(sym,order(38,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld2030
 
 subroutine ld2126(sym,x,y,z,w)
@@ -2436,8 +2366,6 @@ subroutine ld2126(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(39,sym)), y(order(39,sym)), z(order(39,sym)), w(order(39,sym))
@@ -2447,19 +2375,19 @@ subroutine ld2126(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(39,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2126
 
@@ -2469,8 +2397,6 @@ subroutine ld2222(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(40,sym)), y(order(40,sym)), z(order(40,sym)), w(order(40,sym))
   integer(kind=iwp) :: i
@@ -2479,19 +2405,19 @@ subroutine ld2222(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(40,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2222
 
@@ -2553,7 +2479,9 @@ subroutine ld2354(sym,x,y,z,w)
                                         0.4409162378368174e-1_wp,0.8939009917748489e-1_wp,0.1351806029383365_wp, &
                                         0.1808370355053196_wp,0.2257852192301602_wp,0.4532173421637160e-1_wp, &
                                         0.9117488031840314e-1_wp,0.1369294213140155_wp,0.4589901487275583e-1_wp], &
-                              v1 = 0.3922616270665292e-4_wp, v2 = 0.4703831750854424e-3_wp, v3 = 0.4678202801282136e-3_wp, &
+                              v1 = 0.3922616270665292e-4_wp, &
+                              v2 = 0.4703831750854424e-3_wp, &
+                              v3 = 0.4678202801282136e-3_wp, &
                               v4(N1) = [0.1437832228979900e-3_wp,0.2303572493577644e-3_wp,0.2933110752447454e-3_wp, &
                                         0.3402905998359838e-3_wp,0.3759138466870372e-3_wp,0.4030638447899798e-3_wp, &
                                         0.4236591432242211e-3_wp,0.4390522656946746e-3_wp,0.4502523466626247e-3_wp, &
@@ -2578,8 +2506,6 @@ subroutine ld2354(sym,x,y,z,w)
 
   call ld_all(sym,order(41,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld2354
 
 subroutine ld2450(sym,x,y,z,w)
@@ -2587,8 +2513,6 @@ subroutine ld2450(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(42,sym)), y(order(42,sym)), z(order(42,sym)), w(order(42,sym))
@@ -2598,19 +2522,19 @@ subroutine ld2450(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(42,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2450
 
@@ -2620,8 +2544,6 @@ subroutine ld2558(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(43,sym)), y(order(43,sym)), z(order(43,sym)), w(order(43,sym))
   integer(kind=iwp) :: i
@@ -2630,19 +2552,19 @@ subroutine ld2558(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(43,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2558
 
@@ -2673,8 +2595,6 @@ subroutine ld2702(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(44,sym)), y(order(44,sym)), z(order(44,sym)), w(order(44,sym))
@@ -2710,7 +2630,9 @@ subroutine ld2702(sym,x,y,z,w)
                                         0.1251841962027289_wp,0.1679107505976331_wp,0.2102805057358715_wp,0.2518418087774107_wp, &
                                         0.4194321676077518e-1_wp,0.8457661551921499e-1_wp,0.1273652932519396_wp, &
                                         0.1698173239076354_wp,0.4266398851548864e-1_wp,0.8551925814238349e-1_wp], &
-                              v1 = 0.2998675149888161e-4_wp, v2 = Zero, v3 = 0.4077860529495355e-3_wp, &
+                              v1 = 0.2998675149888161e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.4077860529495355e-3_wp, &
                               v4(N1) = [0.1185349192520667e-3_wp,0.1913408643425751e-3_wp,0.2452886577209897e-3_wp, &
                                         0.2862408183288702e-3_wp,0.3178032258257357e-3_wp,0.3422945667633690e-3_wp, &
                                         0.3612790520235922e-3_wp,0.3758638229818521e-3_wp,0.3868711798859953e-3_wp, &
@@ -2738,8 +2660,6 @@ subroutine ld2702(sym,x,y,z,w)
 
   call ld_all(sym,order(44,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld2702
 
 subroutine ld2810(sym,x,y,z,w)
@@ -2747,8 +2667,6 @@ subroutine ld2810(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(45,sym)), y(order(45,sym)), z(order(45,sym)), w(order(45,sym))
@@ -2758,19 +2676,19 @@ subroutine ld2810(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(45,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2810
 
@@ -2780,8 +2698,6 @@ subroutine ld2930(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(46,sym)), y(order(46,sym)), z(order(46,sym)), w(order(46,sym))
   integer(kind=iwp) :: i
@@ -2790,19 +2706,19 @@ subroutine ld2930(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(46,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld2930
 
@@ -2873,7 +2789,9 @@ subroutine ld3074(sym,x,y,z,w)
                                         0.3895902610739024e-1_wp,0.7871246819312640e-1_wp,0.1187963808202981_wp, &
                                         0.1587914708061787_wp,0.1983058575227646_wp,0.3977209689791542e-1_wp, &
                                         0.7990157592981152e-1_wp,0.1199671308754309_wp,0.4015955957805969e-1_wp], &
-                              v1 = 0.2599095953754734e-4_wp, v2 = 0.3603134089687541e-3_wp, v3 = 0.3586067974412447e-3_wp, &
+                              v1 = 0.2599095953754734e-4_wp, &
+                              v2 = 0.3603134089687541e-3_wp, &
+                              v3 = 0.3586067974412447e-3_wp, &
                               v4(N1) = [0.9831528474385880e-4_wp,0.1605023107954450e-3_wp,0.2072200131464099e-3_wp, &
                                         0.2431297618814187e-3_wp,0.2711819064496707e-3_wp,0.2932762038321116e-3_wp, &
                                         0.3107032514197368e-3_wp,0.3243808058921213e-3_wp,0.3349899091374030e-3_wp, &
@@ -2905,8 +2823,6 @@ subroutine ld3074(sym,x,y,z,w)
 
   call ld_all(sym,order(47,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld3074
 
 subroutine ld3182(sym,x,y,z,w)
@@ -2914,8 +2830,6 @@ subroutine ld3182(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(48,sym)), y(order(48,sym)), z(order(48,sym)), w(order(48,sym))
@@ -2925,19 +2839,19 @@ subroutine ld3182(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(48,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld3182
 
@@ -2947,8 +2861,6 @@ subroutine ld3314(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(49,sym)), y(order(49,sym)), z(order(49,sym)), w(order(49,sym))
   integer(kind=iwp) :: i
@@ -2957,19 +2869,19 @@ subroutine ld3314(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(49,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld3314
 
@@ -3000,8 +2912,6 @@ subroutine ld3470(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(50,sym)), y(order(50,sym)), z(order(50,sym)), w(order(50,sym))
@@ -3047,7 +2957,9 @@ subroutine ld3470(sym,x,y,z,w)
                                         0.1111087643812648_wp,0.1488226085145408_wp,0.1862892274135151_wp,0.2231909701714456_wp, &
                                         0.3718201306118944e-1_wp,0.7483616335067346e-1_wp,0.1125990834266120_wp, &
                                         0.1501303813157619_wp,0.3767559930245720e-1_wp,0.7548443301360158e-1_wp], &
-                              v1 = 0.2040382730826330e-4_wp, v2 = Zero, v3 = 0.3178149703889544e-3_wp, &
+                              v1 = 0.2040382730826330e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.3178149703889544e-3_wp, &
                               v4(N1) = [0.8288115128076110e-4_wp,0.1360883192522954e-3_wp,0.1766854454542662e-3_wp, &
                                         0.2083153161230153e-3_wp,0.2333279544657158e-3_wp,0.2532809539930247e-3_wp, &
                                         0.2692472184211158e-3_wp,0.2819949946811885e-3_wp,0.2920953593973030e-3_wp, &
@@ -3081,8 +2993,6 @@ subroutine ld3470(sym,x,y,z,w)
 
   call ld_all(sym,order(50,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld3470
 
 subroutine ld3590(sym,x,y,z,w)
@@ -3090,8 +3000,6 @@ subroutine ld3590(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(51,sym)), y(order(51,sym)), z(order(51,sym)), w(order(51,sym))
@@ -3101,19 +3009,19 @@ subroutine ld3590(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(51,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld3590
 
@@ -3123,8 +3031,6 @@ subroutine ld3722(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(52,sym)), y(order(52,sym)), z(order(52,sym)), w(order(52,sym))
   integer(kind=iwp) :: i
@@ -3133,19 +3039,19 @@ subroutine ld3722(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(52,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld3722
 
@@ -3226,7 +3132,9 @@ subroutine ld3890(sym,x,y,z,w)
                                         0.3485560643800719e-1_wp,0.7026308631512033e-1_wp,0.1059035061296403_wp, &
                                         0.1414823925236026_wp,0.1767207908214530_wp,0.3542189339561672e-1_wp, &
                                         0.7109574040369549e-1_wp,0.1067259792282730_wp,0.3569455268820809e-1_wp], &
-                              v1 = 0.1807395252196920e-4_wp, v2 = 0.2848008782238827e-3_wp, v3 = 0.2836065837530581e-3_wp, &
+                              v1 = 0.1807395252196920e-4_wp, &
+                              v2 = 0.2848008782238827e-3_wp, &
+                              v3 = 0.2836065837530581e-3_wp, &
                               v4(N1) = [0.7013149266673816e-4_wp,0.1162798021956766e-3_wp,0.1518728583972105e-3_wp, &
                                         0.1798796108216934e-3_wp,0.2022593385972785e-3_wp,0.2203093105575464e-3_wp, &
                                         0.2349294234299855e-3_wp,0.2467682058747003e-3_wp,0.2563092683572224e-3_wp, &
@@ -3264,8 +3172,6 @@ subroutine ld3890(sym,x,y,z,w)
 
   call ld_all(sym,order(53,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld3890
 
 subroutine ld4010(sym,x,y,z,w)
@@ -3273,8 +3179,6 @@ subroutine ld4010(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(54,sym)), y(order(54,sym)), z(order(54,sym)), w(order(54,sym))
@@ -3284,19 +3188,19 @@ subroutine ld4010(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(54,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld4010
 
@@ -3306,8 +3210,6 @@ subroutine ld4154(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(55,sym)), y(order(55,sym)), z(order(55,sym)), w(order(55,sym))
   integer(kind=iwp) :: i
@@ -3316,19 +3218,19 @@ subroutine ld4154(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(55,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld4154
 
@@ -3359,8 +3261,6 @@ subroutine ld4334(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(56,sym)), y(order(56,sym)), z(order(56,sym)), w(order(56,sym))
@@ -3417,7 +3317,9 @@ subroutine ld4334(sym,x,y,z,w)
                                         0.2003106382156076_wp,0.3337500940231335e-1_wp,0.6708750335901803e-1_wp, &
                                         0.1008792126424850_wp,0.1345050343171794_wp,0.3372799460737052e-1_wp, &
                                         0.6755249309678028e-1_wp], &
-                              v1 = 0.1449063022537883e-4_wp, v2 = Zero, v3 = 0.2546377329828424e-3_wp, &
+                              v1 = 0.1449063022537883e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.2546377329828424e-3_wp, &
                               v4(N1) = [0.6018432961087496e-4_wp,0.1002286583263673e-3_wp,0.1315222931028093e-3_wp, &
                                         0.1564213746876724e-3_wp,0.1765118841507736e-3_wp,0.1928737099311080e-3_wp, &
                                         0.2062658534263270e-3_wp,0.2172395445953787e-3_wp,0.2262076188876047e-3_wp, &
@@ -3457,8 +3359,6 @@ subroutine ld4334(sym,x,y,z,w)
 
   call ld_all(sym,order(56,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld4334
 
 subroutine ld4466(sym,x,y,z,w)
@@ -3466,8 +3366,6 @@ subroutine ld4466(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(57,sym)), y(order(57,sym)), z(order(57,sym)), w(order(57,sym))
@@ -3477,19 +3375,19 @@ subroutine ld4466(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(57,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld4466
 
@@ -3499,8 +3397,6 @@ subroutine ld4610(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(58,sym)), y(order(58,sym)), z(order(58,sym)), w(order(58,sym))
   integer(kind=iwp) :: i
@@ -3509,19 +3405,19 @@ subroutine ld4610(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(58,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld4610
 
@@ -3612,7 +3508,9 @@ subroutine ld4802(sym,x,y,z,w)
                                         0.3152508811515374e-1_wp,0.6343865291465561e-1_wp,0.9551503504223951e-1_wp, &
                                         0.1275440099801196_wp,0.1593252037671960_wp,0.3192538338496105e-1_wp, &
                                         0.6402824353962306e-1_wp,0.9609805077002909e-1_wp,0.3211853196273233e-1_wp], &
-                              v1 = 0.9687521879420705e-4_wp, v2 = 0.2307897895367918e-3_wp, v3 = 0.2297310852498558e-3_wp, &
+                              v1 = 0.9687521879420705e-4_wp, &
+                              v2 = 0.2307897895367918e-3_wp, &
+                              v3 = 0.2297310852498558e-3_wp, &
                               v4(N1) = [0.7386265944001919e-4_wp,0.8257977698542210e-4_wp,0.9706044762057630e-4_wp, &
                                         0.1302393847117003e-3_wp,0.1541957004600968e-3_wp,0.1704459770092199e-3_wp, &
                                         0.1827374890942906e-3_wp,0.1926360817436107e-3_wp,0.2008010239494833e-3_wp, &
@@ -3656,8 +3554,6 @@ subroutine ld4802(sym,x,y,z,w)
 
   call ld_all(sym,order(59,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld4802
 
 subroutine ld4934(sym,x,y,z,w)
@@ -3665,8 +3561,6 @@ subroutine ld4934(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(60,sym)), y(order(60,sym)), z(order(60,sym)), w(order(60,sym))
@@ -3676,19 +3570,19 @@ subroutine ld4934(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(60,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld4934
 
@@ -3698,8 +3592,6 @@ subroutine ld5090(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(61,sym)), y(order(61,sym)), z(order(61,sym)), w(order(61,sym))
   integer(kind=iwp) :: i
@@ -3708,19 +3600,19 @@ subroutine ld5090(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(61,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld5090
 
@@ -3751,8 +3643,6 @@ subroutine ld5294(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(62,sym)), y(order(62,sym)), z(order(62,sym)), w(order(62,sym))
@@ -3818,7 +3708,9 @@ subroutine ld5294(sym,x,y,z,w)
                                         0.1816314681255552_wp,0.3026991752575440e-1_wp,0.6078402297870770e-1_wp, &
                                         0.9135459984176636e-1_wp,0.1218024155966590_wp,0.3052608357660639e-1_wp, &
                                         0.6112185773983089e-1_wp], &
-                              v1 = 0.9080510764308163e-4_wp, v2 = Zero, v3 = 0.2084824361987793e-3_wp, &
+                              v1 = 0.9080510764308163e-4_wp, &
+                              v2 = Zero, &
+                              v3 = 0.2084824361987793e-3_wp, &
                               v4(N1) = [0.5011105657239616e-4_wp,0.5942520409683854e-4_wp,0.9564394826109721e-4_wp, &
                                         0.1185530657126338e-3_wp,0.1364510114230331e-3_wp,0.1505828825605415e-3_wp, &
                                         0.1619298749867023e-3_wp,0.1712450504267789e-3_wp,0.1789891098164999e-3_wp, &
@@ -3866,8 +3758,6 @@ subroutine ld5294(sym,x,y,z,w)
 
   call ld_all(sym,order(62,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
 
-  return
-
 end subroutine ld5294
 
 subroutine ld5438(sym,x,y,z,w)
@@ -3875,8 +3765,6 @@ subroutine ld5438(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(63,sym)), y(order(63,sym)), z(order(63,sym)), w(order(63,sym))
@@ -3886,19 +3774,19 @@ subroutine ld5438(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(63,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld5438
 
@@ -3908,8 +3796,6 @@ subroutine ld5606(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(64,sym)), y(order(64,sym)), z(order(64,sym)), w(order(64,sym))
   integer(kind=iwp) :: i
@@ -3918,19 +3804,19 @@ subroutine ld5606(sym,x,y,z,w)
                               a5(N2) = [(Zero,i=1,N2)], &
                               a6(N3) = [(Zero,i=1,N3)], &
                               b6(N3) = [(Zero,i=1,N3)], &
-                              v1 = Zero, v2 = Zero, v3 = Zero, &
+                              v1 = Zero, &
+                              v2 = Zero, &
+                              v3 = Zero, &
                               v4(N1) = [(Zero,i=1,N1)], &
                               v5(N2) = [(Zero,i=1,N2)], &
                               v6(N3) = [(Zero,i=1,N3)]
 
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,'(a)') 'LDxxxx - Fatal error!'
   write(u6,'(a)') '  This rule is not implemented.'
   call Abend()
 
   call ld_all(sym,order(64,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld5606
 
@@ -4032,7 +3918,9 @@ subroutine ld5810(sym,x,y,z,w)
                                         0.2874219755907391e-1_wp,0.5778312123713695e-1_wp,0.8695262371439526e-1_wp, &
                                         0.1160893767057166_wp,0.1450378826743251_wp,0.2904957622341456e-1_wp, &
                                         0.5823809152617197e-1_wp,0.8740384899884715e-1_wp,0.2919946135808105e-1_wp], &
-                              v1 = 0.9735347946175486e-5_wp, v2 = 0.1907581241803167e-3_wp, v3 = 0.1901059546737578e-3_wp, &
+                              v1 = 0.9735347946175486e-5_wp, &
+                              v2 = 0.1907581241803167e-3_wp, &
+                              v3 = 0.1901059546737578e-3_wp, &
                               v4(N1) = [0.3926424538919212e-4_wp,0.6667905467294382e-4_wp,0.8868891315019135e-4_wp, &
                                         0.1066306000958872e-3_wp,0.1214506743336128e-3_wp,0.1338054681640871e-3_wp, &
                                         0.1441677023628504e-3_wp,0.1528880200826557e-3_wp,0.1602330623773609e-3_wp, &
@@ -4084,8 +3972,6 @@ subroutine ld5810(sym,x,y,z,w)
                                         0.1905534498734563e-3_wp]
 
   call ld_all(sym,order(65,sym),N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
-
-  return
 
 end subroutine ld5810
 

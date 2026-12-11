@@ -24,6 +24,4 @@ call bufio_wrbuf_cvb()
 dnbuf(1) = real(nbuf,kind=wp)
 call wrlow_cvb(dnbuf,1,file_id,0)
 
-return
-
 end subroutine bufio_end_cvb

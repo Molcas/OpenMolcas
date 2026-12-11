@@ -36,6 +36,7 @@ use SpinAV, only: Do_SpinAV
 use InfSCF, only: Addc_KSDFT, DE_KSDFT_c, DMOMax, Do_Addc, Do_Tw, E1V, E2V, E_nondyn, EKin, EneV, Erest_xc, FMOMax, iPrint, &
                   jPrint, KSDFT, lPaper, MxConstr, nBas, nBT, nD, nIter, nIterP, nOcc, nOrb, nSym, PotNuc, s2CNO, s2UHF, WarnCfg, &
                   WarnPocc, WarnSlow
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -48,7 +49,6 @@ real(kind=wp) :: Dumm1(1), E_Tw, ECNO, Ecorr, sUHF, Virial
 character(len=80) :: Lines(6)
 character(len=60) :: Frmt
 integer(kind=iwp), external :: Cho_X_GetTol, iPrintLevel
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: Reduce_Prt
 
 !----------------------------------------------------------------------*
@@ -68,10 +68,10 @@ EKin = DDot_(nBT,KntE,1,Dens,1)
 
 ! Print out header to final results
 Lines(1) = 'SCF/KS-DFT Program, Final results'
-Lines(2) = ' '
-Lines(3) = ' '
+Lines(2) = ''
+Lines(3) = ''
 !if (.false.) Lines(3) = Molcas_revision
-Lines(4) = ' '
+Lines(4) = ''
 Lines(5) = 'Final Results'
 if (jPrint >= 2) then
   call Banner(Lines,5,lPaper-7)
@@ -141,7 +141,7 @@ if (jPrint >= 2) then
   end if
   if (MxConstr > 0) write(u6,Frmt) 'Spin deviation',s2uhf-s2CNO
 end if
-iSpn = int(suhf+Half)
+iSpn = int(suhf+Half,kind=iwp)
 iMult = 2*iSpn+1
 call Put_iScalar('Multiplicity',iMult)
 call Add_Info('E_SCF',[EneV],1,iTol)
@@ -187,6 +187,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine PrFin0

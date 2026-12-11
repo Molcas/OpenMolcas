@@ -18,6 +18,7 @@ subroutine ORTHO1(S,U,V,N,M)
 !
 ! ********** IBM-3090 Release 88 10 10 **********
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -28,7 +29,6 @@ integer(kind=iwp), intent(in) :: N, M
 integer(kind=iwp) :: I, IBASE, J, JBASE
 real(kind=wp) :: OVL, OVL1, XNORM
 real(kind=wp), parameter :: THR = 0.2_wp
-real(kind=wp), external :: DDot_
 
 IBASE = 1
 

@@ -63,6 +63,4 @@ do a=n,0,-1
   end do
 end do
 
-return
-
 end subroutine ContEI

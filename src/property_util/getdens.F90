@@ -20,12 +20,13 @@ subroutine GetDens(FName,Density)
 !             January 2000                                             *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use PrpPnt, only: Den, nDen, nOcc, nVec, Occ, Vec
 use Basis_Info, only: nBas
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
 #ifdef _HDF5_
-use mh5, only: mh5_is_hdf5, mh5_open_file_r, mh5_close_file
+use mh5, only: mh5_close_file, mh5_is_hdf5, mh5_open_file_r
 #endif
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, Two
@@ -98,7 +99,7 @@ if (Density) then
       ictv = ictv+nBas(iIrrep)
       icto = icto+1
     end do
-    ictd = ictd+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+    ictd = ictd+nTri_Elem(nBas(iIrrep))
   end do
   iadVec = iadDen
   iadOcc = iadDen

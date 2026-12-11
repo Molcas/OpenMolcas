@@ -78,6 +78,4 @@ do
 end do
 isFreeUnit = kan
 
-return
-
 end function isFreeUnit

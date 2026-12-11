@@ -14,7 +14,9 @@
 
 subroutine Diagr(A,N,EIG,EW,SINV,AUX,AUXI)
 
-use Constants, only: One, Zero
+use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_, dgemm_
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -31,12 +33,10 @@ call DGEMM_('N','N',n,n,n,One,Aux,n,Sinv,n,Zero,Eig,n)
 call dGemm_tri('T','N',n,n,n,One,SINV,n,EIG,n,Zero,AUXI,n)
 
 call unitmat(Eig,N)
-call dCopy_(N*(N+1)/2,AUXI,1,AUX,1)
+call dCopy_(nTri_Elem(N),AUXI,1,AUX,1)
 !call NIDiag(AUXI,EIG,N,N)
 call NIDiag_New(AUXI,EIG,N,N)
 call vEig(N,AUXI,EW)
 call SortEig(EW,Eig,n,n,1,.false.)
-
-return
 
 end subroutine Diagr

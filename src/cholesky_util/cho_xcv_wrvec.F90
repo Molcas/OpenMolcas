@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_WrVec(irc,Vec,l_Vec,NVT,l_NVT,myRankSP,l_myRankSP,SP)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: write partial Cholesky vectors to disk.

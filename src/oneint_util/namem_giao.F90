@@ -57,6 +57,4 @@ Mem2 = max(Mem2_EF,Mem2_NA,kab*max(lcd_EF,lcd_NA))
 
 Mem = Mem0+Mem1+Mem2
 
-return
-
 end subroutine NAMem_GIAO

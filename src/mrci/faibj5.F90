@@ -17,7 +17,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: LENBUF, JTURN, IBUF(NBITM3+2)
 real(kind=wp), intent(in) :: BUF(NBITM3)
-real(kind=wp), intent(inout) :: ABIJ(NVSQ), AIBJ(NVSQ)
+real(kind=wp), intent(inout) :: AIBJ(NVSQ), ABIJ(NVSQ)
 integer(kind=iwp) :: i
 
 if (LENBUF > 0) then
@@ -31,7 +31,5 @@ if (LENBUF > 0) then
     end do
   end if
 end if
-
-return
 
 end subroutine faibj5

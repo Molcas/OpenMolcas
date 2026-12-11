@@ -60,6 +60,4 @@ else
 
 end if
 
-return
-
 end subroutine ReaW3

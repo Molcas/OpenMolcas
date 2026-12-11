@@ -193,8 +193,6 @@ end if
 low = k
 igh = l
 
-return
-
 contains
 
 ! .......... in-line procedure for row and column exchange ..........

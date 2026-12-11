@@ -44,6 +44,4 @@ jt(0,-1) = cx2*(zx+Onei*zy)
 
 jt(0,0) = zz
 
-return
-
 end subroutine cart2tensor

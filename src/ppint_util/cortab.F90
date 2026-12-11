@@ -12,6 +12,7 @@
 subroutine cortab(binom,dfac,eps,lmf,lml,lmx,lmy,lmz,lmax,lmn1u,ndfac,zlm)
 ! Tables for core potential and spin-orbit integrals.
 
+use Index_Functions, only: nTri_Elem
 use ppint_arrays, only: hpt, hwt
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, One, Three
@@ -20,7 +21,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: lmax, lmn1u, ndfac
 #define _LSIZE_ ((lmax*(lmax+2)*(lmax+4)/3)*(lmax+3)+(lmax+2)**2*(lmax+4))/16
-real(kind=wp), intent(out) :: binom(lmn1u*(lmn1u+1)/2), dfac(ndfac), &
+real(kind=wp), intent(out) :: binom(nTri_Elem(lmn1u)), dfac(ndfac), &
                               zlm(_LSIZE_)
 real(kind=wp), intent(in) :: eps
 integer(kind=iwp), intent(out) :: lmf((lmax+1)**2), lml((lmax+1)**2), &
@@ -263,7 +264,5 @@ end do
 !  mr(3,i) = i+2
 !  iadd = 4-iadd
 !end do
-
-return
 
 end subroutine cortab

@@ -24,8 +24,8 @@ implicit none
 real(kind=wp) :: dmwdot
 integer(kind=iwp), intent(in) :: nAt, mAt
 real(kind=wp), intent(in) :: A(3,nAt), B(3,nAt)
-real(kind=wp) :: Fact, TMass, tmp, xMass
 integer(kind=iwp) :: i, iAt, iCnt, iCnttp, nData
+real(kind=wp) :: Fact, TMass, tmp, xMass
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: W(:)
 integer(kind=iwp), external :: iDeg
@@ -60,7 +60,5 @@ do iCnttp=1,nCnttp
 end do
 call mma_deallocate(W)
 dmwdot = tmp/TMass
-
-return
 
 end function dmwdot

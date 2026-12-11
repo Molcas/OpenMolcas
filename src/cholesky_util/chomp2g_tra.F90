@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_Tra(COrb1,COrb2,Diag,DoDiag,iMoType1,iMoType2)
-!
 ! Jonas Bostrom, Dec. 2004.
 !
 ! Purpose: transform Cholesky vectors to (pq) MO basis.
@@ -28,7 +27,7 @@ implicit none
 real(kind=wp), intent(in) :: COrb1(*), COrb2(*)
 real(kind=wp), intent(_OUT_) :: Diag(*)
 logical(kind=iwp), intent(in) :: DoDiag
-integer(kind=iwp) :: iMoType1, iMoType2
+integer(kind=iwp), intent(in) :: iMoType1, iMoType2
 integer(kind=iwp) :: iSym, iVecType, kOffD, lw
 real(kind=wp), allocatable :: TraMax(:)
 

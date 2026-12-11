@@ -28,7 +28,7 @@ do iHarm=1,nDim,Inc
   write(u6,*)
 
   write(frmt,'(A,I3,A)') '(A12,1x,',Jnc,'F10.2)'
-  Line = ' '
+  Line = ''
   write(Line,frmt) 'Freq.',(EVal(i),i=iHarm,iHarm+Jnc-1)
   do i=1,120
     if (Line(i:i) == '-') Line(i:i) = 'i'
@@ -38,7 +38,5 @@ do iHarm=1,nDim,Inc
 
   write(u6,*)
 end do
-
-return
 
 end subroutine GFPrnt_i

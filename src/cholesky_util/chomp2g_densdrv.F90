@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_DensDrv(irc,EOcc,EVir,EFro,CMO)
-!
 ! Jonas Bostrom, Feb 2010
 !
 ! Purpose: To Compute MP2 density from Cholesky MO-vectors and

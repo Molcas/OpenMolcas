@@ -25,6 +25,4 @@ else
   CovRadT = CovRadT_(i)
 end if
 
-return
-
 end function CovRadT

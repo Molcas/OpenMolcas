@@ -11,6 +11,7 @@
 
 subroutine grc42y(a,b,c,mvec,ssa,ssb,ix)
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -82,7 +83,7 @@ do sb1=1,nsym
     nhelp21 = dimm(a%d(0,1),sa1)
     nhelp22 = dimm(a%d(0,2),sa2)
     if ((ntest1 == 1) .and. (sa1 == sa2)) then
-      nhelp2 = nhelp21*(nhelp21-1)/2
+      nhelp2 = nTri_Elem(nhelp21-1)
     else
       nhelp2 = nhelp21*nhelp22
     end if
@@ -91,7 +92,7 @@ do sb1=1,nsym
     nhelp41 = dimm(a%d(0,3),sa3)
     nhelp42 = dimm(a%d(0,4),sa4)
     if ((ntest2 == 1) .and. (sa3 == sa4)) then
-      nhelp4 = nhelp41*(nhelp41-1)/2
+      nhelp4 = nTri_Elem(nhelp41-1)
     else
       nhelp4 = nhelp41*nhelp42
     end if
@@ -109,7 +110,5 @@ do sb1=1,nsym
   end do
 end do
 ix = ix-1
-
-return
 
 end subroutine grc42y

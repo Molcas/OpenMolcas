@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_WRBUF(LENGTH,BUF,IBUF,LENBUF,IUNIT)
-!
 ! Purpose: write buffer to disk.
 
 use Definitions, only: wp, iwp

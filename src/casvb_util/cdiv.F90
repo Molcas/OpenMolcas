@@ -28,6 +28,4 @@ s = brs**2+bis**2
 cr = (ars*brs+ais*bis)/s
 ci = (ais*brs-ars*bis)/s
 
-return
-
 end subroutine cdiv

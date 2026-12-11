@@ -37,6 +37,4 @@ do iGrid=1,mGrid
   end do
 end do
 
-return
-
 end subroutine TransActMO2

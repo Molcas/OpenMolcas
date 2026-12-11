@@ -33,6 +33,4 @@ else
 end if
 call mma_deallocate(cmo2)
 
-return
-
 end subroutine getmo_cvb

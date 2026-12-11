@@ -37,6 +37,4 @@ do symm=1,nsym
   end do
 end do
 
-return
-
 end subroutine mkampq

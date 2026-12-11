@@ -79,6 +79,4 @@ do symi=1,nsym
   end do
 end do
 
-return
-
 end subroutine DefT3par

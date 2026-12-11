@@ -15,6 +15,7 @@ subroutine nevint(nAshT,INT1,INT2,Hbar,Htilde)
 
 use Index_Functions, only: iTri, nTri_Elem
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use caspt2_global, only: FIMO
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: IfChol, NAES, NBSQT, NBTCH, NBTCHES, NISH, NORB, NSYM
@@ -22,6 +23,7 @@ use Symmetry_Info, only: Mul
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -103,7 +105,7 @@ if (IfChol) then
 
       !! int2(tuvx) = (tu|vx)
       !! This can be computed without frozen orbitals
-      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
 
       LBRASM = 1
       do ISYI=1,NSYM
@@ -208,7 +210,5 @@ do iAshI=1,NASHT ! nAsh(iSym)
     Htilde(iAshI,jAshI) = Htilde(iAshI,jAshI)-Scal
   end do
 end do
-
-return
 
 end subroutine nevint

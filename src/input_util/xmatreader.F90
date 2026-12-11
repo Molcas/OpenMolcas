@@ -27,15 +27,15 @@ integer(kind=iwp), intent(in) :: iZMUnit, LuWr, nAskAtoms
 integer(kind=iwp), intent(out) :: nAtoms, nXAtoms, nBasis, nxbas, iErr
 character(len=*), intent(inout) :: xb_label(*), xb_bas(*)
 integer(kind=iwp) :: i, istatus, iXU, NA, NAtom, Nwords
-logical(kind=iwp) :: IreadHere, Skip
 real(kind=wp) :: Dist
+logical(kind=iwp) :: IreadHere, Skip
 character(len=80) :: Line
 character(len=24) :: Words(7)
 character(len=3) :: Command
 integer(kind=iwp), external :: isFreeUnit
 
-xb_label(1) = ' '
-xb_bas(1) = ' '
+xb_label(1) = ''
+xb_bas(1) = ''
 nxbas = 1
 
 iErr = 0
@@ -55,7 +55,7 @@ do
   if (istatus /= 0) return
   if (Line(1:1) /= '*') exit
 end do
-if (Line == ' ') Skip = .true.
+if (Line == '') Skip = .true.
 Command = Line(1:3)
 call UpCase(Command)
 if (Command == 'END') Skip = .true.
@@ -104,7 +104,7 @@ if (.not. Skip) then
     end if
     if (NAtom >= 0) nAtoms = nAtoms+1
     if (NAtom == -1) nXAtoms = nXAtoms+1
-    if (nAtoms+nXAtoms > size(NAT)) then
+    if (nAtoms+nXAtoms > size(NAT,kind=iwp)) then
       iErr = 1
       write(LuWr,*) ' [XMatReader]: Too many atoms'
       write(LuWr,*) '               ',Line
@@ -126,11 +126,9 @@ if (.not. Skip) then
 end if
 ! Pre-check Basis Set consistency  BasReq: Atom requiring Basis Set
 nBasis = 0
-do i=1,size(BasReq)
+do i=1,size(BasReq,kind=iwp)
   if (BasReq(i)) nBasis = nBasis+1
 end do
-
-return
 
 contains
 

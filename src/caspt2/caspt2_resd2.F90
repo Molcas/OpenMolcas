@@ -57,9 +57,9 @@ do j=1,nCol
           sigma = One/eps**p
           delta_inv = delta_inv*(One-exp(-sigma*abs(delta)**p))
         end if
-            !! The following SCAL is the actual residual
+        !! The following SCAL is the actual residual
         scal = One-(dIn(i)+dIs(j))*delta_inv
-            !! Another scaling is required for lambda
+        !! Another scaling is required for lambda
         scal = -scal*delta_inv
 
         W1(i,j) = scal*W1(i,j)

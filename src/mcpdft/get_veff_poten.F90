@@ -33,7 +33,7 @@ use rasscf_global, only: lsquare, NACPR2, nfint
 use Orbital_Spaces, only: ntot1, ntot2
 use mcpdft_output, only: iprglb
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none

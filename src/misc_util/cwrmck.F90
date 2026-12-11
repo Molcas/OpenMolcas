@@ -34,8 +34,6 @@ subroutine cWrMCK_Internal(cData)
   call WrMCK(rc,Option,InLab,iComp,iData,iSymLab)
   nullify(iData)
 
-  return
-
 end subroutine cWrMCK_Internal
 
 end subroutine cWrMCK

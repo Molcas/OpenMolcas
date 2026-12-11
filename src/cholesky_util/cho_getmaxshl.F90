@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETMAXSHL(DIASH,SMAX,ISHLAB)
-!
 ! Purpose: Get max. shell pair and update DIASH.
 
 use Cholesky, only: nnShl

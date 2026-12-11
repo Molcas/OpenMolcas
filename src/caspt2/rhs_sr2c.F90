@@ -36,6 +36,7 @@ use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 use caspt2_global, only: LUSBT
 use EQSOLV, only: IDSTMAT, IDTMAT
 use fake_GA, only: GA_Arrays
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

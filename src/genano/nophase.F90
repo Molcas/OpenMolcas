@@ -36,6 +36,4 @@ do i=1,n
   sgn = -sgn
 end do
 
-return
-
 end subroutine NOphase

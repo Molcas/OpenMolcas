@@ -529,6 +529,4 @@ else
 
 end if
 
-return
-
 end subroutine map42

@@ -53,6 +53,4 @@ if (Seward_Activated) then
 
 end if
 
-return
-
 end subroutine ClsSew

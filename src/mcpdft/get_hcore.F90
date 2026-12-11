@@ -24,7 +24,7 @@
 
 subroutine get_hcore(hcore)
 
-use onedat, only: snoori, snonuc
+use onedat, only: snonuc, snoori
 use Orbital_Spaces, only: ntot1
 use Definitions, only: wp, iwp, u0
 

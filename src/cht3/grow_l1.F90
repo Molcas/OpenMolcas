@@ -23,8 +23,6 @@ real(kind=wp), intent(in) :: tmp(nc,no,dima)
 
 !mp write(u6,*) 'grow_l1i ',dima
 
-l1(:,:,last+1:last+dima) = tmp
-
-return
+l1(:,:,last+1:last+dima) = tmp(:,:,:)
 
 end subroutine grow_l1

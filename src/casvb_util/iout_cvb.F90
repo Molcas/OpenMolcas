@@ -28,6 +28,4 @@ b2 = a2
 write(b3,'(i12)') ii
 write(u6,'(1x,3a)') b1,b2,b3
 
-return
-
 end subroutine iout_cvb

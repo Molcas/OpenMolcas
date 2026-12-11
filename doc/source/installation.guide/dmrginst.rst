@@ -9,6 +9,12 @@ Installation of CheMPS2--|molcas| interface for DMRG calculations
      :local:
      :backlinks: none
 
+The DMRG interfaces (CMake options ``DMRG`` for QCMaquis, ``BLOCK`` and
+``CHEMPS2``) and the Dice interface (``DICE``) can be enabled in any combination
+in the same installation. A calculation chooses one with :kword:`CISOlver` in
+:program:`RASSCF` (or :kword:`ActiveSpaceOptimizer` in :program:`DMRGSCF`); with
+only one DMRG interface enabled, :kword:`DMRG` selects it.
+
 The CheMPS2--|molcas| interface requires the following components:
 The CheMPS2--|molcas| interface :cite:`Phung2016,Wouters2016`,
 based on the Block--|molcas| interface :cite:`Nakatani2017`,

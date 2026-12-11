@@ -64,6 +64,4 @@ call flush(Lu)
 call flush(Lu)
 #endif
 
-return
-
 end subroutine xflush

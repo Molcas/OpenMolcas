@@ -21,6 +21,7 @@ subroutine CmbnS2(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Hess,nHess,DAO,IfHs
 
 use Index_Functions, only: C_Ind, iTri, nTri_Elem1
 use Symmetry_Info, only: iChTbl, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Four, OneHalf
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,6 @@ integer(kind=iwp) :: i, ia(3), iax, iay, ib(3), ibx, iby, iCar, iCh, iCnt, iCoor
                      iyaMax, iybMax, jCar, jCnt, jCoor, kCoor, nDAO
 real(kind=wp) :: Fact, ps, rtemp
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 !EAW 970912 ixyz = ixLoc(DAO(1,1,1))
 !iRout = 134
@@ -43,7 +43,7 @@ real(kind=wp), external :: DDot_
 iStb(0) = iu
 iStb(1) = iv
 
-rKappa(:) = rKappa*Zeta**(-OneHalf)
+rKappa(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 !if (iPrint >= 99) then
 !  call RecPrt(' In CmbnS2: Zeta  ',' ',Zeta,1,nZeta)
 !  call RecPrt(' In CmbnS2: rKappa',' ',rKappa,1,nZeta)
@@ -96,7 +96,7 @@ do iax=0,la
           do jCoor=1,iCoor-1
             i = iTri(iCoor,jCoor)
             if (IfHss(0,iCoor-1,0,jCoor-1)) then
-              rFinal(:,ipa,ipb,i) = rKappa
+              rFinal(:,ipa,ipb,i) = rKappa(:)
               do kCoor=1,3
                 if ((kCoor == iCoor) .or. (kCoor == jCoor)) then
                   if (ia(kCoor) > 0) then
@@ -173,7 +173,5 @@ do iIrrep=0,nIrrep-1
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnS2

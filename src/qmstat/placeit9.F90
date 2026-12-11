@@ -55,6 +55,4 @@ Cordst(1,:) = Coord(1,:)-Tx
 Cordst(2,:) = Coord(2,:)-Ty
 Cordst(3,:) = Coord(3,:)-Tz
 
-return
-
 end subroutine PlaceIt9

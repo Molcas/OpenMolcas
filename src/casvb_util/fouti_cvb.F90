@@ -20,24 +20,24 @@ implicit none
 integer(kind=iwp), intent(in) :: ni
 real(kind=wp), intent(in) :: fi(ni)
 character(len=*), intent(in) :: a1, a2
+integer(kind=iwp) :: i, ichar0, ichar9, ipos
+logical(kind=iwp) :: done
 character(len=46) :: b2
 character(len=15) :: b1
 character(len=12) :: b3
-integer(kind=iwp) :: i, ichar0, ichar9, ipos
-logical(kind=iwp) :: done
 real(kind=wp), parameter :: hge = 1.0e20_wp
 
 b1 = a1
 b2 = a2
 b3 = '     ......'
 write(u6,'(/,1x,3a)') b1,b2,b3
-b2 = ' '
+b2 = ''
 ! Find IPOS : position of I index in string
-ichar0 = ichar('0')
-ichar9 = ichar('9')
+ichar0 = ichar('0',kind=iwp)
+ichar9 = ichar('9',kind=iwp)
 done = .false.
 do ipos=15,1,-1
-  if ((ichar(b1(ipos:ipos)) >= ichar0) .and. (ichar(b1(ipos:ipos)) <= ichar9)) then
+  if ((ichar(b1(ipos:ipos),kind=iwp) >= ichar0) .and. (ichar(b1(ipos:ipos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if
@@ -53,7 +53,5 @@ do i=1,ni
     write(u6,'(1x,3a)') b1,b2,b3
   end if
 end do
-
-return
 
 end subroutine fouti_cvb

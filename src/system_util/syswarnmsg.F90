@@ -50,6 +50,4 @@ else
 end if
 call SysPutsEnd()
 
-return
-
 end subroutine SysWarnMsg

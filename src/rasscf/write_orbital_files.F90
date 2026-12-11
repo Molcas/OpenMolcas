@@ -12,17 +12,16 @@
 module write_orbital_files
 
 use Orbital_Spaces, only: nAsh, nBas, nDel, nFro, nIsh, nSym, nTot, nTot2
-use CI_Input, only: iSpin, nActel, nElec3, nHole1, nRs1, nRs2, nRs3, stSym
-use rasscf_global, only: nConf
-use CI_Input, only: iDoGas, nGAS, nGssh
+use CI_Input, only: iDoGas, iSpin, nActel, nElec3, nGAS, nGssh, nHole1, nRs1, nRs2, nRs3, stSym
+use rasscf_global, only: BName, E2Act, FDiag, header, iOrbTyp, iPt2, iRoot, iToc, lRoots, maxorbout, nConf, nRoots, title, Weight
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-logical :: write_orb_per_iter = .false.
+logical(kind=iwp) :: write_orb_per_iter = .false.
 
 interface get_typeidx
   module procedure :: RAS_get_typeidx, GAS_get_typeidx
@@ -43,13 +42,10 @@ contains
 subroutine OrbFiles(JOBIPH,IPRLEV)
 
   use fortran_strings, only: str
-  use rasscf_global, only: BName, E2Act, FDiag, header, iOrbTyp, iPt2, iRoot, iToc, lRoots, maxorbout, nRoots, title, Weight
   use PrintLevel, only: USUAL
   use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
   use RASDim, only: MxIter, MxTit
-  use Definitions, only: u6
 
-  implicit none
   integer(kind=iwp), intent(in) :: JobIph, iPrlev
   integer(kind=iwp) :: iDisk, iNDType(7,8), iRt, lUVVVec
   real(kind=wp) :: Energy, PotNucDummy
@@ -175,8 +171,8 @@ subroutine OrbFiles(JOBIPH,IPRLEV)
     end if
     call dDaFile(JobIph,2,CMO,ntot2,iDisk)
     call dDaFile(JobIph,2,Occ,ntot,iDisk)
-    if (IPRLEV >= USUAL) write(u6,'(6X,A,I3,3A)') 'Spin density orbitals for root ',irt,' are written to the ',trim(filename), &
-                                                  ' file'
+    if (IPRLEV >= USUAL) &
+      write(u6,'(6X,A,I3,3A)') 'Spin density orbitals for root ',irt,' are written to the ',trim(filename),' file'
     write(VecTyp,'(A,I3)') '* RASSCF spin density orbitals for root number',IRT
     !------------------------------------------------------------------*
     !     Write  orbitals                                              *
@@ -193,9 +189,7 @@ subroutine OrbFiles(JOBIPH,IPRLEV)
   call mma_deallocate(CMO)
   call mma_deallocate(Occ)
 
-  return
-
-end subroutine
+end subroutine OrbFiles
 
 function RAS_get_typeidx(nFro,nIsh,nRs1,nRs2,nRs3,nBas,nDel) result(typeidx)
 
@@ -237,15 +231,15 @@ subroutine putOrbFile(CMO,orbital_E,iDoGAS)
   logical(kind=iwp), intent(in) :: iDoGAS
   integer(kind=iwp) :: file_id, typeidx(7,8)
   real(kind=wp), allocatable :: occ_number(:)
-  character(len=*), parameter :: filename = 'ORTHORB', orbfile_title = 'Orbitals after Orthonormalization.'
   integer(kind=iwp), parameter :: arbitrary_magic_number = 50
+  character(len=*), parameter :: filename = 'ORTHORB', orbfile_title = 'Orbitals after Orthonormalization.'
 
   file_id = isfreeunit(arbitrary_magic_number)
   if (.not. iDoGas) then
-    typeidx = get_typeidx(nFro,nIsh,nRs1,nRs2,nRs3,nBas,nDel)
+    typeidx(:,:) = get_typeidx(nFro,nIsh,nRs1,nRs2,nRs3,nBas,nDel)
 
   else
-    typeidx = get_typeidx(nFro,nIsh,nGSSH,nBas,nDel)
+    typeidx(:,:) = get_typeidx(nFro,nIsh,nGSSH,nBas,nDel)
   end if
 
   ! TODO(Oskar): Implement proper occupation number reading.

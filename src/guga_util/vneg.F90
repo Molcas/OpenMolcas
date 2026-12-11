@@ -25,6 +25,4 @@ do I=0,IAB-1
   B(1+I*IB) = -A(1+I*IA)
 end do
 
-return
-
 end subroutine VNEG

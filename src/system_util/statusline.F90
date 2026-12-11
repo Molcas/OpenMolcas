@@ -47,6 +47,4 @@ call molcas_open(Lu,'status')
 write(Lu,'(A,A)') STR,trim(STR1)
 close(Lu)
 
-return
-
 end subroutine StatusLine

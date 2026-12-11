@@ -20,8 +20,8 @@ use Definitions, only: iwp, u5, u6
 implicit none
 private
 
-logical(kind=iwp) :: Spool_On = .true.
 integer(kind=iwp) :: LuRd = u5, LuWr = u6
+logical(kind=iwp) :: Spool_On = .true.
 
 public :: Close_LuSpool, Disable_Spool, LuRd, LuWr, Set_Spool, SpoolInp
 
@@ -46,14 +46,13 @@ subroutine SpoolInp(LuSpool)
 !***********************************************************************
 
   use UnixInfo, only: ProgName
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(out) :: LuSpool
   integer(kind=iwp) :: iEnd
   logical(kind=iwp) :: Exists
   character(len=len(ProgName)) :: PName
   character(len=128) :: FileName
-  integer(kind=iwp) :: IsFreeUnit
+  integer(kind=iwp), external :: IsFreeUnit
 
   ! Get the name of the module
 

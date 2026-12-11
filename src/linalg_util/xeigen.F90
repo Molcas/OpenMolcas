@@ -13,6 +13,7 @@ subroutine XEIGEN(NVEC,NA,N,A,EVR,EVI,VECS,IERR)
 ! Computes eigenvalues and optionally (right) eigenvectors of a
 ! general square matrix
 
+use LAPACK_wrappers, only: dgeev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,7 @@ JR = 'N'
 if (NVEC /= 0) JR = 'V'
 IERR = 0
 call DGEEV_(JL,JR,N,A,NA,EVR,EVI,VECS,NA,VECS,NA,TMP,-1,IERR)
-NW = int(TMP(1))
+NW = int(TMP(1),kind=iwp)
 call mma_allocate(WRK,NW)
 call DGEEV_(JL,JR,N,A,NA,EVR,EVI,VECS,NA,VECS,NA,WRK,NW,IERR)
 call mma_deallocate(WRK)

@@ -14,16 +14,15 @@
 subroutine OLagVVVO(iSym,NBSQT,lT2AO,MaxVec_PT2,DPT2AO,DPT2CAO,FPT2AO,FPT2CAO,T2AO,DIA,DI,FIFA,FIMO,A_PT2)
 
 use iSD_data, only: iSD
-use caspt2_global, only: LuAPT2, LuCMOPT2, LuGAMMA, OLag
-use caspt2_global, only: CMOPT2
+use caspt2_global, only: CMOPT2, LuAPT2, LuCMOPT2, LuGAMMA, OLag
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: IFDW, IFMSCOUP, IFRMS, IFSADREF, IFXMS, iRlxRoot, JSTATE, NBAS, NBAST, NBMX, NFRO, NISH, NSSH, &
-                         NSTATE, NSYM
+use caspt2_module, only: IFDW, IFMSCOUP, IFRMS, IFSADREF, IFXMS, iRlxRoot, JSTATE, NBAS, NBAST, NBMX, NFRO, NISH, NSSH, NSTATE, NSYM
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use caspt2_global, only: nOLag
 use caspt2_module, only: NFROT
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

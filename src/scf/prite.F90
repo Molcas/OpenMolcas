@@ -98,7 +98,7 @@ else if (jPrint >= 2) then
   if (.not. Set_Shift) then
     if (abs(EneV) > 1.0e3_wp) then
       Shift = abs(EneV)*1.0e-3_wp
-      Shift = real(int(Shift),kind=wp)*1.0e3_wp
+      Shift = real(int(Shift,kind=iwp),kind=wp)*1.0e3_wp
       write(u6,*)
       write(u6,'(1X,A,f10.0,A)') 'The total and one-electron energies are shifted by a value of ',Shift,' a.u.'
       write(u6,*)

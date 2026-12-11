@@ -32,6 +32,4 @@ do IROW=0,NROW-1
   B(1+IROW*(ICB+IRB)) = Two*B(1+IROW*(ICB+IRB))
 end do
 
-return
-
 end subroutine DSQ

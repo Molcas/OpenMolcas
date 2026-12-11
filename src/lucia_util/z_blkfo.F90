@@ -30,7 +30,7 @@ subroutine Z_BLKFO(ISPC,ISM,IATP,IBTP,NBATCH,NBLOCK)
 !
 ! Jeppe Olsen, Feb. 98
 
-use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI1BT, CIBT, CLBT, CLEBT, IDC, MXNTTS, NIRREP, NSTSO, NOCTYP
+use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI1BT, CIBT, CLBT, CLEBT, IDC, MXNTTS, NIRREP, NOCTYP, NSTSO
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_

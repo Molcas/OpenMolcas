@@ -77,6 +77,4 @@ end do
 
 write(u6,*) ' T1 test :',bad
 
-return
-
 end subroutine Chck_T1

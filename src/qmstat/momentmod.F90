@@ -14,6 +14,7 @@ subroutine MomentMod(Re,NRe,Cmo,nBRe,nBNRe,LindMOs,iS1,iS2,First,DiffMax)
 use qmstat_global, only: iPrint
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -25,16 +26,15 @@ logical(kind=iwp), intent(in) :: LindMOs(nBNRe)
 logical(kind=iwp), intent(inout) :: First
 real(kind=wp), intent(out) :: DiffMax
 integer(kind=iwp) :: i, icomp, iopt, irc, iSmLbl, j, kaunt1, nSize1, nSize2
+real(kind=wp) :: Diffx, Diffy, Diffz, DipNRe(3), DipRe(3)
 character(len=8) :: Label
-real(kind=wp) :: Diffx, Diffy, Diffz, DipRe(3), DipNRe(3)
 real(kind=wp), allocatable :: D(:), Dsq(:,:), DxM(:,:), DxRe(:), DyM(:,:), DyRe(:), DzM(:,:), DzRe(:), TEMP(:,:)
-real(kind=wp), external :: Ddot_
 
 if (First .and. (iPrint >= 5)) then
   write(u6,*)
   write(u6,*) '     Modifications of dipoles by renormalization and basis reduction.'
   write(u6,*)
-  write(u6,*) '     State pair    |  Difference '
+  write(u6,*) '     State pair    |  Difference'
   write(u6,*) '     --------------|---------------------'
   First = .false.
 end if
@@ -109,8 +109,6 @@ call mma_deallocate(DxM)
 call mma_deallocate(DyM)
 call mma_deallocate(DzM)
 call mma_deallocate(TEMP)
-
-return
 
 99 format('     ',2I3,'          ',3(A,F10.7),A)
 

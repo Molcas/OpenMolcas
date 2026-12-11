@@ -20,24 +20,24 @@ implicit none
 integer(kind=iwp), intent(in) :: ni, nj
 real(kind=wp), intent(in) :: fij(ni,nj)
 character(len=*), intent(in) :: a1, a2
+integer(kind=iwp) :: i, ichar0, ichar9, ipos, j, jpos
+logical(kind=iwp) :: done
 character(len=46) :: b2
 character(len=15) :: b1
 character(len=12) :: b3
-integer(kind=iwp) :: i, ichar0, ichar9, ipos, j, jpos
-logical(kind=iwp) :: done
 real(kind=wp), parameter :: hge = 1.0e20_wp
 
 b1 = a1
 b2 = a2
 b3 = '     ......'
 write(u6,'(/,1x,3a)') b1,b2,b3
-b2 = ' '
+b2 = ''
 ! Find IPOS/JPOS : position of I/J indices in string
-ichar0 = ichar('0')
-ichar9 = ichar('9')
+ichar0 = ichar('0',kind=iwp)
+ichar9 = ichar('9',kind=iwp)
 done = .false.
 do jpos=15,1,-1
-  if ((ichar(b1(jpos:jpos)) >= ichar0) .and. (ichar(b1(jpos:jpos)) <= ichar9)) then
+  if ((ichar(b1(jpos:jpos),kind=iwp) >= ichar0) .and. (ichar(b1(jpos:jpos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if
@@ -48,7 +48,7 @@ if (.not. done) then
 end if
 done = .false.
 do ipos=jpos-1,1,-1
-  if ((ichar(b1(ipos:ipos)) >= ichar0) .and. (ichar(b1(ipos:ipos)) <= ichar9)) then
+  if ((ichar(b1(ipos:ipos),kind=iwp) >= ichar0) .and. (ichar(b1(ipos:ipos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if
@@ -67,7 +67,5 @@ do j=1,nj
     end if
   end do
 end do
-
-return
 
 end subroutine foutij_cvb

@@ -29,7 +29,7 @@ nVV = sum(nSsh(:)**2)
 nOrb = 0
 do iSym=1,nSym
   iE = nOrb+nFro(iSym)+nIsh(iSym)
-  nAct(iSym) = count(OrbE(iE+1:iE+nAsh(iSym)) < Zero)
+  nAct(iSym) = count(OrbE(iE+1:iE+nAsh(iSym)) < Zero,kind=iwp)
   nOrb = nOrb+nBas(iSym)
 end do
 
@@ -87,8 +87,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if

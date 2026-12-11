@@ -22,6 +22,4 @@ real(kind=wp), intent(in) :: Fvv(nv,nv)
 
 Hvv(:,:) = Fvv(:,addbe+1:addbe+dimbe)
 
-return
-
 end subroutine DfH_Hvv1

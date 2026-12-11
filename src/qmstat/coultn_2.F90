@@ -29,6 +29,4 @@ T3 = Quart*RB**3
 TB = (One+C)**2*(T1+T2+T3)*ExpB
 CoulTN_2 = dSepInv**2*(One-TA-TB)
 
-return
-
 end function CoulTN_2

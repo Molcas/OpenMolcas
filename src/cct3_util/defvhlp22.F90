@@ -54,6 +54,4 @@ do a=2,dimva
   end do
 end do
 
-return
-
 end subroutine defvhlp22

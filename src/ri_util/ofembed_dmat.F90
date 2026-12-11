@@ -26,11 +26,9 @@ call NameRun('AUXRFIL') ! switch RUNFILE name
 
 call mma_allocate(D_var,nDens,Label='D_var')
 call get_dArray('D1aoVar',D_var,nDens)
-Dens(:) = Dens-D_var
+Dens(:) = Dens(:)-D_var(:)
 call mma_deallocate(D_Var)
 
 call NameRun('#Pop')    ! switch back to old RUNFILE name
-
-return
 
 end subroutine OFembed_dmat

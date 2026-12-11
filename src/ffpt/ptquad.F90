@@ -17,19 +17,20 @@ subroutine PtQuad(H0,RR,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nAtoms, nBas, nSym, ComStk, ComVal, Coor
+use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero, Two, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(inout) :: H0(nSize), RR(nSize), Temp(nTemp)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-logical(kind=iwp) :: Exec, Orig, Diag
-integer(kind=iwp) :: idum(1), iAtm, iCmp, iComp, iDiag, iOpt1, iOpt2, iRc, iSyLbl, jDiag, nInts
+integer(kind=iwp) :: iAtm, iCmp, iComp, iDiag, idum(1), iOpt1, iOpt2, iRc, iSyLbl, jDiag, nInts
 real(kind=wp) :: Alpha, Cntr(3), X, XOrig, Y, YOrig, Z, ZOrig
+logical(kind=iwp) :: Diag, Exec, Orig
+character(len=20) :: PriLbl
+character(len=8) :: Label
 integer(kind=iwp), parameter :: DiComp(3) = [1,4,6]
 logical(kind=iwp), parameter :: Debug = .false.
 
@@ -48,9 +49,7 @@ Exec = Exec .or. ComStk(2,2,1,4)
 Exec = Exec .or. ComStk(2,2,1,5)
 Exec = Exec .or. ComStk(2,2,1,6)
 Exec = Exec .or. ComStk(2,2,1,7)
-if (.not. Exec) then
-  return
-end if
+if (.not. Exec) return
 
 !----------------------------------------------------------------------*
 !     Check if a origin has been specified                             *
@@ -77,7 +76,7 @@ if (Orig) then
   if (ComStk(2,2,2,4)) then
     iAtm = int(ComVal(2,2,2,4),kind=iwp)
     if (Debug) write(u6,'(6X,A,I2)') 'Origin of perturbation is centered at atom ',iAtm
-    if (iAtm < 0 .or. iAtm > nAtoms) then
+    if ((iAtm < 0) .or. (iAtm > nAtoms)) then
       write(u6,*) 'PtOkt0: You specified a invalid atom number as the origin of the perturbation operator.'
       call Abend()
     end if
@@ -121,7 +120,7 @@ if (Diag) then
     X = Temp(nInts+1)
     Y = Temp(nInts+2)
     Z = Temp(nInts+3)
-    if (X /= XOrig .or. Y /= YOrig .or. Z /= ZOrig) then
+    if ((X /= XOrig) .or. (Y /= YOrig) .or. (Z /= ZOrig)) then
       write(u6,*) 'PtOkt0: Input error, no matching center is found.'
       call Abend()
     end if
@@ -134,7 +133,7 @@ if (Diag) then
     RR(nInts+4) = RR(nInts+4)+Alpha*Temp(nInts+4)
     if (Debug) then
       write(u6,'(6X,A,F8.6)') 'weight =',ComVal(2,2,1,iComp)
-      PriLbl = 'MltPl  2; Comp =    '
+      PriLbl = 'MltPl  2; Comp ='
       write(PriLbl(19:20),'(I2)') iComp
       call PrDiOp(PriLbl,nSym,nBas,Temp)
     end if
@@ -167,7 +166,7 @@ do iComp=1,6
     X = Temp(nInts+1)
     Y = Temp(nInts+2)
     Z = Temp(nInts+3)
-    if (X /= XOrig .or. Y /= YOrig .or. Z /= ZOrig) then
+    if ((X /= XOrig) .or. (Y /= YOrig) .or. (Z /= ZOrig)) then
       write(u6,*) 'PtOkt0: Input error, no matching center is found.'
       call Abend()
     end if
@@ -184,13 +183,13 @@ do iComp=1,6
       H0(nInts+4) = H0(nInts+4)-Alpha*Temp(nInts+4)
       if (Debug) then
         write(u6,'(6X,A,F8.6)') 'weight =',ComVal(2,2,1,iComp)
-        PriLbl = 'MltPl  2; Comp =    '
+        PriLbl = 'MltPl  2; Comp ='
         write(PriLbl(19:20),'(I2)') iComp
         call PrDiOp(PriLbl,nSym,nBas,Temp)
       end if
     end if
   end if
-  if (iComp == iDiag .and. iComp /= DiComp(3)) then
+  if ((iComp == iDiag) .and. (iComp /= DiComp(3))) then
     jDiag = jDiag+1
     iDiag = DiComp(jDiag)
   end if
@@ -205,8 +204,6 @@ end if
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

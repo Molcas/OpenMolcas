@@ -63,6 +63,4 @@ call SysPutsEnd()
 !write(u6,'(A,A)') '*** ',STR(jj:)
 !write(u6,'(A)') '*** '
 
-return
-
 end subroutine WarningMessage

@@ -25,6 +25,4 @@ do I=1,N
   A(IND(I)) = B(I)
 end do
 
-return
-
 end subroutine SCATTER

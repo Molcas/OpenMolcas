@@ -12,8 +12,9 @@
 subroutine dBMult(dCdQ,QC,nQQ,nDim,nLambda)
 
 use Slapaf_Info, only: dBM, idBM, mq, nqBM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -22,7 +23,7 @@ real(kind=wp), intent(in) :: dCdQ(nQQ,nLambda)
 real(kind=wp), intent(out) :: QC(nDim**2,nLambda)
 integer(kind=iwp) :: i_Dim, idB, iElem, ijDim, iq, jdim, nElem
 real(kind=wp) :: dBqR
-real(kind=wp), allocatable :: X(:,:), K(:,:)
+real(kind=wp), allocatable :: K(:,:), X(:,:)
 
 QC(:,:) = Zero
 
@@ -52,7 +53,5 @@ do iq=1,mq
   idB = idB+nElem**2
 end do
 call mma_deallocate(X)
-
-return
 
 end subroutine dBMult

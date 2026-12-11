@@ -27,6 +27,4 @@ do i=1,no
   ij = ij+i
 end do
 
-return
-
 end subroutine Ext_L0

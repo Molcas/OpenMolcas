@@ -45,6 +45,4 @@ end do
 call mma_deallocate(dBQQ)
 call mma_deallocate(K)
 
-return
-
 end subroutine dBPrint

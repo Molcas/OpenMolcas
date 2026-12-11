@@ -40,7 +40,7 @@ end do
 ! Add this atom to the list
 
 nAtoms = nAtoms+1
-Coor(:,nAtoms) = R
+Coor(:,nAtoms) = R(:)
 iRef = nAtoms
 !call RecPrt('Coor(updated)',' ',Coor,3,nAtoms)
 !write(u6,*) 'nSym=',nSym
@@ -52,7 +52,7 @@ iRef = nAtoms
 
 outer: do iSym=1,nSym-1
   !write(u6,*) 'iOper(iSym)=',iOper(iSym)
-  Q(:) = R
+  Q(:) = R(:)
   if (btest(iOper(iSym),0)) Q(1) = -Q(1)
   if (btest(iOper(iSym),1)) Q(2) = -Q(2)
   if (btest(iOper(iSym),2)) Q(3) = -Q(3)
@@ -61,12 +61,10 @@ outer: do iSym=1,nSym-1
     if ((Q(1) == Coor(1,iAtom)) .and. (Q(2) == Coor(2,iAtom)) .and. (Q(3) == Coor(3,iAtom))) cycle outer
   end do
   nAtoms = nAtoms+1
-  Coor(:,nAtoms) = Q
+  Coor(:,nAtoms) = Q(:)
 end do outer
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Process_Coor

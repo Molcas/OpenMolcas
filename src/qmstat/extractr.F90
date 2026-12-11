@@ -19,7 +19,7 @@ integer(kind=iwp), intent(in) :: iLu, i9, nState, iExtr_Eig
 real(kind=wp), intent(in) :: Etot, xyzMy(3), Hmat(nTri_Elem(iExtr_Eig)), C(nState,nState), xyzQu(6), ExpVal(4,nState), &
                              ExpCento(4,nState), ENR, ENP
 logical(kind=iwp), intent(in) :: lExtr(*)
-integer(kind=iwp) :: i, ind, j, nDim
+integer(kind=iwp) :: i, ind, nDim
 
 write(iLu,*) '<<<<<<<Configuration ',i9,'>>>>>>>'
 if (lExtr(1)) then
@@ -43,8 +43,8 @@ if (lExtr(4)) then
 end if
 if (lExtr(5)) then
   write(iLu,*) 'Corresponding eigenvectors'
-  do j=1,iExtr_Eig
-    write(iLu,'(5(F15.8))') C(:,j)
+  do i=1,iExtr_Eig
+    write(iLu,'(5(F15.8))') C(:,i)
   end do
 end if
 if (lExtr(6)) then
@@ -67,11 +67,9 @@ if (lExtr(7)) then
   else
     nDim = nState
   end if
-  do j=1,nDim
+  do i=1,nDim
     write(iLu,'(2(F15.8))') ExpCento(:,i)
   end do
 end if
-
-return
 
 end subroutine ExtractR

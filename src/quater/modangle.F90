@@ -19,7 +19,7 @@ real(kind=wp) :: modangle
 real(kind=wp), intent(in) :: angle, ref
 integer(kind=iwp) :: n
 
-n = int(Two*angle/ref)
+n = int(Two*angle/ref,kind=iwp)
 
 modangle = angle-n*ref
 

@@ -82,6 +82,4 @@ NOCC = (NEL+KTYP-1+MINOP)/2
 call IWRTMA(KCNF,1,NOCC,1,NOCC)
 #endif
 
-return
-
 end subroutine GETCNF

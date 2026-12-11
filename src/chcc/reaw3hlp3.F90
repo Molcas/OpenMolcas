@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: dima, dimbe, dimb, no, LunAux
 real(kind=wp), intent(out) :: Ww(dima,dimbe,dimb,no), Wx(dima*dimbe*dimb*no)
-character(len=8) :: LunName
+character(len=8), intent(in) :: LunName
 integer(kind=iwp) :: a, b, beabi, i, length
 
 ! read block (be",a"|b"_i)
@@ -42,7 +42,5 @@ do i=1,no
     end do
   end do
 end do
-
-return
 
 end subroutine ReaW3hlp3

@@ -33,8 +33,8 @@ if (jPrint < 2) return
 write(u6,*)
 call CollapseOutput(1,'Convergence information')
 iDummy_run = 0
-cUHF = '    '
-if (nD == 2) cUHF = 'UHF '
+cUHF = ''
+if (nD == 2) cUHF = 'UHF'
 Label = Meth(1:10)
 if (nIter(nIterP) > 0) then
   write(u6,'(31x,A,A,A)') cUHF,Label,' iterations: Energy and convergence statistics'

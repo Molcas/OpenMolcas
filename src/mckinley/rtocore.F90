@@ -27,6 +27,7 @@ subroutine RToCore(F,nBeta,ishll,lb,iAng,nveccb)
 use Index_Functions, only: nTri_Elem1
 use Real_Spherical, only: ipSph, RSph
 use Basis_Info, only: Shells
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -65,7 +66,5 @@ call DgeTMo(Tmp1,nTri_Elem1(lb)*nVecCB,nTri_Elem1(lb)*nVecCB,nBasisi*nBeta*(2*iA
 
 call mma_deallocate(Tmp2)
 call mma_deallocate(Tmp1)
-
-return
 
 end subroutine RToCore

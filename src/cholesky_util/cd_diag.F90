@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CD_Diag(CD_Vec,Restart,Converged,Thr,ThrNeg,ThrFail,DiaInp,Diag,Buf,nDim,lBuf,ErrStat,NumCho,irc)
-!
 ! Thomas Bondo Pedersen, October 2004.
 !
 ! Purpose: set up diagonal for general Cholesky decomposition.

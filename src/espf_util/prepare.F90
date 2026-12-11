@@ -14,7 +14,7 @@ subroutine Prepare(nGrdPt,Grid,B,GrdI)
 
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iChTbl
+use Symmetry_Info, only: iChTbl, nIrrep
 use Disp, only: ChDisp, Dirct, Disp_Fac, IndDsp, InxDsp, lDisp, Mult_Disp
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -33,8 +33,8 @@ LuWr = u6
 ! Copy the grid coordinates and weights in ONE array
 ! This is the only solution I found to pass info trough oneel_g !
 
-GrdI(1:3,:) = Grid
-GrdI(4,:) = B
+GrdI(1:3,:) = Grid(:,:)
+GrdI(4,:) = B(:)
 
 nCnttp_Valence = 0
 do iCnttp=1,nCnttp
@@ -108,7 +108,5 @@ if (nDisp /= mDisp) then
   write(LuWr,*) ' Wrong number of symmetry adapted displacements',nDisp,'=/=',mDisp
   call Abend()
 end if
-
-return
 
 end subroutine Prepare

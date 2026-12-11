@@ -19,6 +19,7 @@ subroutine CalcP2MOCube(P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MO
 
 use nq_pdft, only: lft, lGGA
 use nq_Info, only: IOff_Ash, IOff_BasAct, mIrrep, nAsh, NASHT
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -29,7 +30,7 @@ real(kind=wp), intent(out) :: P2MOCube(NASHT,mGrid), P2MOCubex(NASHT,nPMO3p), P2
                               MOs(NASHT,mGrid), MOx(NASHT,mGrid), MOy(NASHT,mGrid), MOz(NASHT,mGrid)
 real(kind=wp), intent(in) :: TabMO(mAO,mGrid,nMOs), P2Unzip(NASHT,NASHT,NASHT,NASHT)
 logical(kind=iwp), intent(in) :: do_grad
-integer(kind=iwp) :: IIrrep, iGrid, IOff1, IOff2, NASHT2, NASHT3
+integer(kind=iwp) :: iGrid, IIrrep, IOff1, IOff2, NASHT2, NASHT3
 logical(kind=iwp) :: lftGGA
 real(kind=wp), allocatable :: P2MO1(:), P2MOSquare(:)
 
@@ -94,7 +95,5 @@ do iGrid=1,mGrid
 end do
 call mma_deallocate(P2MO1)
 call mma_deallocate(P2MOSquare)
-
-return
 
 end subroutine CalcP2MOCube

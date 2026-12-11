@@ -13,8 +13,8 @@ subroutine gugadrt_rst(id,nndd)
 !*******************************************
 ! 10 may 2007 - revised by wyb
 
-use gugadrt_global, only: iseg_downwei, iprint, iintbit, ja, ja_sys, jb, jb_sys, jc_sys, jd, jj, jm, jroute_sys, js, jt, jv, kk, &
-                          lsm_inn, max_innorb, max_node, mxnode, n_ref, n16int, n32int, ng_sm, no, norb_act, norb_all, norb_dz, &
+use gugadrt_global, only: iintbit, iprint, iseg_downwei, ja, ja_sys, jb, jb_sys, jc_sys, jd, jj, jm, jroute_sys, js, jt, jv, kk, &
+                          lsm_inn, max_innorb, max_node, mxnode, n16int, n32int, n_ref, ng_sm, no, norb_act, norb_all, norb_dz, &
                           norb_inn, ns_sm, nu_ad
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -22,12 +22,12 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: id, nndd
-integer(kind=iwp) :: i, iabcbit, idd, iextbit, ii, iiabkm(1:n16int), iextii(n32int), iextjj(n32int), im, imd, ims, imt, it, &
+integer(kind=iwp) :: i, iabcbit, idd, iextbit, iextii(n32int), iextjj(n32int), ii, iiabkm(1:n16int), im, imd, ims, imt, it, &
                      ivalid, iysum, j, j1, j2, j3, j4, ja0, jac, jaj, jajk, jatmp, jb0, jbj, jbjk, jbtmp, jc0, jde, jds, ji, &
                      jjabkm(1:n16int), jk, jkabkm(1:n16int), jmj, jmjk, jmtmp, jp, jp0, jpe, jps, jq1, jq2, jq3, jq4, k0, kj1, &
                      kkj, kkjk, kktmp, kttmp, l, lr, mxtnode, nabcbit, nextbit, nm, node, nrefbit
 logical(kind=iwp) :: flag
-integer(kind=iwp), allocatable :: jabkm(:,:), ind(:,:), idjj(:,:), iwy(:,:), itm(:), noh(:)
+integer(kind=iwp), allocatable :: idjj(:,:), ind(:,:), itm(:), iwy(:,:), jabkm(:,:), noh(:)
 
 ! estimate memory
 if (n_ref > 20) then
@@ -58,8 +58,8 @@ no(1:norb_dz+1) = 0
 jabkm(1:n16int,1:mxtnode) = 0
 ind(1:n32int,0:mxtnode) = 0
 idjj(1:4,0:mxtnode) = 0
-iwy = 0
-itm = 0
+iwy(:,:) = 0
+itm(:) = 0
 nrefbit = n32int
 jj(1:4,0:max_node) = 0
 
@@ -488,23 +488,17 @@ do idd=no(norb_inn-1)+1,id
   if ((jaj == 0) .and. (jbj == 0) .and. (jmj == 1)) jv = idd
   if ((jaj == 0) .and. (jbj == 1)) then
     do i=1,ng_sm
-      if (jmj == i) then
-        jd(i) = idd
-      end if
+      if (jmj == i) jd(i) = idd
     end do
   end if
   if ((jaj == 0) .and. (jbj == 2)) then
     do i=1,ng_sm
-      if (jmj == i) then
-        jt(i) = idd
-      end if
+      if (jmj == i) jt(i) = idd
     end do
   end if
   if ((jaj == 1) .and. (jbj == 0)) then
     do i=1,ng_sm
-      if (jmj == i) then
-        js(i) = idd
-      end if
+      if (jmj == i) js(i) = idd
     end do
   end if
 end do
@@ -561,7 +555,7 @@ end do
 
 it = mxnode
 itm(1) = 1
-noh = 0
+noh(:) = 0
 noh(norb_dz) = mxnode
 do lr=norb_dz,norb_inn-1
   do jp=no(lr)+1,no(lr+1)
@@ -607,9 +601,7 @@ do jpe=mxnode+1,id
   do i=1,4
     iwy(i,jp) = iwy(i,jpe)
     ji = idjj(i,jpe)
-    if (itm(ji) /= 0) then
-      jj(i,jp) = ji
-    end if
+    if (itm(ji) /= 0) jj(i,jp) = ji
   end do
 end do
 
@@ -669,8 +661,6 @@ call mma_deallocate(noh)
 !close(21)
 
 call writedrt(id)
-
-return
 
 506 format('          j       k       a       b      jm      j0      j1      j2      j3')
 !508 format(3x,a10,1x,i5,1x,16i8)

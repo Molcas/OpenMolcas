@@ -57,6 +57,4 @@ else
   call GetTauHlp2(Tau,T1,dima,adda,no,nv)
 end if
 
-return
-
 end subroutine GetTau

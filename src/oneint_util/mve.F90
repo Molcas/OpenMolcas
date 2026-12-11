@@ -49,20 +49,22 @@ end do
 do ib=0,nb
   do ia=0,na
     do iCar=1,3
-      rV2Int(:,iCar,ia,ib,1) = Four*Alpha**2*Sxyz(:,iCar,ia+2,ib)-Two*Alpha*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib)
+      rV2Int(:,iCar,ia,ib,1) = Four*Alpha(:)**2*Sxyz(:,iCar,ia+2,ib)-Two*Alpha(:)*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib)
       if (ia >= 2) rV2Int(:,iCar,ia,ib,1) = rV2Int(:,iCar,ia,ib,1)+real(ia*(ia-1),kind=wp)*Sxyz(:,iCar,ia-2,ib)
 
-      rV2Int(:,iCar,ia,ib,2) = Four*Beta**2*Sxyz(:,iCar,ia,ib+2)-Two*Beta*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia,ib)
+      rV2Int(:,iCar,ia,ib,2) = Four*Beta(:)**2*Sxyz(:,iCar,ia,ib+2)-Two*Beta(:)*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia,ib)
       if (ib >= 2) rV2Int(:,iCar,ia,ib,2) = rV2Int(:,iCar,ia,ib,2)+real(ib*(ib-1),kind=wp)*Sxyz(:,iCar,ia,ib-2)
 
-      rV4Int(:,iCar,ia,ib) = Four*Alpha**2*Four*Beta**2*Sxyz(:,iCar,ia+2,ib+2)- &
-                             Four*Alpha**2*Two*Beta*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia+2,ib)- &
-                             Four*Beta**2*Two*Alpha*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib+2)+ &
-                             Two*Alpha*real(2*ia+1,kind=wp)*Two*Beta*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia,ib)
+      rV4Int(:,iCar,ia,ib) = Four*Alpha(:)**2*Four*Beta(:)**2*Sxyz(:,iCar,ia+2,ib+2)- &
+                             Four*Alpha(:)**2*Two*Beta(:)*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia+2,ib)- &
+                             Four*Beta(:)**2*Two*Alpha(:)*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib+2)+ &
+                             Two*Alpha(:)*real(2*ia+1,kind=wp)*Two*Beta(:)*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia,ib)
       if (ia >= 2) rV4Int(:,iCar,ia,ib) = rV4Int(:,iCar,ia,ib)+real(ia*(ia-1),kind=wp)* &
-                                          (Four*Beta**2*Sxyz(:,iCar,ia-2,ib+2)-Two*Beta*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia-2,ib))
+                                          (Four*Beta(:)**2*Sxyz(:,iCar,ia-2,ib+2)- &
+                                           Two*Beta(:)*real(2*ib+1,kind=wp)*Sxyz(:,iCar,ia-2,ib))
       if (ib >= 2) rV4Int(:,iCar,ia,ib) = rV4Int(:,iCar,ia,ib)+real(ib*(ib-1),kind=wp)* &
-                                          (Four*Alpha**2*Sxyz(:,iCar,ia+2,ib-2)-Two*Alpha*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib-2))
+                                          (Four*Alpha(:)**2*Sxyz(:,iCar,ia+2,ib-2)- &
+                                           Two*Alpha(:)*real(2*ia+1,kind=wp)*Sxyz(:,iCar,ia,ib-2))
       if ((ia >= 2) .and. (ib >= 2)) rV4Int(:,iCar,ia,ib) = rV4Int(:,iCar,ia,ib)+ &
                                                             real(ia*(ia-1)*ib*(ib-1),kind=wp)*Sxyz(:,iCar,ia-2,ib-2)
     end do

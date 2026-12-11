@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Init_I(Frac,lVec,LocDbg)
-!
 ! Purpose: allocate and initialize vector buffer.
 !          (Internal run mode.)
 
@@ -52,7 +51,7 @@ if ((Frac <= Zero) .or. (Frac > One) .or. (lVecTot < 1)) then
   l_ChVBuf_Sym(1:nSym) = 0
 else
   call mma_MaxDBLE(l_Max)
-  l_ChVBuf = int(Frac*real(l_Max,kind=wp))
+  l_ChVBuf = int(Frac*real(l_Max,kind=wp),kind=iwp)
   if ((l_ChVBuf < nSym) .or. (l_ChVBuf < lVecTot)) then
     l_ChVBuf = 0
     ip_ChVBuf_Sym(1:nSym) = 0
@@ -66,10 +65,10 @@ else
     else
       MemLeft = l_ChVBuf-nSym*MemEach
       l_ChVBuf_Sym(1) = MemEach+MemLeft
-      if (real(l_ChVBuf_Sym(1),kind=wp) > xMemMax(1)) l_ChVBuf_Sym(1) = int(xMemMax(1))
+      if (real(l_ChVBuf_Sym(1),kind=wp) > xMemMax(1)) l_ChVBuf_Sym(1) = int(xMemMax(1),kind=iwp)
       do iSym=2,nSym
         l_ChVBuf_Sym(iSym) = MemEach
-        if (real(l_ChVBuf_Sym(iSym),kind=wp) > xMemMax(iSym)) l_ChVBuf_Sym(iSym) = int(xMemMax(iSym))
+        if (real(l_ChVBuf_Sym(iSym),kind=wp) > xMemMax(iSym)) l_ChVBuf_Sym(iSym) = int(xMemMax(iSym),kind=iwp)
       end do
     end if
     l_ChVBuf = sum(l_ChVBuf_Sym(1:nSym))

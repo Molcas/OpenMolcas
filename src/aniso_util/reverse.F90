@@ -36,6 +36,4 @@ A_inv(3,3) = A(1,1)*A(2,2)-A(2,1)*A(1,2)
 
 A_inv(:,:) = A_inv(:,:)/det
 
-return
-
 end subroutine REVERSE

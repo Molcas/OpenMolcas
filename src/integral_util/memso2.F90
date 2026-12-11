@@ -127,6 +127,4 @@ else
 
 end if
 
-return
-
 end function MemSO2

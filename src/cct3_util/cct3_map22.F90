@@ -33,7 +33,7 @@ if (nfact == 1) then
 
   if (p == 1) then
     !1* (2)
-    b(1:dimp,1:dimq) = a
+    b(1:dimp,1:dimq) = a(:,:)
   else
     !2* (1)
     do pp=1,dimp
@@ -55,7 +55,7 @@ else
 
   if (p == 1) then
     !1* (2)
-    b(1:dimp,1:dimq) = -a
+    b(1:dimp,1:dimq) = -a(:,:)
   else
     !2* (1)
     do pp=1,dimp
@@ -64,7 +64,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine cct3_map22

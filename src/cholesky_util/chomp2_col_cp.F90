@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Col_cp(X,nRow,nCol,S,nSRow,iSRow)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: copy subblock of matrix.

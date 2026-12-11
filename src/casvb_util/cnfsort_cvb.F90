@@ -56,6 +56,4 @@ iconfs(:,:) = iconfs2(:,:)
 call mma_deallocate(ioncty)
 call mma_deallocate(iconfs2)
 
-return
-
 end subroutine cnfsort_cvb

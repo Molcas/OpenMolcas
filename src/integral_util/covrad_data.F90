@@ -57,6 +57,6 @@ real(kind=wp), parameter :: CovRad_(0:86) = [0.000_wp, &                        
                                                       2.381_wp,2.400_wp,2.457_wp,2.532_wp,2.816_wp, &                   ! Os-Hg
                                                                2.797_wp,2.778_wp,2.759_wp,2.759_wp,2.740_wp,2.710_wp]   ! Tl-Rn
 
-public :: CovRadT_, CovRad_
+public :: CovRad_, CovRadT_
 
 end module CovRad_Data

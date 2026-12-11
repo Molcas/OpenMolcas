@@ -26,7 +26,7 @@ subroutine Input_Seward(lOPTO)
 
 use Sizes_of_Seward, only: S
 use Basis_Info, only: nBas
-use Gateway_global, only: Test, PrPrt, Primitive_Pass
+use Gateway_global, only: Primitive_Pass, PrPrt, Test
 use Gateway_Info, only: Do_GuessOrb
 use Symmetry_Info, only: nIrrep
 use PrintLevel, only: nPrint, Show
@@ -38,9 +38,9 @@ implicit none
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: iRout
 logical(kind=iwp), save :: Show_Save
-logical(kind=iwp), external :: Reduce_Prt
 character(len=LenIn), allocatable :: Mamn(:)
 integer(kind=iwp), parameter :: nMamn = MaxBfn+MaxBfn_Aux
+logical(kind=iwp), external :: Reduce_Prt
 
 !                                                                      *
 !***********************************************************************
@@ -94,9 +94,7 @@ call SOCtl_Seward(Mamn,nMamn)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (Test) then
-  return
-end if
+if (Test) return
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -112,6 +110,5 @@ call mma_deallocate(Mamn)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Input_Seward

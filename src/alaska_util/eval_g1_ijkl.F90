@@ -20,8 +20,8 @@ use iSD_data, only: iSD, nSD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: CutInt
 use eval_arrays, only: PSO, Scr
-use setup, only: nSkal => mSkal
-use RICD_Info, only: RI_3C, RI_2C
+use setup, only: mSkal
+use RICD_Info, only: RI_2C, RI_3C
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -35,13 +35,13 @@ real(kind=wp), intent(inout) :: Temp(nGrad)
 real(kind=wp), intent(in) :: A_Int
 integer(kind=iwp) :: iBasAO, iBasi, iBasn, iBsInc, iCar, ijklA, iSD4(0:nSD,4), iSh, jBasAO, jBasj, jBasn, jBsInc, JndGrd(3,4), &
                      kBasAO, kBask, kBasn, kBsInc, lBasAO, lBasl, lBasn, lBsInc, MemMax, nijkl, nPairs, nQuad, nSO
-logical(kind=iwp) :: ABCDeq, JfGrad(3,4), No_batch
 real(kind=wp) :: Coor(3,4), PMax
+logical(kind=iwp) :: ABCDeq, JfGrad(3,4), No_batch
 integer(kind=iwp), external :: MemSO2_P
 logical(kind=iwp), external :: EQ
 
 PMax = Zero
-nPairs = nTri_Elem(nSkal)
+nPairs = nTri_Elem(mSkal)
 nQuad = nTri_Elem(nPairs)
 
 if (.not. allocated(Sew_Scr)) then
@@ -49,7 +49,7 @@ if (.not. allocated(Sew_Scr)) then
   if (MemMax > 8000) MemMax = MemMax-8000
   call mma_allocate(Sew_Scr,MemMax,Label='Sew_Scr')
 else
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
 end if
 
 #ifdef _DEBUGPRINT_
@@ -144,12 +144,12 @@ do iBasAO=1,iBasi,iBsInc
         ! Fetch the T_i,j,kappa, lambda corresponding to
         ! kappa = k, lambda = l
 
-        call PGet0(nijkl,PSO,nSO,Scr,size(Scr),nQuad,PMax,iSD4)
+        call PGet0(nijkl,PSO,nSO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
         if (A_Int*PMax < CutInt) return
 
         ! Compute gradients of shell quadruplet
 
-        call TwoEl_g(Coor,Temp,nGrad,JfGrad,JndGrd,PSO,nijkl,nSO,Scr,size(Scr),iSD4)
+        call TwoEl_g(Coor,Temp,nGrad,JfGrad,JndGrd,PSO,nijkl,nSO,Scr,size(Scr,kind=iwp),iSD4)
 
 #       ifdef _DEBUGPRINT_
         call PrGrad(' In Drvg1: Grad',Temp,nGrad)

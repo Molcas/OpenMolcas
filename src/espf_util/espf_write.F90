@@ -39,9 +39,9 @@ write(IPotFl,'(A10,ES27.20)') 'DELTAR    ',DeltaR
 write(IPotFl,'(A10,I10)') 'GRIDTYPE  ',iGrdTyp
 write(IPotFl,'(A10,I10)') 'LEBORD    ',nLebPt
 write(IPotFl,'(A10,I10)') 'GRID      ',nGrdPt
-if (DoTinker) write(IPotFl,'(A10)') 'TINKER    '
-if (lMorok) write(IPotFl,'(A10)') 'LA_MOROK  '
-if (DoCEFld) write(IPotFl,'(A10)') 'CEFLD     '
+if (DoTinker) write(IPotFl,'(A)') 'TINKER'
+if (lMorok) write(IPotFl,'(A)') 'LA_MOROK'
+if (DoCEFld) write(IPotFl,'(A)') 'CEFLD'
 if (nMult > 0) then
   write(IPotFl,'(A10,I10)') 'MULTIPOLE ',nMult
   iMlt = 1
@@ -56,7 +56,7 @@ if (nMult > 0) then
     end if
   end do
 end if
-write(IPotFl,'(A10)') 'ENDOFESPF '
+write(IPotFl,'(A)') 'ENDOFESPF'
 close(IPotFl)
 
 if (Show_espf .or. (iPL >= 4)) then
@@ -67,9 +67,9 @@ if (Show_espf .or. (iPL >= 4)) then
   write(u6,'(A10,I10)') ' GRIDTYPE ',iGrdTyp
   write(u6,'(A10,I10)') ' LEBORD   ',nLebPt
   write(u6,'(A10,I10)') ' GRID     ',nGrdPt
-  if (DoTinker) write(u6,'(A10)') ' TINKER   '
-  if (lMorok) write(u6,'(A10)') ' LA_MOROK '
-  if (DoCEFld) write(u6,'(A10)') ' CEFLD    '
+  if (DoTinker) write(u6,'(A)') ' TINKER'
+  if (lMorok) write(u6,'(A)') ' LA_MOROK'
+  if (DoCEFld) write(u6,'(A)') ' CEFLD'
   if (nMult > 0) then
     write(u6,'(A10,I10)') ' MULTIPOLE ',nMult
     iMlt = 1
@@ -84,7 +84,7 @@ if (Show_espf .or. (iPL >= 4)) then
       end if
     end do
   end if
-  write(u6,'(A10)') ' ENDOFESPF'
+  write(u6,'(A)') ' ENDOFESPF'
 end if
 
 ! Special case: Tinker is the driver of the QM/MM calculation.
@@ -107,7 +107,5 @@ if (Exists .and. Forces .and. (.not. DoTinker)) then
   call mma_deallocate(Grad)
   close(ITkQMMM)
 end if
-
-return
 
 end subroutine espf_write

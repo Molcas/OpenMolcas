@@ -46,7 +46,6 @@ subroutine DENSI2(I12,RHO1,RHO2,RHO2S,RHO2A,L,R,LUL,LUR,EXPS2,IDOSRHO1,SRHO1,IPA
 !
 ! Definition of L and R is picked up from CANDS
 ! with L being S and R being C
-!
 
 use Index_Functions, only: nTri_Elem
 use CandS, only: ICSM, ISSM, ISSPC
@@ -164,8 +163,8 @@ LSCR1 = MXSOOB
 LSCR1 = max(LSCR1,LCSBLK)
 ! JESPER: Should reduce I/O
 if (ENVIRO == 'RASSCF') then
-  LSCR1 = max(int(XISPSM(IREFSM,1)),MXSOOB)
-  if (PSSIGN /= Zero) LSCR1 = int(Two*XISPSM(IREFSM,1))
+  LSCR1 = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+  if (PSSIGN /= Zero) LSCR1 = int(Two*XISPSM(IREFSM,1),kind=iwp)
 end if
 if (IPRDEN >= 2) write(u6,*) ' ICISTR,LSCR1 ',ICISTR,LSCR1
 ! SCRATCH space for block of two-electron density matrix

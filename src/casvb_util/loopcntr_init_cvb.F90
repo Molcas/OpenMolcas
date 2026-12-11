@@ -140,6 +140,4 @@ if (inputmode == 2) then
   end if
 end if
 
-return
-
 end subroutine loopcntr_init_cvb

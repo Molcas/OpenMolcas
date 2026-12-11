@@ -30,6 +30,7 @@ subroutine Tra2A(ij_pair,ij_Bas_pairs,kl_Orb_pairs,kSym,lSym,kBas,lBas,kAsh,lAsh
 !                                                                      *
 !***********************************************************************
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -56,7 +57,5 @@ end if
 do kl=1,kl_Orb_pairs
   VXIJ(ij_pair,kl) = IJVX(kl)
 end do
-
-return
 
 end subroutine Tra2A

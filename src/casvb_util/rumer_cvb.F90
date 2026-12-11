@@ -24,7 +24,7 @@ integer(kind=iwp), intent(in) :: nel, nalf, nbet, ndet, ifns, kbasis, iprint, ns
 real(kind=wp), intent(out) :: bikcof(ndet,ifns)
 integer(kind=iwp) :: ia, iachek, ib, ii, indx, iorb, iswp, nbet2, rc
 real(kind=wp) :: abphase, bikvalue, scl
-integer(kind=iwp), allocatable :: ialfs(:), ibets(:), ioccswp(:,:), iw(:), locca(:), lnocca(:), maxspn(:), maxswp(:), minspn(:), &
+integer(kind=iwp), allocatable :: ialfs(:), ibets(:), ioccswp(:,:), iw(:), lnocca(:), locca(:), maxspn(:), maxswp(:), minspn(:), &
                                   minswp(:), nkspn(:), nkswp(:), xdet(:,:), xspin(:)
 integer(kind=iwp), external :: indget_cvb
 real(kind=wp), external :: party_cvb
@@ -161,8 +161,6 @@ call mma_deallocate(ibets)
 ! Normalise
 scl = One/sqrt(real(2**nbet,kind=wp))
 bikcof(:,:) = scl*bikcof(:,:)
-
-return
 
 6100 format(/,' Number of determinants per structure:',i4)
 6200 format(2x,i3,' ==> ',8(i2,'-',i2,3x))

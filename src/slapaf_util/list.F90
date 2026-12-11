@@ -54,6 +54,4 @@ do ii=1,nIter,inc
 end do
 write(u6,*)
 
-return
-
 end subroutine List

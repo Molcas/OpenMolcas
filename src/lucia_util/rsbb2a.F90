@@ -546,10 +546,8 @@ if (IDXSM /= 0) then
                 FACTORAB = One
 #               ifdef _CUDA_BLAS_
                 CudaStatus = 0
-                if (NPROCS == 1) then
-                  CudaStatus = LUCIA_RSBB2A_CUDA_ROUTE(SB,CB,XINT,CMap,CSign,SMap,SSign,NROW,NSB,NCB,IBOT,NIBTC,NKBTC,NIKT,NJLT, &
-                                                       FACTORAB)
-                end if
+                if (NPROCS == 1) CudaStatus = LUCIA_RSBB2A_CUDA_ROUTE(SB,CB,XINT,CMap,CSign,SMap,SSign,NROW,NSB,NCB,IBOT,NIBTC, &
+                                                                      NKBTC,NIKT,NJLT,FACTORAB)
                 if (CudaStatus == -1) then
                   call SYSABENDMSG('lucia_util/rsbb2a','CUDA execution failed','')
                 else if (CudaStatus /= 1) then
@@ -779,10 +777,8 @@ if (IDXSM /= 0) then
                   FACTORAB = FACX
 #                 ifdef _CUDA_BLAS_
                   CudaStatus = 0
-                  if (NPROCS == 1) then
-                    CudaStatus = LUCIA_RSBB2A_CUDA_ROUTE(SB,CB,XINT,CMap,CSign,SMap,SSign,NROW,NSB,NCB,IBOT,NIBTC,NKBTC,NIK,NJL, &
-                                                         FACTORAB)
-                  end if
+                  if (NPROCS == 1) CudaStatus = LUCIA_RSBB2A_CUDA_ROUTE(SB,CB,XINT,CMap,CSign,SMap,SSign,NROW,NSB,NCB,IBOT,NIBTC, &
+                                                                        NKBTC,NIK,NJL,FACTORAB)
                   if (CudaStatus == -1) then
                     call SYSABENDMSG('lucia_util/rsbb2a','CUDA execution failed','')
                   else if (CudaStatus /= 1) then

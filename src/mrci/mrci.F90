@@ -91,6 +91,4 @@ call DACLOS(Lu_27)
 call FastIO('STATUS')
 IRETURN = 0
 
-return
-
 end subroutine MRCI

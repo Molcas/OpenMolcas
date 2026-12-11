@@ -36,11 +36,11 @@ do iAtom=1,nAtoms
   if (iTabRow(iAnr(iAtom)) == 0) cycle
 
   x = Coor(1,iAtom)-xmin
-  ix = int(x/Box_Size)+1
+  ix = int(x/Box_Size,kind=iwp)+1
   y = Coor(2,iAtom)-ymin
-  iy = int(y/Box_Size)+1
+  iy = int(y/Box_Size,kind=iwp)+1
   z = Coor(3,iAtom)-zmin
-  iz = int(z/Box_Size)+1
+  iz = int(z/Box_Size,kind=iwp)+1
   iBox(1,iAtom) = ix
   iBox(2,iAtom) = iy
   iBox(3,iAtom) = iz
@@ -58,7 +58,5 @@ do iAtom=1,nAtoms
   iTab(Nr,ix,iy,iz) = iAtom
 
 end do
-
-return
 
 end subroutine Sort_to_Box

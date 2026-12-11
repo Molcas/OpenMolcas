@@ -142,8 +142,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: maxGrp = 32, maxSGrp = 64, &
-                                maxNod = 512
+integer(kind=iwp), parameter :: maxGrp = 32, maxNod = 512, maxSGrp = 64
 
 integer(kind=iwp) :: ABID(0:maxNod-1,maxGrp,maxGrp), BeAID(0:maxNod-1,maxGrp,maxGrp), BetaID(0:maxNod-1,maxGrp), DimGrpa(maxGrp), &
                      DimGrpaR(maxGrp), DimGrpbe(maxGrp), DimGrpv(maxGrp), DimSGrpa(maxSGrp), DimSGrpbe(maxSGrp), generkey, &
@@ -152,10 +151,12 @@ integer(kind=iwp) :: ABID(0:maxNod-1,maxGrp,maxGrp), BeAID(0:maxNod-1,maxGrp,max
                      PosHvo, PosHvv, PosOE, PosT1n, PosT1o, printkey, restkey, T2o2v4yes(maxSGrp,maxSGrp), W34DistKey, &
                      Xyes(maxGrp,maxGrp), XYyes(maxGrp,maxGrp)
 real(kind=wp) :: conv, TCpu, TCpu0, TCpu_l, TWall, TWall0, TWall_l
+! Note that Index_Functions cannot be used for module array sizes
+#define _nTri_Elem(x) (x)*(x+1)/2
+logical(kind=iwp) :: InqW3(_nTri_Elem(maxSGrp),maxSGrp), InqW4(_nTri_Elem(maxSGrp),_nTri_Elem(maxSGrp))
 character(len=6) :: I0Name, I1Name(maxGrp), I2Name(maxGrp,maxGrp), I3Name(maxGrp,maxGrp), L0Name, L1Name(maxGrp), &
                     L2Name(maxGrp,maxGrp), T2Name(maxGrp,maxGrp), Tmp1Name(maxGrp,maxGrp), Tmp2Name(maxGrp,maxGrp), &
                     Tmp3Name(maxSGrp,maxSGrp)
-logical(kind=iwp) :: InqW3(maxSGrp*(maxSGrp+1)/2,maxSGrp), InqW4(maxSGrp*(maxSGrp+1)/2,maxSGrp*(maxSGrp+1)/2)
 real(kind=wp), allocatable :: Ac(:,:,:,:), Bc(:,:,:,:), Gooc(:,:), Gvvc(:,:), Hooc(:,:), Hvoc(:,:), Hvvc(:,:), Jc(:,:,:,:), &
                               Kc(:,:,:,:), L0k(:,:,:), L1k(:,:,:), L2k(:,:,:), OEo(:), OEv(:), Q0(:,:,:,:), Q1(:,:,:,:), &
                               Q21(:,:,:,:), Q22(:,:,:,:), Q3(:,:,:,:), Q4(:,:,:,:), T1c(:,:), T2c(:,:,:,:)

@@ -47,6 +47,4 @@ else
 end if
 Mem = Mem+2*lalbm
 
-return
-
 end subroutine PPMmG

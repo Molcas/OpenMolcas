@@ -40,6 +40,4 @@ do j=1,dimj
   end do
 end do
 
-return
-
 end subroutine mktauhelp1

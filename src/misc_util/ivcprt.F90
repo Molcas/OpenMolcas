@@ -50,7 +50,7 @@ character(len=20) :: FRMT
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 0
@@ -65,7 +65,7 @@ if (lTitle > 0) then
   end do
   write(u6,*)
   write(u6,'(2X,A)') Line
-  do i=1,len_trim(Line)
+  do i=1,len_trim(Line,kind=iwp)
     Line(i:i) = '-'
   end do
   write(u6,'(2X,A)') Line
@@ -74,7 +74,7 @@ end if
 !----------------------------------------------------------------------*
 ! determine the printing format                                        *
 !----------------------------------------------------------------------*
-lFmt = len_trim(FmtIn)
+lFmt = len_trim(FmtIn,kind=iwp)
 if (lFmt /= 0) then
   FRMT = FmtIn
 else
@@ -87,13 +87,13 @@ else
   Temp = real(Xmax,kind=wp)
   Pmax = Zero
   if (abs(Temp) > 1.0e-72_wp) Pmax = log10(abs(Temp))
-  iPmax = int(One+Pmax)
+  iPmax = int(One+Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   if (Xmax < 0) iPmax = iPmax+1
   Temp = real(Xmin,kind=wp)
   Pmin = Zero
   if (abs(Temp) > 1.0e-72_wp) Pmin = log10(abs(Temp))
-  iPmin = int(One+Pmin)
+  iPmin = int(One+Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   if (Xmin < 0) iPmin = iPmin+1
   lNumbr = max(iPmax,iPmin)+1
@@ -118,6 +118,5 @@ write(u6,FRMT) X(:)
 !----------------------------------------------------------------------*
 ! End procedure                                                        *
 !----------------------------------------------------------------------*
-return
 
 end subroutine IVcPrt

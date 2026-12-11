@@ -308,6 +308,4 @@ else
   write(u6,'(10x,a)') 'Set PRLV >=3 to activate printing of this information.'
 end if
 
-return
-
 end subroutine pa_preigen

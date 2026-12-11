@@ -44,7 +44,7 @@ unused_var(iStabM)
 unused_var(PtChrg)
 unused_var(iAddPot)
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -151,7 +151,7 @@ else
 
   ipAOff = ipA-1
   do iBeta=1,nBeta
-    Array(ipAOff+1:ipAOff+nAlpha) = Alpha
+    Array(ipAOff+1:ipAOff+nAlpha) = Alpha(:)
     ipAOff = ipAOff+nAlpha
   end do
 

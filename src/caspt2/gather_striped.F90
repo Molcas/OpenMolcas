@@ -85,13 +85,13 @@ contains
 
 subroutine GATHER_STRIPED_SEND(SEND,NSEND,RECV,NRECV)
 
-use allgather_wrapper, only: allgather
+  use allgather_wrapper, only: allgather
 
-integer(kind=iwp), intent(in) :: NSEND, NRECV
-real(kind=wp), intent(in) :: SEND(NSEND)
-real(kind=wp), intent(out) :: RECV(NRECV)
+  integer(kind=iwp), intent(in) :: NSEND, NRECV
+  real(kind=wp), intent(in) :: SEND(NSEND)
+  real(kind=wp), intent(out) :: RECV(NRECV)
 
-call allgather(SEND,NSEND,RECV,NRECV)
+  call allgather(SEND,NSEND,RECV,NRECV)
 
 end subroutine GATHER_STRIPED_SEND
 

@@ -34,6 +34,7 @@ use Her_RW, only: HerR, HerW, iHerR, iHerW
 use Center_Info, only: dc
 use finfld, only: force
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -49,7 +50,7 @@ unused_var(nStabM)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -109,7 +110,5 @@ do iAlpha=1,nAlpha
 end do
 call CmbnMlt1(Array(ipRnxyz),nZeta,la,lb,Zeta,rKappa,rFinal,Array(ipAlph),Array(ipBeta),Grad,nGrad,DAO,IfGrad,IndGrd, &
               dc(mdc)%nStab,dc(ndc)%nStab,kOp,nOrdOp,Force)
-
-return
 
 end subroutine MltGrd

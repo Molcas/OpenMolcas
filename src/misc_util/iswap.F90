@@ -55,6 +55,4 @@ do i=0,N-1
   X(iX+i*incX) = Temp
 end do
 
-return
-
 end subroutine ISWAP

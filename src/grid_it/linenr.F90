@@ -37,6 +37,4 @@ do while (.true.)
   end if
 end do
 
-return
-
 end function LineNr

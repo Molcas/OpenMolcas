@@ -23,13 +23,11 @@ real(kind=wp), intent(inout) :: civbs(0:ndet), cvbdet(ndetvb)
 real(kind=wp), intent(in) :: orbs(norb,norb)
 integer(kind=iwp) :: icivbs
 
-icivbs = nint(civbs(0))
+icivbs = nint(civbs(0),kind=iwp)
 if (icnt_ci(icivbs) == 4) return
 
 call vb2cic_cvb(cvbdet,civbs)
 call applyts_cvb(civbs,orbs)
 icnt_ci(icivbs) = 4
-
-return
 
 end subroutine makecivbs_cvb

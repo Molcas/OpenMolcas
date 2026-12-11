@@ -69,6 +69,4 @@ do kCol=nMem_Col+1,m
   call dDaFile(lu_A,1,Scr(n+1),kCol,kAddr)
 end do
 
-return
-
 end subroutine Pivot_mat

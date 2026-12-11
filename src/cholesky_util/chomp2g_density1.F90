@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_density1(irc,EOcc,EVir,EFro,Wrk,lWrk)
-!
 ! Jonas Bostrom, Feb 2010
 !
 ! Purpose: To Compute MP2 density from Cholesky MO-vectors and
@@ -23,6 +22,7 @@ use Cholesky, only: nSym, NumCho
 use ChoMP2, only: AdrR1, AdrR2, iAdrOff, iFro, iOcc, iT1am, kFLagr, kLagr, kPab, kPai, kPaK, kPij, kPik, kWab, kWai, kWaK, kWij, &
                   kWiK, kWJK, lFLagr, lLagr, lPab, lPai, lPaK, lPij, lPiK, lUnit_F, LuRInv, LuUVec, LuVVec, LuWVec, lWab, lWai, &
                   lWaK, lWij, lWiK, lWJK, nFro, nMoMo, nMP2Vec, nOcc, nVir
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Four, Eight, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -170,8 +170,8 @@ Wrk(kPaK(1):kEndPaK-1) = Zero
 lWaK = nVir(1)*nFro(1)
 kWaK(1) = kEndPaK
 do iSym=2,nSym
-  kWaK(iSym) = kWaK(iSym-1)+nVir(iSym-1)*nOcc(iSym-1)
-  lWaK = lWaK+nVir(iSym)*nOcc(iSym)
+  kWaK(iSym) = kWaK(iSym-1)+nVir(iSym-1)*nFro(iSym-1)
+  lWaK = lWaK+nVir(iSym)*nFro(iSym)
 end do
 kEndWaK = kWaK(1)+lWaK
 Wrk(kWaK(1):kEndWaK-1) = Zero
@@ -711,6 +711,7 @@ do iSym=1,nSym
             call dGemm_('T','N',nOcc(iSymI),nOcc(iSymK),nVir(iSymB),Four,Wrk(kU+iOff),nVir(iSymB),Wrk(kLia+iOff),nVir(iSymB),One, &
                         Wrk(kWij(iSymK)),nOcc(iSymI))
           end if
+          iOff1 = iOff1+nOcc(iSymI)*nVir(iSymB)
         end do
       end do
 

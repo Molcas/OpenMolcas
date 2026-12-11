@@ -296,6 +296,4 @@ end if
 
 call mma_deallocate(negs)
 
-return
-
 end subroutine permvb2_cvb

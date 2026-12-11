@@ -154,6 +154,4 @@ else
   write(u6,*) ' Final test T2 off',bad,ntot
 end if
 
-return
-
 end subroutine Chck_T2n

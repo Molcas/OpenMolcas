@@ -30,7 +30,7 @@ subroutine RysEF(xyz2D,nArg,mArg,nRys,neMin,neMax,nfMin,nfMax,EFInt,meMin,meMax,
 !             Modified for decreased memory access January '94.        *
 !***********************************************************************
 
-use Index_Functions, only: iTri_Rev
+use Index_Functions, only: iTri_Rev, nTri_Elem1
 #ifndef _SPECIAL_
 use Index_Functions, only: C3_Ind
 #endif
@@ -71,8 +71,8 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-ne = (neMax+1)*(neMax+2)/2
-nf = (nfMax+1)*(nfMax+2)/2
+ne = nTri_Elem1(neMax)
+nf = nTri_Elem1(nfMax)
 
 do ief=1,ne*nf
   if_ = (ief-1)/ne+1
@@ -187,7 +187,5 @@ do iab=meMin,meMax
   end do
 end do
 #endif
-
-return
 
 end subroutine RysEF

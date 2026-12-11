@@ -17,6 +17,4 @@ implicit none
 
 matrixSet = .false.
 
-return
-
 end subroutine quaterinit

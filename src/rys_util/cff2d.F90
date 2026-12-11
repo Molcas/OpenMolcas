@@ -173,6 +173,4 @@ if (ncdMax /= 0) then
 end if
 #endif
 
-return
-
 end subroutine Cff2D

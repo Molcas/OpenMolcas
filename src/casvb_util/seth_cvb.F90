@@ -50,6 +50,4 @@ if (debug) then
 end if
 ncnt = ncnt+n
 
-return
-
 end subroutine seth_cvb

@@ -12,6 +12,7 @@
 subroutine ConInt(xyz,nCent,dE,Bf,lWrite_,Label,dBf,ldB,lIter)
 
 use Slapaf_Info, only: ApproxNADC, Energy, Energy0, Gx0, NADC
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, auTokJmol
 use Definitions, only: wp, iwp, u6
 
@@ -29,12 +30,11 @@ integer(kind=iwp) :: nAtoms
 #endif
 real(kind=wp) :: E0, E1, Fact, XX
 integer(kind=iwp), external :: iDeg
-real(kind=wp), external :: DDot_
 
 E1 = Energy(lIter)
 E0 = Energy0(lIter)
 #ifdef _DEBUGPRINT_
-nAtoms = size(Gx0,2)
+nAtoms = size(Gx0,2,kind=iwp)
 write(u6,*) 'ConInt: lIter=',lIter
 write(u6,*) 'ConInt: E1, E0=',E1,E0
 call RecPrt('ConInt: Gx0',' ',Gx0(:,:,lIter),3,nAtoms)
@@ -158,7 +158,5 @@ if (ldB) then
   !call RecPrt('dBf','(9F9.1)',dBf,3*nCent,3*nCent)
 
 end if
-
-return
 
 end subroutine ConInt

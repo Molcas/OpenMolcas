@@ -69,6 +69,4 @@ do b=1,bup
 
 end do
 
-return
-
 end subroutine abpack

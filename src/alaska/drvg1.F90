@@ -31,28 +31,28 @@ subroutine Drvg1(Grad,Temp,nGrad)
 !             Modified for SetUp_Ints. January '00                     *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use TList_Mod, only: Free_GTList, Free_PPList, Free_TList, Init_GTList, Init_PPList, Init_TList, Rsv_GTList
 use setup, only: mSkal, MxPrm
 use k2_arrays, only: Sew_Scr
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: CutInt
-use Para_Info, only: nProcs, King
+use Para_Info, only: King, nProcs
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Eight
+use Constants, only: Zero, One, Three, Eight, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(inout) :: Grad(nGrad)
 real(kind=wp), intent(out) :: Temp(nGrad)
-integer(kind=iwp) :: i, iAng, ijMax, ijS, iOpt, iS, j, jAng, jS, kls, kS, lS, nHrrab, nij, nSkal
+integer(kind=iwp) :: Columbus, i, iAng, ijMax, ijS, iOpt, iS, j, jAng, jS, kls, kS, lS, nHrrab, nij, nSkal
 real(kind=wp) :: A_int, Cnt, P_Eff, ThrAO, TMax_all, TskHi, TskLw
 logical(kind=iwp) :: DoFock, DoGrad, Indexation, lDummy, Triangular
 character(len=8) :: Method_chk
 integer(kind=iwp), allocatable :: Pair_Index(:,:)
 real(kind=wp), allocatable :: TMax(:,:)
-!*********** columbus interface ****************************************
-integer(kind=iwp) :: Columbus
+! coulumbus interface: Columbus
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -74,7 +74,7 @@ call Get_iScalar('Columbus',Columbus)
 Indexation = .false.
 call Get_cArray('Relax Method',Method_chk,8)
 ! MP2 gradients:
-if (Method_chk == 'MBPT2   ') Indexation = .true.
+if (Method_chk == 'MBPT2') Indexation = .true.
 !*********** columbus interface ****************************************
 ! in order to access the half-sorted density matrix file
 ! some index arrays must be generated
@@ -98,7 +98,7 @@ MxPrm = 0
 do iAng=0,S%iAngMx
   MxPrm = max(MxPrm,S%MaxPrm(iAng))
 end do
-!
+!                                                                      *
 !***********************************************************************
 !                                                                      *
 !-- Compute entities for prescreening at shell level
@@ -116,7 +116,7 @@ end do
 !                                                                      *
 ! Create list of non-vanishing pairs
 
-call mma_allocate(Pair_Index,2,nskal*(nSkal+1)/2,Label='Ind_ij')
+call mma_allocate(Pair_Index,2,nTri_Elem(nskal),Label='Ind_ij')
 nij = 0
 do iS=1,nSkal
   do jS=1,iS
@@ -180,8 +180,8 @@ do
 
   ! Now do a quadruple loop over shells
 
-  ijS = int((One+sqrt(Eight*TskLw-Three))/Two)
-  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)/Two)
+  ijS = int((One+sqrt(Eight*TskLw-Three))*Half,kind=iwp)
+  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)*Half,kind=iwp)
   Cnt = TskLw
 
   Cnt = Cnt-One

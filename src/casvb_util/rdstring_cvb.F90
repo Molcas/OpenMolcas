@@ -31,12 +31,10 @@ ierr = 0
 if (nfield == -1) ierr = 1
 if (ifield > nfield) ierr = 2
 if (ierr /= 0) then
-  string = '        '
+  string = ''
 else
   !call gtstring_cvb(string,ifield)
   call gtany_cvb(string,idi,rdr,1,ifield,ierr)
 end if
-
-return
 
 end subroutine rdstring_cvb

@@ -11,7 +11,7 @@
 
 subroutine AtmLst(Cart,nAtom,Coor,mAtom)
 
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -57,7 +57,5 @@ do iAtom=1,nAtom
 end do        ! End loop over centers
 
 !call RecPrt(' In AtmLst: Coor',' ',Coor,3,mAtom)
-
-return
 
 end subroutine AtmLst

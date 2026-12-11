@@ -20,6 +20,4 @@ integer(kind=iwp), intent(in) :: lu
 
 lu2handle = FSCB(lu)
 
-return
-
 end function lu2handle

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CNVTIM(TIM,IHR,IMN,SEC)
-!
 ! Purpose: convert TIM to hours/minutes/seconds
 
 use Definitions, only: wp, iwp
@@ -23,10 +22,10 @@ real(kind=wp) :: XHR, XMN
 real(kind=wp), parameter :: hour_s = 3600.0_wp, min_s = 60.0_wp
 
 XHR = TIM/hour_s
-IHR = int(XHR)
+IHR = int(XHR,kind=iwp)
 
 XMN = (TIM-hour_s*real(IHR,kind=wp))/min_s
-IMN = int(XMN)
+IMN = int(XMN,kind=iwp)
 
 SEC = TIM-hour_s*real(IHR,kind=wp)-min_s*real(IMN,kind=wp)
 

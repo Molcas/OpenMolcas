@@ -46,8 +46,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: iAng(4), iCmp, jCmp, kCmp, lCmp, iShll(4), iShell(4), iAO(4), kOp(4), ijkl, nAux, nSOInt
 logical(kind=iwp), intent(in) :: Shijij
+real(kind=wp), intent(inout) :: Aux(nAux), SOInt(ijkl,nSOInt)
 real(kind=wp), intent(in) :: AOInt(ijkl,iCmp,jCmp,kCmp,lCmp)
-real(kind=wp), intent(inout) :: SOInt(ijkl,nSOInt), Aux(nAux)
 integer(kind=iwp) :: i1, i12, i2, i3, i34, i4, iAux, iChBs, ii, iSym(0:7), ix, j, j1, j12, j2, j2Max, j3, j4, jChBs, jCmpMx, jj, &
                      jSym(0:7), k12, k34, kChBs, kk, kSym(0:7), lChBs, lCmpMx, ll, lSym(0:7), MemSO2
 real(kind=wp) :: pEa, pRb, pTc, pTSd, Xa, Xb, Xg

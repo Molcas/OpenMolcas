@@ -38,6 +38,4 @@ end do
 ! Maximize the loop on exit
 nk(0:nel-1) = nkmax(0:nel-1)
 
-return
-
 end subroutine loop_cvb

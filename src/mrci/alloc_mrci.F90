@@ -11,6 +11,7 @@
 
 subroutine ALLOC_MRCI()
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: IFIRST, IPASS, IROW, ISMAX, JSC, KBUFF1, LN, MBUF, MEMWRK, MXVEC, NBITM1, NBITM2, NBITM3, NBMN, NCHN1, &
                        NCHN2, NCHN3, NREF, NRROOT, NSECT, NSYM, NVIR, NVIRT, NVMAX, NVSQ
 use guga_util_global, only: IAD10
@@ -30,16 +31,14 @@ do I=1,NSYM
   NVMAX = max(NVMAX,NVIR(I))
   NVSQ = NVSQ+NVIR(I)**2
 end do
-NVT = (NVIRT*(NVIRT+1))/2
-if (NVIRT == 0) then
-  call SysAbendMsg('alloc_mrci.f:','no virtual orbitals in the basis',' ')
-end if
+NVT = nTri_Elem(NVIRT)
+if (NVIRT == 0) call SysAbendMsg('alloc_mrci.f:','no virtual orbitals in the basis',' ')
 !PAM04 MOVE ALLOCATION OF FOCK MATRIX TO SDCI.
 ! FOCK MATRIX IN SORT,IIJJ,IJIJ,FIJ,AI.
 !-----------------------------------------------
 !PAM97 ! BUFFER FOR MOTRA INTEGRALS, TIBUF, IN SORT, SORTA, SORTB.
 !PAM06: Evidently some miscounting margin needed:
-MEMX = int(0.9_wp*real(MEMWRK,kind=wp))
+MEMX = int(0.9_wp*real(MEMWRK,kind=wp),kind=iwp)
 ! ALLOCATION FOR SORTA.
 NCHN1 = LN*NVIRT+1
 if (IFIRST /= 0) NCHN1 = 1
@@ -82,8 +81,8 @@ NBITM3 = ((NBITM3+2)/RTOI)*RTOI-2
 NBSIZ3 = ((RTOI+1)*NBITM3+2+(RTOI-1))/RTOI
 ! CALCULATE HOW MUCH SCRATCH WILL BE NEEDED FOR PERS PART:
 ! FIRST, SET ASIDE WHATS NEEDED FOR SIGMA GENERATION:
-NIJ = (LN*(LN+1))/2
-NIJKL = NIJ*(NIJ+1)/2
+NIJ = nTri_Elem(LN)
+NIJKL = nTri_Elem(NIJ)
 NBMN = IAD10(1)
 if (IFIRST /= 0) NBMN = 0
 NPER = 5*NVSQ+NBSIZ3+2*NVMAX**2
@@ -91,7 +90,7 @@ NPER = max(NPER,NIJKL)
 NPER = max(NPER,2*NBMN+2*ISMAX+KBUFF1)
 NPER = max(NPER,NBSIZ3+2*NVMAX**2+2*NVSQ)
 ! OVERLAY CI,((HREF,PLEN) & (SGM,PERS PART))
-NHREF = (NREF*(NREF+1))/2
+NHREF = nTri_Elem(NREF)
 NPLEN = NREF
 NOVLY1 = JSC(ILIM)+max(JSC(ILIM)+NPER,NHREF+NPLEN)
 ! THIS IS TO BE OVERLAYED WITH (CBUF,...,LSCR) IN MQCT. TWO ALT:

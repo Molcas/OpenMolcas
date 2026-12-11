@@ -172,6 +172,4 @@ TMP(:,:,:) = HCF2(order,:,:,:)
 call ATENS(TMP,d,gtens,maxes,1)
 call mma_deallocate(TMP)
 
-return
-
 end subroutine mu_order

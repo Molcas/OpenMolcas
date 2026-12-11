@@ -525,6 +525,20 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SOWT`
+  Write the spin-free state weights of each spin--orbit eigenstate to
+  ``soweights.txt`` file. Each row contains the spin--orbit
+  state index, spin-free state index, spin S, and weight summed over all
+  spin projections. Spin-free states are listed in RASSI state order,
+  including states with zero weight. Requires a spin--orbit calculation.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SOWT" APPEAR="Write spin-free state weights" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: SOWT <basic>
+              <HELP>
+              Write all spin-free state weights for each spin-orbit eigenstate.
+              </HELP>
+              </KEYWORD>
+
 :kword:`SOPRoperty`
   Enter a user-supplied selection of one-electron operators, for which
   matrix elements and expectation values are to be calculated over the
@@ -820,6 +834,34 @@ Keywords
               <HELP>
               Add CI coefficients and occupation vectors in Slater determinant basis as well as
               molecular orbitals (both original and transformed) to the HDF5 file.
+              </HELP>
+              </KEYWORD>
+
+:kword:`CILIbrary`
+  Select the CI library that computes the transition densities of :program:`RASSI` for the pairs of
+  states whose wave functions share one CI graph (the same number of active electrons, spin and RAS
+  restrictions): the overlap, the one-body (spin-free and spin) and the two-body transition density
+  matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
+  Both give the same results within round-off. The selected library also gives the one-body
+  transition spin density of the pairs of spins :math:`S` and :math:`S\pm 1` (the same electrons and RAS
+  restrictions; SGUGA through the intermediate states with :math:`N-1` electrons, Faroald from a
+  common determinant space), which enters the spin-orbit coupling (:kword:`SPINorbit`). For the pairs
+  with :math:`N` and :math:`N-1` electrons the selected library also gives the Dyson orbitals
+  (:kword:`DYSOn`) and the Auger (2h1p) amplitudes (:kword:`TDYSOn`), in either order of the
+  JobIph files.
+  The other pairs (other
+  differences in the number of electrons, or different RAS restrictions) use the determinant code of
+  :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
+  to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
+  default can also be set with the environment variable :variable:`MOLCAS_RASSI_CILIB` (``SGUGA`` or
+  ``FAROALD``); the keyword takes precedence.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CILIBRARY" APPEAR="CI library" KIND="CHOICE" LIST="SGUGA,FAROALD" DEFAULT_VALUE="SGUGA" LEVEL="ADVANCED">
+              %%Keyword: CILIbrary <advanced>
+              <HELP>
+              Select the CI library of the transition densities of RASSI for the pairs of states in one CI
+              graph: SGUGA (default) or FAROALD. The default can also be set with the environment variable
+              MOLCAS_RASSI_CILIB.
               </HELP>
               </KEYWORD>
 
@@ -1365,6 +1407,9 @@ Keywords
   Prints Auger density matrices to ASCII files (see :cite:`Tenorio:2022jctc`). Required to run :program:`Auger-OCA` program found in the :file:`Tools/` folder.
   Requires the :kword:`DYSOn` keyword.
   It starts by an integer number specifying the number of scattering centers, followed by the same number of lines. Each line contains strings with the type of Auger scattering centers. An example for the computation of Auger matrix elements of carbon K-edge is "TDYS = 1; C 1s".
+  The amplitudes :math:`\sum_\sigma \langle N-1|a^\dagger_{i\sigma} a_{l\tau} a_{j\sigma}|N\rangle` come from the
+  CI library of :kword:`CILIbrary`. The JobIph files with :math:`N` and :math:`N-1` electrons may come in
+  either order; each file starts with the state with :math:`N-1` electrons and its orbitals (CMO1).
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="TDYS" KIND="STRINGS" SIZE="2" LEVEL="ADVANCED">
                    %%Keyword: TDYSOn <advanced>
@@ -1461,7 +1506,7 @@ Keywords
 
   By default, most-abudance nonzero nuclear g-factor will be selected if all keywords :kword:`NMASs`, :kword:`NSPIn`, :kword:`GNUC` are absent.
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required. |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 
@@ -1603,8 +1648,7 @@ Keywords
     NMRAt
     all
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required.
-  |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 

@@ -25,6 +25,4 @@ call PRINTLINE(LUVAL,LINE,10,.false.)
 write(LINE,'(A)') ' </GRID>'
 call PRINTLINE(LUVAL,LINE,8,.false.)
 
-return
-
 end subroutine PRTLUSENDGRID

@@ -17,8 +17,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nGrid, nXF, nOrd_XF, nPolComp
-integer(kind=iwp), intent(inout) :: nGrid_Eff
 real(kind=wp), intent(inout) :: Grid(3,nGrid), PolEff(nPolComp,nGrid), DipEff(nGrid)
+integer(kind=iwp), intent(inout) :: nGrid_Eff
 real(kind=wp), intent(in) :: XF(*)
 integer(kind=iwp) :: Inc, iOrdOp, iXF
 
@@ -36,7 +36,5 @@ do iXF=1,nXF
   DipEff(nGrid_Eff) = Zero
   Grid(:,nGrid_Eff) = XF((iXF-1)*Inc+1:(iXF-1)*Inc+3)
 end do
-
-return
 
 end subroutine lattXPol

@@ -21,7 +21,6 @@ set (sources
      get_polar.F90
      get_prim_atom_tab.F90
      get_prim_density_matrix.F90
-     laurapol.F90
      mpprop.F90
      mpprop_globals.F90
      noverp.F90

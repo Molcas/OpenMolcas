@@ -43,6 +43,4 @@ call clsfls_rasscf()
 call Copy_JobIph('JOBOLD','JOBIPH')
 write(u6,'(a)') ' ------- RASSCF-related information recovered ------------------------------------'
 
-return
-
 end subroutine casinfo1_cvb

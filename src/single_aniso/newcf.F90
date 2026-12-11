@@ -97,6 +97,4 @@ end do
 call mma_deallocate(Cp)
 call mma_deallocate(Cm)
 
-return
-
 end subroutine newCF

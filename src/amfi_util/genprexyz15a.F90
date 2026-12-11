@@ -113,6 +113,4 @@ do M4=0,Lmax
   end do
 end do
 
-return
-
 end subroutine genprexyz15a

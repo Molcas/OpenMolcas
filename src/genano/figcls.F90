@@ -34,6 +34,4 @@ write(lu,'(a)') 'grestore'
 write(lu,'(a)') 'showpage'
 write(lu,'(a)') '%.AutoFeed'
 
-return
-
 end subroutine FigCls

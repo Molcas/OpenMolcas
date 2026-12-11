@@ -38,11 +38,11 @@ do ixyz=0,lMax
     end do
   end do
 end do
-if (lMax >= 0) LblCBs(1) = '01s     '
+if (lMax >= 0) LblCBs(1) = '01s'
 if (lMax >= 1) then
-  LblCBs(2) = '02px    '
-  LblCBs(3) = '02py    '
-  LblCBs(4) = '02pz    '
+  LblCBs(2) = '02px'
+  LblCBs(3) = '02py'
+  LblCBs(4) = '02pz'
 end if
 
 ! Do the same for the spherical gaussians.
@@ -52,11 +52,11 @@ do n=0,lMax
   do l=n,0,-2
     do m=-l,l
       if (m < 0) then
-        Sgn = '-  '
+        Sgn = '-'
       else if (m > 0) then
-        Sgn = '+  '
+        Sgn = '+'
       else
-        Sgn = '   '
+        Sgn = ''
       end if
       i = i+1
       write(LblSbs(i),'(I2.2,A,I2.2,A)') n+1,AngTp(l),abs(m),Sgn
@@ -77,7 +77,5 @@ do ixyz=1,i
 end do
 write(u6,*)
 #endif
-
-return
 
 end subroutine Make_Labels

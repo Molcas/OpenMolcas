@@ -96,6 +96,4 @@ do ia=0,lsumZ !z-factorz.
   Factorz(lsumZ-ia+1) = fff2
 end do
 
-return
-
 end subroutine fFactor

@@ -290,6 +290,4 @@ end select
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine libxc_interface

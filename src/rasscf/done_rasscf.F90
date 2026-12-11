@@ -77,6 +77,4 @@ do iSym=1,nSym
   iOff3 = iOff3+iBas
 end do
 
-return
-
 end subroutine Done_RASSCF

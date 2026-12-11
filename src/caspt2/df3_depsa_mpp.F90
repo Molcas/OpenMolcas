@@ -80,8 +80,6 @@ do iRank=0,NPROCS-1
   call mma_deallocate(WRK)
 end do
 
-return
-
 end subroutine DF3_DEPSA_MPP
 
 #elif ! defined (EMPTY_FILES)

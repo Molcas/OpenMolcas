@@ -88,6 +88,4 @@ do i=1,nPol
   end do
 end do
 
-return
-
 end subroutine PolPrep

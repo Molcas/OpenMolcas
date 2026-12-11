@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RDRSTC(IFAIL)
-!
 ! Purpose: read decomposition restart info and store in common
 !          block. If IFAIL != 0 on exit, some error occurred and,
 !          most likely, some of the restart info is not
@@ -123,7 +122,7 @@ do ISYM=1,NSYM
     INFVEC(:,:,ISYM) = 0
   else
     INFVEC(:,:,ISYM) = 0
-    do J=1,size(INFVEC,2)
+    do J=1,size(INFVEC,2,kind=iwp)
       IOPT = 2
       call IDAFILE(LURST,IOPT,INFVEC(:,J,ISYM),NUMCHO(ISYM),IADR)
     end do

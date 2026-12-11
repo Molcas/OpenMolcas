@@ -11,6 +11,7 @@
 
 subroutine Init_LoProp(nSym,nBas,nOrb,CoC,nAtoms,LP_context,nSize,nBas1,nBas2,nBasMax)
 
+use Index_Functions, only: nTri_Elem
 use loprop_arrays, only: LP_context_type
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp, u6
@@ -46,7 +47,7 @@ nBas1 = 0
 nBas2 = 0
 nBasMax = 0
 do iSym=1,nSym
-  nSize = nSize+nBas(iSym)*(nBas(iSym)+1)/2
+  nSize = nSize+nTri_Elem(nBas(iSym))
   nBas1 = nBas1+nBas(iSym)
   nBas2 = nBas2+nBas(iSym)**2
   nBasMax = max(nBasMax,nBas(iSym))
@@ -127,6 +128,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Init_LoProp

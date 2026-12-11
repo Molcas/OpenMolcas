@@ -11,13 +11,14 @@
 
 subroutine SECEQ(A,B,C,NAL,IFT,FAC)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NAL, IFT
 real(kind=wp), intent(in) :: A(NAL,NAL), B(NAL,NAL), FAC
-real(kind=wp), intent(out) :: C((NAL*(NAL+1))/2)
+real(kind=wp), intent(out) :: C(nTri_Elem(NAL))
 integer(kind=iwp) :: IAB, NA, NB
 
 if (IFT == 0) then
@@ -41,7 +42,5 @@ else
     C(IAB) = Zero
   end do
 end if
-
-return
 
 end subroutine SECEQ

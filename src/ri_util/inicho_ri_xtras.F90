@@ -13,8 +13,8 @@
 
 subroutine IniCho_RI_Xtras(iTOffs,nIrrep,iShij,nShij)
 
-use Cholesky, only: iiBstR, iiBstRSh, IndRed, IndRed_Hidden, IndRSh, IndRSh_Hidden, iRS2F, MaxRed, mmBstRT, nnBstR, nnBstRSh, &
-                    nnBstRT, nnShl, nDimRS, nSym
+use Cholesky, only: iiBstR, iiBstRSh, IndRed, IndRed_Hidden, IndRSh, IndRSh_Hidden, iRS2F, MaxRed, mmBstRT, nDimRS, nnBstR, &
+                    nnBstRSh, nnBstRT, nnShl, nSym
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp
 
@@ -80,7 +80,5 @@ call mma_allocate(iRS2F,2,nnBstRT(1),Label='iRS2F')
 ! -----------------------------------------------
 
 call SetChoIndx_RI(iiBstRSh,nnBstRSh,IndRed,IndRsh,iRS2F,nSym,nnShl,nnBstRT(1),iShij,nShij)
-
-return
 
 end subroutine IniCho_RI_Xtras

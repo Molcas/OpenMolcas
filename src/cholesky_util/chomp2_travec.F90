@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_TraVec(VecAO,VecMO,COcc,CVir,Scr,lScr,iSyCho,iSyCO,iSyCV,iLoc)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute ai-vector from reduced set AO vector.
@@ -20,6 +19,7 @@ subroutine ChoMP2_TraVec(VecAO,VecMO,COcc,CVir,Scr,lScr,iSyCho,iSyCO,iSyCV,iLoc)
 use Symmetry_Info, only: Mul
 use Cholesky, only: iBas, iiBstR, IndRed, iRS2F, nBas, nnBstR, nSym
 use ChoMp2, only: iAOVir, iT1am, iT1AOT, nOcc, nT1AOT, nVir
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 

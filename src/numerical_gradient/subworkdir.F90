@@ -11,42 +11,41 @@
 
 subroutine SubWorkDir()
 
-use subdirs, only: f_setsubdir, Sub, OldWorkDir, NewWorkDir
-use filesystem, only: getcwd_, chdir_, mkdir_
+use subdirs, only: f_setsubdir, NewWorkDir, OldWorkDir, Sub
+use filesystem, only: chdir_, getcwd_, mkdir_
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: i, Length, iErr
+integer(kind=iwp) :: i, iErr, Length
 integer(kind=iwp), parameter :: nFiles = 23
-character(len=1024) :: Names(nFiles), OldFile(nFiles), NewFile(nFiles)
 logical(kind=iwp) :: Found
+character(len=1024) :: Names(nFiles), NewFile(nFiles), OldFile(nFiles)
 
 ! Define name of subdirectory and files that must be copied over
 Sub = 'NG'
-Names(:) = [character(len=len(Names)) :: &
-            'RUNFILE', &
-            'SEWARINP', &
-            'SCFINP', &
-            'RASSCINP', &
-            'CASPTINP', &
-            'MBPT2INP', &
-            'RASSIINP', &
-            'MOTRAINP', &
-            'CCSDTINP', &
-            'CHCCINP', &
-            'CHT3INP', &
-            'ESPFINP', &
-            'FFPTINP', &
-            'FALSEINP', &
-            'JOBIPH', &
-            'ESPF.SAV', &
-            'TINKER.XYZ', &
-            'TINKER.KEY', &
-            'MCPDFINP', &
-            'CHEMNATFIE', &
-            'CHEMCANFIE', &
-            'CHEMNATMPS0', &
-            'CHEMCANMPS0']
+Names(:) = [character(len=len(Names,kind=iwp)) :: 'RUNFILE', &
+                                                  'SEWARINP', &
+                                                  'SCFINP', &
+                                                  'RASSCINP', &
+                                                  'CASPTINP', &
+                                                  'MBPT2INP', &
+                                                  'RASSIINP', &
+                                                  'MOTRAINP', &
+                                                  'CCSDTINP', &
+                                                  'CHCCINP', &
+                                                  'CHT3INP', &
+                                                  'ESPFINP', &
+                                                  'FFPTINP', &
+                                                  'FALSEINP', &
+                                                  'JOBIPH', &
+                                                  'ESPF.SAV', &
+                                                  'TINKER.XYZ', &
+                                                  'TINKER.KEY', &
+                                                  'MCPDFINP', &
+                                                  'CHEMNATFIE', &
+                                                  'CHEMCANFIE', &
+                                                  'CHEMNATMPS0', &
+                                                  'CHEMCANMPS0']
 
 ! Get real filenames to copy
 do i=1,nFiles
@@ -64,9 +63,7 @@ call f_setsubdir(Sub)
 do i=1,nFiles
   call prgmtranslate(Names(i),NewFile(i),Length)
   ! ESPF.SAV is copied to ESPF.DATA
-  if (Names(i) == 'ESPF.SAV') then
-    call prgmtranslate('ESPF.DATA',NewFile(i),Length)
-  end if
+  if (Names(i) == 'ESPF.SAV') call prgmtranslate('ESPF.DATA',NewFile(i),Length)
 end do
 
 ! Copy the files from the old directory to the new

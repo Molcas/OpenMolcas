@@ -33,8 +33,8 @@ integer(kind=iwp) :: i2Hm, iD, nD, NumDT
 integer(kind=iwp) :: nDT
 #endif
 
-NumDT = size(TwoHam,3)
-nD = size(FockAO,2)
+NumDT = size(TwoHam,3,kind=iwp)
+nD = size(FockAO,2,kind=iwp)
 
 if (nIter_ == 1) then
   i2Hm = 1
@@ -42,7 +42,7 @@ else
   i2Hm = NumDT
 end if
 #ifdef _DEBUGPRINT_
-nDT = size(FockAO,1)
+nDT = size(FockAO,1,kind=iwp)
 write(u6,*) 'i2Hm=',i2Hm
 call NrmClc(OneHam,nDT,'UpdFck','OneHam')
 call NrmClc(TwoHam(1,1,i2Hm),nDT*nD,'UpdFck','T in i2Hm')

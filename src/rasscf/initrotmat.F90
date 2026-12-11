@@ -31,6 +31,4 @@ else
   call ReadMat(CMSSFile,ScrChar,RotMat,lroots,lroots,LenCMSS,16,'T')
 end if
 
-return
-
 end subroutine InitRotMat

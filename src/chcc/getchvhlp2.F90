@@ -52,9 +52,7 @@ do i=1,NL2
 end do
 
 ! Jaj nieje dobre ak sme sa dostali az sem
-write(u6,*) ' Sorry fish getChVHlp2 '
+write(u6,*) ' Sorry fish getChVHlp2'
 call Abend()
-
-return
 
 end subroutine GetChVHlp2

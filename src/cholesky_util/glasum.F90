@@ -43,6 +43,4 @@ do I=1,K
 end do
 GLaSum = Dum
 
-return
-
 end function GLaSum

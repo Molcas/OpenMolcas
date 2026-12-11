@@ -26,6 +26,4 @@ real(kind=wp), intent(in) :: FC(*), FIJ(*), FJI(*)
 call IIJJ_CPF(ICASE,JSY,HDIAG,FC,FIJ,FJI)
 call IJIJ_CPF(JSY,HDIAG,FJI)
 
-return
-
 end subroutine DIAG_CPF

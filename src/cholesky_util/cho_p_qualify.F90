@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_Qualify(Diag,Sync,iShlAB,iSyMax,Mem,Full)
-!
 ! Purpose: qualify global diagonal elements for decomposition in
 !          current reduced set.
 !          iShlAB is the shell pair from which to qualify.

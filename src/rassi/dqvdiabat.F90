@@ -31,6 +31,7 @@
 subroutine DQVDiabat(PROP,HAM)
 
 use Cntrl, only: AlphZ, BetaE, ICOMP, NPROP, NSTATE, PNAME
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart, Pi
 use Definitions, only: wp, iwp, u6
@@ -38,7 +39,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP)
 real(kind=wp), intent(in) :: HAM(NSTATE,NSTATE)
-integer :: I, IPROP, ISTA, JSTA, K, PNUM(7)
+integer(kind=iwp) :: I, IPROP, ISTA, JSTA, K, PNUM(7)
 real(kind=wp) :: ATerm, BTerm, Chng, CosO, CTerm, RotAngF, RotAngO, SinO, ThrSch, TII, TIJ, TJJ
 real(kind=wp), allocatable :: HDIA(:,:), TI(:), TJ(:), TMP(:,:), TROT(:,:), TRQ(:,:)
 integer(kind=iwp), parameter :: itMAX = 50

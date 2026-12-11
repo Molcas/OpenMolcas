@@ -53,6 +53,4 @@ call Put_dArray(Label,Dump,npDump)
 !----------------------------------------------------------------------*
 call mma_deallocate(Dump)
 
-return
-
 end subroutine DumpEor

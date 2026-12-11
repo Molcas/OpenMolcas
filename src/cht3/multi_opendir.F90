@@ -29,6 +29,4 @@ logical(kind=iwp) :: is_error
 call MOLCAS_Open_Ext2(iUnit,FNam,'direct','unformatted',iost,.true.,nblock*8,'unknown',is_error)
 if ((iost > 0) .or. is_error) write(u6,*) 'Multi_OpenDir: Error opening file!'
 
-return
-
 end subroutine multi_opendir

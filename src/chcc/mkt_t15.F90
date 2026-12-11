@@ -30,6 +30,4 @@ do a=1,dima
   end do
 end do
 
-return
-
 end subroutine MkT_T15

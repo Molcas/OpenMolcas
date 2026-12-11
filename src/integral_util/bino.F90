@@ -27,6 +27,4 @@ do i=1,lmax
   end do
 end do
 
-return
-
 end subroutine bino

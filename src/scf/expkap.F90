@@ -43,8 +43,8 @@ integer(kind=iwp), intent(in) :: nKapOV, nOcc(8)
 real(kind=wp), intent(in) :: kapOV(nkapOV)
 real(kind=wp), intent(out) :: U(nOFS)
 integer(kind=iwp) :: iKap, iSym, iU, j, jU, mOrb, mVir
-logical(kind=iwp) :: use_svd
 real(kind=wp) :: Cpu1, Cpu2, theta, Tim1, Tim2, Tim3
+logical(kind=iwp) :: use_svd
 real(kind=wp), parameter :: Thrs = 1.0e-14_wp
 
 theta = Pi
@@ -103,7 +103,5 @@ end do
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(10) = TimFld(10)+(Cpu2-Cpu1)
-
-return
 
 end subroutine ExpKap

@@ -26,12 +26,13 @@ subroutine Drv2El(ThrAO)
 !             Modified driver. Jan. '98                                *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use TList_Mod, only: Free_GTList, Free_PPList, Free_TList, Init_GTList, Init_PPList, Init_TList, Rsv_GTList
 use iSD_data, only: iSD
 use Basis_Info, only: dbsc
 use Gateway_Info, only: CutInt
-use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, ExFac, FckNoClmb, FckNoExch, Init_Int_Options, PreSch, Thize, &
-                       Quad_ijkl, W2Disc
+use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, ExFac, FckNoClmb, FckNoExch, Init_Int_Options, PreSch, Quad_ijkl, &
+                       Thize, W2Disc
 use Integral_interfaces, only: Int_PostProcess, int_wrout
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Eight, Half
@@ -43,9 +44,9 @@ integer(kind=iwp) :: iCnttp, ijS, iOpt, iS, jCnttp, jS, kCnttp, klS, kS, lCnttp,
 real(kind=wp) :: A_int, P_Eff, PP_Count, PP_Eff, PP_Eff_delta, S_Eff, ST_Eff, T_Eff, TMax_all, TskHi, TskLw
 logical(kind=iwp) :: DoGrad, Indexation, Triangular
 character(len=72) :: SLine
+integer(kind=iwp), allocatable :: Pair_Index(:,:)
 real(kind=wp), allocatable :: TInt(:), TMax(:,:)
 integer(kind=iwp), parameter :: nTInt = 1
-integer(kind=iwp), allocatable :: Pair_Index(:,:)
 procedure(int_wrout) :: Integral_WrOut2
 
 !                                                                      *
@@ -104,7 +105,7 @@ end do
 !                                                                      *
 ! Create list of non-vanishing pairs
 
-call mma_allocate(Pair_Index,2,nSkal*(nSkal+1)/2)
+call mma_allocate(Pair_Index,2,nTri_Elem(nSkal))
 nij = 0
 do iS=1,nSkal
   do jS=1,iS
@@ -144,8 +145,8 @@ do
 
   ! Now do a quadruple loop over shells
 
-  ijS = int((One+sqrt(Eight*TskLw-Three))*Half)
-  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)*Half)
+  ijS = int((One+sqrt(Eight*TskLw-Three))*Half,kind=iwp)
+  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)*Half,kind=iwp)
   Quad_ijkl = TskLw
 
   Quad_ijkl = Quad_ijkl-One

@@ -79,6 +79,4 @@ if (PreMax < 1.0e-4_wp*CutGrd) then
   lEta = 0
 end if
 
-return
-
 end subroutine PrePre_g

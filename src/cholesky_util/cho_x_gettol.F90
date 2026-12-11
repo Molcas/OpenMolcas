@@ -55,7 +55,7 @@ if (DidCholesky) then
   if (ChoIsIni /= ChoIniCheck) call Get_dScalar('Cholesky Threshold',ThrCom) ! not initialized
   ThrAbs = abs(ThrCom)
   d = -log(ThrAbs)/log(Ten)
-  Cho_X_GetTol = nint(d)
+  Cho_X_GetTol = nint(d,kind=iwp)
 else
   Cho_X_GetTol = iTolDef
 end if

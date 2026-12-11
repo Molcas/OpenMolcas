@@ -34,10 +34,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: lUnit, iCnttp
-integer(kind=iwp) :: nFragType, nFragCoor, nFragEner, nFragDens, iPrint, i, j, iBasis, ierr
+integer(kind=iwp) :: i, iBasis, ierr, iPrint, j, nFragCoor, nFragDens, nFragEner, nFragType
 integer(kind=iwp), parameter :: storageSize = 200, LineWords = storageSize/8
-character(len=storageSize) :: sBasis
 real(kind=wp) :: eqBasis(LineWords)
+character(len=storageSize) :: sBasis
 character(len=180) :: Line
 character(len=180), external :: Get_Ln
 
@@ -66,10 +66,10 @@ nFrag_LineWords = LineWords ! Needed in Module Basis_Info
 !***********************************************************************
 !                                                                      *
 ! Local basis sets for unique centers
-!
+
 if (iPrint >= 99) write(u6,*) 'Reading LBASIS'
 Line = Get_Ln(lUnit)
-if (index(Line,'LBASIS') == 0) then
+if (index(Line,'LBASIS',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword LBASIS expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -87,7 +87,7 @@ if (iPrint >= 99) write(u6,*) 'number of LBASIS = ',nFragType
 
 do i=1,nFragType
   sBasis = Get_Ln(lUnit)
-  eqBasis = transfer(sBasis,eqBasis) ! ???
+  eqBasis(:) = transfer(sBasis,eqBasis) ! ???
   do j=1,LineWords
     dbsc(iCnttp)%FragType(j,i) = eqBasis(j)
   end do
@@ -105,7 +105,7 @@ end do
 if (iPrint >= 99) write(u6,*) 'Reading RELCOORDS'
 
 Line = Get_Ln(lUnit)
-if (index(Line,'RELCOORDS') == 0) then
+if (index(Line,'RELCOORDS',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword RELCOORDS expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -130,7 +130,7 @@ do i=1,nFragCoor
   call Get_i1(1,iBasis)
   dbsc(iCnttp)%FragCoor(1,i) = real(iBasis,kind=wp)
   call Get_f(2,dbsc(iCnttp)%FragCoor(2,i),3)
-  if (index(Line,'ANGSTROM') /= 0) then
+  if (index(Line,'ANGSTROM',kind=iwp) /= 0) then
     if (iPrint >= 49) write(u6,*) 'Reading the relcoords in angstrom'
     dbsc(iCnttp)%FragCoor(2:4,i) = dbsc(iCnttp)%FragCoor(2:4,i)/Angstrom
   end if
@@ -146,7 +146,7 @@ end do
 
 if (iPrint >= 99) write(u6,*) 'Reading ENERGIES'
 Line = Get_Ln(lUnit)
-if (index(Line,'ENERGIES') == 0) then
+if (index(Line,'ENERGIES',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword ENERGIES expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -175,7 +175,7 @@ end if
 
 if (iPrint >= 99) write(u6,*) 'Reading MOCOEFF'
 Line = Get_Ln(lUnit)
-if (index(Line,'MOCOEFF') == 0) then
+if (index(Line,'MOCOEFF',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword MOCOEFF expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -203,7 +203,7 @@ end if
 
 if (iPrint >= 99) write(u6,*) 'Reading MULLIKEN'
 Line = Get_Ln(lUnit)
-if (index(Line,'MULLIKEN') == 0) then
+if (index(Line,'MULLIKEN',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword MULLIKEN expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -217,6 +217,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine GetFragment

@@ -27,8 +27,8 @@ private
 !                                                                      *
 !----------------------------------------------------------------------*
 
-real(kind=wp) :: PkThrs
 integer(kind=iwp) :: Init_do_setup_d, Init_do_setup_e, Init_do_setup_l
+real(kind=wp) :: PkThrs
 logical(kind=iwp) :: isPack
 
 public :: Init_do_setup_d, Init_do_setup_e, Init_do_setup_l, isPack, PkThrs

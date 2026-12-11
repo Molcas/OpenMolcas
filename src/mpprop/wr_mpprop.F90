@@ -11,21 +11,22 @@
 
 subroutine wr_mpprop(nAtoms,nCenters,nMltPl,iPol)
 
-use MPprop_globals, only: AtBoMltPl, AtBoMltPlTot, AtMltPl, AtMltPlTot, AtPol, AtBoPol, BondMat, Cen_Lab, Cor, Title
+use Index_Functions, only: nTri_Elem, nTri_Elem1
+use MPprop_globals, only: AtBoMltPl, AtBoMltPlTot, AtBoPol, AtMltPl, AtMltPlTot, AtPol, BondMat, Cen_Lab, Cor, Title
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nAtoms, nCenters, nMltPl, iPol
-integer(kind=iwp) :: i, iComp, iCount, ilab, iMltPl, iStdOut, ix, ixx, iy, iyy, iz, izz, j, jComp, mxComp, nComp
+integer(kind=iwp) :: i, iComp, iCount, ij, ilab, iMltPl, iStdOut, ix, ixx, iy, iyy, iz, izz, j, jComp, mxComp, nComp
 real(kind=wp) :: MolPol(6)
 character(len=16) :: MltPlLab, PolString
 character(len=16), allocatable :: MltPlLabs(:,:), String(:)
 
 iStdOut = u6
 
-mxComp = (nMltPl+1)*(nMltpl+2)/2
+mxComp = nTri_Elem1(nMltPl)
 call mma_allocate(MltPlLabs,[0,max(nMltPl,2)],[1,mxComp],label='MltPlLabs')
 call mma_allocate(String,[0,max(nMltPl,4)],label='String')
 
@@ -59,7 +60,7 @@ do iMltPl=0,max(nMltPl,2)
     do iy=iMltpl-ix,0,-1
       iz = iMltpl-ix-iy
       ilab = ilab+1
-      MltPlLab = ' '
+      MltPlLab = ''
       do izz=iMltPl,iMltPl-iz+1,-1
         MltPlLab(izz:izz) = 'Z'
       end do
@@ -88,14 +89,12 @@ write(iStdOut,*)
 
 write(iStdOut,'(1x,a16,3a16)') 'Coord',(MltPlLabs(1,iComp),iComp=1,3)
 do iMltPl=0,nMltPl
-  nComp = (iMltPl+1)*(iMltPl+2)/2
+  nComp = nTri_Elem1(iMltPl)
   do iComp=1,nComp,6
     write(u6,'(1x,a,6a16)') String(iMltPl),(MltPlLabs(iMltPl,jComp),jComp=iComp,min(iComp+5,nComp))
   end do
 end do
-if (iPol > 0) then
-  write(iStdOut,'(1x,a,6a16)') PolString,(MltPlLabs(2,iComp),iComp=1,6)
-end if
+if (iPol > 0) write(iStdOut,'(1x,a,6a16)') PolString,(MltPlLabs(2,iComp),iComp=1,6)
 iCount = 0
 write(iStdOut,*)
 write(iStdOut,*)
@@ -105,38 +104,37 @@ write(iStdOut,*) '***************************************'
 do i=1,nAtoms
   iCount = iCount+1
   write(iStdOut,*)
-  write(iStdOut,'(I5,A8,I5,A3,A10)') iCount,' Center ',i*(i+1)/2,'   ',CEN_LAB(i*(i+1)/2)
+  write(iStdOut,'(I5,A8,I5,A3,A10)') iCount,' Center ',nTri_Elem(i),'   ',CEN_LAB(nTri_Elem(i))
   write(iStdOut,*) '**************************************************'
   write(iStdOut,'(1x,a16,3f16.8)') 'Coord',Cor(1,I,I),Cor(2,I,I),Cor(3,I,I)
   do iMltPl=0,nMltPl
-    nComp = (iMltPl+1)*(iMltPl+2)/2
+    nComp = nTri_Elem1(iMltPl)
     do iComp=1,nComp,6
-      write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtBoMltPl(iMltPl)%A(jComp,i*(i+1)/2),jComp=iComp,min(iComp+5,nComp))
+      write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtBoMltPl(iMltPl)%A(jComp,nTri_Elem(i)),jComp=iComp,min(iComp+5,nComp))
     end do
   end do
-  if (iPol > 0) then
-    write(iStdOut,'(1x,a16,6f16.8)') PolString,AtBoPol(:,i*(i+1)/2)
-  end if
+  if (iPol > 0) write(iStdOut,'(1x,a16,6f16.8)') PolString,AtBoPol(:,nTri_Elem(i))
 end do
+ij = 0
 do i=1,nAtoms
   do j=1,i-1
+    ij = ij+1
     if (BondMat(i,j)) then
       iCount = iCount+1
       write(iStdOut,*)
-      write(iStdOut,'(I5,A8,I5,A3,A10)') iCount,' Center ',i*(i-1)/2+j,'   ',CEN_LAB(i*(i-1)/2+j)
+      write(iStdOut,'(I5,A8,I5,A3,A10)') iCount,' Center ',ij,'   ',CEN_LAB(ij)
       write(iStdOut,*) '**************************************************'
       write(iStdOut,'(1x,a16,3f16.8)') 'Coord',Cor(1,i,j),Cor(2,i,j),Cor(3,i,j)
       do iMltPl=0,nMltPl
-        nComp = (iMltPl+1)*(iMltPl+2)/2
+        nComp = nTri_Elem1(iMltPl)
         do iComp=1,nComp,6
-          write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtBoMltPl(iMltPl)%A(jComp,i*(i-1)/2+j),jComp=iComp,min(iComp+5,nComp))
+          write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtBoMltPl(iMltPl)%A(jComp,ij),jComp=iComp,min(iComp+5,nComp))
         end do
       end do
-      if (iPol > 0) then
-        write(iStdOut,'(1x,a16,6f16.8)') PolString,AtBoPol(:,i*(i-1)/2+j)
-      end if
+      if (iPol > 0) write(iStdOut,'(1x,a16,6f16.8)') PolString,AtBoPol(:,ij)
     end if
   end do
+  ij = ij+1
 end do
 write(iStdOut,*)
 write(iStdOut,*)
@@ -146,11 +144,11 @@ write(iStdOut,*) '*****************************'
 
 do i=1,nAtoms
   write(iStdOut,*)
-  write(iStdOut,'(I5,A8,I5,A3,A10)') i,' Atom   ',i,'   ',CEN_LAB(i*(i+1)/2)
+  write(iStdOut,'(I5,A8,I5,A3,A10)') i,' Atom   ',i,'   ',CEN_LAB(nTri_Elem(i))
   write(iStdOut,*) '**************************************************'
   write(iStdOut,'(1x,a16,3f16.8)') 'Coord',Cor(1,i,i),Cor(2,i,i),Cor(3,i,i)
   do iMltPl=0,nMltPl
-    nComp = (iMltPl+1)*(iMltPl+2)/2
+    nComp = nTri_Elem1(iMltPl)
     do iComp=1,nComp,6
       write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtMltPl(iMltPl)%A(jComp,i),jComp=iComp,min(iComp+5,nComp))
     end do
@@ -168,7 +166,7 @@ write(iStdOut,*) ' *****************************************************'
 write(iStdOut,*)
 write(iStdOut,'(1x,a16,3f16.8)') 'Coord',Zero,Zero,Zero
 do iMltPl=0,nMltPl
-  nComp = (iMltPl+1)*(iMltPl+2)/2
+  nComp = nTri_Elem1(iMltPl)
   do iComp=1,nComp,6
     write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtMltPlTot(iMltPl)%A(jComp),jComp=iComp,min(iComp+5,nComp))
   end do
@@ -178,7 +176,7 @@ write(iStdOut,*)
 write(iStdOut,*)
 write(iStdOut,'(1x,a16,3f16.8)') 'Coord',Zero,Zero,Zero
 do iMltPl=0,nMltPl
-  nComp = (iMltPl+1)*(iMltPl+2)/2
+  nComp = nTri_Elem1(iMltPl)
   do iComp=1,nComp,6
     write(iStdOut,'(1x,a16,6f16.8)') String(iMltPl),(AtBoMltPlTot(iMltPl)%A(jComp),jComp=iComp,min(iComp+5,nComp))
   end do
@@ -186,8 +184,6 @@ end do
 
 call mma_deallocate(MltPlLabs)
 call mma_deallocate(String)
-
-return
 
 !EB 10000 format(F16.6)
 !EB 10003 format(3F16.6 )

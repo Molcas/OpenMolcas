@@ -78,7 +78,7 @@ call mma_deallocate(CordstTemp)
 
 ! Substitute the first coordinate slots with QM-molecule, or since we have
 ! ordered above, this is equivalent with removing closest solvents and there put QM-mol.
-Cordst(:,1:iQ_Atoms) = Coord
+Cordst(:,1:iQ_Atoms) = Coord(:,:)
 ! Just dummy-coordinates added to empty slots.
 Cordst(1,iQ_Atoms+1:iCnum*nCent) = Coord(1,1)
 Cordst(2,iQ_Atoms+1:iCnum*nCent) = Coord(2,1)
@@ -88,7 +88,5 @@ if (iPrint >= 10) then !Optional printing.
   write(Head,*) 'Coordinates of the system after substitution and reordering of solvent molecules.'
   call Cooout(Head,Cordst,nPart,nCent)
 end if
-
-return
 
 end subroutine PlaceIt

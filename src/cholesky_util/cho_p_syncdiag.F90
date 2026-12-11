@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SyncDiag(Diag,iLoc)
-!
 ! Purpose: synchronize global diagonal. Diag is the local diagonal
 !          and iLoc tells which memory location to use for reduced
 !          set index arrays.

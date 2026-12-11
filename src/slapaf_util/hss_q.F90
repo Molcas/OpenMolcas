@@ -13,12 +13,13 @@ subroutine Hss_q()
 
 use Slapaf_Info, only: Analytic_Hessian, Curvilinear, Degen, dqInt, iRef, lOld, nDimBC, Smmtrc
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp) :: i, iAtom, ix, ixyz, nAtom, nQQ
 real(kind=wp) :: rDum(1)
-real(kind=wp), allocatable :: Hss_X(:), Degen2(:), Hss_Q_(:), KtB(:)
+real(kind=wp), allocatable :: Degen2(:), Hss_Q_(:), Hss_X(:), KtB(:)
 
 !                                                                      *
 !***********************************************************************
@@ -29,8 +30,15 @@ real(kind=wp), allocatable :: Hss_X(:), Degen2(:), Hss_Q_(:), KtB(:)
 !                                                                      *
 if (lOld) return
 
-nQQ = size(dqInt,1)
-nAtom = size(Degen,2)
+nQQ = size(dqInt,1,kind=iwp)
+nAtom = size(Degen,2,kind=iwp)
+
+! No internal-coordinate Hessian to transform.
+if (nQQ == 0) then
+  rDum(1) = Zero
+  call Put_dArray('Hss_upd',rDum,0)
+  return
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -89,6 +97,5 @@ call mma_deallocate(Hss_X)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Hss_q

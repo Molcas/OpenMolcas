@@ -75,7 +75,7 @@ if (iPL >= 4) then
   end do
 end if
 call DrvPot(Grid,opnuc,ncmp,B,nGrdPt,iAddPot,0)
-Label = 'Pot     '
+Label = 'Pot'
 iComp = 1
 iSyLbl = 1
 iRc = -1

@@ -26,7 +26,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 character(len=*), intent(in) :: TEXT
 integer(kind=iwp), intent(in) :: ISY12, NDIM1(nIrrep), NDIM2(nIrrep), NMAT
-real(kind=wp) :: XMAT(NMAT)
+real(kind=wp), intent(in) :: XMAT(NMAT)
 integer(kind=iwp) :: ISTA, ISY1, ISY2, NN
 
 ISTA = 1

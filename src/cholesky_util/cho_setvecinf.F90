@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETVECINF(IVEC,ISYM,IAB,IPASS,ILOC)
-!
 ! Purpose: set info for vector IVEC of sym. ISYM.
 
 use Cholesky, only: InfVec, LuPri, MaxVec, nnBstR

@@ -219,6 +219,4 @@ do IXYZ=jLo,jHi
 # endif
 end do
 
-return
-
 end subroutine CLagDXA_DP

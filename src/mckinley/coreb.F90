@@ -32,6 +32,7 @@ subroutine coreB(iang,lb,ishll,nordop,TC,RB,Array,narr,Beta,nBeta,fb1,fb2,jfgrad
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: Shells
 use Her_RW, only: HerR, HerW, iHerR, iHerW
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
@@ -44,7 +45,6 @@ real(kind=wp), intent(_OUT_) :: fb1(*)
 logical(kind=iwp), intent(in) :: jfgrad(3), jfhess(4,3,4,3), debug
 integer(kind=iwp) :: i, iBeta, ip, ipB, ipBxyz, ipCxyz, ipK2, ipP2, ipQ1, ipRxyz, ipV, ipZ2, ipZI2, iStrt, n, nExpi, nHer, nVecCB
 logical(kind=iwp) :: ABeq(3)
-real(kind=wp), external :: DNrm2_
 
 nExpi = Shells(iShll)%nExp
 if (debug) write(u6,*) 'Shell: ',ishll,' nBeta:',nBeta,' nExp:',nExpi,'Angular',lb,iang
@@ -65,8 +65,8 @@ end if
 
 ! Calculate Effective center and exponent for <core|B>
 
-call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Exp,Beta)
-call SetUp1(Shells(iShll)%Exp,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Expn,Beta)
+call SetUp1(Shells(iShll)%Expn,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
 ! Calculate Overlap <core|B> and <core|B'>
 
@@ -109,9 +109,7 @@ do iBeta=1,nBeta
   Array(iStrt:iStrt+nExpi-1) = Beta(iBeta)
   iStrt = iStrt+nExpi
 end do
-if (debug) then
-  write(u6,*) ' Array(ipB)=',DNrm2_(nExpi*nBeta,Array(ipB),1)
-end if
+if (debug) write(u6,*) ' Array(ipB)=',DNrm2_(nExpi*nBeta,Array(ipB),1)
 
 call rKappa_Zeta(Array(ipK2),Array(ipZ2),nExpi*nBeta)
 call CmbnCB(Array(ipQ1),nExpi*nBeta,iAng,lb,Array(ipK2),FB1,Array(ipB),JfGrad,ld,nVecCB)
@@ -132,7 +130,5 @@ if (ld >= 2) then
     end do
   end if
 end if
-
-return
 
 end subroutine coreB

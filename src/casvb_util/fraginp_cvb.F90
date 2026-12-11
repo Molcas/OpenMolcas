@@ -35,16 +35,22 @@ do
     call int_cvb(nel_fr(nfrag),1,nread,1)
     nMs_fr(nfrag) = 0
     nS_fr(nfrag) = 0
+    nconf_fr(nfrag) = 0
     nalf_fr(1,nfrag) = 0
     nbet_fr(1,nfrag) = 0
     i2s_fr(1,nfrag) = -1
     do
-      Scurr = -One
+      dum(1) = -One
       call real_cvb(dum,1,nread,1)
       Scurr = dum(1)
       if (Scurr == -One) exit
+      if (nS_fr(nfrag) == 1) then
+        ! Several total spins would give a VB wavefunction that is not a spin eigenfunction
+        write(u6,*) ' Error: WAVE takes a single spin value (WAVE N S); run CASVB once for each spin.'
+        call abend_cvb()
+      end if
       nS_fr(nfrag) = nS_fr(nfrag)+1
-      i2s_fr(nS_fr(nfrag),nfrag) = nint(Two*Scurr)
+      i2s_fr(nS_fr(nfrag),nfrag) = nint(Two*Scurr,kind=iwp)
     end do
   else if (istr == 2) then
     ! 'CON'
@@ -62,7 +68,7 @@ do
     mxconf = max(mavaili/2,0)/noe
     call mma_allocate(tmp,noe,mxconf,label='confsinp')
     if (allocated(confsinp)) then
-      tmp(:,1:size(confsinp,2)) = confsinp(:,:)
+      tmp(:,1:size(confsinp,2,kind=iwp)) = confsinp(:,:)
       call mma_deallocate(confsinp)
     end if
     call move_alloc(tmp,confsinp)
@@ -87,7 +93,5 @@ do
   end if
   if (istr == 0) exit
 end do
-
-return
 
 end subroutine fraginp_cvb

@@ -26,6 +26,4 @@ integer(kind=iwp), intent(in) :: NCONF, IREF0
 C(1:NCONF) = Zero
 C(IREF0) = One
 
-return
-
 end subroutine START_CPF

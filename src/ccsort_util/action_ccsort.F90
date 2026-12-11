@@ -11,6 +11,7 @@
 
 subroutine action_ccsort(foka,fokb,fi,eps)
 
+use Index_Functions, only: nTri_Elem
 use ccsort_global, only: clopkey, daddr, Escf, fullprint, iokey, ISPIN, LSYM, luna1, luna2, luna3, luna4, lunab, lunda1, lunda2, &
                          lunt3, maxspace, mbas, NACTEL, noa, nob, NORB, nsize, NSYM, nva, nvb, reclen, ri, t3key, typ
 use CCT3_global, only: T3IntPos, T3Off
@@ -20,11 +21,11 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
-real(kind=wp), intent(out) :: foka(mbas*(mbas+1)/2), fokb(mbas*(mbas+1)/2)
+real(kind=wp), intent(out) :: foka(nTri_Elem(mbas)), fokb(nTri_Elem(mbas))
 real(kind=wp), intent(in) :: fi(*), eps(mbas)
 integer(kind=iwp) :: a, freespace, ickey, keyred, lu, ndimv1, ndimv2, ndimv3, ndimvi, p, post, rc, symp, sympq, sympqr, symq, &
                      symr, syms, t3help1, t3help2, t3help3, t3help4, vsize, wrksize
-integer(kind=iwp), allocatable :: AMMAP(:,:,:), ABMAP(:,:,:), JN(:,:), KN(:,:), LN(:,:), PQIND(:,:)
+integer(kind=iwp), allocatable :: ABMAP(:,:,:), AMMAP(:,:,:), JN(:,:), KN(:,:), LN(:,:), PQIND(:,:)
 real(kind=wp), allocatable :: CCSORT(:), CCSORT2(:), VALN(:,:)
 integer(kind=iwp), external :: isFreeUnit
 
@@ -52,7 +53,7 @@ CCSORT(:) = Zero
 
 ndimv1 = 0
 do symp=1,nsym
-  ndimv1 = ndimv1+(norb(symp)+1)*norb(symp)/2
+  ndimv1 = ndimv1+nTri_Elem(norb(symp))
 end do
 
 foka(1:ndimv1) = fi(1:ndimv1)
@@ -140,11 +141,11 @@ do symp=1,nsym
       ! calc size of the integral file
       if (symp == symr) then
         if (symp == symq) then
-          vsize = (norb(symp)*(norb(symp)+1))/2
-          vsize = vsize*(vsize+1)/2
+          vsize = nTri_Elem(norb(symp))
+          vsize = nTri_Elem(vsize)
           ickey = 3
         else
-          vsize = (norb(symp)*(norb(symp)+1)*norb(symq)*(norb(symq)+1))/4
+          vsize = nTri_Elem(norb(symp))*nTri_Elem(norb(symq))
           ickey = 2
         end if
       else
@@ -171,7 +172,7 @@ do symp=1,nsym
         ! INCORE EXPANSION
         if (fullprint >= 1) then
           write(u6,*)
-          write(u6,'(6X,A)') 'Incore expansion      '
+          write(u6,'(6X,A)') 'Incore expansion'
         end if
         call mma_allocate(CCSORT2,vsize,label='CCSORT2')
 
@@ -197,7 +198,7 @@ do symp=1,nsym
         ! OUT OF CORE EXPANSION
         ! init temp files and realize expansion of this block
         ickey = 0
-        if (fullprint >= 1) write(u6,'(6X,A)') 'Out of core expansion '
+        if (fullprint >= 1) write(u6,'(6X,A)') 'Out of core expansion'
         call inittemp(norb(symp))
         if (freespace < (4*nsize*mbas)) then
           write(u6,*) ' Allocation of work space for Out-of-core failed!'
@@ -292,7 +293,7 @@ do symp=1,nsym
 
               ! def required parameters
               t3help1 = nvb(symr)
-              t3help2 = nvb(symq)*(nvb(symq)+1)/2
+              t3help2 = nTri_Elem(nvb(symq))
 
               ! do packing
               call t3intpck1(CCSORT,CCSORT(ri%pos0),ndimv1,ndimv2,ndimv3,t3help1,t3help2,symq,symr,syms,nob,nvb)
@@ -310,13 +311,11 @@ do symp=1,nsym
 
         if (clopkey == 1) then
 
-          if ((symp == symr) .and. (symq == syms) .and. (p > nob(symp)) .and. (p <= (noa(symp)))) then
+          if ((symp == symr) .and. (symq == syms) .and. (p > nob(symp)) .and. (p <= (noa(symp)))) &
             call fokupdate1(foka,fokb,symq,p,CCSORT,ndimv1,ndimv2,ndimv3)
-          end if
 
-          if ((symp == syms) .and. (symq == symr) .and. (p > nob(symp)) .and. (p <= (noa(symp)))) then
+          if ((symp == syms) .and. (symq == symr) .and. (p > nob(symp)) .and. (p <= (noa(symp)))) &
             call fokupdate2(foka,symq,p,CCSORT,ndimv1,ndimv2,ndimv3)
-          end if
 
         end if
 
@@ -325,9 +324,7 @@ do symp=1,nsym
         if (p > nob(symp)) then
           a = p-nob(symp)
           call ampack(CCSORT,wrksize,symp,symq,symr,syms,a,CCSORT,ndimv1,ndimv2,ndimv3,AMMAP)
-          if ((nsym > 1) .and. (symp >= symq)) then
-            call abpack(CCSORT,wrksize,symp,symq,symr,syms,a,CCSORT,ndimv1,ndimv2,ndimv3,ABMAP)
-          end if
+          if ((nsym > 1) .and. (symp >= symq)) call abpack(CCSORT,wrksize,symp,symq,symr,syms,a,CCSORT,ndimv1,ndimv2,ndimv3,ABMAP)
         end if
 
         ! add INTAB file (for nonsymmetrical (C1) state)
@@ -412,7 +409,5 @@ close(lu)
 
 ! Release the memory
 call mma_deallocate(CCSORT)
-
-return
 
 end subroutine action_ccsort

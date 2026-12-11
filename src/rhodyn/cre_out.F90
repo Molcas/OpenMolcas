@@ -26,8 +26,8 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: i
-integer(kind=iwp), external :: isfreeunit
 character(len=64) :: out1_fmt, out1_fmt_csf
+integer(kind=iwp), external :: isfreeunit
 
 ! write formats for output files SFDENS, SODENS, CSFDENS
 ! header formats

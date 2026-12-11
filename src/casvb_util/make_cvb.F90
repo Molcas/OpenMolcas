@@ -57,6 +57,4 @@ do
   if (mkobj == iobj) exit
 end do
 
-return
-
 end subroutine make_cvb

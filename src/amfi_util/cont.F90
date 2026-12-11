@@ -46,6 +46,4 @@ call kinemat(nprimit(L),eval,type1,type2,Energy)
 call chngcont(contrarray(:,0,L),contrarray(:,1,L),contrarray(:,2,L),contrarray(:,3,L),contrarray(:,4,L),ncontrac(L),nprimit(L), &
               evec,type1,type2,scratch(:,:,1),scratch(:,:,2),scratch(:,:,3),MxprimL,rootOVLP(:,:,L),OVLPinv(:,:,L),exponents(:,L))
 
-return
-
 end subroutine cont

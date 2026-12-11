@@ -49,9 +49,12 @@ nActEl = 4 0 0
 Inactive = 9 6 0 1
 Ras2 = 0 0 2 2
 CIROOT = 1 1 ; 1
-DMRG = 1000
-3RDM
-NO4RDM
+CISOlver = CheMPS2
+RGINput
+  max_bond_dimension = 1000
+  3rdm = true
+  no4rdm = true
+EndRG
 
 &CASPT2
 CheMPS2
@@ -65,9 +68,12 @@ nActEl = 4 0 0
 Inactive = 9 6 0 1
 Ras2 = 0 0 2 2
 CIROOT = 1 2 ; 2
-DMRG = 1000
-3RDM
-NO4RDM
+CISOlver = CheMPS2
+RGINput
+  max_bond_dimension = 1000
+  3rdm = true
+  no4rdm = true
+EndRG
 
 &CASPT2
 CheMPS2

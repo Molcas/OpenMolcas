@@ -22,7 +22,7 @@ integer(kind=iwp), intent(in) :: npi, l, lambu, lmahi, lmbhi, ltot1
 real(kind=wp), intent(in) :: alpha, dfac(*), xka, xkb, prd, dum
 real(kind=wp), intent(inout) :: qsum(ltot1,lambu,lmahi)
 integer(kind=iwp) :: j, la, lama, lamb, lb, n, nprime
-real(kind=wp) :: alf1, f1, f2, prde, prefac, qnew, qold1, qold2, sqalpi, dsum, t, tk, xk
+real(kind=wp) :: alf1, dsum, f1, f2, prde, prefac, qnew, qold1, qold2, sqalpi, t, tk, xk
 real(kind=wp), parameter :: accrcy = 1.0e-13_wp
 real(kind=wp), external :: qcomp
 
@@ -130,7 +130,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine qpasy

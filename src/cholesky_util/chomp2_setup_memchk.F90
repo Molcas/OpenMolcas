@@ -12,7 +12,6 @@
 !***********************************************************************
 
 function ChoMP2_Setup_MemChk(LnT1am,LnPQprod,NumVec,nFrac,nSym,nBatch,Mem)
-!
 ! Thomas Bondo Pedersen, Nov. 2004.
 !
 ! Purpose: Check memory availability.
@@ -79,9 +78,9 @@ else
           end if
         else
           if (.false.) then
-            xDim = real(LnPQprod(iSym,iBatch))+real(LnPQprod(iSym,iBatch),kind=wp)
+            xDim = real(LnPQprod(iSym,iBatch),kind=wp)+real(LnPQprod(iSym,iBatch),kind=wp)
           else
-            xDim = real(LnT1am(iSym,iBatch))+real(LnT1am(iSym,jBatch),kind=wp)
+            xDim = real(LnT1am(iSym,iBatch),kind=wp)+real(LnT1am(iSym,jBatch),kind=wp)
           end if
         end if
         if (nFrac(iSym) > NumVec(iSym)) then

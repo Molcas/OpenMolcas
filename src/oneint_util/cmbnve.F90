@@ -48,15 +48,13 @@ do ixa=0,la
 
         ! Combine integrals
 
-        rFinal(:,ipa,ipb,1) = rKappa*Zeta**(-OneHalf)*Vxyz(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)
-        rFinal(:,ipa,ipb,2) = rKappa*Zeta**(-OneHalf)*Rnxyz(:,1,ixa,ixb,0)*Vxyz(:,2,iya,iyb)*Rnxyz(:,3,iza,izb,0)
-        rFinal(:,ipa,ipb,3) = rKappa*Zeta**(-OneHalf)*Rnxyz(:,1,ixa,ixb,0)*Rnxyz(:,2,iya,iyb,0)*Vxyz(:,3,iza,izb)
+        rFinal(:,ipa,ipb,1) = rKappa(:)*Zeta(:)**(-OneHalf)*Vxyz(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)
+        rFinal(:,ipa,ipb,2) = rKappa(:)*Zeta(:)**(-OneHalf)*Rnxyz(:,1,ixa,ixb,0)*Vxyz(:,2,iya,iyb)*Rnxyz(:,3,iza,izb,0)
+        rFinal(:,ipa,ipb,3) = rKappa(:)*Zeta(:)**(-OneHalf)*Rnxyz(:,1,ixa,ixb,0)*Rnxyz(:,2,iya,iyb,0)*Vxyz(:,3,iza,izb)
 
       end do
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnVe

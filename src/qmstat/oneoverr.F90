@@ -17,12 +17,12 @@ use Constants, only: Zero, One, Two, Three, Five
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: iQ_Atoms, iCNum
+integer(kind=iwp), intent(in) :: iCNum, iQ_Atoms
 real(kind=wp), intent(out) :: Fil(nPol*nPart,3,nTri_Elem(iQ_Atoms),10), EEDisp
 real(kind=wp), intent(in) :: Ax, Ay, Az, BoMaH(iQ_Atoms), BoMaO(iQ_Atoms), outxyz(3,nTri_Elem(iQ_Atoms))
 real(kind=wp), intent(inout) :: Eint(nTri_Elem(iQ_Atoms),10)
 integer(kind=iwp) :: i, ip, j, k
-real(kind=wp) :: G(3), R2(5), Rab3i(5), Rab(3,5), Rg(5), Se(5), U(3,5)
+real(kind=wp) :: G(3), R2(5), Rab(3,5), Rab3i(5), Rg(5), Se(5), U(3,5)
 
 EEdisp = Zero
 !----------------------------------------------------------------------*
@@ -38,18 +38,18 @@ do k=1,nTri_Elem(iQ_Atoms)
     i = (j-1)*nCent
     ip = (j-1)*nPol
     !Below follow a lot of distances to and fro.
-    Rab(:,1) = Cordst(:,i+1)-G
-    Rab(:,2) = Cordst(:,i+2)-G
-    Rab(:,3) = Cordst(:,i+3)-G
-    Rab(:,4) = Cordst(:,i+4)-G
-    Rab(:,5) = Cordst(:,i+5)-G
+    Rab(:,1) = Cordst(:,i+1)-G(:)
+    Rab(:,2) = Cordst(:,i+2)-G(:)
+    Rab(:,3) = Cordst(:,i+3)-G(:)
+    Rab(:,4) = Cordst(:,i+4)-G(:)
+    Rab(:,5) = Cordst(:,i+5)-G(:)
     R2(:) = Rab(1,:)**2+Rab(2,:)**2+Rab(3,:)**2
-    Rg(:) = sqrt(R2)
-    Se(:) = One/Rg
+    Rg(:) = sqrt(R2(:))
+    Se(:) = One/Rg(:)
     ! This term will below turn into the interaction between
     ! charges on water and the MME-charges on the QM-molecule.
     Eint(k,1) = Eint(k,1)-Qsta(1)*Se(2)-Qsta(2)*Se(3)-Qsta(3)*Se(4)-Qsta(4)*Se(5)
-    Rab3i(:) = Se/R2
+    Rab3i(:) = Se(:)/R2(:)
     !------------------------------------------------------------------*
     ! The dispersion interaction between QM-atoms and solvent is       *
     ! computed, with or without damping. The initial if-clause sees to *
@@ -60,9 +60,9 @@ do k=1,nTri_Elem(iQ_Atoms)
     !------------------------------------------------------------------*
     ! Now we wrap up the electrostatics.                               *
     !------------------------------------------------------------------*
-    U(1,:) = Rab(1,:)*Se
-    U(2,:) = Rab(2,:)*Se
-    U(3,:) = Rab(3,:)*Se
+    U(1,:) = Rab(1,:)*Se(:)
+    U(2,:) = Rab(2,:)*Se(:)
+    U(3,:) = Rab(3,:)*Se(:)
     ! These three terms will below turn into the interaction
     ! between water charges and the MME-dipoles on the QM-mol.
     ! Change sign of charge, change sign of vector and then we
@@ -145,7 +145,5 @@ do k=1,nTri_Elem(iQ_Atoms)
     end if
   end do
 end do
-
-return
 
 end subroutine OneOverR

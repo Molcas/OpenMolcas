@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETINT(DIAG,DIASH,ISYSH,LSTQSP,NPOTSH,ICOUNT)
-!
 ! Purpose: get qualified integral columns for Cholesky decomposition.
 !
 ! DIASH(ij): max. diagonal in shell pair i,j
@@ -59,7 +58,7 @@ do ISYM=2,NSYM
 end do
 call mma_maxDBLE(LMAX)
 XMMQ = real(N1_QUAL,kind=wp)*real(LMAX,kind=wp)/real(N2_QUAL,kind=wp)
-MEMQ(1) = int(XMMQ)
+MEMQ(1) = int(XMMQ,kind=iwp)
 call CHO_GAIGOP(MEMQ,1,'min')
 if (MEMQ(1) < MXDIM) then
   write(LUPRI,*) SECNAM,': memory split error!'

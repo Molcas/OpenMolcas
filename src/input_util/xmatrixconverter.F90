@@ -33,9 +33,9 @@ character(len=*), intent(inout) :: xb_label(*), xb_bas(*)
 integer(kind=iwp) :: i, i4, i5, iSTDINP, j, k, nAtoms, NATprev, nBase, nBasis, nXAtoms
 real(kind=wp) :: r
 logical(kind=iwp) :: IfTest, ineedfix
+character(len=len(Symbols)) :: ll
 character(len=180) :: aDebug
 character(len=12) :: Angstring
-character(len=len(Symbols)) :: ll
 character(len=4) :: lll
 
 #ifdef _DEBUGPRINT_
@@ -84,7 +84,7 @@ if (IfTest) then
   write(LuWr,*) '------------------------------------------------'
   write(LuWr,*) 'XMatrixConverter - From BasisReader :'
   write(LuWr,*) '                   nBase=',nBase
-  do i=1,size(Base)
+  do i=1,size(Base,kind=iwp)
     if (BasAva(i)) write(LuWr,'(I23,3X,A)') i,Base(i)
   end do
   write(LuWr,*)
@@ -193,12 +193,12 @@ do i=1,nAtoms+nXAtoms
   ll = Symbols(i)
   write(lll,'(i4)') i
   ineedfix = .true.
-  do i5=1,len(ll)
-    if (index('0123456789',ll(i5:i5)) /= 0) ineedfix = .false.
+  do i5=1,len(ll,kind=iwp)
+    if (index('0123456789',ll(i5:i5),kind=iwp) /= 0) ineedfix = .false.
   end do
   if (ineedfix) then
-    i5 = index(ll,' ')
-    do i4=1,len(lll)
+    i5 = index(ll,' ',kind=iwp)
+    do i4=1,len(lll,kind=iwp)
       if (lll(i4:i4) /= ' ') then
         ll(i5:i5) = lll(i4:i4)
         i5 = i5+1
@@ -213,7 +213,7 @@ lSTDINP = iSTDINP
 if (IfTest) then
   write(LuWr,*)
   write(LuWr,*) '------------------------------------------------'
-  write(LuWr,*) 'XMatrixConverter - The input passed to SEWARD : '
+  write(LuWr,*) 'XMatrixConverter - The input passed to SEWARD :'
   do i=1,iSTDINP
     aDebug = STDINP(i)
     write(LuWr,*) aDebug
@@ -228,8 +228,6 @@ call mma_deallocate(NAT)
 call mma_deallocate(Symbols)
 call mma_deallocate(Zmat)
 call mma_deallocate(Coords)
-
-return
 
 99 format(I3,1X,I3,1X,3(F12.6))
 

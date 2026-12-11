@@ -11,6 +11,7 @@
 
 subroutine Gamma_Blocks(iTable,nBlocks,nIrrep)
 
+use Symmetry_Info, only: Mul
 use Definitions, only: iwp
 
 implicit none
@@ -58,7 +59,7 @@ end do
 IND = 0
 do IRREP=2,NIRREP
   do IRREP1=1,NIRREP
-    IRREP2 = ieor(IRREP-1,IRREP1-1)+1
+    IRREP2 = Mul(IRREP,IRREP1)
     if (IRREP2 > IRREP1) then
       IND = IND+1
       iBlock = iBlock+1
@@ -77,12 +78,12 @@ end do
 IND = 0
 do IRREP=2,NIRREP
   do IRREP1=1,NIRREP
-    IRREP2 = ieor(IRREP-1,IRREP1-1)+1
+    IRREP2 = Mul(IRREP,IRREP1)
     if (IRREP2 < IRREP1) cycle
     IBOT = max(IRREP1,IRREP2)+1
     IDID(:) = 0
     do ITMP=IBOT,NIRREP
-      IRREP4 = ieor(ITMP-1,IRREP-1)+1
+      IRREP4 = Mul(ITMP,IRREP)
       IRREP3 = min(ITMP,IRREP4)
       IRREP4 = max(ITMP,IRREP4)
       if (max(IDID(IRREP4),IDID(IRREP3)) /= 0) cycle

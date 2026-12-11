@@ -9,7 +9,6 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-
 module Surfacehop_globals
 
 use Definitions, only: wp, iwp

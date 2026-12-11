@@ -15,6 +15,7 @@ subroutine Print_MPPROP(rMP,xrMP,xnrMP,nij,nElem,lMax,EC,Polar,Lbl,nAtoms,iANr,N
 !  rMP : Multipole moments moved to center of charge
 ! xrMP : Multipole moments kept on the expansion center
 
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -27,16 +28,16 @@ real(kind=wp), intent(in) :: rMP(nij,nElem), xrMP(nij,nElem), EC(3,nij), Polar(6
 real(kind=wp), intent(inout) :: xnrMP(nij,nElem)
 character(len=LenIn), intent(in) :: Lbl(nAtoms)
 logical(kind=iwp), intent(in) :: NoField
+integer(kind=iwp), parameter :: lHeader = 144
 integer(kind=iwp) :: i, iAtom, iElem, iEnd, ii, ij, iSize, iStrt, iUnit, j, jAtom, l, Last_NonBlank, lMax_for_size, MxMP, nBas(8), &
                      nCenters, nSym
 real(kind=wp) :: Polar_M(6)
-integer(kind=iwp), parameter :: lHeader = 144
+logical(kind=iwp) :: Bond_OK, Check_Bond, Exists, Found, Text
 character(len=lHeader) :: Header
-character(len=8) :: Method, Label
+character(len=8) :: Label, Method
 character(len=6) :: fName
-logical(kind=iwp) :: Exists, Text, Bond_OK, Check_Bond, Found
-logical(kind=iwp), parameter :: Use_Two_Centers_For_Atoms = .false.
 real(kind=wp), allocatable :: Scratch_ele(:), Scratch_nuc(:)
+logical(kind=iwp), parameter :: Use_Two_Centers_For_Atoms = .false.
 
 MxMP = lMax
 if (lMax > MpProp_Level) MxMP = MpProp_Level
@@ -45,7 +46,7 @@ call Qpg_carray('Relax Method',Found,iSize)
 if (Found) then
   call Get_cArray('Relax Method',Method,8)
 else
-  Method = 'UNDEF   '
+  Method = 'UNDEF'
 end if
 call Get_cArray('Seward Title',Header,lHeader)
 j = 0
@@ -65,9 +66,7 @@ iUnit = 11
 call OpnFl(fName,iUnit,Exists)
 
 nCenters = nReal_Centers
-if (Use_Two_Centers_For_Atoms) then
-  nCenters = nCenters+nAtoms
-end if
+if (Use_Two_Centers_For_Atoms) nCenters = nCenters+nAtoms
 
 write(iUnit,'(A)') '**************************************************'
 write(iUnit,'(A)') '* Molecule'
@@ -81,7 +80,7 @@ write(iUnit,'(I5)') nCenters
 
 ! Insert atoms
 do iAtom=1,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   call ReExpand(xnrMP,nij,nElem,CoC,EC(1,ii),ii,lMax)
 
   ! Informations on the atom
@@ -91,7 +90,7 @@ do iAtom=1,nAtoms
   ! The multipole moments
   iStrt = 1
   do l=0,MxMP
-    iEnd = iStrt+(l+1)*(l+2)/2-1
+    iEnd = iStrt+nTri_Elem1(l)-1
     write(iUnit,'(3F20.10)') (xrMP(ii,iElem)+xnrMP(ii,iElem),iElem=iStrt,iEnd)
     iStrt = iEnd+1
   end do
@@ -99,7 +98,7 @@ do iAtom=1,nAtoms
   lMax_for_size = min(MxMP,2)
   iStrt = 1
   do l=0,lMax_for_size
-    iEnd = iStrt+(l+1)*(l+2)/2-1
+    iEnd = iStrt+nTri_Elem1(l)-1
     write(iUnit,'(3F20.10)') (Zero,iElem=iStrt,iEnd)
     iStrt = iEnd+1
   end do
@@ -129,7 +128,7 @@ if (Use_Two_Centers_For_Atoms) then
     ! The multipole moments
     iStrt = 1
     do l=0,MxMP
-      iEnd = iStrt+(l+1)*(l+2)/2-1
+      iEnd = iStrt+nTri_Elem1(l)-1
       write(iUnit,'(3F20.10)') (Zero,iElem=iStrt,iEnd)
       iStrt = iEnd+1
     end do
@@ -137,7 +136,7 @@ if (Use_Two_Centers_For_Atoms) then
     lMax_for_size = min(MxMP,2)
     iStrt = 1
     do l=0,lMax_for_size
-      iEnd = iStrt+(l+1)*(l+2)/2-1
+      iEnd = iStrt+nTri_Elem1(l)-1
       write(iUnit,'(3F20.10)') (One,iElem=iStrt,iEnd)
       iStrt = iEnd+1
     end do
@@ -149,11 +148,11 @@ end if
 ! Insert bonds
 do jAtom=1,nAtoms
   do iAtom=jAtom+1,nAtoms
-    ij = iAtom*(iAtom-1)/2+jAtom
+    ij = iTri(iAtom,jAtom)
 
     Bond_OK = Check_Bond(Coor(1,iAtom),Coor(1,jAtom),iANr(iAtom),iANr(jAtom),Bond_Threshold)
     if (Bond_OK) then
-      Label = '       '
+      Label = ''
       write(Label,'(I3,A,I3)') jAtom,'-',iAtom
       j = 0
       do i=1,8
@@ -169,7 +168,7 @@ do jAtom=1,nAtoms
       ! The multipole moments
       iStrt = 1
       do l=0,MxMP
-        iEnd = iStrt+(l+1)*(l+2)/2-1
+        iEnd = iStrt+nTri_Elem1(l)-1
         write(iUnit,'(3F20.10)') (xrMP(ij,iElem),iElem=iStrt,iEnd)
         iStrt = iEnd+1
       end do
@@ -177,7 +176,7 @@ do jAtom=1,nAtoms
       lMax_for_size = min(MxMP,2)
       iStrt = 1
       do l=0,lMax_for_size
-        iEnd = iStrt+(l+1)*(l+2)/2-1
+        iEnd = iStrt+nTri_Elem1(l)-1
         write(iUnit,'(3F20.10)') (One,iElem=iStrt,iEnd)
         iStrt = iEnd+1
       end do
@@ -209,7 +208,7 @@ do iElem=1,nElem
 end do
 iStrt = 1
 do l=0,MxMP
-  iEnd = iStrt+(l+1)*(l+2)/2-1
+  iEnd = iStrt+nTri_Elem1(l)-1
   write(iUnit,'(3F20.10)') (Scratch_ele(iElem)+Scratch_nuc(iElem),iElem=iStrt,iEnd)
   iStrt = iEnd+1
 end do
@@ -237,6 +236,5 @@ close(iUnit)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Print_MPPROP

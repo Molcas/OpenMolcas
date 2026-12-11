@@ -60,6 +60,4 @@ if (iErr /= 0) then
   call Quit_OnUserError()
 end if
 
-return
-
 end subroutine ChkInp_ccsort

@@ -21,6 +21,7 @@
 subroutine RotGD(GD,R,nGD,lRoots,NAC2)
 
 use CMS, only: RGD
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -46,7 +47,5 @@ end do
 
 !write(u6,*) 'GD matrix after rotation'
 !call RecPrt(' ',' ',GD,lRoots2,NAC2)
-
-return
 
 end subroutine RotGD

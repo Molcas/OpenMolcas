@@ -43,6 +43,4 @@ call mma_deallocate(DTTTT)
 call CalcDB(nMult,nGrdPt,natom,nAtQM,IsMM,TTT,DTTT,Ext,DB)
 call mma_deallocate(DTTT)
 
-return
-
 end subroutine InitDB

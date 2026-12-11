@@ -71,6 +71,4 @@ end do ! I
 
 MT = MT/Z
 
-return
-
 end subroutine calcmagn2

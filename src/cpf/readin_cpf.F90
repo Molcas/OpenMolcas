@@ -15,6 +15,7 @@
 subroutine ReadIn_CPF()
 ! Read input and allocate memory
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: BNAME, CTRSH, ETHRE, ETOT, ICASE, ICH, ICONV, ICPF, IFIRST, ILIM, INCPF, INDX, IPRINT, IR1, IRC, IREST, &
                       IROW, ISAB, ISC, ISDCI, ISMAX, ITOC17, IV0, IV1, JJS, JSY, LN, LSYM, Lu_CIGuga, Lu_TraOne, LWSP, MAXIT, &
                       MAXITP, N, NASH, NBAS, NFRO, NISH, NORB, NORBT, NPFRO, NREF, NSM, NSYM, NVIR, NVIRT, POTNUC, WLEV
@@ -73,8 +74,8 @@ NVALT = 0
 NVIRT = 0
 NORBT = 0
 NBAST = 0
-do I=1,size(IROW)
-  IROW(I) = I*(I-1)/2
+do I=1,size(IROW,kind=iwp)
+  IROW(I) = nTri_Elem(I-1)
 end do
 nTit = 0
 
@@ -98,7 +99,7 @@ do
     call UpCase(Command)
     if (Command(1:1) == '*') cycle
     jCmd = 0
-    do iCmd=1,size(Cmd)
+    do iCmd=1,size(Cmd,kind=iwp)
       if (Command == Cmd(iCmd)) jCmd = iCmd
     end do
   end if
@@ -118,7 +119,7 @@ do
         call UpCase(Command)
         if (Command(1:1) == '*') cycle
         jCmd = 0
-        do iCmd=1,size(Cmd)
+        do iCmd=1,size(Cmd,kind=iwp)
           if (Command == Cmd(iCmd)) jCmd = iCmd
         end do
         if (jCmd /= 0) exit
@@ -473,11 +474,9 @@ call INDMAT_CPF(JSY,INDX,ISAB,ISMAX,JREFX)
 call mma_deallocate(JREFX)
 call ALLOC_CPF()
 
-return
-
 214 format(//,6X,'INTERNAL CONFIGURATIONS')
 215 format(/,6X,'NUMBER OF VALENCE STATES',I16,/,6X,'NUMBER OF DOUBLET COUPLED SINGLES',I7, &
-            /,6X,'NUMBER OF TRIPLET COUPLED DOUBLES',I7,/,6X,'NUMBER OF SINGLET COUPLED DOUBLES',I7)
+           /,6X,'NUMBER OF TRIPLET COUPLED DOUBLES',I7,/,6X,'NUMBER OF SINGLET COUPLED DOUBLES',I7)
 213 format(//,6X,'FULL-SPACE CONFIGURATIONS (FORMAL)')
 216 format(/,6X,'NUMBER OF VALENCE STATES',I16,/,6X,'NUMBER OF DOUBLET COUPLED SINGLES',I7)
 

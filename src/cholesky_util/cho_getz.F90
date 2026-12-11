@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_GetZ(irc,NVT,l_NVT,nBlock,l_nBlock,nV,l_nV1,l_nV2,iV1,l_iV11,l_iV12,ip_Z,l_Z1,l_Z2,Z,l_Z)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: get the Z vectors in core.
@@ -180,7 +179,7 @@ do iSym=1,nSym
     nVRead = 0
     mUsed = 0
     call CWTime(C0,W0)
-    call Cho_X_VecRd(Wrk,size(Wrk),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
+    call Cho_X_VecRd(Wrk,size(Wrk,kind=iwp),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
     if (nVRead < 1) then
       irc = 2
       return ! exit
@@ -202,15 +201,13 @@ do iSym=1,nSym
         iRedC = iRed
       end if
       if (idRS2RS /= iRedC) then
-        call Cho_RS2RS(iRS2RS,size(iRS2RS),2,iLoc,iRedC,iSym)
+        call Cho_RS2RS(iRS2RS,size(iRS2RS,kind=iwp),2,iLoc,iRedC,iSym)
         idRS2RS = iRedC
       end if
       K = InfVec(KK,5,iSym)
       kBlock = Cho_iRange(K+1,iV1(1,iSym),nBlock(iSym),.true.)
 #     ifdef _DEBUGPRINT_
-      if ((kBlock < 1) .or. (kBlock > nBlock(iSym))) then
-        call Cho_Quit('[BLOCK] Error detected in '//SecNam,104)
-      end if
+      if ((kBlock < 1) .or. (kBlock > nBlock(iSym))) call Cho_Quit('[BLOCK] Error detected in '//SecNam,104)
 #     endif
       K_inBlock = K-iV1(kBlock,iSym)+1
       kOffZ = ip_Z(iTri(kBlock,kBlock),iSym)-1
@@ -254,18 +251,17 @@ end do
 
 if (iPrint >= myDebugInfo) then
   call Cho_Head(SecNam//': Diagonal of Z Vector Matrix','=',80,LuPri)
-  write(Lupri,'(A)') ' '
+  write(Lupri,'(A)')
 end if
 n = 0
 do iSym=1,nSym
   do jBlock=1,nBlock(iSym)
     kOffZ = ip_Z(iTri(jBlock,jBlock),iSym)-1
     do J_inBlock=1,nV(jBlock,iSym)
-      if (iPrint >= myDebugInfo) then
+      if (iPrint >= myDebugInfo) &
         write(LuPri,'(A,I2,A,I6,A,ES15.6,A,ES15.6)') 'Sym=',iSym,'  J=',iV1(jBlock,iSym)+J_inBlock-1,'  Z(J,J)=', &
                                                      Z(kOffZ+iTri(J_inBlock,J_inBlock)),'  Squared=', &
                                                      Z(kOffZ+iTri(J_inBlock,J_inBlock))**2
-      end if
       if ((abs(Z(kOffZ+iTri(J_inBlock,J_inBlock))) < Tol) .or. (Z(kOffZ+iTri(J_inBlock,J_inBlock)) < -Tol)) then
         n = n+1
         if (iPrint >= myDebugInfo) write(LuPri,'(A)') '  --> Small or negative Z diagonal!'

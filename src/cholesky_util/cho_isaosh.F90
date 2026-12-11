@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function CHO_ISAOSH(IAO,ISHL)
-!
 ! Purpose: return symmetry of AO number IAO in shell ISHL.
 
 use Cholesky, only: iBasSh, nSym

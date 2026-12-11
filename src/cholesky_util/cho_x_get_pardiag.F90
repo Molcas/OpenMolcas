@@ -45,7 +45,7 @@ integer(kind=iwp), intent(_OUT_) :: iSO_ab(2,*)
 integer(kind=iwp) :: iOff, jRab, jv, kRab
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: iRank, kv, nTot
-integer(kind=iwp), allocatable :: ip_List(:), ip_Aux(:,:)
+integer(kind=iwp), allocatable :: ip_Aux(:,:), ip_List(:)
 #endif
 
 iOff = 0
@@ -85,7 +85,5 @@ iSO_ab(:,1:nTot) = ip_Aux(:,1:nTot)
 call mma_deallocate(ip_Aux)
 call Cho_GAIGOP(iSO_ab,2*nTot,'+')
 #endif
-
-return
 
 end subroutine CHO_X_GET_PARDIAG

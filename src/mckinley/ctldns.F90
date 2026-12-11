@@ -43,6 +43,4 @@ jOp(5) = NrOpr(iRT)+1
 iRTS = ieor(iRT,iS)
 jOp(6) = NrOpr(iRTS)+1
 
-return
-
 end subroutine CtlDns

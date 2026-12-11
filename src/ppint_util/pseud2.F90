@@ -19,9 +19,9 @@ use Constants, only: Zero, One, Four
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: lambu, ltot1, mproju, ncr(*), lit, ljt, kcrs, lcru, lproju1, nkcrl(lproju1,*), nkcru(lproju1,*)
-real(kind=wp), intent(inout) :: gout(*)
 real(kind=wp), intent(in) :: ccr(*), zcr(*), ai, aj, xi, yi, zi, xj, yj, zj, xc, yc, zc
+real(kind=wp), intent(inout) :: gout(*)
+integer(kind=iwp), intent(in) :: lambu, ltot1, mproju, ncr(*), lproju1, nkcrl(lproju1,*), nkcru(lproju1,*), lit, ljt, kcrs, lcru
 real(kind=wp), intent(out) :: crda(lit,3), crdb(ljt,3)
 integer(kind=iwp) :: i, ijt, inc, it, itl, itu, j, jt, jtl, jtu, kcrl, kcru, l, lama, lamb, ldifa1, ldifb, lhi, llo, lmahi, lmalo, &
                      lmau, lmbhi, lmblo, lmbu, m, mhi, n, nhi, nlma, nlmahi, nlmalo, nlmau, nlmbu, nlo
@@ -171,7 +171,5 @@ end do
 call mma_deallocate(anga)
 call mma_deallocate(angb)
 call mma_deallocate(qsum)
-
-return
 
 end subroutine pseud2

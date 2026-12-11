@@ -26,13 +26,9 @@ n = 1
 do
   if (CtlBlk(pHndle,n) == handle) exit
   n = n+1
-  if (n > MxFile) then
-    return
-  end if
+  if (n > MxFile) return
 end do
 nFile = n
 Desc = CtlBlk(pDesc,nFile)
-
-return
 
 end subroutine LU2DESC

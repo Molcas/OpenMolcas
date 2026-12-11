@@ -108,6 +108,4 @@ end do
 call RecPrt(' In SOGthr: SOInt',' ',SOInt,iBas*jBas,nSOInt)
 #endif
 
-return
-
 end subroutine SOGthr

@@ -14,6 +14,7 @@ subroutine cct3_grc0(nind,typ,typp,typq,typr,typs,stot,med,post)
 !
 ! !N.B. (this routine cannot run with +OP2)
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -81,7 +82,7 @@ select case (nind)
 
       ! def length
       if ((typ == 1) .and. (sp == sq)) then
-        med%d(i,2) = nhelp1*(nhelp1-1)/2
+        med%d(i,2) = nTri_Elem(nhelp1-1)
       else
         med%d(i,2) = nhelp1*nhelp2
       end if
@@ -130,9 +131,9 @@ select case (nind)
 
         ! def length
         if ((typ == 1) .and. (sp == sq)) then
-          med%d(i,2) = nhelp1*(nhelp1-1)*nhelp3/2
+          med%d(i,2) = nTri_Elem(nhelp1-1)*nhelp3
         else if ((typ == 2) .and. (sq == sr)) then
-          med%d(i,2) = nhelp1*nhelp2*(nhelp2-1)/2
+          med%d(i,2) = nhelp1*nTri_Elem(nhelp2-1)
         else
           med%d(i,2) = nhelp1*nhelp2*nhelp3
         end if
@@ -239,7 +240,5 @@ med%d(0,3) = typr
 med%d(0,4) = typs
 med%d(0,5) = i-1
 med%d(0,6) = typ
-
-return
 
 end subroutine cct3_grc0

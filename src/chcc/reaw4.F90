@@ -29,7 +29,7 @@ use Definitions, only: wp, iwp
 #include "intent.fh"
 
 implicit none
-real(kind=wp), intent(_OUT_) :: Wa(*), W(*)
+real(kind=wp), intent(_OUT_) :: W(*), Wa(*)
 integer(kind=iwp), intent(in) :: aSGrp, bSGrp, cSGrp, dSGrp, LunAux
 integer(kind=iwp) :: abcdLen, abcdPerm, abLen, abPerm, abSGrp, cdLen, cdPerm, cdSGrp, dima, dimb, dimc, dimd, dimp, dimq, dimr, &
                      dims, i, pSGrp, qSGrp, rSGrp, sSGrp
@@ -171,7 +171,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine ReaW4

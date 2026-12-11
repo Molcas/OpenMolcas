@@ -31,6 +31,4 @@ filename(14) = 'INTA4'
 filename(15) = 'INTSTA'
 filename(16) = filerst
 
-return
-
 end subroutine mkfilemgrcom

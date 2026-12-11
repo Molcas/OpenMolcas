@@ -12,8 +12,9 @@
 subroutine Move_EC(rMP,EC,lMax,nij,nElem,Coor,nAtoms,Q_Nuc,C_o_C,nPert,Bond_Threshold,iANr,T_Values,iT_Sets,iWarnings, &
                    Num_Warnings,Opt_Method,iPlot)
 
-use stdalloc, only: mma_allocate, mma_deallocate
+use Index_Functions, only: iTri, nTri_Elem
 use Real_Spherical, only: Sphere, Sphere_Free
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -24,9 +25,9 @@ real(kind=wp), intent(in) :: Coor(3,nAtoms), Q_Nuc(nAtoms), C_o_C(3), Bond_Thres
 real(kind=wp), intent(out) :: T_Values(nij)
 integer(kind=iwp), intent(inout) :: iT_Sets(nij), Num_Warnings
 integer(kind=iwp), intent(out) :: iWarnings(nij)
-character(len=12) :: Opt_Method
+character(len=12), intent(in) :: Opt_Method
 integer(kind=iwp) :: iAtom, ii, ij, iPert, jAtom, jj
-real(kind=wp) :: CX(3), Dipole_Rot_A, Dipole_Rot_B, Dipole_Rot_AB, R_A, R_B
+real(kind=wp) :: CX(3), Dipole_Rot_A, Dipole_Rot_AB, Dipole_Rot_B, R_A, R_B
 logical(kind=iwp) :: Bond_OK, Check_Bond
 real(kind=wp), allocatable :: A(:,:), B(:,:), Scratch_New(:), Scratch_Org(:), xnrMP(:,:), xrMP(:,:), xxrMP(:,:)
 
@@ -59,10 +60,10 @@ call mma_allocate(Scratch_Org,nij*(2+lMax+1),label='Scratch_Org')
 call mma_allocate(Scratch_New,nij*(2+lMax+1),label='Scratch_New')
 
 do iAtom=1,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   do jAtom=iAtom,1,-1
-    jj = jAtom*(jAtom+1)/2
-    ij = iAtom*(iAtom-1)/2+jAtom
+    jj = nTri_Elem(jAtom)
+    ij = iTri(iAtom,jAtom)
     A(:,:) = EC(:,:)
 
     if (iAtom == jAtom) then
@@ -120,7 +121,5 @@ EC(:,:) = B(:,:)
 call mma_deallocate(B)
 
 call Sphere_Free()
-
-return
 
 end subroutine Move_EC

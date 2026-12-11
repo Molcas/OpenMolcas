@@ -33,6 +33,4 @@ end if
 nvec = nvtot
 call mma_deallocate(span)
 
-return
-
 end subroutine span2_cvb

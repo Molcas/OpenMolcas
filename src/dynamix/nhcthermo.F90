@@ -30,15 +30,15 @@ subroutine NhcThermo(vel)
 use mh5, only: mh5_put_dset
 use Dynamix_Globals, only: dyn_nh
 #endif
-use Dynamix_Globals, only: DT, TEMP, nh, iQ1, iQ2, iX1, iX2, iVx1, iVx2
+use Dynamix_Globals, only: DT, iQ1, iQ2, iVx1, iVx2, iX1, iX2, nh, TEMP
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: kBoltzmann, auTokJ, Zero, Two, Three, Half, Quart
+use Constants, only: Zero, Two, Three, Half, Quart, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: vel(*)
 integer(kind=iwp) :: i, j, natom
-real(kind=wp) :: Ekin, DT2, DT4, DT8, G1, G2, NHC(nh), Q1, Q2, sc, Vx1, Vx2, X1, X2
+real(kind=wp) :: DT2, DT4, DT8, Ekin, G1, G2, NHC(nh), Q1, Q2, sc, Vx1, Vx2, X1, X2
 real(kind=wp), allocatable :: Mass(:)
 real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
 
@@ -109,7 +109,5 @@ call mh5_put_dset(dyn_nh,NHC)
 #endif
 
 call mma_deallocate(Mass)
-
-return
 
 end subroutine NhcThermo

@@ -62,6 +62,4 @@ else if ((nAtMM /= 0) .and. (iPL >= 3)) then
   write(u6,'(A,I5,A)') ' QM/MM: found ',nAtMM,' MM atoms'
 end if
 
-return
-
 end subroutine MMCount

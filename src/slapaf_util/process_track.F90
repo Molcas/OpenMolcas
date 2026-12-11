@@ -77,7 +77,7 @@ if (nPrint(1) >= 5) then
 end if
 call mma_allocate(RootIdx,nRoots)
 do i=1,nRoots
-  MaxId = maxloc(abs(Overlaps))
+  MaxId(:) = maxloc(abs(Overlaps))
   RootIdx(MaxId(1)) = MaxId(2)
   Overlaps(MaxId(1),:) = Zero
   Overlaps(:,MaxId(2)) = Zero
@@ -120,8 +120,6 @@ if (Found) then
   if (RootMap(i) /= i) call Put_iScalar('NumGradRoot',RootMap(i))
 end if
 call Put_lScalar('Track Done',.true.)
-
-return
 
 100 format(3X,A)
 101 format(3X,I6,1X,I6,1X,I6)

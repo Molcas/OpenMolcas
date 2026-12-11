@@ -50,6 +50,4 @@ do p=3,dimp
   end do
 end do
 
-return
-
 end subroutine t3dhlp4

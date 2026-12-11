@@ -39,6 +39,4 @@ do jj=1,nRowB,Incj
 
 end do    ! End of sectioning
 
-return
-
 end subroutine TTMul

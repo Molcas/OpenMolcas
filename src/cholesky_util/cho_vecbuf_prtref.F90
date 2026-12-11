@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_PrtRef(Txt)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Print reference norm and sum of vectors in buffer.

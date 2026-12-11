@@ -32,6 +32,4 @@ end if
 
 Mem = max(MemNA1,MemNA2)
 
-return
-
 end subroutine PVMem

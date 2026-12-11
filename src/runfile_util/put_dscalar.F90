@@ -65,7 +65,7 @@ character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocDS)
 ! end pow mod ---
 call ffRun('dScalar labels',nData,iTmp)
 if (nData == 0) then
-  RecLab(:) = LabelsDS
+  RecLab(:) = LabelsDS(:)
   RecVal(:) = Zero
   RecIdx(:) = sNotUsed
   call cWrRun('dScalar labels',RecLab,lw*nTocDS)
@@ -92,7 +92,7 @@ end do
 
 if (item == -1) then
   do i=1,nTocDS
-    if (RecLab(i) == ' ') item = i
+    if (RecLab(i) == '') item = i
   end do
   if (item /= -1) then
     RecLab(item) = Label
@@ -134,7 +134,5 @@ do i=1,num_DS_init
     exit
   end if
 end do
-
-return
 
 end subroutine Put_dScalar

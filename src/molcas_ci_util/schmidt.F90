@@ -132,6 +132,4 @@ if (.not. forward) then
   end do
 end if
 
-return
-
 end subroutine Schmidt

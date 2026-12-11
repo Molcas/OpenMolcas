@@ -35,6 +35,4 @@ do
   if (nread1 <= 0) exit
 end do
 
-return
-
 end subroutine realz_cvb

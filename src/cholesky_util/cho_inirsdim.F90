@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INIRSDIM()
-!
 ! Purpose: initialize reduced set dimension.
 
 use Cholesky, only: MaxRed, nDimRS, nnBstR, nSym, RstCho, XnPass

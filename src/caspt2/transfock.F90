@@ -16,6 +16,7 @@ subroutine TRANSFOCK(TORB,NTORB,F,NF,IDIR)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_module, only: nIsh, nOMx, nRas1, nRas2, nRas3, nSsh, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -24,7 +25,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NTORB, NF, IDIR
 real(kind=wp), intent(in) :: TORB(NTORB)
 real(kind=wp), intent(inout) :: F(NF)
-integer(kind=iwp) :: NI, NR1, NR2, NR3, NS, NO, IJOFF, ITOFF, I, J, JJ, IJ, ISYM, IOFF
+integer(kind=iwp) :: I, IJ, IJOFF, IOFF, ISYM, ITOFF, J, JJ, NI, NO, NR1, NR2, NR3, NS
 real(kind=wp), allocatable :: FSQ(:), TMP(:), TSQ(:)
 
 NOMX = maxval(NISH(1:NSYM)+NRAS1(1:NSYM)+NRAS2(1:NSYM)+NRAS3(1:NSYM)+NSSH(1:NSYM))

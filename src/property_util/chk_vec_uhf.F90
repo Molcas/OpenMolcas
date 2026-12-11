@@ -22,8 +22,8 @@ character(len=*), intent(in) :: FName
 integer(kind=iwp), intent(inout) :: Lu
 integer(kind=iwp), intent(out) :: isUHF
 integer(kind=iwp) :: istatus, iVer, jVer
-character(len=80) :: LINE
 logical(kind=iwp) :: Exists
+character(len=80) :: LINE
 character(len=*), parameter :: Location = 'Chk_vec_UHF'
 
 Line = 'not defined yet'
@@ -39,7 +39,7 @@ read(LU,'(A80)',iostat=istatus) Line
 if (istatus /= 0) call Error()
 iVer = 0
 do jVer=1,mxVer
-  if (Magic(jVer) == Line(1:len(Magic(jVer)))) iVer = jVer
+  if (Magic(jVer) == Line(1:len(Magic(jVer),kind=iwp))) iVer = jVer
 end do
 
 if (iVer == 0) then
@@ -60,8 +60,6 @@ if (istatus /= 0) call Error()
 read(Lu,*,iostat=istatus) isUHF
 if (istatus /= 0) call Error()
 close(Lu)
-
-return
 
 contains
 

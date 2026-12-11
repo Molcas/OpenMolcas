@@ -37,13 +37,13 @@ character, intent(inout) :: Step_Trunc
 integer(kind=iwp), intent(in) :: nWndw, kIter
 integer(kind=iwp) :: iOpt_RS, iter_, nQQ
 real(kind=wp) :: Dummy(1), qBeta, qBeta_Disp
-logical(kind=iwp) :: Kriging_Hessian, Hide
+logical(kind=iwp) :: Hide, Kriging_Hessian
 real(kind=wp), allocatable :: t_qInt(:,:), t_Shift(:,:), tmp(:)
 
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nQQ = size(qInt,1)
+nQQ = size(qInt,1,kind=iwp)
 
 #ifdef _DEBUGPRINT_
 call RecPrt('Update_sl: qInt',' ',qInt,nQQ,Iter)
@@ -67,21 +67,21 @@ Kriging_Hessian = .false.
 Hide = Step_Trunc == '#'
 Step_Trunc = ' '
 if ((iter == NmIter) .and. (NmIter /= 1)) then
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! On the first iteration after a numerical evaluation of the
-! Hessian we like the step to be relative to the initial structure.
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! On the first iteration after a numerical evaluation of the
+  ! Hessian we like the step to be relative to the initial structure.
 
 # ifdef _DEBUGPRINT_
   write(u6,*) 'UpDate_SL: first iteration'
 # endif
   iter_ = 1
-  call mma_Allocate(t_Shift,nQQ,size(Shift,2),Label='t_Shift')
+  call mma_Allocate(t_Shift,nQQ,size(Shift,2,kind=iwp),Label='t_Shift')
   t_Shift(:,:) = Shift(:,:)
   Shift(:,:) = Zero
 
-  call mma_Allocate(t_qInt,nQQ,size(qInt,2),Label='t_qInt')
+  call mma_Allocate(t_qInt,nQQ,size(qInt,2,kind=iwp),Label='t_qInt')
   t_qInt(:,:) = qInt(:,:)
   qInt(:,:) = Zero
   qInt(:,1) = t_qInt(:,1)
@@ -93,7 +93,7 @@ if ((iter == NmIter) .and. (NmIter /= 1)) then
   ! Move new coordinates to the correct position and compute the
   ! corresponding shift.
 
-  call mma_allocate(Tmp,size(qInt,1),Label='tmp')
+  call mma_allocate(Tmp,size(qInt,1,kind=iwp),Label='tmp')
   tmp(:) = qInt(:,2)
   qInt(:,:) = t_qInt(:,:)
   qInt(:,iter+1) = tmp(:)
@@ -131,7 +131,5 @@ call RecPrt('qInt in internal coordinate basis / au or rad',' ',qInt,nQQ,Iter+1)
 Dummy(1) = -Zero
 call Put_dArray('BMxOld',Dummy,0)
 call Put_dArray('TROld',Dummy,0)
-
-return
 
 end subroutine Update_sl

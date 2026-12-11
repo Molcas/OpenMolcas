@@ -41,7 +41,7 @@ real(kind=wp), allocatable :: VelP(:), VpoP(:)
 
 ! Atom centres
 
-NExtrAt = size(iExtr_Atm)
+NExtrAt = size(iExtr_Atm,kind=iwp)
 
 call mma_allocate(iCenSet,NExtrAt+nTri_Elem(iQ_Atoms-1),label='iCenSet')
 iCenSet(1:NExtrAt) = iExtr_Atm(1:NExtrAt)
@@ -68,7 +68,7 @@ end do
 
 ! A minor check.
 
-NExpect = NExtrAt*(nExtrAt+1)/2
+NExpect = nTri_Elem(NExtrAt)
 NTotal = kaunt
 if (NTotal /= NExpect) then
   write(u6,*)
@@ -125,7 +125,5 @@ call mma_deallocate(VelP)
 call mma_deallocate(VpoP)
 
 ! Howl
-
-return
 
 end subroutine AllenGinsberg

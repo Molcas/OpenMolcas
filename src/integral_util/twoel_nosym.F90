@@ -107,12 +107,12 @@ if (DoFock) then
   Djl(1:mDjl,1:mDCRjl) => DeDe(ipDDjl:ipDDjl+mDjl*mDCRjl-1)
 else
   ! Dummy association
-  Dij(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dkl(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dik(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dil(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djk(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djl(1:1,1:1) => DeDe(lbound(DeDe,1):)
+  Dij(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dkl(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dik(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dil(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djk(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djl(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
 end if
 
 All_Spherical = (Shells(iShll(1))%Prjct .and. Shells(iShll(2))%Prjct .and. Shells(iShll(3))%Prjct .and. Shells(iShll(4))%Prjct)
@@ -417,8 +417,8 @@ end if
 
 ! Accumulate contributions directly to the Fock matrix.
 
-if (DoFock) call FckAcc_NoSymq(iCmp(1),iCmp(2),iCmp(3),iCmp(4),Shijij,iShell,nijkl,Wrk(ipAOInt),pFq,pDq,size(pFq),iAO,iAOst, &
-                               iBasi,jBasj,kBask,lBasl,DoCoul,DoExch,vij,vkl,vik,vil,vjk,vjl,ExFac)
+if (DoFock) call FckAcc_NoSymq(iCmp(1),iCmp(2),iCmp(3),iCmp(4),Shijij,iShell,nijkl,Wrk(ipAOInt),pFq,pDq,size(pFq,kind=iwp),iAO, &
+                               iAOst,iBasi,jBasj,kBask,lBasl,DoCoul,DoExch,vij,vkl,vik,vil,vjk,vjl,ExFac)
 
 if (DoIntegrals) then
   if (ipAOInt /= 1) then

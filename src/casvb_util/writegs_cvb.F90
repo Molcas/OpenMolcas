@@ -45,6 +45,4 @@ call make_cvb('WRITEGS')
 
 call mma_deallocate(iabind)
 
-return
-
 end subroutine writegs_cvb

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 function Cho_VecBuf_Integrity_OK(Tol,Report)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Check Cholesky vector buffer integrity: compute norm and sum of
@@ -20,6 +19,7 @@ function Cho_VecBuf_Integrity_OK(Tol,Report)
 ! generated at buffer initialization.
 
 use Cholesky, only: CHVBFI, CHVBUF, InfVec, ip_CHVBFI_SYM, ip_CHVBUF_SYM, l_CHVBFI_SYM, LuPri, nDimRS, nSym, nVec_in_Buf
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -27,9 +27,8 @@ logical(kind=iwp) :: Cho_VecBuf_Integrity_OK
 real(kind=wp), intent(in) :: Tol
 logical(kind=iwp), intent(in) :: Report
 integer(kind=iwp) :: ipV, iSym, jRed, jVec, n, nErr
-logical(kind=iwp) :: OK
 real(kind=wp) :: Nrm, Sm
-real(kind=wp), external :: dDot_
+logical(kind=iwp) :: OK
 
 nErr = 0
 if (allocated(CHVBUF) .and. allocated(CHVBFI) .and. allocated(nDimRS)) then
@@ -47,9 +46,9 @@ if (allocated(CHVBUF) .and. allocated(CHVBFI) .and. allocated(nDimRS)) then
           if (Report) then
             write(LuPri,'(A,I7,A,I2,A,I9)') 'Buffer corrupted: vector',jVec,' sym.',iSym,' dim.',n
             write(LuPri,'(3X,3(A,ES25.16))') 'Norm=',Nrm,' Reference=',CHVBFI(1,ip_ChVBfI_Sym(iSym)+jVec),' Diff=', &
-                                                Nrm-CHVBFI(1,ip_ChVBfI_Sym(iSym)+jVec)
+                                             Nrm-CHVBFI(1,ip_ChVBfI_Sym(iSym)+jVec)
             write(LuPri,'(3X,3(A,ES25.16))') 'Sum= ',Sm,' Reference=',CHVBFI(2,ip_ChVBfI_Sym(iSym)+jVec),' Diff=', &
-                                                Sm-CHVBFI(2,ip_ChVBfI_Sym(iSym)+jVec)
+                                             Sm-CHVBFI(2,ip_ChVBfI_Sym(iSym)+jVec)
           end if
         end if
         ipV = ipV+n

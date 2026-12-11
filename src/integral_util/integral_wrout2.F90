@@ -26,7 +26,6 @@ logical(kind=iwp) :: Shijij
 
 #include "macros.fh"
 unused_var(TInt)
-unused_var(mSym)
 
 iCmp(:) = iSD4(2,:)
 iShell(:) = iSD4(11,:)

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_Distrib_SP(mySP,l_mySP,N_mySP)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Determine distribution of Shell Pairs according to their

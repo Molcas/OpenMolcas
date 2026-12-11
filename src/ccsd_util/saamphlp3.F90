@@ -90,6 +90,4 @@ else if (key == 2) then
 !  no adaptation in T1 turn on
 end if
 
-return
-
 end subroutine saamphlp3

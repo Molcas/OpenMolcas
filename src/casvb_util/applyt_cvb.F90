@@ -44,7 +44,7 @@ real(kind=wp), intent(inout) :: cvec(0:ndet)
 type(gjorb_type), intent(in) :: gjorb
 integer(kind=iwp) :: ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 n_applyt = n_applyt+1
 if (iform_ci(ivec) == 0) then
   call permci_cvb(cvec,gjorb%i1)
@@ -54,7 +54,5 @@ else
   call abend_cvb()
 end if
 icnt_ci(ivec) = 0
-
-return
 
 end subroutine applyt_cvb

@@ -30,6 +30,4 @@ do iel=1,nel
   iocc(iel) = iel
 end do
 
-return
-
 end subroutine loopstr0_cvb

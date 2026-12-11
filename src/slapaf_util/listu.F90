@@ -41,6 +41,4 @@ do igq=1,mInt
 end do
 write(Lu,*)
 
-return
-
 end subroutine ListU

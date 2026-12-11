@@ -75,6 +75,4 @@ if (lOld) then
   call mma_deallocate(Hess)
 end if
 
-return
-
 end subroutine IntFcm

@@ -11,6 +11,7 @@
 
 subroutine ProdsA_1(AB,iA,iB,CMO,nMO,Y)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -20,7 +21,5 @@ real(kind=wp), intent(in) :: AB(iA,iB), CMO(iA,nMO)
 real(kind=wp), intent(out) :: Y(nMO,iB)
 
 call DGEMM_('T','N',nMO,iB,iA,One,CMO,iA,AB,iA,Zero,Y,nMO)
-
-return
 
 end subroutine ProdsA_1

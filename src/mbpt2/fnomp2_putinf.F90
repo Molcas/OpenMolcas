@@ -38,6 +38,4 @@ do iSym=2,nSym
   l_Dii = l_Dii+nOcc(iSym)
 end do
 
-return
-
 end subroutine FnoMP2_putInf

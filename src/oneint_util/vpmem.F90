@@ -56,6 +56,4 @@ Mem = Mem+1
 Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb+1)
 if (lb /= 0) Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb-1)
 
-return
-
 end subroutine VPMem

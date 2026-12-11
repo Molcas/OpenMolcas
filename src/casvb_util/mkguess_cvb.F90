@@ -16,6 +16,7 @@ subroutine mkguess_cvb()
 
 use casvb_global, only: cvb, cvbdet, endvar, iapr, ipr, ixapr, kbasis, kbasiscvb, mxaobf, nbas_mo, norb, nvb, nvbinp, orbs, &
                         recinp, strtvb
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,7 @@ real(kind=wp) :: c, cnrm, dum(1)
 integer(kind=iwp), allocatable :: irdorbs(:), itmp(:)
 real(kind=wp), allocatable :: orbsao(:,:), tmp(:), tmp2(:,:)
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
-real(kind=wp), external :: detm_cvb, dnrm2_, rand_cvb
+real(kind=wp), external :: detm_cvb, rand_cvb
 logical(kind=iwp), external :: tstfile_cvb, & ! ... Files/Hamiltonian available ...
                                up2date_cvb    ! ... Make: up to date? ...
 
@@ -87,7 +88,7 @@ if (.not. up2date_cvb('INPGS')) then
 end if
 ! -- semi-random --
 ! Leading diagonal, random but positive orbital overlaps:
-dum = rand_cvb(0.777_wp)
+dum(1) = rand_cvb(0.777_wp)
 c = 0.1_wp
 do iorb=1,norb
   if (irdorbs(iorb) == 0) then
@@ -99,7 +100,7 @@ do iorb=1,norb
   else
     ! Dummy calls to RAND to get consistent guesses:
     do ii=1,norb
-      dum = rand_cvb(Zero)
+      dum(1) = rand_cvb(Zero)
     end do
   end if
 end do
@@ -131,7 +132,7 @@ ierr = 0
 call nize_cvb(orbs,norb,dum,norb,0,ierr)
 
 if (abs(detm_cvb(orbs,norb)) < 1.0e-8_wp) then
-  dum = rand_cvb(0.777_wp)
+  dum(1) = rand_cvb(0.777_wp)
   c = 0.1_wp
   do iorb=1,norb
     do ii=1,norb
@@ -140,7 +141,7 @@ if (abs(detm_cvb(orbs,norb)) < 1.0e-8_wp) then
   end do
   if (abs(detm_cvb(orbs,norb)) < 1.0e-8_wp) then
     if (ipr(1) >= 0) write(u6,'(a)') ' Starting orbital guess was near-singular - using semi-random guess instead.'
-    dum = rand_cvb(0.777_wp)
+    dum(1) = rand_cvb(0.777_wp)
     c = 0.1_wp
     do iorb=1,norb
       do ii=1,norb
@@ -184,7 +185,5 @@ if ((ipr(1) >= 2) .and. (.not. endvar)) then
   write(u6,'(a)') ' ------------------------'
   call vecprint_cvb(cvb,nvb)
 end if
-
-return
 
 end subroutine mkguess_cvb

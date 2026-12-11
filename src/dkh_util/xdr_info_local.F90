@@ -41,6 +41,5 @@ end do
 !DP write(u6,'(a,9i4)') ' nb,k,n : ',nb,k,n
 !DP write(u6,'(a,9i5)') ' blocks : ',(ib(i),i=1,nb)
 !DP write(u6,'(a,999i4)') ' map ; ',(map(i),i=1,n)
-return
 
 end subroutine XDR_Info_Local

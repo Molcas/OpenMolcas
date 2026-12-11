@@ -58,6 +58,4 @@ unused_var(cGrp)
 w3y = 1
 #endif
 
-return
-
 end subroutine DefW3y

@@ -23,6 +23,7 @@ use Index_Functions, only: iTri
 use TRNSFRM, only: IAPR, ISP, ISQ, ISR, ISS, LMOP1, LMOQ1, LMOR1, LMOS1, NAP, NAQ, NAR, NAS, NAVX, NBP, NBPQ, NBQ, NBR, NBRS, NBS, &
                    NVXPQ, NX1MX, NX2MX, NX3MX
 use rassi_data, only: NASHT, NCMO
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -219,11 +219,11 @@ call mma_allocate(ZSCR,LZSCR,Label='ZSCR')
 
 if (I12 == 2) then
   IDOH2 = 1
-else if (I12 == 1) Then
+else if (I12 == 1) then
   IDOH2 = 0
 else
-  Write (u6,*) 'SBLOCK: I12 has an illegal value.'
-  Call abend()
+  write(u6,*) 'SBLOCK: I12 has an illegal value.'
+  call abend()
 end if
 
 ! Prepare for perturbation calculation
@@ -245,7 +245,7 @@ IH0INSPC(1) = IPART
 call SBLOCKS(NBLOCK,IBLOCK(:,IBOFF),CB,HCB,VEC3,CIOIO,ICSM,NSTSO(IATP)%A,NSTSO(IBTP)%A,NAEL,IATP,NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA, &
              NOCTPB,NIRREP,NSMOB,NOBPTS,MXPNGAS,MAXK,MAXI,INSCR,VEC3,VEC3(1+LSCR2),NGAS,NELFSPGP,IDC,I1,XI1S,I2,XI2S,IDOH2,SVST, &
              PSSIGN,LUC,ICJKAIB,VEC3,VEC3(1+LSCR2),I3,XI3S,I4,XI4S,MOCAA,CLBT,CLEBT,CI1BT,CIBT,IRESTRICT,CONSPA,CONSPB,LSCLFAC, &
-             H0SPC,ICBAT_RES,ICBAT_INI,ICBAT_END,IPHGAS,I_RES_AB,size(TUVX),TUVX)
+             H0SPC,ICBAT_RES,ICBAT_INI,ICBAT_END,IPHGAS,I_RES_AB,size(TUVX,kind=iwp),TUVX)
 
 ! CALL SBLOCKS --> 91
 

@@ -52,9 +52,7 @@ integer(kind=iwp), external :: IsFreeUnit
 
 KG = KeepGroup
 call UpCase(KG)
-if ((KG(1:1) == 'E') .or. (KG(1:2) == 'C1')) then
-  KG = 'NOSYM'
-end if
+if ((KG(1:1) == 'E') .or. (KG(1:2) == 'C1')) KG = 'NOSYM'
 if (KG(1:5) == 'NOSYM') return
 
 #ifdef _HAVE_EXTRA_
@@ -63,7 +61,7 @@ call molcas_open(LuRP,'findsym.out')
 KWord = Get_Ln(LuRP)
 minGroup = Get_Ln(LuRP)
 close(LuRP)
-if (index(KWord,'C1') /= 0) return
+if (index(KWord,'C1',kind=iwp) /= 0) return
 
 ! Else findsym will find the group
 
@@ -71,7 +69,7 @@ call findsymf('findsym.RP1',KG,SymThr,ierr)
 if (ierr /= 0) call Error(1)
 call molcas_open(LuRP,'findsym.out')
 Key = Get_Ln(LuRP)
-if (index(Key,'C1') /= 0) then
+if (index(Key,'C1',kind=iwp) /= 0) then
   close(LuRP)
   return
 end if
@@ -142,8 +140,6 @@ if (i /= nRP) call Error(1)
 call Clear_XYZ()
 if (Symmetry /= KG) call Error(2)
 #endif
-
-return
 
 contains
 

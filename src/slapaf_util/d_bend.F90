@@ -95,6 +95,4 @@ D_Bend = real(iDeg,kind=wp)
 
 !write(u6,*) ' D_Bend=',D_Bend
 
-return
-
 end function D_Bend

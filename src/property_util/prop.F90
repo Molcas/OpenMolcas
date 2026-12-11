@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,lpole,ifallorb)
+subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,nComp,lpole,ifallorb)
 !***********************************************************************
 !                                                                      *
 !     purpose: preprocessing of tables for different tensor            *
@@ -36,9 +36,12 @@ subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,lpole
 !                     Occ(i) <= ThrSV the contribution will not        *
 !                     be printed                                       *
 !     PrEl(1:nTot,    matrix elements for all components 1,2,...,      *
-!          1:maxlab)  maxlab, nTot entries for each component          *
-!                     maxlab=(lpole+1)*(lpole+2)/2                     *
-!     PrNu(1:maxlab)  nuclear contributions for each component         *
+!          1:nComp)   nComp, nTot entries for each component           *
+!     PrNu(1:nComp)   nuclear contributions for each component         *
+!     nComp           number of components supplied; maxlab of the     *
+!                     operator section must not exceed it. maxlab is   *
+!                     (lpole+1)*(lpole+2)/2, or 9 for the diamagnetic  *
+!                     shielding                                        *
 !     ifallorb        logical option for whether the property of       *
 !                     all orbitals are printed (and not weighted by    *
 !                     occupation number)in property calculation when   *
@@ -54,6 +57,7 @@ subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,lpole
 ! (including virtuals) and not weighted by occupation numbers          *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem1
 use hfc_logical, only: MagX2C_Avail
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Angstrom, Debye
@@ -62,11 +66,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 logical(kind=iwp), intent(in) :: Short, ifallorb
 character(len=8), intent(in) :: qplab
-integer(kind=iwp), intent(in) :: nIrrep, nBas(0:nIrrep-1), nTot, lpole
+integer(kind=iwp), intent(in) :: nIrrep, nBas(0:nIrrep-1), nTot, nComp, lpole
 real(kind=wp), intent(in) :: cen1(3), cen2(3), Occ(nTot), ThrSV
-real(kind=wp), intent(inout) :: PrEl(nTot,(lpole+1)*(lpole+2)/2), PrNu((lpole+1)*(lpole+2)/2)
+real(kind=wp), intent(inout) :: PrEl(nTot,nComp), PrNu(nComp)
 integer(kind=iwp) :: i, icen, icen1, ilab, inp, ip_, iPL, iSt, iTol, iTol_E0, iTol_E1, ix, ixx, iy, iyy, iz, izz, j, jMax, maxlab
-real(kind=wp) :: Fact, Molecular_Charge = Zero, sig, tmp, X_Coor, Y_Coor, Z_Coor, CoM(3)
+real(kind=wp) :: CoM(3), Fact, Molecular_Charge = Zero, sig, tmp, X_Coor, Y_Coor, Z_Coor
 logical(kind=iwp) :: StoreInfo
 integer(kind=iwp), parameter :: lmax = 16
 character(len=lmax) :: lab
@@ -75,8 +79,9 @@ character(len=8) :: oplab
 character(len=5) :: lab5
 character(len=4) :: lab4
 character(len=3) :: lab3
-real(kind=wp), allocatable :: PrElAug(:,:), PrNuAug(:), PrTot(:), tmat(:,:), temp(:)
+real(kind=wp), allocatable :: PrElAug(:,:), PrNuAug(:), PrTot(:), temp(:), tmat(:,:)
 character(len=lmax), allocatable :: labs(:), labsAug(:)
+integer(kind=iwp), parameter :: nLabDMS = 9 ! labels of the diamagnetic shielding tensor
 integer(kind=iwp), external :: Cho_X_GetTol, iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 
@@ -94,14 +99,16 @@ if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 ! calling function.
 ! This only affects the call to Add_Info, otherwise the properties
 ! are calculated and printed normally
-!
+
 StoreInfo = .true.
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 
-maxlab = (lpole+1)*(lpole+2)/2
-call mma_allocate(labs,maxlab,label='labs')
+maxlab = nTri_Elem1(lpole)
+! The diamagnetic shielding section sets nLabDMS labels, independent of
+! lpole (Prpt_ passes lpole = 2 for it, OneEl lpole = 3).
+call mma_allocate(labs,max(maxlab,nLabDMS),label='labs')
 call mma_allocate(tmat,maxlab,maxlab,label='tmat')
 call mma_allocate(temp,maxlab,label='temp')
 call mma_allocate(PrElAug,nTot,maxlab+1,label='PrElAug')
@@ -133,7 +140,7 @@ if (lab4 == 'MLTP') then
     do iy=lpole-ix,0,-1
       iz = lpole-ix-iy
       ilab = ilab+1
-      lab = '                '
+      lab = ''
       do izz=lmax,lmax-iz+1,-1
         lab(izz:izz) = 'Z'
       end do
@@ -154,13 +161,12 @@ if (lab4 == 'MLTP') then
 
   !--------------------------------------------------------------------*
   if ((iPL == 2) .and. Short) then
-  !--------------------------------------------------------------------*
 
     PrTot(:) = PrNu(1:MaxLab)-PrEl(1,1:MaxLab)
 
     ! New style output
 
-    Line = ' '
+    Line = ''
     if (lPole == 0) then
       Line = 'Charge (e):'
       Fact = One
@@ -198,9 +204,7 @@ if (lab4 == 'MLTP') then
       Fact = Debye*Angstrom**(lPole-1)
     end if
     write(u6,'(6X,A)') trim(Line)
-    if (lpole > 0) then
-      write(u6,'(6X,A,3F10.4)') 'Origin of the operator (angstrom)=',(cen1(i)*Angstrom,i=1,3)
-    end if
+    if (lpole > 0) write(u6,'(6X,A,3F10.4)') 'Origin of the operator (angstrom)=',(cen1(i)*Angstrom,i=1,3)
     if (lPole == 0) then
       write(u6,'(6X,A,A,F10.4)') labs(1),'=',PrTot(1)*Fact
       Molecular_Charge = PrTot(1)*Fact
@@ -256,9 +260,7 @@ if (lab4 == 'MLTP') then
 
     end if
 
-  !--------------------------------------------------------------------*
   else if ((iPL >= 3) .or. ((.not. Short) .and. (iPL == 2))) then
-  !--------------------------------------------------------------------*
 
     ! Old style output
 
@@ -297,9 +299,8 @@ if (lab4 == 'MLTP') then
       call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
     end if
 
-  !--------------------------------------------------------------------*
   else
-  !--------------------------------------------------------------------*
+
     PrTot(:) = PrNu(1:MaxLab)-PrEl(1,1:MaxLab)
     if (lpole == 1) call Put_DArray('Dipole moment',PrTot,3)
     if ((lpole >= 2) .and. (lpole <= 4)) then
@@ -312,7 +313,7 @@ if (lab4 == 'MLTP') then
       call Tmltpl(inp,lpole,maxlab,labs,nTot,PrEl,tmat,temp)
       PrTot(:) = PrNu(1:MaxLab)-PrEl(1,1:MaxLab)
     end if
-  !--------------------------------------------------------------------*
+
   end if ! iPL
   !--------------------------------------------------------------------*
   ! Prop is also called in other programs where MAG_X2C could
@@ -330,7 +331,7 @@ else if (lab4(1:2) == 'EF') then
   if (lab3 == 'EF0') then
     MaxLab = 1
     ! set labels
-    labs(1) = '                '
+    labs(1) = ''
     ! Print cartesian components of the electric field gradient
     ! tensor at the given centre
 
@@ -338,9 +339,7 @@ else if (lab4(1:2) == 'EF') then
       write(u6,'(//6x,a,i5,1x,a,3(f12.8,a))') ' Electric potential:  centre no.',icen,'(',cen1(1),',',cen1(2),',',cen1(3),')'
       write(u6,'(6x,72(''-''))')
     else
-      if (icen == 1) then
-        write(u6,'(//6X,A)') 'Electric potential:'
-      end if
+      if (icen == 1) write(u6,'(//6X,A)') 'Electric potential:'
     end if
     sig = -One
   end if
@@ -427,8 +426,8 @@ else if (lab4(1:2) == 'EF') then
 
   ! do not write the different electric field components through Add_Info
   StoreInfo = .false.
-else if ((lab4 == 'DMS ') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) then
-  if (lab4 == 'DMS ') then
+else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'CNT')) then
+  if (lab4 == 'DMS') then
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -436,7 +435,8 @@ else if ((lab4 == 'DMS ') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) t
 
     read(oplab,'(a4,i2,i2)') lab4,i,icen1
 
-    maxlab = 9
+    maxlab = nLabDMS
+    if (maxlab > nComp) call SysAbendMsg('Prop','Too few components supplied for the diamagnetic shielding',qplab)
     call mma_allocate(PrTot,maxlab,label='PrTot')
 
     ! set labels
@@ -460,92 +460,35 @@ else if ((lab4 == 'DMS ') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) t
     write(u6,'(6x,78(''-''))')
     sig = One
     call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-  end if
-  if ((lab4 == 'DMS ') .or. (lab4(1:3) == 'PAM')) then
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! PAM section ... generate labels for printing
+  else
+    !                                                                    *
+    !*********************************************************************
+    !                                                                    *
+    ! Contact term section
 
-    ilab = 0
-    do ix=lpole,0,-1
-      do iy=lpole-ix,0,-1
-        iz = lpole-ix-iy
-        ilab = ilab+1
-        lab = '                '
-        do izz=lmax,lmax-iz+1,-1
-          lab(izz:izz) = 'Z'
-        end do
-        do iyy=lmax-iz,lmax-iz-iy+1,-1
-          lab(iyy:iyy) = 'Y'
-        end do
-        do ixx=lmax-iz-iy,lmax-lpole+1,-1
-          lab(ixx:ixx) = 'X'
-        end do
-        labs(ilab) = lab
-      end do
-    end do
+    read(oplab,'(a3,i5)') lab3,icen
 
-    maxlab = ilab
+    maxlab = 1
     call mma_allocate(PrTot,maxlab,label='PrTot')
 
-    ! Print cartesian moments
+    ! set labels
+    labs(1) = '      Delta(R-C)'
 
-    if (lpole == 0) lab5 = ' 0-th'
-    if (lpole == 1) lab5 = ' 1-st'
-    if (lpole == 2) lab5 = ' 2-nd'
-    if (lpole == 3) lab5 = ' 3-rd'
-    if (lpole > 3) then
-      lab3 = '-th'
-      write(lab5,'(i2,a3)') lpole,lab3
+    if ((iPL >= 3) .or. ((.not. Short) .and. (iPL == 2))) then
+      write(u6,'(//6x,a,i5,1x,a,3(f12.8,a))') ' Contact term:  centre no.',icen,'(',cen1(1),',',cen1(2),',',cen1(3),')'
+      write(u6,'(6x,78(''-''))')
+    else
+      if (icen == 1) then
+        write(u6,'(//6X,A)') 'Contact term:'
+        write(u6,'(5X,6A16)') (labs(i),i=1,MaxLab)
+      end if
     end if
-    write(u6,'(//6x,a5,a,3(f12.8,a))') lab5,' cartesian moments: origin at (',cen1(1),',',cen1(2),',',cen1(3),')'
-    write(u6,'(6x,76(''-''))')
-    sig = One
-    call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
+    sig = +One
+    call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,icen,ifallorb)
 
-    if ((lpole >= 2) .and. (lpole <= 4)) then
-      write(u6,'(//6x,a,i2,a,3(f12.8,a))') 'Cartesian ',lpole,'-pole moment: origin at (',cen1(1),',',cen1(2),',',cen1(3),')'
-      write(u6,'(6x,76(''-''))')
-
-      inp = 0
-      call Tmltpl(inp,lpole,maxlab,labs,1,PrNu,tmat,temp)
-      inp = 1
-      call Tmltpl(inp,lpole,maxlab,labs,nTot,PrEl,tmat,temp)
-
-      ! Print 0-pole PAM integrals (sig=1 in opposite multipole moments)
-
-      sig = One
-      call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-    end if
+    ! do not write the contact term through Add_Info
+    StoreInfo = .false.
   end if
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  ! Contact term section
-
-  read(oplab,'(a3,i5)') lab3,icen
-
-  maxlab = 1
-  call mma_allocate(PrTot,maxlab,label='PrTot')
-
-  ! set labels
-  labs(1) = '      Delta(R-C)'
-
-  if ((iPL >= 3) .or. ((.not. Short) .and. (iPL == 2))) then
-    write(u6,'(//6x,a,i5,1x,a,3(f12.8,a))') ' Contact term:  centre no.',icen,'(',cen1(1),',',cen1(2),',',cen1(3),')'
-    write(u6,'(6x,78(''-''))')
-  else
-    if (icen == 1) then
-      write(u6,'(//6X,A)') 'Contact term:'
-      write(u6,'(5X,6A16)') (labs(i),i=1,MaxLab)
-    end if
-  end if
-  sig = +One
-  call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,icen,ifallorb)
-
-  ! do not write the contact term through Add_Info
-  StoreInfo = .false.
 else if (lab4 == 'VELO') then
   call End1()
   return
@@ -569,12 +512,10 @@ else
 end if
 iTol_E0 = 8
 iTol_E1 = Cho_X_GetTol(iTol_E0)
-iTol = int(real(iTol*iTol_E1,kind=wp)/real(iTol_E0,kind=wp))
+iTol = int(real(iTol*iTol_E1,kind=wp)/real(iTol_E0,kind=wp),kind=iwp)
 if (StoreInfo) call Add_Info(OpLab,PrTot,maxlab,iTol)
 call mma_deallocate(PrTot)
 call End1()
-
-return
 
 contains
 

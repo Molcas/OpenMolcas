@@ -14,11 +14,13 @@ subroutine SORTA(BUFS,INDS,ISAB,BUFBI,BIAC,BICA,NINTGR)
 ! FOR FIXED B,I ALL A,C
 ! FIRST CHAIN FOR IJKL
 
-use mrci_global, only: IADABCI, ICH, IFIRST, INDSRT, IPRINT, IROW, ISMAX, KBUFF1, LASTAD, Lu_60, Lu_70, LUSYMB, LUTRA, LN, MCHAIN, &
+use Index_Functions, only: nTri_Elem
+use mrci_global, only: IADABCI, ICH, IFIRST, INDSRT, IPRINT, IROW, ISMAX, KBUFF1, LASTAD, LN, Lu_60, Lu_70, LUSYMB, LUTRA, MCHAIN, &
                        NBITM1, NCHN1, NORB, NSM, NSRTMX, NSYM, NVIRT, NVPAIR, TIBUF, VALSRT
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -169,7 +171,7 @@ do NSP=1,NSYM
                   ! IJKL
                   IIJ = IROW(NI)+NJ
                   KL = IROW(NK)+NL
-                  IJKL = IIJ*(IIJ-1)/2+KL
+                  IJKL = nTri_Elem(IIJ-1)+KL
                   IJ = 1
                   IPOS = INDS(NBITM1+1,IJ)+1
                   INDS(NBITM1+1,IJ) = IPOS
@@ -233,7 +235,7 @@ end do
 ! EMPTY LAST BUFFER
 NSRTCN = IBUFIJ
 JDISK = IDISK
-!
+
 INDSRT(NSRTMX+1) = NSRTCN
 INDSRT(NSRTMX+2) = ISRTAD
 call dDAFILE(Lu_70,1,VALSRT,NSRTMX,IDISK)
@@ -334,8 +336,6 @@ do
 end do
 ! EMPTY LAST BUFFER IF NOT EMPTY
 if (INSOUT > 0) call dDAFILE(Lu_70,1,BUFBI,KBUFF1,IAD15)
-
-return
 
 1234 format(//6X,'NUMBER OF TWO-ELECTRON INTEGRALS',I10)
 

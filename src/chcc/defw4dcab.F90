@@ -19,7 +19,7 @@ implicit none
 integer(kind=iwp), intent(in) :: dima, dimb, dimc, dimd, abLen, cdLen, aSGrp, bSGrp, cSGrp, dSGrp
 real(kind=wp), intent(inout) :: W(dima,dimb,dimc,dimd)
 real(kind=wp), intent(in) :: Wx(cdLen,abLen)
-integer(kind=iwp) :: a, b, c, d, ab, dc
+integer(kind=iwp) :: a, ab, b, c, d, dc
 
 #include "macros.fh"
 unused_var(cSGrp)
@@ -53,7 +53,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine DefW4dcab

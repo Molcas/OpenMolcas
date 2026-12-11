@@ -12,7 +12,8 @@
 subroutine get_polar(nPrim,nBas,nAtoms,NOCOB,OENE,nOrb,OCOF,RCHC,LNearestAtom,LFirstRun)
 !EB  OENE,ONUM,nOrb,OCOF,RCHC,LNearestAtom)
 
-use MPProp_globals, only: AtPol, AtBoPol, BondMat, Cor, CordMltPl, Frac, iAtPrTab, nAtomPBas, MltPl
+use Index_Functions, only: iTri, nTri_Elem
+use MPProp_globals, only: AtBoPol, AtPol, BondMat, Cor, CordMltPl, Frac, iAtPrTab, MltPl, nAtomPBas
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Four, Half
 use Definitions, only: wp, iwp, u6
@@ -21,16 +22,16 @@ implicit none
 integer(kind=iwp), intent(in) :: nPrim, nBas, nAtoms, NOCOB, nOrb
 real(kind=wp), intent(in) :: OENE(nOrb), OCOF(nBas,nPrim), RCHC(3,nBas)
 logical(kind=iwp), intent(in) :: LNearestAtom, LFirstRun
-integer(kind=iwp) :: i, iA, iPBas, iStdOut, j, K, KK, kl, L, LL, nA, nB
+integer(kind=iwp) :: i, iA, iPBas, iStdOut, j, K, kl, L, nA, nAB, nB
 real(kind=wp) :: FOE, FracA, FracB, PAX, PAY, PAZ, R, RA, RB, RIJX, RIJY, RIJZ, Smallest
-real(kind=wp), allocatable :: Pol(:,:,:), Pd(:,:)
+real(kind=wp), allocatable :: Pd(:,:), Pol(:,:,:)
 
 iStdOut = u6
 iA = 0 ! Added by EB
 
-write(iStdOut,*) '  '
-write(iStdOut,*) ' CALCULATE THE POLARIZATION TENSOR '
-write(iStdOut,*) '  '
+write(iStdOut,*)
+write(iStdOut,*) ' CALCULATE THE POLARIZATION TENSOR'
+write(iStdOut,*)
 
 ! CONSTRUCT THE POLARIZATION CONTRIBUTION FROM EACH PAIR OF ATOMS
 
@@ -63,14 +64,7 @@ do i=1,NOCOB
       do iPBas=1,nAtomPBas(NA)
         K = iAtPrTab(iPBas,NA)
         do L=1,nPrim
-          if (L > K) then
-            KK = L
-            LL = K
-          else
-            KK = K
-            LL = L
-          end if
-          kl = kk*(kk-1)/2+ll
+          kl = iTri(k,l)
           PAX = PAX+OCOF(I,K)*OCOF(J,L)*(MltPl(1)%A(kl,1)+MltPl(0)%A(kl,1)*(CordMltPl(1,1)-RIJX))
           PAY = PAY+OCOF(I,K)*OCOF(J,L)*(MltPl(1)%A(kl,2)+MltPl(0)%A(kl,1)*(CordMltPl(2,1)-RIJY))
           PAZ = PAZ+OCOF(I,K)*OCOF(J,L)*(MltPl(1)%A(kl,3)+MltPl(0)%A(kl,1)*(CordMltPl(3,1)-RIJZ))
@@ -92,17 +86,22 @@ do i=1,NOCOB
     end do
   end do
 end do
+nAB = 0
 do nA=1,nAtoms
-  AtBoPol(:,nA*(nA+1)/2) = Pol(:,nA,nA)
+  AtBoPol(:,nTri_Elem(nA)) = Pol(:,nA,nA)
   AtPol(:,nA) = Pol(:,nA,nA)
   do nB=1,nA-1
-    AtBoPol(:,nA*(nA-1)/2+nB) = Pol(:,nA,nB)+Pol(:,nB,nA)
+    nAB = nAB+1
+    AtBoPol(:,nAB) = Pol(:,nA,nB)+Pol(:,nB,nA)
   end do
+  nAB = nAB+1
 end do
 call mma_deallocate(Pd)
 call mma_deallocate(Pol)
+nAB = 0
 do nA=1,nAtoms
   do nB=1,nA-1
+    nAB = nAB+1
     FracA = Frac(nA,nB)
     FracB = One-FracA
     ! Find the closest atom
@@ -132,30 +131,30 @@ do nA=1,nAtoms
       iA = nA
     end if
     if (BondMat(nA,nB)) then
-      AtPol(:,iA) = AtPol(:,iA)+AtBoPol(:,nA*(nA-1)/2+nB)*FracA
-      AtPol(:,nB) = AtPol(:,nB)+AtBoPol(:,nA*(nA-1)/2+nB)*FracB
+      AtPol(:,iA) = AtPol(:,iA)+AtBoPol(:,nAB)*FracA
+      AtPol(:,nB) = AtPol(:,nB)+AtBoPol(:,nAB)*FracB
     else
-      AtPol(:,iA) = AtPol(:,iA)+AtBoPol(:,nA*(nA-1)/2+nB)*FracA
-      AtPol(:,nB) = AtPol(:,nB)+AtBoPol(:,nA*(nA-1)/2+nB)*FracB
-      AtBoPol(:,iA*(iA+1)/2) = AtBoPol(:,iA*(iA+1)/2)+AtBoPol(:,nA*(nA-1)/2+nB)*FracA
-      AtBoPol(:,nB*(nB+1)/2) = AtBoPol(:,nB*(nB+1)/2)+AtBoPol(:,nA*(nA-1)/2+nB)*FracB
+      AtPol(:,iA) = AtPol(:,iA)+AtBoPol(:,nAB)*FracA
+      AtPol(:,nB) = AtPol(:,nB)+AtBoPol(:,nAB)*FracB
+      AtBoPol(:,nTri_Elem(iA)) = AtBoPol(:,nTri_Elem(iA))+AtBoPol(:,nAB)*FracA
+      AtBoPol(:,nTri_Elem(nB)) = AtBoPol(:,nTri_Elem(nB))+AtBoPol(:,nAB)*FracB
     end if
   end do
+  nAB = nAB+1
 end do
 ! If a UHF system is used, correct for the double counting of alpha and beta electrons
 if (.not. LFirstRun) then
   FracA = Half
+  nAB = 0
   do nA=1,nAtoms
-    AtBoPol(:,nA*(nA+1)/2) = AtBoPol(:,nA*(nA+1)/2)*FracA
+    AtBoPol(:,nTri_Elem(nA)) = AtBoPol(:,nTri_Elem(nA))*FracA
     AtPol(:,nA) = AtPol(:,nA)*FracA
     do nB=1,nA-1
-      if (BondMat(nA,nB)) then
-        AtBoPol(:,nA*(nA-1)/2+nB) = AtBoPol(:,nA*(nA-1)/2+nB)*FracA
-      end if
+      nAB = nAB+1
+      if (BondMat(nA,nB)) AtBoPol(:,nAB) = AtBoPol(:,nAB)*FracA
     end do
+    nAB = nAB+1
   end do
 end if
-
-return
 
 end subroutine get_polar

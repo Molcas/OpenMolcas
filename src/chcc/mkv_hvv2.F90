@@ -28,6 +28,4 @@ do a=1,dima
   end do
 end do
 
-return
-
 end subroutine MkV_Hvv2

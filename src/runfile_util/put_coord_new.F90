@@ -34,6 +34,4 @@ character(len=*), parameter :: Label = 'GeoNew'
 
 call Put_dArray(Label,Coord,3*nAtoms)
 
-return
-
 end subroutine Put_Coord_New

@@ -90,6 +90,4 @@ end if
 call xFlush(u6)
 #endif
 
-return
-
 end subroutine poly_aniso_open

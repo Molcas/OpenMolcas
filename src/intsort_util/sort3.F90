@@ -60,7 +60,7 @@ implicit none
 integer(kind=iwp), intent(out) :: MaxDax
 integer(kind=iwp) :: i, iB1, iB2, iBin, iDisk, iDummy, iOpt, iOrd, iRc, iRd, iTmp, iWr, j, j1, j2
 real(kind=wp) :: Buf(2*lStRec)
-integer(kind=iwp), allocatable :: SrtKey(:), SrtAdr(:)
+integer(kind=iwp), allocatable :: SrtAdr(:), SrtKey(:)
 
 !----------------------------------------------------------------------*
 !     pick up the print level                                          *
@@ -176,7 +176,5 @@ call mma_deallocate(lSll)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine SORT3

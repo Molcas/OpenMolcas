@@ -22,7 +22,7 @@
 
 subroutine quaterFinish()
 
-use Quater_globals, only: ngeoms, list
+use Quater_globals, only: list, ngeoms
 use stdalloc, only: mma_deallocate
 use Definitions, only: iwp
 
@@ -33,7 +33,5 @@ do ig=1,ngeoms+2
   call mma_deallocate(list(ig)%geo)
   call mma_deallocate(list(ig)%geolbl)
 end do
-
-return
 
 end subroutine quaterfinish

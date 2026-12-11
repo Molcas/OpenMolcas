@@ -55,9 +55,9 @@ end do
 #endif
 
 ! generate the GNUPLOT script in the $WorkDir
-line1 = ' '
-line2 = ' '
-gnuplot_CMD = ' '
+line1 = ''
+line2 = ''
+gnuplot_CMD = ''
 file_exist = .false.
 is_file_open = .false.
 file_size = 0
@@ -241,7 +241,7 @@ write(u6,*) 'Opening "'//trim(realname_plt)//'" file'
 if (gnuplot_version < Five) then
   !===  GNUPLOT VERSION 4 and below ==>>  generate EPS
   write(LuPlt,'(A)') 'set terminal postscript eps enhanced color  size 3.0, 2.0 font "arial, 10"'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
@@ -270,7 +270,7 @@ if (gnuplot_version < Five) then
 else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   !===  GNUPLOT VERSION 5 and above ==>>  generate PNG
   write(LuPlt,'(A)') 'set terminal pngcairo transparent enhanced font "arial,10" fontscale 4.0 size 1800, 1200'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
@@ -353,7 +353,5 @@ if (execute_gnuplot_cmd) then
     end if
   end if
 end if
-
-return
 
 end subroutine plot_XT_no_Exp

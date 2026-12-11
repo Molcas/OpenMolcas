@@ -59,6 +59,4 @@ do ir=1,nIrrep
   !call RecPrt('XO(*,*,ir)',' ',XO(1,1,ir),locc,nskal)
 end do
 
-return
-
 end subroutine Get_mXOs

@@ -43,7 +43,7 @@ do iLines=1,nH
   read(Lu_UDIC,'(A)') Temp
   call UpCase(Temp)
   if (Temp(1:3) == 'FIX') cycle
-  cLbl = ' '
+  cLbl = ''
   do j=1,14
     if ((Temp(j:j) == ' ') .or. (Temp(j:j) == '=')) exit
     cLbl(j:j) = Temp(j:j)
@@ -67,7 +67,5 @@ end do
 call mma_deallocate(qLbl)
 
 close(Lu_UDIC)
-
-return
 
 end subroutine Print_qEVec2

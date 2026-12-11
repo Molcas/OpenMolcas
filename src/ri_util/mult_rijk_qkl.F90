@@ -34,6 +34,7 @@ use Cholesky, only: InfVec, NumCho, timings
 #ifdef _CD_TIMING_
 use temptime, only: RMULT_CPU, RMULT_WALL
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -205,9 +206,7 @@ do jSym=1,nIrrep
     call GADGOP(CVector,l_CVector,'+')
     iAdrCVec(jSym,iSym,iSO) = iAdrC
     call dDaFile(LuCVec,1,CVector,nIJ1(iSym,lSym,iSO)*NumAux,iAdrC)
-    if (nIJ1(iSym,lSym,iSO) < nIJR(iSym,lSym,iSO)) then
-      iAdrC = iAdrC+(nIJR(iSym,lSym,iSO)-nIJ1(iSym,lSym,iSO))*NumAux
-    end if
+    if (nIJ1(iSym,lSym,iSO) < nIJR(iSym,lSym,iSO)) iAdrC = iAdrC+(nIJR(iSym,lSym,iSO)-nIJ1(iSym,lSym,iSO))*NumAux
 
   end do !iSym
 
@@ -235,14 +234,12 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) '                                CPU       WALL   '
+  write(u6,CFmt) '                                CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(2x,A26,2f10.2)') 'TOTAL                                     ',TOTCPU,TOTWALL
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,*)
 
 end if
-
-return
 
 end subroutine Mult_RijK_QKL

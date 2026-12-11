@@ -81,7 +81,7 @@ S(:,:) = SMatrix(:,:)
 ! Step 1. GS S0 ->S1
 
 call unitmat(T1,nBas)
-T2(:,:) = T1
+T2(:,:) = T1(:,:)
 
 call Step1(iCenter,S,nBas,T1,iType,SMatrix,tmp)
 !                                                                      *
@@ -180,6 +180,5 @@ if (nSym == 1) call Molden_Interface(iUHF,OrbName,Filename)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Localize_LoProp

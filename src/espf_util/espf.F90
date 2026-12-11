@@ -133,7 +133,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
     call mma_allocate(H,nSize,label='H')
     iComp = 1
     iSyLbl = 1
-    Label = 'OneHam  '
+    Label = 'OneHam'
     iRc = -1
     iOpt = ibset(0,sOpSiz)
     call iRdOne(iRc,iOpt,Label,iComp,idum,iSyLbl)

@@ -18,6 +18,7 @@ subroutine GenerateB(CMO,nBas,nOrb2Loc,Lbl_AO,Lbl,nComp)
 !          transform from AO to MO basis.
 
 use Localisation_globals, only: Debug
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

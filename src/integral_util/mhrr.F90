@@ -37,6 +37,4 @@ do ib=0,min(la,lb)
   if (ib == 0) nSize = 0
 end do
 
-return
-
 end subroutine mHrr

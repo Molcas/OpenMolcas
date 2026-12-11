@@ -57,6 +57,8 @@ subroutine Xprop(short,ifallorb,nirrep,nbas,ntotv,vec,ntoto,occ,ntotd,opel,dout)
 ! (including virtuals) and not weighted by occupation numbers          *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
@@ -67,7 +69,6 @@ real(kind=wp), intent(in) :: vec(ntotv), occ(ntoto), opel(ntotd)
 real(kind=wp), intent(inout) :: dout(ntoto)
 integer(kind=iwp) :: i, iado, iadout, iadv, icount, iv, iv1, iv2, jCount, nDim2
 real(kind=wp) :: dsum
-real(kind=wp), external :: DDOT_
 
 if (short) then
   icount = 1
@@ -100,7 +101,7 @@ else if (.not. ifallorb) then
       dout(iadout) = occ(iado)*dsum
       iadv = iadv+nbas(i)
     end do
-    jCount = jCount+nBas(i)*(nBas(i)+1)/2
+    jCount = jCount+nTri_Elem(nBas(i))
   end do
 else if (ifallorb) then
   ndim2 = 0
@@ -129,7 +130,7 @@ else if (ifallorb) then
       dout(iadout) = dsum
       iadv = iadv+nbas(i)
     end do
-    jCount = jCount+nBas(i)*(nBas(i)+1)/2
+    jCount = jCount+nTri_Elem(nBas(i))
   end do
 end if
 
@@ -143,7 +144,5 @@ end if
 !    ii = ii+nbas(i)
 !  end do
 !end if
-
-return
 
 end subroutine Xprop

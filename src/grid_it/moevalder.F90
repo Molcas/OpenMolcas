@@ -19,12 +19,12 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: nDrv = 1, mAO = 4
 integer(kind=iwp), intent(in) :: iDir, nMOs, nCoor, nCMO, DoIt(nMOs)
 real(kind=wp), intent(out) :: MOValue(nCoor*nMOs)
 real(kind=wp), intent(in) :: CCoor(3,nCoor), CMOs(nCMO)
 integer(kind=iwp) :: I
 real(kind=wp), allocatable :: MOTmp(:,:)
+integer(kind=iwp), parameter :: mAO = 4, nDrv = 1
 
 call mma_allocate(MOTmp,4,nCoor*nMOs)
 
@@ -42,7 +42,5 @@ else ! do gradient
   end do
 end if
 call mma_deallocate(MOTmp)
-
-return
 
 end subroutine MOEvalDer

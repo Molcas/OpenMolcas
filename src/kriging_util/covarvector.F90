@@ -18,12 +18,12 @@ use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, dl, Index_PGEK, l, n
 use kriging_mod, only: m_t
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Two, Three
+use Constants, only: Zero, Two, Three
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: gh
-integer(kind=iwp) :: i, i0, i1, j, j0, j1, k, k0, k1, i_eff, j_eff, k_eff
+integer(kind=iwp) :: i, i0, i1, i_eff, j, j0, j1, j_eff, k, k0, k1, k_eff
 real(kind=wp) :: sdiffxi, sdiffxj, sdiffxk
 real(kind=wp), allocatable :: diffxi(:), diffxj(:), diffxk(:)
 
@@ -31,7 +31,7 @@ call mma_Allocate(diffxi,nPoints,label='diffxi')
 call mma_Allocate(diffxj,nPoints,label='diffxj')
 call mma_Allocate(diffxk,nPoints,label='diffxk')
 
-cv = 0
+cv(:,:,:) = 0
 i0 = 0
 call defdlrl()
 
@@ -99,7 +99,7 @@ else if (gh == 2) then
         sdiffxk = Two/l(k)**2
         k0 = nPoints+1+(k_eff-1)*(nPoints-nD)
         k1 = k0+(nPoints-nD)-1
-        if (i == j .and. j == k) then
+        if ((i == j) .and. (j == k)) then
           cv(k0:k1,i,j) = cvMatTder(1+nD:nPoints)*diffxi(1+nD:nPoints)*diffxj(1+nD:nPoints)*diffxk(1+nD:nPoints)+ &
                           Three*cvMatSder(1+nD:nPoints)*diffxi(1+nD:nPoints)*sdiffxj
         else if (i == j) then
@@ -129,9 +129,6 @@ call mma_deallocate(diffxk)
 contains
 
 subroutine defdlrl()
-
-  use Constants, only: Zero
-  use Definitions, only: iwp
 
   integer(kind=iwp) :: i, j
 

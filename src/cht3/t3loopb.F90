@@ -174,9 +174,7 @@ energ(isp) = energ(isp)+enx
 !mp
 call mma_deallocate(mij)
 call mma_deallocate(mi)
-if (nuga /= 1) then
-  call mma_deallocate(vbc)
-end if
+if (nuga /= 1) call mma_deallocate(vbc)
 call mma_deallocate(vab)
 call mma_deallocate(vac)
 call mma_deallocate(t3a)
@@ -196,7 +194,5 @@ if (nuga /= 1) then
   call mma_deallocate(kcb)
 end if
 call mma_deallocate(kab)
-
-return
 
 end subroutine t3loopb

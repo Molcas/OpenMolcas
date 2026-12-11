@@ -33,6 +33,4 @@ do I=1,n
 end do
 FindMx = XMax
 
-return
-
 end function FindMx

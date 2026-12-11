@@ -44,6 +44,4 @@ if (debug) then
   write(u6,*) ' ioffs_orbslao :',ioffs_orbslao
 end if
 
-return
-
 end subroutine rdheader_cvb

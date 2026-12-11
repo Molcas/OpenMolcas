@@ -37,7 +37,7 @@ use Definitions, only: u6
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: IWAY, NGAS, NEL, IGSMIN(NGAS), IGSMAX(NGAS), I_DO_BASSPC, NOBPT(NGAS)
+integer(kind=iwp), intent(in) :: IWAY, NEL, NGAS, IGSMIN(NGAS), IGSMAX(NGAS), I_DO_BASSPC, NOBPT(NGAS)
 integer(kind=iwp), intent(inout) :: NOCCLS, IBASSPC(*)
 integer(kind=iwp), intent(_OUT_) :: IOCCLS(NGAS,*)
 integer(kind=iwp) :: IBASSPC_FOR_CLS, IEL, IFIRST, IGAS, IM_TO_STUFFED, IOC(MXPNGAS), IOCA(MXPNGAS), ISKIP, KGAS, NEGA, NONEW
@@ -57,10 +57,8 @@ NONEW = 0
 IFIRST = 1
 ! Loop over possible occupations
 do
-  if (IFIRST == 0) then
-    ! Next accumulated occupation
-    call NXTNUM3(IOCA,NGAS,IGSMIN,IGSMAX,NONEW)
-  end if
+  ! Next accumulated occupation
+  if (IFIRST == 0) call NXTNUM3(IOCA,NGAS,IGSMIN,IGSMAX,NONEW)
   if (NONEW /= 0) exit
   ! ensure that IOCA corresponds to an accumulating occupation,
   ! i.e. a non-decreasing sequence

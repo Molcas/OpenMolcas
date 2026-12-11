@@ -17,9 +17,9 @@
 !> MOLCAS_RANDOM).
 subroutine VecPhase(A,nA)
 
+use, intrinsic :: iso_fortran_env, only: int64
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
-use, intrinsic :: iso_fortran_env, only: int64
 
 implicit none
 integer(kind=iwp), intent(in) :: nA
@@ -27,7 +27,7 @@ real(kind=wp), intent(inout) :: A(nA)
 integer(kind=iwp) :: i
 integer(kind=int64) :: iRan
 real(kind=wp) :: Phase
-integer(kind=int64), parameter :: iMult = 16807_int64, iMod = 2147483647_int64, iStart = 314159265_int64
+integer(kind=int64), parameter :: iMod = 2147483647_int64, iMult = 16807_int64, iStart = 314159265_int64
 
 Phase = Zero
 iRan = iStart

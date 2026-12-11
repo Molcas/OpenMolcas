@@ -56,6 +56,4 @@ if (IWAYKM == 1) then
 end if
 if (IWAYKM == 2) ISTOP = 1
 
-return
-
 end subroutine LOOP7

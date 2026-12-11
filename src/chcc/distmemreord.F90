@@ -108,6 +108,4 @@ PosM2 = PosT
 PosT = PosT+length
 if (printkey >= 10) write(u6,*) 'DM M2 ',PosM2,length
 
-return
-
 end subroutine DistMemReord

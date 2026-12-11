@@ -24,7 +24,7 @@ real(kind=wp), intent(in) :: alpha, dfac(*), t, xk
 integer(kind=iwp), intent(in) :: n, l
 integer(kind=iwp) :: num
 real(kind=wp) :: dsum, fac1, fac2, fnum, prefac, term, xc, xden, xj, xkp, xnum
-real(kind=wp), parameter :: accpow = 1.0e-14_wp, accasy = 1.0e-10_wp, a1rtpi = One/sqrt(Pi), &
+real(kind=wp), parameter :: a1rtpi = One/sqrt(Pi), accasy = 1.0e-10_wp, accpow = 1.0e-14_wp, &
                             tmin(0:8) = [31.0_wp,28.0_wp,25.0_wp,23.0_wp,22.0_wp,20.0_wp,19.0_wp,18.0_wp,15.0_wp]
 
 if ((mod(n+l,2) == 0) .and. (n > l)) then
@@ -107,7 +107,5 @@ else
   qcomp = prefac*dsum
 
 end if
-
-return
 
 end function qcomp

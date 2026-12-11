@@ -35,6 +35,7 @@ subroutine REORG(run_triples,IRETURN)
 !
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use ccsort_global, only: clopkey, Escf, fullprint, IADR15, JOBIPH, LROOT, LUINTM, mbas, NASH, NDEL, ndelr, NFRO, nfror, NISH, noa, &
                          nob, NORB, NSSH, NSYM, nva, nvb
 use Molcas, only: MxRoot
@@ -67,7 +68,7 @@ if (run_sort) then
   ntot3 = 0
   ntot2 = 0
   do i=1,nsym
-    ntot3 = ntot3+(norb(i)*(norb(i)+1))/2
+    ntot3 = ntot3+nTri_Elem(norb(i))
     ntot2 = ntot2+norb(i)
   end do
 
@@ -137,7 +138,7 @@ if (run_sort) then
     write(u6,'(6X,A)') '---------------------------------------------------'
     write(u6,*)
     write(u6,'(6X,A)') '----------------------------------------'
-    write(u6,'(6X,A)') '   i      F(i,i)           eps(i)       '
+    write(u6,'(6X,A)') '   i      F(i,i)           eps(i)'
     write(u6,'(6X,A)') '----------------------------------------'
     ij = 0
     do i=1,norb(1)
@@ -163,8 +164,8 @@ if (run_sort) then
 
   ! open TRAINT and call action
 
-  call mma_allocate(FOKA,mbas*(mbas+1)/2,label='FOKA')
-  call mma_allocate(FOKB,mbas*(mbas+1)/2,label='FOKB')
+  call mma_allocate(FOKA,nTri_Elem(mbas),label='FOKA')
+  call mma_allocate(FOKB,nTri_Elem(mbas),label='FOKB')
 
   call action_ccsort(FOKA,FOKB,fi,eps)
   call mma_deallocate(FOKA)
@@ -186,7 +187,5 @@ ireturn = 0
 
 call mma_deallocate(FIRAS)
 call mma_deallocate(FI)
-
-return
 
 end subroutine REORG

@@ -25,6 +25,7 @@ use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: iOper
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -49,11 +50,11 @@ unused_var(lOper)
 
 iuvwx(1) = dc(mdc)%nStab
 iuvwx(2) = dc(ndc)%nStab
-mop(1:2) = nOp
+mop(1:2) = nOp(:)
 kop(1) = ioper(nop(1))
 kop(2) = ioper(nop(2))
-coor(:,1) = A
-coor(:,2) = RB
+coor(:,1) = A(:)
+coor(:,2) = RB(:)
 
 kdc = 0
 do kCnttp=1,ncnttp
@@ -77,7 +78,7 @@ do kCnttp=1,ncnttp
       mop(4) = mop(3)
 
       call OA(iDCRT(lDCRT),C,TC)
-      Coor(:,3) = TC
+      Coor(:,3) = TC(:)
 
       if (eq(a,rb) .and. eq(A,TC)) cycle
       call nucind(coor,kdc+kCnt,ifgrd,ifhss,indgrd,indhss,jfgrd,jfhss,jndgrd,jndhss,tr,ifg)
@@ -129,7 +130,5 @@ do kCnttp=1,ncnttp
     end do
   end do
 end do
-
-return
 
 end subroutine SroHss

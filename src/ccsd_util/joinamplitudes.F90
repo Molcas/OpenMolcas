@@ -70,6 +70,4 @@ length = t23%d(ii,1)+t23%d(ii,2)-t21%pos0
 !2.om allreduce t21-t23 together
 call gadgop(wrk(t21%pos0),length,'+')
 
-return
-
 end subroutine joinamplitudes

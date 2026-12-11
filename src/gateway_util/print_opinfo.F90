@@ -83,7 +83,7 @@ if (nWel /= 0) then
   write(u6,*)
   write(u6,*) ' Spherical well specification in au'
   write(u6,*) ' =================================='
-  write(u6,*) '   Coeff.      Exp.        R0      '
+  write(u6,*) '   Coeff.      Exp.        R0'
   do iWel=1,nWel
     write(u6,'(3(F10.6,2x))') Wel_Info(3,iWel),Wel_Info(2,iWel),Wel_Info(1,iWel)
   end do
@@ -98,7 +98,7 @@ if (allocated(XF)) then
     if (iXPolType > 0) then
       tempStr = '       a(xx)       a(xy)       a(xz)       a(yy)       a(yz)       a(zz)'
     else
-      tempStr = ' '
+      tempStr = ''
     end if
     write(u6,*)
     write(u6,*) ' External field specification in au'

@@ -104,6 +104,4 @@ else
 
 end if
 
-return
-
 end subroutine restart_sa

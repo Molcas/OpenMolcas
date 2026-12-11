@@ -60,6 +60,4 @@ do NSP=1,NSYM
   end do
 end do
 
-return
-
 end subroutine COUNT_CPF

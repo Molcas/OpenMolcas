@@ -14,13 +14,13 @@
 
 subroutine cvbmn_cvb(icode)
 
-use ci_interfaces, only: CI_Close
+use CI_Lib_Core, only: CI_Lib_Close
 use casvb_global, only: esym, n_iter
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: icode
-integer(kind=iwp), parameter:: iState = 1
+integer(kind=iwp), parameter :: iState = 1
 
 ! ICODE=0 standard casvb calculation
 ! ICODE=1 variational calculation
@@ -30,6 +30,6 @@ call cvbstart_cvb_lt9(icode)
 call main_cvb()
 call setretvals_cvb(esym,n_iter)
 
-call CI_Close(iState)
+call CI_Lib_Close(iState)
 
 end subroutine cvbmn_cvb

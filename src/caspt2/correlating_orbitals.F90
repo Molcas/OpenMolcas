@@ -55,8 +55,8 @@ if (Input%AFreeze) then
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:   ',(ndel(i),i=1,nsym)
   NDPQ = sum(nTri_Elem(nbas(1:nsym)))
   call MMA_ALLOCATE(DPQ,NDPQ,Label='DPQ')
-  call AFreez(NSYM,NBAS,NFRO,NISH,NASH,NSSH,NDEL,BNAME,size(BNAME),INPUT%NAMFRO,INPUT%LNFRO,DPQ,nDPQ,Input%THRFR,Input%THRDE, &
-              IFQCAN,CMO_X,NCMO)
+  call AFreez(NSYM,NBAS,NFRO,NISH,NASH,NSSH,NDEL,BNAME,size(BNAME,kind=iwp),INPUT%NAMFRO,INPUT%LNFRO,DPQ,nDPQ,Input%THRFR, &
+              Input%THRDE,IFQCAN,CMO_X,NCMO)
   call MMA_DEALLOCATE(DPQ)
   write(u6,'(A,8I4)') ' Frozen orbitals after selection     ',(nfro(i),i=1,nsym)
   write(u6,'(A,8I4)') ' Inactive orbitals after selection   ',(nish(i),i=1,nsym)
@@ -76,12 +76,12 @@ if (Input%LovCASPT2) then
     call Quit_OnUserError()
   end if
   if ((Input%thr_atm < Zero) .or. (Input%thr_atm >= One)) then
-    write(u6,*) ' Threshold out of range! Must be in [0,1[ '
+    write(u6,*) ' Threshold out of range! Must be in [0,1['
     call Quit_OnUserError()
   end if
 
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start LovCASPT2 section '
+  write(u6,'(A)') ' Start LovCASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)') ' Frozen orbitals before selection:   ',(nFro(i),i=1,nSym)
@@ -90,15 +90,15 @@ if (Input%LovCASPT2) then
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:  ',(nDel(i),i=1,nSym)
 
   EMP2 = Zero
-  call Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BNAME,size(BNAME),nUniqAt,Input%thr_atm,IFQCAN,Input%DoMP2,Input%DoEnv, &
-                  Input%VIRA,EMP2,CMO_X,NCMO)
+  call Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BNAME,size(BNAME,kind=iwp),nUniqAt,Input%thr_atm,IFQCAN,Input%DoMP2, &
+                  Input%DoEnv,Input%VIRA,EMP2,CMO_X,NCMO)
 
   if (irc /= 0) then
     write(u6,*) 'LovCASPT2 returned rc= ',irc
     call abend()
   end if
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End LovCASPT2 section '
+  write(u6,'(A)') ' End LovCASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   iSkp = maxval(nAsh(1:nSym))
@@ -122,13 +122,13 @@ if (Input%FnoCASPT2) then
   end if
 
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start FNO-CASPT2 section '
+  write(u6,'(A)') ' Start FNO-CASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   if (Input%vfrac >= Zero) then
-    write(u6,'(A,I3,A)') ' NOs specified as ',int(Input%vfrac*100.0_wp),'% of the total virtual space'
+    write(u6,'(A,I3,A)') ' NOs specified as ',int(Input%vfrac*100.0_wp,kind=iwp),'% of the total virtual space'
   else
-    write(u6,'(A,I3,A)') ' NOs specified as ',100-int(abs(Input%vfrac)*100.0_wp),'% of DEcorr '
+    write(u6,'(A,I3,A)') ' NOs specified as ',100-int(abs(Input%vfrac)*100.0_wp,kind=iwp),'% of DEcorr'
   end if
   write(u6,'(A,8I4)') ' Secondary orbitals before selection:',(nSsh(i),i=1,nSym)
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:  ',(nDel(i),i=1,nSym)
@@ -142,7 +142,7 @@ if (Input%FnoCASPT2) then
   end if
   write(u6,'(A,8I4)')
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End FNO-CASPT2 section '
+  write(u6,'(A)') ' End FNO-CASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)')
@@ -150,7 +150,7 @@ end if
 
 if (Input%GhostDelete) then
   if ((Input%ThrGD < Zero) .or. (Input%ThrGD >= One)) then
-    write(u6,*) ' GHOST threshold out of range! Must be in [0,1[ '
+    write(u6,*) ' GHOST threshold out of range! Must be in [0,1['
     call Quit_OnUserError()
   end if
 

@@ -25,6 +25,4 @@ do i=1,no
   Vp(:,i) = V(:,i,i)
 end do
 
-return
-
 end subroutine ExV_X42

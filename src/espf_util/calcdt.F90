@@ -169,6 +169,4 @@ do iMlt=1,nMult
   end do
 end do
 
-return
-
 end subroutine CalcDT

@@ -58,6 +58,4 @@ fact3 = couple3J(L,l4,l2,M,m4,-m2)
 !write(u6,*) 'fact2,fact3 ',fact2,fact3
 LMdepang = cheater*sgn*fact1*fact2*fact3
 
-return
-
 end function LMdepang

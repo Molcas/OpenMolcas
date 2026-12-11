@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_REOINI()
-!
 ! Purpose: initializations for vector reordering.
 
 use Symmetry_Info, only: Mul

@@ -14,6 +14,7 @@ subroutine Chk_OneHam(nBas)
 use qmstat_global, only: MxSymQ
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -24,10 +25,9 @@ real(kind=wp) :: dNorm
 character(len=8) :: Label_Pure, Label_Read
 real(kind=wp), allocatable :: OneP(:), OneR(:)
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: dnrm2_
 
 Lu_One = IsFreeUnit(49)
-Label_Read = 'OneHam  '
+Label_Read = 'OneHam'
 Label_Pure = 'OneHam 0'
 nBT = nTri_Elem(nBas(1))
 iopt = 0
@@ -44,7 +44,7 @@ irc = -1
 call RdOne(irc,iopt,Label_Pure,iComp,OneP,iSmLbl)
 call ClsOne(irc,Lu_One)
 
-OneP(:) = OneP-OneR
+OneP(:) = OneP(:)-OneR(:)
 
 dNorm = dnrm2_(nBT,OneP,1)
 
@@ -63,7 +63,5 @@ end if
 
 call mma_deallocate(OneP)
 call mma_deallocate(OneR)
-
-return
 
 end subroutine Chk_OneHam

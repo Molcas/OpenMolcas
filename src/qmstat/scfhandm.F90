@@ -126,7 +126,7 @@ call Deallocate_DT(MME)
 
 ! Put quadrupoles in Buckingham form.
 
-Quad(:,:,:) = Quad*OneHalf
+Quad(:,:,:) = Quad(:,:,:)*OneHalf
 kaunter = 0
 do i1=1,iOrb(1)
   do i2=1,i1
@@ -212,7 +212,5 @@ call Chk_OneHam(nBas)
 call ScfH0(nBas)
 
 ! The End...
-
-return
 
 end subroutine ScfHandM

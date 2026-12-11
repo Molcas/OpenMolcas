@@ -53,6 +53,7 @@ subroutine TraClc_i(iterLw,nD)
 !***********************************************************************
 
 use InfSCF, only: Dens, iDisk, iDKeep, Iter, MapDns, nBT, OneHam, TrDD, TrDh, TrDP, TwoHam, Vxc
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -65,7 +66,6 @@ integer(kind=iwp) :: iC, iR
 #endif
 real(kind=wp), allocatable, target :: Aux1(:,:), Aux2(:,:), Aux3(:,:)
 real(kind=wp), pointer :: pDens(:,:), pTwoHam(:,:), pVxc(:,:)
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -105,7 +105,7 @@ do ii=iterLw,iter
 
     ! Pick up the density matrix and external potential
 
-    call RWDTG(-iPosL,Aux1,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+    call RWDTG(-iPosL,Aux1,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
     pDens => Aux1
   else
     pDens => Dens(1:nBT,1:nD,iPosL)
@@ -167,9 +167,9 @@ do ii=iterLw,iter
         call mma_allocate(Aux2,nBT,nD,Label='Aux2')
         call mma_allocate(Aux3,nBT,nD,Label='Aux3')
       end if
-      call RWDTG(-iPos,Aux1,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1))
-      call RWDTG(-iPos,Aux2,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1))
-      call RWDTG(-iPos,Aux3,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+      call RWDTG(-iPos,Aux1,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+      call RWDTG(-iPos,Aux2,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
+      call RWDTG(-iPos,Aux3,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
       pTwoHam => Aux1
       pVxc => Aux2
       pDens => Aux3
@@ -221,7 +221,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
-#undef _DEBUGPRINT_
 end subroutine TraClc_i

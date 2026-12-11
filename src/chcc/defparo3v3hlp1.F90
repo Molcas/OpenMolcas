@@ -23,6 +23,4 @@ character(len=6), intent(out) :: Nomen
 
 write(Nomen,'(a2,2(i2.2))') Schem,i,j
 
-return
-
 end subroutine DefParo3v3Hlp1

@@ -67,6 +67,4 @@ call vb2strc_cvb(cvbdet,cvb)
 call mma_deallocate(iabind)
 call mma_deallocate(cvbdet1)
 
-return
-
 end subroutine mkrestgs_cvb

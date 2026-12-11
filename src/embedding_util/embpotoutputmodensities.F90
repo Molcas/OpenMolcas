@@ -14,6 +14,8 @@
 ! Actually the incoming densities are in an AO basis and treated as such...
 subroutine embPotOutputMODensities(nAtoms,nSym,densInact,densAct,nBasPerSym,nBasTotSquare)
 
+use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Two
 use Definitions, only: wp, iwp
@@ -26,7 +28,7 @@ real(kind=wp), allocatable :: totDens(:), totDensP(:)
 
 iDensDimPck = 0
 do i=1,nSym
-  iDensDimPck = iDensDimPck+((nBasPerSym(i)*(nBasPerSym(i)+1))/2)
+  iDensDimPck = iDensDimPck+nTri_Elem(nBasPerSym(i))
 end do
 
 call mma_allocate(totDens,nBasTotSquare,label='TotD')

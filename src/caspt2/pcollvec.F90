@@ -12,6 +12,7 @@
 subroutine PCOLLVEC(IVEC,iTYPE)
 
 use caspt2_module, only: nASup, nCases, nInDep, nISup, nSym
+use EQSOLV, only: HOnDisk, iCaseH1
 use Definitions, only: iwp
 
 implicit none
@@ -22,6 +23,8 @@ integer(kind=iwp) :: iCase, iSym, NAS, NIS, NW
 do ICASE=1,NCASES
   do ISYM=1,NSYM
     if (NINDEP(ISYM,ICASE) == 0) cycle
+    ! Case H kept in memory only (HDIRect): not copied; its reader (MKWWOPH) takes it from memory
+    if ((ICASE >= iCaseH1) .and. (.not. HOnDisk)) cycle
     if (ITYPE == 0) then
       NAS = NINDEP(ISYM,ICASE)
     else

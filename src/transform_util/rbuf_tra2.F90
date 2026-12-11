@@ -32,6 +32,4 @@ call RBufO_tra2(LUHLFX,W,LL,LBuf,NOTU,KKTU,IADXS)
 !end if
 IST = 1
 
-return
-
 end subroutine RBuf_tra2

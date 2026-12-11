@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nCMO, nDREF, NFIFA, nFIMO
 real(kind=wp), intent(in) :: CMO(nCMO), DREF(nDREF)
 real(kind=wp), intent(out) :: FIFA(NFIFA), FIMO(nFIMO)
-real(kind=wp), allocatable :: FFIAO(:), FAAO(:)
+real(kind=wp), allocatable :: FAAO(:), FFIAO(:)
 logical(kind=iwp), parameter :: IF_TRNSF = .false.
 
 ! Compute using Cholesky vectors.

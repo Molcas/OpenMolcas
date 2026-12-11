@@ -49,8 +49,8 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use define_af, only: AngTp
-use Definitions, only: u6
 use Symmetry_Info, only: ChOper
+use Definitions, only: u6
 #endif
 
 implicit none
@@ -59,12 +59,12 @@ real(kind=wp), intent(inout) :: Int1El(LenTot)
 real(kind=wp), intent(in) :: rHrmt
 integer(kind=iwp) :: iAng, iAO, iB, iBas, iC, iCmp, iComp, iDCRR(0:7), iDCRT(0:7), iIC, iIrrep, ijB, ijC, iPrim, iS, iShell, &
                      iShll, iSmLbl, iSOBlk, iStabM(0:7), iTo, iuv, jAng, jAO, jB, jBas, jCmp, jCnt, jCnttp, jPrim, jS, jShell, &
-                     jShll, LmbdR, LambdT, lDCRR, lFinal, mdci, mdcj, mSO, nDCRR, nDCRT, nOp(2), nSkal, nSO, nStabM
+                     jShll, LambdT, lDCRR, lFinal, LmbdR, mdci, mdcj, mSO, nDCRR, nDCRT, nOp(2), nSkal, nSO, nStabM
 real(kind=wp) :: B(3), Fact, RB(3)
-real(kind=wp), allocatable :: Zeta(:), ZI(:), SO(:), Fnl(:)
+real(kind=wp), allocatable :: Fnl(:), SO(:), Zeta(:), ZI(:)
 integer(kind=iwp), external :: MemSO1, n2Tri, NrOpr
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: i, ii, iCnt, iCnttp
+integer(kind=iwp) :: i, iCnt, iCnttp, ii
 real(kind=wp) :: A(3)
 #endif
 
@@ -143,7 +143,7 @@ do iS=1,nSkal
     ! At this point we can compute Zeta.
     ! This is now computed in the ij or ji order.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
     !                                                                  *
     !*******************************************************************
     !                                                                  *

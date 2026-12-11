@@ -14,6 +14,7 @@ subroutine AITD(INTSYM,INDX,C1,C2,TDMO,A,FAK,FKA)
 use mrci_global, only: IRC, LN, LSYM, LUSYMB, NBAST, NSM, NSYM, NVIR, NVIRP, SQ2, SQ2INV
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dgemv_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -135,7 +136,5 @@ do NA=NA1,NA2
 end do
 call CSCALE(INDX,INTSYM,C1,SQ2INV)
 call CSCALE(INDX,INTSYM,C2,SQ2INV)
-
-return
 
 end subroutine AITD

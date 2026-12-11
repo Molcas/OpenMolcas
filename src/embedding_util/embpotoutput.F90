@@ -29,17 +29,16 @@ subroutine embPotOutput(nAtoms,dens)
 !                                                                      *
 !***********************************************************************
 
-use Embedding_Global, only: embOutEspPath, embWriteEsp, nEmbGridPoints, embGridCoord
+use Embedding_Global, only: embGridCoord, embOutEspPath, embWriteEsp, nEmbGridPoints
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nAtoms
 real(kind=wp), intent(in) :: dens(*)
-
 integer(kind=iwp) :: i, iUnitEmb, j, nOrdOp
 real(kind=wp) :: distGpAtom
-real(kind=wp), allocatable :: coordsEmb(:,:), chargesEmb(:), espGrid(:)
+real(kind=wp), allocatable :: chargesEmb(:), coordsEmb(:,:), espGrid(:)
 integer(kind=iwp), external :: isFreeUnit
 
 call EmbPotInit(.true.)

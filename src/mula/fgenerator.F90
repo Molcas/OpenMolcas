@@ -29,17 +29,13 @@ do iCar=1,3
   do iOsc=1,nOsc
     do iOrd=1,m_Ord
       jOrd = iAnn(iOrd,iOsc)
-      if (jOrd >= 0) then
-        F(iOrd,jOrd,iCar) = F(iOrd,jOrd,iCar)+sqr(nMat(iOrd,iOsc))*trgrd(iCar,iOsc)
-      end if
+      if (jOrd >= 0) F(iOrd,jOrd,iCar) = F(iOrd,jOrd,iCar)+sqr(nMat(iOrd,iOsc))*trgrd(iCar,iOsc)
     end do
   end do
   do iOsc=1,nOsc
     do iOrd=0,m_Ord
       jOrd = iCre(iord,iosc)
-      if (jOrd >= 0) then
-        F(iOrd,jOrd,iCar) = F(iOrd,jOrd,iCar)+sqr(nMat(jOrd,iOsc))*trgrd(iCar,iOsc)
-      end if
+      if (jOrd >= 0) F(iOrd,jOrd,iCar) = F(iOrd,jOrd,iCar)+sqr(nMat(jOrd,iOsc))*trgrd(iCar,iOsc)
     end do
   end do
 end do

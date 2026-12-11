@@ -19,6 +19,7 @@ subroutine CMSOpt(TUVX)
 
 use CMS, only: CMSNotConverged, RGD
 use rasscf_global, only: CMSStartMat, lRoots, NAC, NACPR2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -78,7 +79,7 @@ call Trnsps(NAC2,lRoots2,Dgorbit,Dgstate)
 call Trnsps(NAC2,lRoots2,GDorbit,GDstate)
 
 ! Load initial rotation matrix
-call InitRotMat(RotMat,lRoots,trim(CMSStartMat),len_trim(CMSStartMat))
+call InitRotMat(RotMat,lRoots,trim(CMSStartMat),len_trim(CMSStartMat,kind=iwp))
 
 ! Print header of CMS iterations
 call CMSHeader(trim(CMSStartMat))

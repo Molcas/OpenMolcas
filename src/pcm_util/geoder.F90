@@ -75,6 +75,4 @@ do IAtom=1,nAt
   end do
 end do
 
-return
-
 end subroutine GeoDer

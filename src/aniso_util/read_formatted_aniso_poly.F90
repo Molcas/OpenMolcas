@@ -25,7 +25,7 @@ complex(kind=wp), intent(out) :: MM(3,nLoc,nLoc), MS(3,nLoc,nLoc)
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp) :: j, j1, j2, l, LuAniso
 integer(kind=iwp), allocatable :: multiplicity(:)
-real(kind=wp), allocatable :: tmpR(:,:), tmpI(:,:)
+real(kind=wp), allocatable :: tmpI(:,:), tmpR(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
 #include "macros.fh"
@@ -93,7 +93,5 @@ call mma_deallocate(tmpI)
 close(LuAniso)
 
 call mma_deallocate(multiplicity)
-
-return
 
 end subroutine read_formatted_aniso_poly

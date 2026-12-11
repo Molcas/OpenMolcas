@@ -31,6 +31,4 @@ do q=1,dimq
   b(:,q,q,:) = Zero
 end do
 
-return
-
 end subroutine cct3_expand2

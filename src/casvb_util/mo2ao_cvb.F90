@@ -30,6 +30,4 @@ call getmo_cvb(cmo,2)
 call mxatb_cvb(cmo,orbs,nbas_mo,norb,norb1,orbsao)
 call mma_deallocate(cmo)
 
-return
-
 end subroutine mo2ao_cvb

@@ -43,6 +43,4 @@ do IORB=1,NORB
   end do
 end do
 
-return
-
 end subroutine ORTHOX_MOTRA

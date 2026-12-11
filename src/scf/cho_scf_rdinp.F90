@@ -198,7 +198,7 @@ do
       write(u6,*)
 #     endif
 
-    case ('LOCK','LK  ')
+    case ('LOCK','LK')
       !                                                                *
       !***** LOCK or LK ************************************************
       !                                                                *
@@ -214,7 +214,7 @@ do
       !                                                                *
       algo = 3
 #     ifdef _DEBUGPRINT_
-      write(u6,*) 'Local-Exchange (LK) screening turned off! '
+      write(u6,*) 'Local-Exchange (LK) screening turned off!'
       write(u6,*)
 #     endif
 
@@ -224,7 +224,7 @@ do
       !                                                                *
       read(LuSpool,*) ChFracMem
 
-    case ('ENDC','END ','ENDO')
+    case ('ENDC','END','ENDO')
       !                                                                *
       !***** ENDOFchoinput  ********************************************
       !                                                                *
@@ -234,7 +234,7 @@ do
       !----------------------------------------------------------------*
       ! Control section                                                *
       !----------------------------------------------------------------*
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,'(1X,A,A)') KWord(1:Last),' is not a keyword!'
       write(u6,*) SECNAM,' Error in keyword.'

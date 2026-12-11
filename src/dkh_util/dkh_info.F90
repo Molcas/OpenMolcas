@@ -11,6 +11,7 @@
 
 module DKH_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, c_in_au
 use Definitions, only: wp, iwp
 
@@ -44,18 +45,17 @@ private
 !     IMPORTANT: new arbitrary-order DKH routines are only
 !                called for IRELAE values LARGER than 1000.
 
-integer(kind=iwp) :: nCtrLD = 0, iCtrLD(10) = [0,0,0,0,0,0,0,0,0,0], iRelae = -1, iRelmp = -1
-real(kind=wp) :: radiLD = Zero, cLightAU = c_in_au
-logical(kind=iwp) :: DKroll = .false., LDKroll = .false., BSS = .false.
+integer(kind=iwp) :: iCtrLD(10) = [0,0,0,0,0,0,0,0,0,0], iRelae = -1, iRelmp = -1, nCtrLD = 0
+real(kind=wp) :: cLightAU = c_in_au, radiLD = Zero
+logical(kind=iwp) :: BSS = .false., DKroll = .false., LDKroll = .false.
 
-public :: nCtrLD, iCtrLD, radiLD, DKroll, LDKroll, BSS, iRelae, iRelmp, cLightAU, DKH_Info_Get, DKH_Info_Dmp
+public :: BSS, cLightAU, DKH_Info_Dmp, DKH_Info_Get, DKroll, iCtrLD, iRelae, iRelmp, LDKroll, nCtrLD, radiLD
 
 contains
 
 subroutine DKH_Info_Dmp()
-  use stdalloc, only: mma_allocate, mma_deallocate
-  real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp) :: i
+  real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp), parameter :: Length = 17
 
   call mma_allocate(rDmp,Length,Label='rDmp:DKH')
@@ -74,24 +74,23 @@ subroutine DKH_Info_Dmp()
 end subroutine DKH_Info_Dmp
 
 subroutine DKH_Info_Get()
-  use stdalloc, only: mma_allocate, mma_deallocate
-  real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp) :: i
+  real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp), parameter :: Length = 17
 
   call mma_allocate(rDmp,Length,Label='rDmp:DKH')
   call Get_dArray('DKH_Info',rDmp,Length)
 
-  nCtrLD = nint(rDmp(1))
+  nCtrLD = nint(rDmp(1),kind=iwp)
   do i=1,10
-    iCtrLD(i) = nint(rDmp(i+1))
+    iCtrLD(i) = nint(rDmp(i+1),kind=iwp)
   end do
   radiLD = rDmp(12)
-  DKroll = nint(rDmp(13)) == 1
-  LDKroll = nint(rDmp(14)) == 1
-  BSS = nint(rDmp(15)) == 1
+  DKroll = nint(rDmp(13),kind=iwp) == 1
+  LDKroll = nint(rDmp(14),kind=iwp) == 1
+  BSS = nint(rDmp(15),kind=iwp) == 1
   cLightAU = rDmp(16)
-  iRelae = nint(rDmp(17))
+  iRelae = nint(rDmp(17),kind=iwp)
 
   call mma_deallocate(rDmp)
 end subroutine DKH_Info_Get

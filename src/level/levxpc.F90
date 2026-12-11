@@ -123,8 +123,6 @@ do
   end if
 end do
 
-return
-
 600 format(' E(v=',i3,', J=',i3,')=',f11.3,'   <M(r)>=',G18.10,'   <KE>=',F11.3)
 602 format(' E(v=',i3,', J=',i3,')=',f11.3,'   <M(r)>=',G18.10,'   <KE>=',F11.3/'   Tunneling predissociation  Width(FWHM)=', &
            G13.6,'    <X**',I2,'>=',F13.8)

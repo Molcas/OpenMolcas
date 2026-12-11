@@ -37,23 +37,17 @@ do iIrrep=0,nIrrep-1
         if (iCn == 1) then
           ps = real(iPrmt(nOp(1),iChBas(1+idCar)),kind=wp)
           Fact = real(iu,kind=wp)/real(nIrrep,kind=wp)
-          if (trans(1)) then
-            Fact = -Fact
-          end if
+          if (trans(1)) Fact = -Fact
         else
           ps = real(iChTbl(iIrrep,nOp(2)),kind=wp)
           ps = ps*real(iPrmt(nOp(2),iChBas(1+idCar)),kind=wp)
           Fact = ps*real(iv,kind=wp)/real(nIrrep,kind=wp)
-          if (trans(2)) then
-            Fact = -Fact
-          end if
+          if (trans(2)) Fact = -Fact
         end if
         ArrOut(:,n) = ArrOut(:,n)+Fact*ArrIn(:,1)
       end if
     end do
   end if
 end do
-
-return
 
 end subroutine SymAdO_mck

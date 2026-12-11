@@ -30,6 +30,4 @@ T7 = (One/Ten)*Rho**6
 T8 = (One/60.0_wp)*Rho**7
 CoulT0_4 = Two*dSepInv**3*(One-(T1+T2+T3+T4+T5+T6+T7+T8)*Expo)
 
-return
-
 end function CoulT0_4

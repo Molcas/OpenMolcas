@@ -69,8 +69,8 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf
 integer(kind=iwp), intent(inout) :: Buf(*), iDisk
-integer(kind=iwp) :: iRc = 0, lDisk
-character(len=80) :: Text, HeadErr
+integer(kind=iwp) :: iRc, lDisk
+character(len=80) :: HeadErr, Text
 integer(kind=iwp), external :: AixRd, AixWr
 interface
   function AixErr(FileName) bind(C,name='aixerr_')
@@ -83,6 +83,7 @@ end interface
 
 #include "warnings.h"
 
+iRc = 0
 call DaFile_checkarg(Lu,iOpt,lBuf,iDisk)
 !****************** REAL I/O IS HERE **************
 lDisk = iDisk
@@ -137,7 +138,5 @@ end if
 iDisk = iDisk+lBuf
 Addr(Lu) = iDisk
 if (Trace) write(u6,*) ' >>> Exit DaFile <<<'
-
-return
 
 end subroutine DaFile

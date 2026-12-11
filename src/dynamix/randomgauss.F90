@@ -16,9 +16,9 @@ use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: ValMean, Sigma
+integer(kind=iwp), intent(inout) :: iseed, nflag
 real(kind=wp), intent(inout) :: buffer
 real(kind=wp), intent(out) :: Val
-integer(kind=iwp), intent(inout) :: iseed, nflag
 real(kind=wp) :: alpha, beta, G2rad, X2pi, Z1, Z2
 real(kind=wp), external :: Random_Molcas
 
@@ -63,7 +63,5 @@ end if
 !write(u6,*) 'Z1 and Z2',Z1,Z2
 !write(u6,*) 'Alpha & Beta',alpha,beta
 !write(u6,*) 'VAL into RANDOM:',val
-
-return
 
 end subroutine RandomGauss

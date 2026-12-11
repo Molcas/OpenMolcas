@@ -40,6 +40,4 @@ do ICONT=1,ncont
 end do
 !write(u6,*) 'end transcon nprim,ncont ',nprim,ncont
 
-return
-
 end subroutine transcon

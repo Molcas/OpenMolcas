@@ -11,16 +11,18 @@
 
 module fmm_car_to_sph
 
-use fmm_global_paras, only: INTK, REALK, Zero, One
+use Index_Functions, only: nTri_Elem1
 use fmm_utils, only: fmm_quit
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! public procedures
-public :: fmm_init_car_to_sph, &
-          fmm_free_car_to_sph, &
-          fmm_transform_car_to_sph
 
-real(REALK), allocatable, save :: SphCoef(:,:,:)
+real(kind=wp), allocatable :: SphCoef(:,:,:)
+
+public :: fmm_free_car_to_sph, fmm_init_car_to_sph, fmm_transform_car_to_sph
 
 contains
 
@@ -28,14 +30,11 @@ contains
 
 subroutine fmm_init_car_to_sph(LMAX)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
+  integer(kind=iwp), intent(in) :: LMAX
 
-  if (allocated(SphCoef)) then
-    call fmm_quit('mm_car_to_sph not freed correctly!')
-  end if
+  if (allocated(SphCoef)) call fmm_quit('mm_car_to_sph not freed correctly!')
 
-  allocate(SphCoef(0:LMax*2+1,(LMax+1)*(LMax+2)/2,0:LMax))
+  call mma_allocate(SphCoef,[0,LMax*2+1],[1,nTri_Elem1(LMax)],[0,LMax],Label='SphCoef')
   call fmm_build_sphcoef(LMAX)
 
 end subroutine fmm_init_car_to_sph
@@ -44,9 +43,7 @@ end subroutine fmm_init_car_to_sph
 
 subroutine fmm_free_car_to_sph()
 
-  implicit none
-
-  deallocate(SphCoef)
+  call mma_deallocate(SphCoef)
 
 end subroutine fmm_free_car_to_sph
 
@@ -54,13 +51,9 @@ end subroutine fmm_free_car_to_sph
 
 subroutine fmm_build_sphcoef(LMAX)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-
-  integer(INTK) :: L, LL, I, M
-  integer(INTK) :: IX, IY
-  integer(INTK) :: IPX1, IPY1, IPZ1, IPY2, IPZ2, IPX2
-  real(REALK) :: Denom, PreFac, Arg
+  integer(kind=iwp), intent(in) :: LMAX
+  integer(kind=iwp) :: I, IPX1, IPX2, IPY1, IPY2, IPZ1, IPZ2, IX, IY, L, LL, M
+  real(kind=wp) :: Arg, Denom, PreFac
 
   ! --- Initialization ---
 
@@ -91,7 +84,7 @@ subroutine fmm_build_sphcoef(LMAX)
 
     do LL=2,LMax
       L = LL-1
-      Arg = real(L+L+1,kind=REALK)/real(L+L+2,kind=REALK)
+      Arg = real(L+L+1,kind=wp)/real(L+L+2,kind=wp)
       PreFac = sqrt(Arg)
 
       I = 0
@@ -113,8 +106,8 @@ subroutine fmm_build_sphcoef(LMAX)
           ! --- Vertical recurrence (1) ---
 
           do M=-LL+1,LL-1
-            Denom = sqrt(real((L+M+1)*(L-M+1),kind=REALK))
-            SphCoef(LL+M+1,IPZ1,LL) = SphCoef(LL+M+1,IPZ1,LL)+(real(L+L+1,kind=REALK)/Denom)*SphCoef(L+M+1,I,L)
+            Denom = sqrt(real((L+M+1)*(L-M+1),kind=wp))
+            SphCoef(LL+M+1,IPZ1,LL) = SphCoef(LL+M+1,IPZ1,LL)+(real(L+L+1,kind=wp)/Denom)*SphCoef(L+M+1,I,L)
           end do
 
         end do   ! IY
@@ -131,7 +124,7 @@ subroutine fmm_build_sphcoef(LMAX)
           IPZ2 = I+(L-1-IX+2)+(L-1-IX+3)   ! Increase 2 Z
 
           do M=-LL+1,LL-1
-            Arg = real((L+M)*(L-M),kind=REALK)/real((L+M+1)*(L-M+1),kind=REALK)
+            Arg = real((L+M)*(L-M),kind=wp)/real((L+M+1)*(L-M+1),kind=wp)
             PreFac = sqrt(Arg)
             SphCoef(LL+M+1,IPX2,LL) = SphCoef(LL+M+1,IPX2,LL)-PreFac*SphCoef(L+M,I,L-1)
             SphCoef(LL+M+1,IPY2,LL) = SphCoef(LL+M+1,IPY2,LL)-PreFac*SphCoef(L+M,I,L-1)
@@ -157,13 +150,11 @@ end subroutine fmm_build_sphcoef
 
 subroutine fmm_transform_car_to_sph(CarMpole,SphMpole,ndim,LMAX)
 
-  implicit none
-  integer(INTK), intent(in) :: ndim, LMAX
-  real(REALK), intent(in)   :: CarMpole(ndim,(LMAX+1)*(LMAX+2)/2,0:LMAX)
-  real(REALK), intent(out)  :: SphMpole(ndim,2*LMAX+1,0:LMAX)
-
-  integer(INTK) :: MType, IS, IC, IJAO
-  real(REALK) :: Tmp, TempSphCoef, SphCoef_yzx(3,3)
+  integer(kind=iwp), intent(in) :: ndim, LMAX
+  real(kind=wp), intent(in) :: CarMpole(ndim,nTri_Elem1(LMAX),0:LMAX)
+  real(kind=wp), intent(out) :: SphMpole(ndim,2*LMAX+1,0:LMAX)
+  integer(kind=iwp) :: IC, IJAO, IS, MType
+  real(kind=wp) :: SphCoef_yzx(3,3), TempSphCoef, Tmp
 
   SphMpole(:,:,:) = Zero
   SphCoef_yzx(:,:) = Zero
@@ -173,7 +164,7 @@ subroutine fmm_transform_car_to_sph(CarMpole,SphMpole,ndim,LMAX)
 
   do MType=0,LMAX
     do IS=1,(MType+MType+1)
-      do IC=1,(MType+1)*(MType+2)/2
+      do IC=1,nTri_Elem1(MType)
 
         if (MType /= 1) then
           TempSphCoef = SphCoef(IS,IC,MType)

@@ -14,13 +14,14 @@ subroutine gen1overR3(Lhigh,oneoverR3)
 !bs taken the 1/r**3 formula from the documentation and included additional
 !bs factors for normalization
 
-use AMFI_global, only: df, exponents, MxprimL, nprimit, Lmax
+use Index_Functions, only: nTri_Elem
+use AMFI_global, only: df, exponents, Lmax, MxprimL, nprimit
 use Constants, only: Two, Quart, Pi
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: Lhigh
-real(kind=wp), intent(out) :: oneoverR3(MxprimL*(MxprimL+1)/2,Lmax)
+real(kind=wp), intent(out) :: oneoverR3(nTri_Elem(MxprimL),Lmax)
 integer(kind=iwp) :: icount, iprim1, iprim2, L
 real(kind=wp) :: alpha1, alpha2
 
@@ -36,7 +37,5 @@ do L=1,Lhigh
     end do
   end do
 end do
-
-return
 
 end subroutine gen1overR3

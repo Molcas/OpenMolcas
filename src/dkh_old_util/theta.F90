@@ -27,6 +27,4 @@ else
   THETA = GA(M+2)*GA(N+1)/GA(M+N+3)
 end if
 
-return
-
 end function THETA

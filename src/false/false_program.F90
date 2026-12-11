@@ -26,8 +26,8 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: rc
-character(len=180) :: InFile, OutFile
 integer(kind=iwp) :: n
+character(len=180) :: InFile, OutFile
 integer(kind=iwp), external :: iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 

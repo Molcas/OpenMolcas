@@ -41,6 +41,4 @@ else
   call mma_deallocate(TmpMo)
 end if
 
-return
-
 end subroutine outmo

@@ -43,6 +43,4 @@ call molcas_open(u5,'stdin')
 
 call FIOInit()
 
-return
-
 end subroutine StartLight

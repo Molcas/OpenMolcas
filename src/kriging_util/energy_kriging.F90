@@ -29,6 +29,4 @@ call covarvector(0) ! for: 0-GEK, 1-Gradient of GEK, 2-Hessian of GEK
 call predict(0)
 y_(:) = pred(1:nSet)
 
-return
-
 end subroutine Energy_Kriging

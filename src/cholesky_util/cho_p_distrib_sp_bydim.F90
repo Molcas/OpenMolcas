@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_P_Distrib_SP_byDim(mySP,N_mySP)
-!
 ! Thomas Bondo Pedersen, June 2007.
 !
 ! Determine distribution of ShellPairs by dimension.
@@ -46,7 +45,7 @@ if (Cho_Real_Par) then
     else
       n = nBstSh(iA)*nBstSh(iB)
     end if
-    iNode = Cho_iFindSmallest(ProcDim,size(ProcDim))-1
+    iNode = Cho_iFindSmallest(ProcDim,size(ProcDim,kind=iwp))-1
     ProcDim(iNode) = ProcDim(iNode)+n
     if (iNode == myRank) then
       N_mySP = N_mySP+1

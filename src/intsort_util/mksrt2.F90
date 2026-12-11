@@ -57,6 +57,4 @@ do iSyBlk=1,mSyBlk
   end if
 end do
 
-return
-
 end subroutine MkSrt2

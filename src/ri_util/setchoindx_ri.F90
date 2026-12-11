@@ -15,7 +15,7 @@ subroutine SetChoIndx_RI(iiBstRSh,nnBstRSh,IndRed,IndRsh,iRS2F,I_nSym,I_nnShl,I_
 
 use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
-use Cholesky, only: iiBstR, iSP2F, iBasSh, nBasSh, nBstSh, nnBstR, nnBstRT, nnShl, nSym
+use Cholesky, only: iBasSh, iiBstR, iSP2F, nBasSh, nBstSh, nnBstR, nnBstRT, nnShl, nSym
 use Definitions, only: iwp
 
 implicit none
@@ -93,19 +93,13 @@ do iSym=1,nSym
   do iSh_ij=2,nnShl
     iCount = iCount+nnBstRSh(iSym,iSh_ij,1)
   end do
-  if (iCount /= nnBstR(iSym,1)) then
-    nErr = nErr+1
-  end if
+  if (iCount /= nnBstR(iSym,1)) nErr = nErr+1
 end do
-if (nErr /= 0) then
-  call SysAbendMsg('SetChoIndx_RI','Setup error','iCount vs. nnBstR')
-end if
+if (nErr /= 0) call SysAbendMsg('SetChoIndx_RI','Setup error','iCount vs. nnBstR')
 do iSym=1,nSym
   if ((iRS(iSym)-iiBstR(iSym,1)) /= nnBstR(iSym,1)) nErr = nErr+1
 end do
-if (nErr /= 0) then
-  call SysAbendMsg('SetChoIndx_RI','Setup error','ShP RS1 count')
-end if
+if (nErr /= 0) call SysAbendMsg('SetChoIndx_RI','Setup error','ShP RS1 count')
 
 ! iiBstRSh(iSym,iSh_ij,1) = offset to elements in compound sym. iSym
 !                           of shell-pair ab in 1st reduced set.
@@ -131,9 +125,7 @@ do iSym=1,nSym
     end do
   end do
 end do
-if (nErr /= 0) then
-  call SysAbendMsg('SetChoIndx_RI','Setup error','IndRSh')
-end if
+if (nErr /= 0) call SysAbendMsg('SetChoIndx_RI','Setup error','IndRSh')
 
 ! Copy index arrays to "locations" 2 and 3.
 ! Note: IndRed here returns the index in 1st reduced set.
@@ -148,7 +140,5 @@ do i=2,3
 end do
 
 call Cho_RStoF(iRS2F,2,nnBstRT(1),1)
-
-return
 
 end subroutine SetChoIndx_RI

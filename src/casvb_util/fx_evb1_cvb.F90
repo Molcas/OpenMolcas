@@ -14,8 +14,8 @@
 
 subroutine fx_evb1_cvb(fx,fast,orbstry,cvbtry,civec,civbh,civbs,civb,cvbdet)
 
-use constants, only: Zero
 use casvb_global, only: corenrg, evb, formE, gjorb, ipr, ndet, ndetvb, norb, nvb, ovraa_try, ww_try
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -23,7 +23,6 @@ real(kind=wp), intent(out) :: fx, cvbdet(ndetvb)
 logical(kind=iwp), intent(in) :: fast
 real(kind=wp), intent(in) :: orbstry(norb,norb)
 real(kind=wp), intent(inout) :: cvbtry(nvb), civec(0:ndet), civbh(0:ndet), civbs(0:ndet), civb(0:ndet)
-real(kind=wp), parameter:: c_daxpy=Zero
 
 call str2vbc_cvb(cvbtry,cvbdet)
 if (fast) then
@@ -33,7 +32,7 @@ if (fast) then
   call proj_cvb(civb)
   call cinorm_cvb(civb,ovraa_try)
   call cicopy_cvb(civb,civbh)
-  call applyh_cvb(civbh,c_daxpy)
+  call applyh_cvb(civbh,Zero)
   call cidot_cvb(civb,civbh,ww_try)
 else
   call makecivb_cvb(civec,civb,cvbdet,orbstry,cvbtry,0)

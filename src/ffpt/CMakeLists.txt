@@ -15,7 +15,7 @@ set (sources
      ffpt_global.F90
      mkcom.F90
      prdiop.F90
-     prinp.F90
+     prinp_ffpt.F90
      ptadd.F90
      ptdipo.F90
      ptefgr.F90
@@ -25,8 +25,8 @@ set (sources
      ptokt1.F90
      ptquad.F90
      ptrela.F90
-     rd1int.F90
-     rdinp.F90
+     rd1int_ffpt.F90
+     rdinp_ffpt.F90
      selectloc.F90
      transnow.F90
 )

@@ -28,6 +28,4 @@ T5 = (Eleven/24.0_wp)*Rho**4
 T6 = (One/Twelve)*Rho**5
 CoulT0_2 = dSepInv**2*(One-(T1+T2+T3+T4+T5+T6)*Expo)
 
-return
-
 end function CoulT0_2

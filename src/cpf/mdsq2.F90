@@ -37,6 +37,4 @@ do I=1,INUM
   end if
 end do
 
-return
-
 end subroutine MDSQ2

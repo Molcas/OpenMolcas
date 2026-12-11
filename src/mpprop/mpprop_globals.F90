@@ -18,15 +18,14 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-
 real(kind=wp) :: EneV
 character(len=180) :: Title
 character(len=8) :: Method
-integer(kind=iwp), allocatable :: iAtomType(:), iAtomPar(:), nAtomPBas(:), iAtPrTab(:,:)
-real(kind=wp), allocatable :: Cor(:,:,:), CordMltPl(:,:), Frac(:,:), AtPol(:,:), AtBoPol(:,:), Qnuc(:)
-character(len=LenIn), allocatable :: Labe(:)
-character(len=LenIn*2+2), allocatable :: Cen_Lab(:)
+integer(kind=iwp), allocatable :: iAtomPar(:), iAtomType(:), iAtPrTab(:,:), nAtomPBas(:)
+real(kind=wp), allocatable :: AtBoPol(:,:), AtPol(:,:), Cor(:,:,:), CordMltPl(:,:), Frac(:,:), Qnuc(:)
 logical(kind=iwp), allocatable :: BondMat(:,:)
+character(len=LenIn*2+2), allocatable :: Cen_Lab(:)
+character(len=LenIn), allocatable :: Labe(:)
 type(Alloc1DArray_Type), allocatable :: AtBoMltPlTot(:), AtMltPlTot(:)
 type(Alloc2DArray_Type), allocatable :: AtBoMltPl(:), AtBoMltPlCopy(:), AtMltPl(:), MltPl(:)
 

@@ -11,6 +11,7 @@
 
 subroutine IPO(IPOA,NVIR,MUL,NSYM,KLS,IFT)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp
 
 implicit none
@@ -29,20 +30,16 @@ else
   if (KLS == 1) then
     do N=1,NSYM
       IPOA(N) = NSUM
-      NSUM = NSUM+(NVIR(N)*(NVIR(N)+1))/2
+      NSUM = NSUM+nTri_Elem(NVIR(N))
     end do
   else
     do N=1,NSYM
       IPOA(N) = NSUM
       M = MUL(N,KLS)
-      if (N > M) then
-        NSUM = NSUM+NVIR(N)*NVIR(M)
-      end if
+      if (N > M) NSUM = NSUM+NVIR(N)*NVIR(M)
     end do
   end if
 end if
 IPOA(NSYM+1) = NSUM
-
-return
 
 end subroutine IPO

@@ -36,6 +36,5 @@ call SOAO_Info_Get()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Get_Info_Dynamic

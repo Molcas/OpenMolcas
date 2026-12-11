@@ -43,7 +43,7 @@ if (Found) call Get_iArray('Slapaf Info 1',iSI1,7)
 call get_environment_variable('MOLCAS_ITER',Label)
 read(Label,'(I80)') iTmp
 call get_environment_variable('EMIL_InLoop',Label)
-read(Label,*,IOStat=irderr) inLoop
+read(Label,*,iostat=irderr) inLoop
 if (irderr /= 0) inLoop = 0
 if (inLoop < 1) iTmp = 0
 if (iTmp == 0) then
@@ -51,7 +51,5 @@ if (iTmp == 0) then
 else
   call Put_iScalar('HessIter',iSI1(2)+1)
 end if
-
-return
 
 end subroutine Put_AnalHess

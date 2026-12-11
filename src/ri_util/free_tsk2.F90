@@ -31,6 +31,4 @@ else
 end if
 iOpt = -1
 
-return
-
 end subroutine Free_Tsk2

@@ -21,10 +21,10 @@ logical(kind=iwp), intent(out) :: exists
 integer(kind=iwp) :: lRealName
 character(len=256) :: RealName
 #ifdef _SOLARIS_
-integer(kind=iwp) :: n, irc
+integer(kind=iwp) :: irc, n
 character(len=256) :: FTMP1, FTMP2
 
-n = len(filename)
+n = len(filename,kind=iwp)
 do
   if (filename(n:n) /= ' ') exit
   n = n-1
@@ -46,7 +46,5 @@ call PrgmTranslate(filename,RealName,lRealName)
 !write(u6,*) 'Debug inquire:', RealName(1:lRealName)
 inquire(file=RealName(1:lRealName),exist=exists)
 #endif
-
-return
 
 end subroutine f_inquire

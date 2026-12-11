@@ -80,6 +80,4 @@ dum(1) = xMass2
 call dDaFile(Lu,iOpt,dum,1,iDisk)
 xMass2 = dum(1)
 
-return
-
 end subroutine WR_VibRot_Info1

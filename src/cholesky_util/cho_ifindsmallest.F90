@@ -12,7 +12,6 @@
 !***********************************************************************
 
 function Cho_iFindSmallest(iVec,n)
-!
 ! Thomas Bondo Pedersen, June 2007.
 !
 ! Return index of smallest element in array iVec.

@@ -13,7 +13,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_DistributeVectors(irc,SP_BatchDim,nSP_Batch,idSP,n_idSP,NVT,l_NVT)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Parallel execution: distribute vectors across nodes.

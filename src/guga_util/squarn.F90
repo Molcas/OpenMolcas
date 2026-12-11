@@ -29,6 +29,4 @@ do I=2,N
   IIN = IIN+I
 end do
 
-return
-
 end subroutine SQUARN

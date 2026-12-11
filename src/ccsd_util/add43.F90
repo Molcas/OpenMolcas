@@ -38,6 +38,4 @@ if (q /= dimr) then
 
 end if
 
-return
-
 end subroutine add43

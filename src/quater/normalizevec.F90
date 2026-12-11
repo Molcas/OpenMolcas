@@ -24,16 +24,14 @@
 
 subroutine normalizeVec(V)
 
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp
 
 implicit none
 real(kind=wp), intent(inout) :: V(3)
 real(kind=wp) :: norm
-real(kind=wp), external :: dnrm2_
 
 norm = dnrm2_(3,V,1)
 V(:) = V(:)/norm
-
-return
 
 end subroutine normalizeVec

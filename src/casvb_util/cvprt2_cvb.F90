@@ -35,6 +35,4 @@ if (abs(f2) /= hge) then
   end if
 end if
 
-return
-
 end subroutine cvprt2_cvb

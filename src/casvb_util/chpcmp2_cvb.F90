@@ -29,6 +29,4 @@ end if
 iret = lstprm(iprm)
 lstprm(iprm) = itst
 
-return
-
 end subroutine chpcmp2_cvb

@@ -38,6 +38,4 @@ MemDer = 3*(nTri_Elem1(la)*nTri_Elem1(lb+1)+nTri_Elem1(la)*nTri_Elem1(lb))
 Mem = Mem+MemDer
 Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb)*9
 
-return
-
 end subroutine DMSMem

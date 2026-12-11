@@ -27,6 +27,4 @@ end do
 !call RecPrt('Buff',' ',Buff,nBuff,nBuff)
 !write(u6,'(10F10.3)') (Buff(i,i),i=1,nBuff)
 
-return
-
 end subroutine In_place_Square

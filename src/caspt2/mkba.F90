@@ -30,7 +30,7 @@ use GA_Wrapper, only: DBL_MB, GA_NodeId
 #endif
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: iPrGlb
-use caspt2_module, only: NSYM, NINDEP, NTUV
+use caspt2_module, only: NINDEP, NSYM, NTUV
 use Definitions, only: wp, iwp, u6, byte
 
 implicit none
@@ -41,7 +41,7 @@ integer(kind=iwp) :: ICASE, IHI, ILO, ISYM, JHI, JLO, LDA, lg_BA, MBA, NAS, NBA,
 real(kind=wp) :: DBA
 real(kind=wp), external :: PSBMAT_FPRINT
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: MYRANK, MA
+integer(kind=iwp) :: MA, MYRANK
 real(kind=wp) :: Dummy(1)
 #endif
 
