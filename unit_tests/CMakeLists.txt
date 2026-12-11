@@ -61,6 +61,9 @@ if (NOT ((CMAKE_Fortran_COMPILER_ID IN_LIST not_supported) OR (CMAKE_Fortran_COM
     add_test_directory(fortran_strings/)
     add_test_directory(sorting/)
     add_test_directory(filesystem/)
+    add_test_directory(oneint_kernels/)
+    add_test_directory(rys_rw/)
+    add_test_directory(naint/)
     add_test_directory(f12/)
     add_test_directory(sguga/)
 
