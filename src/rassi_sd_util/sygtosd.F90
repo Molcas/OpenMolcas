@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CISYG,CISD,detocc,detcoeff,SPTRA)
+subroutine SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CISYG,NDET,CISD,detocc,detcoeff,SPTRA)
 
 use BLAS_wrappers, only: dgemm_
 use SD_Rows, only: SD_Det_Occ, SD_Occ_Text, SD_Row_Dims
@@ -17,13 +17,12 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
-#include "intent.fh"
-
 implicit none
-integer(kind=iwp), intent(in) :: ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*)
+integer(kind=iwp), intent(in) :: ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NDET
 real(kind=wp), intent(in) :: CISYG(*), SPTRA(*)
-real(kind=wp), intent(_OUT_) :: CISD(*), detcoeff(*)
-character(len=*), intent(_OUT_) :: detocc(*)
+! (detocc, detcoeff: set for the determinants of configurations with CSFs)
+real(kind=wp), intent(inout) :: CISD(NDET), detcoeff(NDET)
+character(len=*), intent(inout) :: detocc(NDET)
 integer(kind=iwp) :: IBLK, ICNF, idet, IERR, IFSB, IMORS, IOEND, IOSTA, IPART, IPOS, ISBSTR, ISORB, ISPART, ISPD, ISPEND, ISPSTA, &
                      ISST, ISUM, ISYGEND, ISYGSTA, JSST, KCNFINF, KFSB, KGSLIM, KGSORB, KHSHMAP, KMRSSBS, KSPNINF, KSSTARR, &
                      KSSTTB, LSPTRA, LSYM, MAXOP, MINOP, MORSBITS, MXBLK, NACTEL, NAPART, NASPRT, NBLK, NCNF, NCPL, NFSB, NHEAD, &

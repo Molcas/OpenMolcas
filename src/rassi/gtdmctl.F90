@@ -527,7 +527,8 @@ do IST=1,NSTAT(JOB1)
     end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState1,LSYM1,NCONF1,CI1,nDL1,DLTOT1(:,IST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(1,IST,LSYM1,NCONF1,CI1)
-    if (Need_SD) call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
+    if (Need_SD) call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,NDET1,DET1,detocc(1:NDET1), &
+                             detcoeff1,TRANS1)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -588,7 +589,8 @@ do JST=1,NSTAT(JOB2)
     end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState2,LSYM2,NCONF2,CI2,nDL2,DLTOT2(:,JST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(2,JST,LSYM2,NCONF2,CI2)
-    if (Need_SD) call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
+    if (Need_SD) call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,NDET2,DET2,detocc(1:NDET2), &
+                             detcoeff2,TRANS2)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
