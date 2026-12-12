@@ -499,8 +499,8 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
   integer(kind=iwp) :: i
   real(kind=wp) :: MaxDev
-  type(SGCnfList), pointer :: Cnf
   real(kind=wp), allocatable :: DSG(:), Idx(:), Map(:)
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
   Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
@@ -1286,10 +1286,10 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP))
   integer(kind=iwp) :: I, iOffL, k, kG, nBoth, nConf, nGCSF, nGSel, nLSel
   real(kind=wp) :: Dev
-  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: CnfOfG(:), GCSF(:), GSel(:), GtoL(:), LtoG(:), LtoGCnf(:), nCSFL(:)
   real(kind=wp), allocatable :: DSG(:), EG(:), EL(:), HG(:), Idx(:), Map(:)
   logical(kind=iwp), allocatable :: SelG(:), SelL(:)
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   nConf = CI_Lib_Space(iState)%nCSF(iSym)

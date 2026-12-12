@@ -33,7 +33,7 @@ use Cntrl, only: CILib, CILib_Kw
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
 use rassi_data, only: NISH, NOSH, RS_nAsh => NASH
-use Symmetry_Info, only: nIrrep
+use Symmetry_Info, only: Mul, nIrrep
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -57,10 +57,10 @@ real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
-          RASSI_CI_DCHS, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, &
-          RASSI_CI_Dyson, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, &
-          RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, &
-          RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_DCHS, RASSI_CI_Det_Label, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, &
+          RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
+          RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, &
+          RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -710,5 +710,157 @@ subroutine RASSI_CI_Dys_Close()
   call CI_Lib_Dyson_Close()
 
 end subroutine RASSI_CI_Dys_Close
+
+!> The number of Slater determinants of the RAS space (nRs1, nRs2, nRs3
+!> orbitals per symmetry; at least 2*Sum(nRs1)-nHole1 electrons in RAS1, at
+!> most nEle3 in RAS3) with nActE electrons, M_S = MS2/2 and symmetry LSym:
+!> the count of the pairs of alpha and beta strings (RASSI's determinant
+!> space, also when its tables are not built).
+function RASSI_CI_nDet_RAS(nIrr,nRs1,nRs2,nRs3,nActE,nHole1,nEle3,MS2,LSym) result(nDet)
+  integer(kind=iwp) :: nDet
+  integer(kind=iwp), intent(in) :: nIrr, nRs1(nIrr), nRs2(nIrr), nRs3(nIrr), nActE, nHole1, nEle3, MS2, LSym
+  integer(kind=iwp) :: iSa, iSb, k1a, k1b, k3a, k3b, nA, nB, nO1, nO3
+  integer(kind=iwp), allocatable :: CA(:,:,:), CB(:,:,:)
+
+  nDet = 0
+  if ((mod(nActE+MS2,2) /= 0) .or. (abs(MS2) > nActE)) return
+  nA = (nActE+MS2)/2
+  nB = (nActE-MS2)/2
+  nO1 = sum(nRs1(:))
+  nO3 = sum(nRs3(:))
+  call mma_allocate(CA,[0,nO1],[0,nO3],[1,nIrr],Label='CA')
+  call mma_allocate(CB,[0,nO1],[0,nO3],[1,nIrr],Label='CB')
+  call RAS_Strings(nIrr,nRs1,nRs2,nRs3,nA,nO1,nO3,CA)
+  call RAS_Strings(nIrr,nRs1,nRs2,nRs3,nB,nO1,nO3,CB)
+  do iSa=1,nIrr
+    iSb = Mul(iSa,LSym)
+    do k1a=0,nO1
+      do k3a=0,nO3
+        if (CA(k1a,k3a,iSa) == 0) cycle
+        do k1b=max(0,2*nO1-nHole1-k1a),nO1
+          do k3b=0,min(nO3,nEle3-k3a)
+            nDet = nDet+CA(k1a,k3a,iSa)*CB(k1b,k3b,iSb)
+          end do
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(CA)
+  call mma_deallocate(CB)
+
+end function RASSI_CI_nDet_RAS
+
+!> The numbers C(k1,k3,iSym) of strings of n electrons (one spin) in the RAS
+!> orbitals with k1 electrons in RAS1, k3 in RAS3 and symmetry iSym
+!> (RASSI_CI_nDet_RAS).
+subroutine RAS_Strings(nIrr,nRs1,nRs2,nRs3,n,nO1,nO3,C)
+  integer(kind=iwp), intent(in) :: nIrr, nRs1(nIrr), nRs2(nIrr), nRs3(nIrr), n, nO1, nO3
+  integer(kind=iwp), intent(out) :: C(0:nO1,0:nO3,nIrr)
+  integer(kind=iwp) :: iS1, iS2, iS3, k1, k2, k3, nO2
+  integer(kind=iwp), allocatable :: G1(:,:), G2(:,:), G3(:,:)
+
+  nO2 = sum(nRs2(:))
+  call mma_allocate(G1,[0,nO1],[1,nIrr],Label='G1')
+  call mma_allocate(G2,[0,nO2],[1,nIrr],Label='G2')
+  call mma_allocate(G3,[0,nO3],[1,nIrr],Label='G3')
+  call Sym_Subsets(nIrr,nRs1,nO1,G1)
+  call Sym_Subsets(nIrr,nRs2,nO2,G2)
+  call Sym_Subsets(nIrr,nRs3,nO3,G3)
+  C(:,:,:) = 0
+  do k1=0,nO1
+    do k3=0,nO3
+      k2 = n-k1-k3
+      if ((k2 < 0) .or. (k2 > nO2)) cycle
+      do iS1=1,nIrr
+        do iS2=1,nIrr
+          do iS3=1,nIrr
+            C(k1,k3,Mul(Mul(iS1,iS2),iS3)) = C(k1,k3,Mul(Mul(iS1,iS2),iS3))+G1(k1,iS1)*G2(k2,iS2)*G3(k3,iS3)
+          end do
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(G1)
+  call mma_deallocate(G2)
+  call mma_deallocate(G3)
+
+end subroutine RAS_Strings
+
+!> G(k,iSym): the number of k-element subsets of the nO orbitals (nOrb(iS)
+!> of symmetry iS) whose symmetry product is iSym (RAS_Strings).
+subroutine Sym_Subsets(nIrr,nOrb,nO,G)
+  integer(kind=iwp), intent(in) :: nIrr, nOrb(nIrr), nO
+  integer(kind=iwp), intent(out) :: G(0:nO,nIrr)
+  integer(kind=iwp) :: i, iS, jS, k, m
+  integer(kind=iwp), allocatable :: T(:,:)
+
+  call mma_allocate(T,[0,nO],[1,nIrr],Label='T')
+  G(:,:) = 0
+  G(0,1) = 1
+  m = 0
+  do iS=1,nIrr
+    do i=1,nOrb(iS)
+      m = m+1
+      T(:,:) = G(:,:)
+      do k=1,m
+        do jS=1,nIrr
+          G(k,Mul(jS,iS)) = G(k,Mul(jS,iS))+T(k-1,jS)
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(T)
+
+end subroutine Sym_Subsets
+
+!> Records the determinant expansion of one state as written to HDF5 (CIH5;
+!> occupation strings Occ: 0, u, d, 2 per active orbital; coefficients C):
+!> Sum c^2, Sum k*c_k (the order) and Sum w(Occ_k)*c_k with w = Sum_j
+!> code(j)*j^2 (code 0, 1, 2, 3 for 0, u, d, 2), the last two times the sign
+!> of the largest |c| (ties within 1e-12 by the smallest occupation string),
+!> so that the label does not depend on the sign of the state (RASSI_DETOUT).
+subroutine RASSI_CI_Det_Label(nDet,Occ,C)
+  integer(kind=iwp), intent(in) :: nDet
+  character(len=*), intent(in) :: Occ(nDet)
+  real(kind=wp), intent(in) :: C(nDet)
+  integer(kind=iwp) :: j, k, kMax
+  real(kind=wp) :: Sgn, Val(3), W
+  character(len=len(Occ)) :: Str
+  real(kind=wp), parameter :: Thr = 1.0e-12_wp
+
+  kMax = 0
+  do k=1,nDet
+    if (kMax == 0) then
+      kMax = k
+    else if (abs(C(k)) > abs(C(kMax))+Thr) then
+      kMax = k
+    else if ((abs(C(k)) > abs(C(kMax))-Thr) .and. (adjustl(Occ(k)) < adjustl(Occ(kMax)))) then
+      kMax = k
+    end if
+  end do
+  Sgn = One
+  if (kMax > 0) Sgn = sign(One,C(kMax))
+  Val(:) = Zero
+  do k=1,nDet
+    Str = adjustl(Occ(k))
+    W = Zero
+    do j=1,len_trim(Str,kind=iwp)
+      select case (Str(j:j))
+        case ('u')
+          W = W+real(j**2,kind=wp)
+        case ('d')
+          W = W+real(2*j**2,kind=wp)
+        case ('2')
+          W = W+real(3*j**2,kind=wp)
+      end select
+    end do
+    Val(1) = Val(1)+C(k)**2
+    Val(2) = Val(2)+real(k,kind=wp)*C(k)
+    Val(3) = Val(3)+W*C(k)
+  end do
+  Val(2:3) = Sgn*Val(2:3)
+  call Add_Info('RASSI_DETOUT',Val,3,8)
+
+end subroutine RASSI_CI_Det_Label
 
 end module RASSI_CI_Lib
