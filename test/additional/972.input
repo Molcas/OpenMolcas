@@ -10,6 +10,10 @@
 *           RASSCF repeats the CI with the default NKEEp (no restart);
 *           both must give the same energy.
 *           A run at DEBUG print level showed 4 restarts (iterations 3-6).
+*           Because NKEEp is given, the first RASSCF also writes
+*           CI_KEPT_PREV at every thick restart: the number of previous
+*           best vectors kept (those not nearly dependent on the new
+*           ones). It checks the restart count and the dependence test.
 *-------------------------------------------------------------------------------
 
 &GATEWAY

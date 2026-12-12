@@ -54,7 +54,7 @@ subroutine David5(nDet,mxItr,nItr,CI_Conv,ThrEne,iSel,ExplE,ExplV,nTU,TU,nTUVX,T
 !***********************************************************************
 
 use timers, only: TimeDavid, TimeSigma
-use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, NCONF, NSEL
+use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, n_keep, NCONF, NSEL
 use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
@@ -459,6 +459,8 @@ do it_ci=1,mxItr
     call Thick_Restart(lRoots,nKeep,nConf,LuDavid,nvec,istart,Fresh,Vec1,Vec2,Vec3,nP)
     nRestart = nRestart+1
     if (iprlev >= DEBUG) write(u6,'(1X,A,I5,A,I4,A,I3)') 'David5: restart at iter',it_ci,' no.',nRestart,' kept previous',nP
+    ! for tests that set NKEEp: one entry per restart
+    if (n_keep > 0) call Add_Info('CI_KEPT_PREV',[real(nP,kind=wp)],1,8)
   end if
 
   nnew = 0
