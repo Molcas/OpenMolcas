@@ -20,6 +20,7 @@
 !> first elements).
 module SD_Rows
 
+use Molcas, only: MxSym
 use Definitions, only: iwp
 
 implicit none
@@ -28,7 +29,7 @@ private
 ! offsets in the tables (see MKCONF and PROTOSD)
 integer(kind=iwp), parameter :: KSPNINF = 9, NHEAD = 10
 
-public :: SD_Det_Occ, SD_Occ_Text, SD_Row_Dims
+public :: SD_Det_Occ, SD_Occ_Text, SD_Orb_Sym, SD_Row_Dims
 
 contains
 
@@ -141,6 +142,36 @@ subroutine SD_Occ_Text(NORB,OCCARR,Occ)
   end do
 
 end subroutine SD_Occ_Text
+
+!> The symmetry OrbSym(i) and the position OrbPos(i) among the active
+!> orbitals of that symmetry of every orbital i of the configuration table
+!> (NORB orbitals; ordered by partition, then symmetry; within a symmetry
+!> the partitions follow each other)
+subroutine SD_Orb_Sym(nCnfTab,ICNFTAB,NORB,OrbSym,OrbPos)
+
+  integer(kind=iwp), intent(in) :: nCnfTab, ICNFTAB(nCnfTab), NORB
+  integer(kind=iwp), intent(out) :: OrbSym(NORB), OrbPos(NORB)
+  integer(kind=iwp) :: i, IGAS, IORB, ISYM, N, NSYM
+  integer(kind=iwp) :: nUsed(MxSym)
+
+  NSYM = ICNFTAB(7)
+  nUsed(:) = 0
+  IORB = 0
+  do IGAS=1,ICNFTAB(9)
+    do ISYM=1,NSYM
+      ! the orbitals of symmetry ISYM in partition IGAS (KGSORB = NHEAD+1)
+      N = ICNFTAB(NHEAD+1+ISYM+(NSYM+1)*IGAS)
+      do i=1,N
+        IORB = IORB+1
+        nUsed(ISYM) = nUsed(ISYM)+1
+        OrbSym(IORB) = ISYM
+        OrbPos(IORB) = nUsed(ISYM)
+      end do
+    end do
+  end do
+  if (IORB /= NORB) call SysAbendMsg('SD_Orb_Sym','the partitions do not hold the orbitals of the table','')
+
+end subroutine SD_Orb_Sym
 
 !> The position of the configuration information in ICNFTAB (MKCONF)
 function Cnf_Inf(nCnfTab,ICNFTAB) result(KCNFINF)

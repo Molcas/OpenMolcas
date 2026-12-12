@@ -210,15 +210,16 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 ! Faroald: its string-driven sigma checked once against the full space
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
-public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, &
-          CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
-          CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, &
-          CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, &
-          CI_Lib_Dyson_Side, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, &
-          CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, &
-          CI_Lib_Selected, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
-          CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, &
-          CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_Det_Ready, CI_Faro_G, CI_Faro_H, &
+          CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, &
+          CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, &
+          CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
+          CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Faroald, &
+          CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
+          CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
+          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, &
+          CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
+          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -2557,13 +2558,13 @@ subroutine CI_Lib_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
   iS2 = CI_Lib_Space(iState)%iSpin-1
   if ((ms2 < 0) .or. (ms2 > iS2) .or. (mod(iS2-ms2,2) /= 0)) then
     write(Txt,'(A,I0,A,I0)') '2S = ',iS2,', 2M_S = ',ms2
-    call SysAbendMsg('CI_Lib_Det_List','M_S out of range',Txt)
+    call SysAbendMsg('CI_Lib_Det_List','M_S out of range:',' '//trim(Txt))
   end if
   select case (CI_Lib_Selected)
     case (CI_Lib_Faroald)
-      if ((ms2 /= CI_Faro_MS2) .or. (CI_Faro_nEl /= CI_Lib_Space(iState)%nActEl) .or. (CI_Faro_nAct /= nLev)) then
+      if (.not. CI_Faro_Det_Ready(iState,ms2)) then
         write(Txt,'(3(A,I0))') '2M_S ',CI_Faro_MS2,', electrons ',CI_Faro_nEl,', orbitals ',CI_Faro_nAct
-        call SysAbendMsg('CI_Lib_Det_List','no determinant space of Faroald (CI_Lib_Det_Init) for this state',Txt)
+        call SysAbendMsg('CI_Lib_Det_List','no determinant space of Faroald (CI_Lib_Det_Init) for this state:',' '//trim(Txt))
       end if
       nD = CI_Lib_Det_nDet(iSym)
       call CI_Det_Mem_Check(nD,'Faroald determinants')
@@ -2589,7 +2590,7 @@ subroutine CI_Lib_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
   Dev = abs(sum(DC(1:nD)**2)-sum(CI(:)**2))
   if (Dev > 1.0e-10_wp*max(One,sum(CI(:)**2))) then
     write(Txt,'(A,ES10.3)') 'difference of the norms ',Dev
-    call SysAbendMsg('CI_Lib_Det_List','the determinant list does not keep the norm of the CI vector',Txt)
+    call SysAbendMsg('CI_Lib_Det_List','the determinant list does not keep the norm of the CI vector:',' '//trim(Txt))
   end if
 end subroutine CI_Lib_Det_List
 
@@ -2610,7 +2611,7 @@ subroutine CI_SG_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
   iS2 = CI_Lib_Space(iState)%iSpin-1
   if (n /= CIS(iState)%NCSF(iSym)) then
     write(Txt,'(A,I0,A,I0)') 'n = ',n,', CSFs ',CIS(iState)%NCSF(iSym)
-    call SysAbendMsg('CI_SG_Det_List','the CI vector does not fit the split graph',Txt)
+    call SysAbendMsg('CI_SG_Det_List','the CI vector does not fit the split graph:',' '//trim(Txt))
   end if
   call mma_allocate(Step,max(1,nLev),Label='Step')
   ! the length of the list before merging: 2**(open shells) per CSF
@@ -2740,6 +2741,71 @@ subroutine Det_Lower(nLev,iS2,m2,nD,DA,DB,DC)
   call mma_deallocate(TC)
 end subroutine Det_Lower
 
+!> Does the determinant space of Faroald (CI_Lib_Det_Init) hold the CSF
+!> space of the CI state iState at M_S = ms2/2: the same M_S, electrons and
+!> CI space (orbital symmetries, partitions and their electron bounds, as
+!> CI_Lib_Space(iState)%Space describes it)?
+function CI_Faro_Det_Ready(iState,ms2) result(Ready)
+  logical(kind=iwp) :: Ready
+  integer(kind=iwp), intent(in) :: iState, ms2
+  integer(kind=iwp) :: n, nP
+  Ready = (CI_Faro_MS2 >= 0) .and. (CI_Faro_MS2 == ms2) .and. (CI_Faro_nEl == CI_Lib_Space(iState)%nActEl)
+  if (.not. Ready) return
+  n = CI_Lib_Space(iState)%Space%nLev
+  nP = CI_Lib_Space(iState)%Space%nPart
+  Ready = (n == CI_Faro_nAct) .and. (nP == CI_Faro_nPrt)
+  if (.not. Ready) return
+  if (n > 0) Ready = all(CI_Lib_Space(iState)%Space%LevSym(1:n) == CI_Faro_OrbSym(1:n)) .and. &
+                     all(CI_Lib_Space(iState)%Space%LevPart(1:n) == CI_Faro_OrbRas(1:n))
+  if (Ready .and. (nP > 0)) Ready = all(CI_Lib_Space(iState)%Space%MinEl(1:nP) == CI_Faro_MinEl(1:nP)) .and. &
+                                    all(CI_Lib_Space(iState)%Space%MaxEl(1:nP) == CI_Faro_MaxEl(1:nP))
+end function CI_Faro_Det_Ready
+
+!> The position of the determinant (a, b) in the sorted list (DA, DB; nD
+!> entries; CI_Lib_Det_List), 0 if it is not there
+function CI_Lib_Det_Find(nD,DA,DB,a,b) result(k)
+  integer(kind=iwp) :: k
+  integer(kind=iwp), intent(in) :: nD, DA(nD), DB(nD), a, b
+  integer(kind=iwp) :: Hi, Lo
+  call Det_Alpha_Range(nD,DA,a,Lo,Hi)
+  k = 0
+  if (Lo <= Hi) k = Det_Find_B(Lo,Hi,DB,b)
+end function CI_Lib_Det_Find
+
+!> The sign between a determinant written in another orbital order and the
+!> canonical phase of the CI interface: the determinant (a, b: alpha and
+!> beta occupations, bit l-1 = level l) written as the product of the
+!> creation operators of the orbitals i = nOrb, ..., 1, the beta before the
+!> alpha one of an orbital, where orbital i is level Lev(i). The canonical
+!> order is the same over the levels (from the top level down), so the sign
+!> is the parity of the permutation between the two orders of the occupied
+!> spin orbitals.
+function CI_Lib_Det_Phase(nOrb,Lev,a,b) result(Phase)
+  integer(kind=iwp) :: Phase
+  integer(kind=iwp), intent(in) :: nOrb, Lev(nOrb), a, b
+  integer(kind=iwp) :: i, j, m, nInv, R(2*nOrb)
+  ! the occupied spin orbitals from the left: key 2l (beta) or 2l-1 (alpha)
+  ! of level l; the canonical order has the keys descending
+  m = 0
+  do i=nOrb,1,-1
+    if (btest(b,Lev(i)-1)) then
+      m = m+1
+      R(m) = 2*Lev(i)
+    end if
+    if (btest(a,Lev(i)-1)) then
+      m = m+1
+      R(m) = 2*Lev(i)-1
+    end if
+  end do
+  nInv = 0
+  do i=1,m-1
+    do j=i+1,m
+      if (R(i) < R(j)) nInv = nInv+1
+    end do
+  end do
+  Phase = 1-2*mod(nInv,2)
+end function CI_Lib_Det_Phase
+
 !> Stop with the size if a determinant list of n entries does not fit: it
 !> takes 3 words per entry, and Det_Sort_Merge 5 more.
 subroutine CI_Det_Mem_Check(n,What)
@@ -2750,7 +2816,7 @@ subroutine CI_Det_Mem_Check(n,What)
   call mma_maxDBLE(MaxMem)
   if (8*n > MaxMem) then
     write(Txt,'(I0,A,I0,A,I0,A)') n,' determinants need ',8*n,' words, ',MaxMem,' available'
-    call SysAbendMsg('CI_Lib_Det_List',What//': not enough memory',Txt)
+    call SysAbendMsg('CI_Lib_Det_List',What//': not enough memory:',' '//trim(Txt))
   end if
 end subroutine CI_Det_Mem_Check
 

@@ -25,7 +25,7 @@ real(kind=wp), intent(inout) :: CISD(NDET), detcoeff(NDET)
 character(len=*), intent(inout) :: detocc(NDET)
 integer(kind=iwp) :: IBLK, ICNF, idet, IERR, IFSB, IMORS, IOEND, IOSTA, IPART, IPOS, ISBSTR, ISORB, ISPART, ISPD, ISPEND, ISPSTA, &
                      ISST, ISUM, ISYGEND, ISYGSTA, JSST, KCNFINF, KFSB, KGSLIM, KGSORB, KHSHMAP, KMRSSBS, KSPNINF, KSSTARR, &
-                     KSSTTB, LSPTRA, LSYM, MAXOP, MINOP, MORSBITS, MXBLK, NACTEL, NAPART, NASPRT, NBLK, NCNF, NCPL, NFSB, NHEAD, &
+                     KSSTTB, LSPTRA, LSYM, MAXOP, MINOP, MORSBITS, MXBLK, NAPART, NASPRT, NBLK, NCNF, NCPL, NFSB, NHEAD, &
                      NHSHMAP, NO, NOP, NOPEN, NORB, NSP, NSPD, NSSTP, NSYM
 integer(kind=iwp), allocatable :: ndim(:), OccArr(:), SBSET(:), SSArr(:), STArr(:)
 real(kind=wp), allocatable :: BLK(:)
@@ -33,7 +33,6 @@ character, allocatable :: occ(:)
 integer(kind=iwp), external :: OCC2MRS
 
 ! Unbutton the configuration table:
-NACTEL = ICNFTAB(3)
 NORB = ICNFTAB(4)
 MINOP = ICNFTAB(5)
 MAXOP = ICNFTAB(6)
