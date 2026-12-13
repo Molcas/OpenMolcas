@@ -137,7 +137,7 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
   use RAS_CI_Dens, only: RAS_PDMs
   use sxci, only: IDXSX
   use CI_Lib_Info, only: CI_Lib_Space
-  use Constants, only: One
+  use Constants, only: One, Zero
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -161,8 +161,18 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
     this%iState_Next = this%iState_Next+1
   end if
   if (IPRLOC(3) >= DEBUG) call DVcPrt('CI-Vec in CI step',' ',CIVEC,nConf)
-  if (NAC >= 1) &
-    call RAS_PDMs(CIVEC,size(CIVEC,kind=iwp),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+  if (NAC >= 1) then
+    if (NACTEL == 0) then
+      ! the empty active space: no density (NACTEL is the number of active
+      ! electrons of the state, CI_Lib_Space(iSpace)%nActEl, which DAVCTL tests)
+      D(1:NAC**2) = Zero
+      DS(1:NAC**2) = Zero
+      P(1:NACPR2) = Zero
+      PA(1:NACPR2) = Zero
+    else
+      call RAS_PDMs(CIVEC,size(CIVEC,kind=iwp),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+    end if
+  end if
   if ((CI_Lib_Space(iSpace)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
   call mma_deallocate(CIVEC)
 end subroutine Native_State_RDMs
