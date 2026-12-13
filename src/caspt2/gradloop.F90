@@ -103,7 +103,7 @@ stateloop2: do IGROUP=1,NGROUP
     TIOPT2 = TIOTF12-TIOTF11
 
     ! Orbitals, properties:
-    if (IFPROP .or. (do_grad .and. ((IRLXroot == MSTATE(JSTATE)) .or. IFMSCOUP))) then
+    if (IFPROP .or. (do_grad .and. ((JSTATE == iRlxRoot) .or. IFMSCOUP))) then
 
       call PRPCTL(0,UEFF,U0,nState)
 

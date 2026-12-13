@@ -77,7 +77,7 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, Do_CC_CI, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, Do_CC_CI, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
                          iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, &
                          iRoot, iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, &
                          MaxIt, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, &

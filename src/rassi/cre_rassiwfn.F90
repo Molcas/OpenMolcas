@@ -23,7 +23,9 @@ use RASSIWfn, only: wfn_cmo, wfn_cmo_or, wfn_detcoeff, wfn_detcoeff_or, wfn_deto
                     wfn_sos_edipmomi, wfn_sos_edipmomr, wfn_sos_energy, wfn_sos_hsoi, wfn_sos_hsor, wfn_sos_spini, wfn_sos_spinr, &
                     wfn_sos_tm, wfn_sos_vsoi, wfn_sos_vsor
 use mh5, only: mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr
-use Cntrl, only: CIH5, DO_TMOM, DYSO, IFSO, IFSO, IRREP, MLTPLT, NDET, NJOB, NQUAD, NSTATE, RhoDyn
+use Cntrl, only: CIH5, DO_TMOM, DYSO, IFSO, IFSO, IRREP, MLTPLT, NACTE, NDET, NELE3, NHOLE1, NJOB, NQUAD, NSTATE, RhoDyn
+use CI_Input, only: NRS1, NRS2, NRS3
+use RASSI_CI_Lib, only: RASSI_CI_nDet_RAS
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NASHT, NBASF, NCMO
 use rasscf_global, only: doDMRG
@@ -31,11 +33,21 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: ISTATE, nbast, nData, ndetmax, nIJ, NSS, wfn_fileid
+integer(kind=iwp) :: ISTATE, JOB, nbast, nData, ndetmax, nIJ, NSS, wfn_fileid
 integer(kind=iwp), allocatable :: state_irreps(:), state_mult(:)
 
 nbast = sum(nbasf(1:nIrrep)**2)
-ndetmax = maxval(ndet)
+! The determinant datasets (CIH5) hold the determinants of each JobIph at
+! the M_S of its pairs, at most those at the lowest M_S (0 or 1/2)
+if (doDMRG) then
+  ndetmax = maxval(ndet)
+else
+  ndetmax = 1
+  do JOB=1,NJOB
+    ndetmax = max(ndetmax,RASSI_CI_nDet_RAS(nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NACTE(JOB),NHOLE1(JOB),NELE3(JOB), &
+                                            mod(MLTPLT(JOB)-1,2),IRREP(JOB)))
+  end do
+end if
 
 ! create a new wavefunction file!
 wfn_fileid = mh5_create_file('RASSIWFN')

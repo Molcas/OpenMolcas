@@ -17,8 +17,8 @@ use PrintLevel, only: VERBOSE
 use caspt2_global, only: CLag, CLagFull, do_csf, do_nac, DPT2_AO_tot, DPT2_tot, DPT2C_AO_tot, DPT2C_tot, DPT2Canti_tot, DRDMFro, &
                          FIFA_all, FIFASA_all, FIMO_all, if_FroSCF, if_SSDM, iPrGlb, iRoot1, iRoot2, iTasks_grad, LuAPT2, LUGRAD, &
                          LuPT2, LUSTD, nOLag, nStpGrd, nWLag, OLag, OLagFull, OMGDER, RDMSCF, SLag, TraFro, Weight, WLag
-use caspt2_module, only: DWTYPE, IfChol, IFDW, IFMSCOUP, IFRMS, IFXMS, iRlxRoot, NASHT, NBAST, NBSQT, NBTRI, NCONF, nFroT, NROOTS, &
-                         REFENE, RFPERT, Zeta
+use caspt2_module, only: DWTYPE, IfChol, IFDW, IFMSCOUP, IFRMS, IFXMS, iRlxRoot, MSTATE, NASHT, NBAST, NBSQT, NBTRI, NCONF, nFroT, &
+                         NROOTS, REFENE, RFPERT, Zeta
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 #endif
@@ -326,6 +326,7 @@ call Put_iScalar('SA ready',iGo)
 if (do_nac) then
   !write(u6,*) 'NAC'
   !write(u6,*) 'CASSCF/Original = ',iRoot1,iRoot2
+  ! root numbers for MCLR (via Alaska_Super_Driver): with NAC, PROCINP ensures that the states are the roots
   call Put_iScalar('Relax CASSCF root',iRoot1)
   call Put_iScalar('Relax Original root',iRoot2)
   call Qpg_cArray('MCLR Root',Found,I)
@@ -343,8 +344,10 @@ if (do_nac) then
 else
   !write(u6,*) 'GRD'
   !write(u6,*) 'CASSCF/Original = ',irlxroot,irlxroot
-  call Put_iScalar('Relax CASSCF root',irlxroot)
-  call Put_iScalar('Relax Original root',irlxroot)
+  ! a root number: ALASKA (Alaska_Super_Driver) passes it on as the root MCLR relaxes, and a later CASPT2 reads it as
+  ! its default relaxation root (iRlxRoot is the CASPT2 state; with gradients MSTATE(iRlxRoot) = iRlxRoot anyway)
+  call Put_iScalar('Relax CASSCF root',MSTATE(irlxroot))
+  call Put_iScalar('Relax Original root',MSTATE(irlxroot))
   mstate1 = '****************'
   call Put_cArray('MCLR Root',mstate1,16)
 end if
