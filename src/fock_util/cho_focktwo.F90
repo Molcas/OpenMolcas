@@ -491,12 +491,12 @@ do jSym=1,MaxSym
               ISYMD = ISYMG ! only total symmetric Density
               ISYMA = ISYMB ! block diagonal Fock Matrix
 
-              ! mem used to store the intermediate
-              nd = NBAS(ISYMD)
-              nb = NBAS(ISYMB)
-              XdJb(1:nd*NUMV*nb) => Wab%A0(1:nd*NUMV*nb)
-
               if ((ISYMG > ISYMB) .and. (iSkip(iSymg) /= 0)) then
+
+                ! mem used to store the intermediate (only for a block that is read)
+                nd = NBAS(ISYMD)
+                nb = NBAS(ISYMB)
+                XdJb(1:nd*NUMV*nb) => Wab%A0(1:nd*NUMV*nb)
 
                 ! ---------------------------
                 ! F(a,b) = - D(g,d) * (ad|gb)
@@ -537,9 +537,9 @@ do jSym=1,MaxSym
 
                 end if
 
-              end if
+                nullify(XdJb)
 
-              nullify(XdJb)
+              end if
 
             end if
             nullify(LqJs%SB(ISYMG)%A3)
