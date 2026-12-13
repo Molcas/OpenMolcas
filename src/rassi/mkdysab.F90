@@ -27,15 +27,15 @@
 subroutine MKDYSAB(DYSCOF,DYSAB)
 
 use Symmetry_Info, only: nIrrep
-use rassi_data, only: NASH, NASHT, NISH, NOSH
+use rassi_data, only: NASH, NASHT, NISH, NISHT, NOSH
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: DYSCOF(*)
-real(kind=wp), intent(inout) :: DYSAB(*)
-integer(kind=iwp) :: I, ICOFF, II, IOFFA(8), IOFFTD, IORB, IPOS, ISORB, ISY, ISY1, NA1, NI1, NO1
+real(kind=wp), intent(out) :: DYSAB(NISHT+NASHT)
+integer(kind=iwp) :: I, ICOFF, II, IOFFA(8), IOFFTD, IORB, IPOS, ISORB, ISY1, NA1, NI1, NO1
 real(kind=wp) :: GAA, GBB, OVLP
 real(kind=wp), allocatable :: DYSCOF2(:)
 
@@ -56,22 +56,9 @@ do I=1,nIrrep-1
   IOFFA(I+1) = IOFFA(I)+NASH(I)
 end do
 
-! CONTRIBUTION FROM INACTIVE ORBITALS:
-! (By definition 0 for Dyson orbitals,
-! but we need to fill out the full vector for easier
-! transformation.)
-IOFFTD = 0
-do ISY=1,nIrrep
-  if (NISH(ISY) /= 0) then
-    II = 0
-    do I=1,NISH(ISY)
-      II = II+1
-      IPOS = IOFFTD+II
-      DYSAB(IPOS) = Zero
-    end do
-    IOFFTD = IOFFTD+NOSH(ISY)
-  end if
-end do
+! The inactive orbitals contribute nothing to a Dyson orbital: all of DYSAB
+! is zeroed, then the active part is filled.
+DYSAB(:) = Zero
 ! THEN ADD CONTRIBUTION FROM ACTIVE SPACE.
 IOFFTD = 0
 ICOFF = 1
