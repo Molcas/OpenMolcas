@@ -271,15 +271,15 @@ if (DYSEXPORT) then
 
   end do ! JSTATE
 
-end if
+  call mma_deallocate(SODYSCMOR)
+  call mma_deallocate(SODYSCMOI)
+  call mma_deallocate(AMPS)
+  call mma_deallocate(DYSEN)
+  call mma_deallocate(SODYSCOFSR)
+  call mma_deallocate(SODYSCOFSI)
+  call mma_deallocate(SZZFULL)
 
-call mma_deallocate(SODYSCMOR)
-call mma_deallocate(SODYSCMOI)
-call mma_deallocate(AMPS)
-call mma_deallocate(DYSEN)
-call mma_deallocate(SODYSCOFSR)
-call mma_deallocate(SODYSCOFSI)
-call mma_deallocate(SZZFULL)
+end if
 
 ! ****************************************************************
 
