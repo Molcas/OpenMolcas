@@ -45,6 +45,8 @@ set (sources
      cmsscalex.F90
      cmstail.F90
      covlp.F90
+     covlp_apply.F90
+     covlp_diag.F90
      cpinp.F90
      creiph.F90
      cvbinp_rvb.F90

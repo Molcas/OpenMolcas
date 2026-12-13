@@ -44,7 +44,7 @@ use wadr, only: PA
 use PrintLevel, only: DEBUG, INSANE
 use output_ras, only: IPRLOC, RC_SX
 use RASDim, only: MxSXIt
-use rasscf_global, only: iCIRst, iter
+use rasscf_global, only: iCIRst, iter, ThrSX
 use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -57,12 +57,15 @@ real(kind=wp), intent(out) :: C((NROOT+NSXS)*NROOT*(ITMAX+1)), ESX
 real(kind=wp), intent(in) :: SXG(nIAIA), HD(NROOT+NSXS), DIA(nIAIA), F1(nIAIA), F2(nAEAE), SXH(nAOAE), SXN(nSXS), BM(nSXS)
 character(len=*), intent(in) :: SXSEL
 integer(kind=iwp), intent(out) :: ITERSX
-integer(kind=iwp) :: i, iConvA, iConvL, iConvQ, ii, ij, iPass, iPrLev, iSel, iST, iSTC, iSTQ, j, ji, jST, k, kDimH, Length, nCR, &
+integer(kind=iwp) :: i, iConvA, iConvL, iConvQ, ii, ij, iPass, iPrLev, iSel, iST, iSTC, iSTQ, j, jST, k, kDimH, Length, nCR, &
                      nDimH, nDimH2, nST, nTotDC, nTrial
-real(kind=wp) :: ASQ, Ei, ENO, Ovl, QNorm, SWAP, THRA_, XMX, XNorm, XX
+real(kind=wp) :: ASQ, Ei, ENO, Ovl, QNorm, SWAP, THRA_, THRQ_, XMX, XNorm, XX
 character(len=4) :: IOUTW, IOUTX
-real(kind=wp), allocatable :: C1(:), C2(:), CC(:), E(:), HC(:), HH(:), Q(:), QQ(:), S(:), SC(:), X(:)
-real(kind=wp), parameter :: THRA = 1.0e-13_wp, THRLD1 = 1.0e-8_wp, THRLD2 = 5.0e-14_wp, THRQ = 1.0e-7_wp, THRZ = 1.0e-6_wp
+real(kind=wp), allocatable :: C1(:), C2(:), CC(:), CY(:), E(:), HC(:), HH(:), Q(:), QQ(:), S(:), SC(:), SDiag(:), SY(:), X(:)
+! THRQ: residual threshold at the default BLB threshold ThrSX_Default; the threshold used, THRQ_, follows ThrSX (the
+! SX equations are solved 1e3 times tighter than the gradient convergence asked for), floored at THRA for ThrSX ~ 0
+real(kind=wp), parameter :: THRA = 1.0e-13_wp, THRLD1 = 1.0e-8_wp, THRLD2 = 5.0e-14_wp, THRQ = 1.0e-7_wp, &
+                            ThrSX_Default = 1.0e-4_wp, THRZ = 1.0e-6_wp
 #include "warnings.h"
 
 call mma_allocate(HC,(NROOT+NSXS)*NROOT*ITMAX,Label='HC')
@@ -86,6 +89,8 @@ else
       THRA_ = THRA
   end select
 end if
+
+THRQ_ = max(THRQ*(ThrSX/ThrSX_Default),THRA)
 
 ! Local print level (if any)
 IPRLEV = IPRLOC(1)
@@ -111,6 +116,12 @@ end do
 call mma_allocate(C1,NSXS,Label='C1')
 call mma_allocate(C2,NSXS,Label='C2')
 call mma_allocate(X,NSXS,Label='X')
+! The super-CI basis is not orthonormal: COVLP evaluates the metric S. The eigenproblem is H c = E S c; its residual needs
+! S C y (CY, SY) and the preconditioner the diagonal of S (SDiag).
+call mma_allocate(CY,NDIM,Label='CY')
+call mma_allocate(SY,NDIM,Label='SY')
+call mma_allocate(SDiag,NDIM,Label='SDiag')
+call COVLP_Diag(SDiag,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS)
 
 ! Begin Davidson iterations
 ! Start by setting up the Davidson HH-matrix
@@ -193,27 +204,21 @@ do ITERSX=1,ITMAX
 
   ! Now perform the Davidson update
   ! First form for each root I, a vector Q(I), where
-  ! Q(I,K)=sum(J,M) CC(I,J,M)*(HC(M,J,K)-E(I)*C(M,J,K))
+  ! Q(I,K)=sum(J,M) CC(I,J,M)*(HC(M,J,K)-E(I)*(S C)(M,J,K))
   ! here J runs over iterations and M over the number of trial
   ! vectors in each iterations E(I) is the current estimate of the
   ! energy of the I:th root, C(M,J) is the M:th trial vector used in
-  ! the J:th iteration, HC being the corresponding sigma vector. CC
-  ! is the matrix of eigenvectors of the Davidson Hamiltonian.
+  ! the J:th iteration, HC being the corresponding sigma vector, S the
+  ! metric (COVLP). CC is the matrix of eigenvectors of the Davidson Hamiltonian.
 
-  ! STEP 1: form the matrix CCE=-CC*E (CCE in array SC)
-  JI = 0
-  do I=1,NROOT
-    EI = E(I)
-    do J=1,NDIMH
-      JI = JI+1
-      S(JI) = -CC(JI)*EI
-    end do
-  end do
-
-  ! Step 2: form the matrix Q=HC*CC
+  ! Step 1: form the matrix Q=HC*CC
   call DGEMM_('N','N',NDIM,NROOT,NDIMH,One,HC,NDIM,CC,NDIMH,Zero,Q(NDIM+1),NDIM)
-  ! Step 3: add the contribution C*CCE
-  call DGEMM_('N','N',NDIM,NROOT,NDIMH,One,C,NDIM,S,NDIMH,One,Q(NDIM+1),NDIM)
+  ! Step 2: subtract E_I S C y_I (residual of the generalized eigenproblem; C^T Q = 0 at every iteration)
+  do I=1,NROOT
+    call DGEMV_('N',NDIM,NDIMH,One,C,NDIM,CC(1+NDIMH*(I-1)),1,Zero,CY,1)
+    call COVLP_Apply(CY,SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
+    Q(NDIM*I+1:NDIM*(I+1)) = Q(NDIM*I+1:NDIM*(I+1))-E(I)*SY(:)
+  end do
 
   ! Note that the NDIM first positions in Q are untouched so far
   ! the vector will be moved later
@@ -237,7 +242,8 @@ do ITERSX=1,ITMAX
 
   do I=1,NROOT
     QNORM = sqrt(QQ(I))
-    if (QNORM < THRQ) ICONVQ = ICONVQ+1
+    ! never stop with the reference alone (a zero orbital step), unless the residual is exactly zero (nothing to rotate)
+    if ((QNORM < THRQ_) .and. ((ITERSX > 1) .or. (QNORM == Zero))) ICONVQ = ICONVQ+1
     EI = E(I)
     ENO = EI-QNORM
     if (IPRLEV >= DEBUG) then
@@ -297,7 +303,7 @@ do ITERSX=1,ITMAX
   do I=1,NROOT
     EI = E(I)
     do K=1,NDIM
-      SC(K) = EI-HD(K)
+      SC(K) = EI*SDiag(K)-HD(K)
       if (abs(SC(K)) < THRZ) SC(K) = One
     end do
     Q(IST:IST+NDIM-1) = Q(IST+NDIM:IST+2*NDIM-1)/SC(1:NDIM)
@@ -532,6 +538,9 @@ ESX = E(1)
 call mma_deallocate(C1)
 call mma_deallocate(C2)
 call mma_deallocate(X)
+call mma_deallocate(CY)
+call mma_deallocate(SY)
+call mma_deallocate(SDiag)
 call mma_deallocate(S)
 call mma_deallocate(QQ)
 call mma_deallocate(Q)
