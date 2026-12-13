@@ -9,6 +9,7 @@
 * LICENSE or in <http://www.gnu.org/licenses/>.                        *
 *                                                                      *
 * Copyright (C) 2012,2013, Victor P. Vysotskiy                         *
+*               2026, Susi Lehtola                                     *
 ***********************************************************************/
 
 /******************************************************************************/
@@ -670,7 +671,14 @@ void print_params(char *func, char *name, char *Op, char *dtyp, INT *offset, INT
 
 INT c_getmem_kern(INT *op, mentry *tmp, INT *offset) {
 
-  static mentry MDATA[MAXREC] = { { "\0", "\0", 0, EMPTYE, 0, NULL } };
+  /* Deliberately left without an initialiser. A static object is
+   * zero-initialised either way, but an explicit initialiser -- even one
+   * naming a single non-zero field, as the EMPTYE here used to -- makes this
+   * 28 MB array live in .data rather than .bss, so every executable carries
+   * all 28 MB on disk. Nothing reads the entry before add_mentry overwrites
+   * the whole struct with memcpy, and nothing compares a length against
+   * EMPTYE, so the initialiser only ever cost space. */
+  static mentry MDATA[MAXREC];
 
   INT rc = 1, allo = 1;
 
