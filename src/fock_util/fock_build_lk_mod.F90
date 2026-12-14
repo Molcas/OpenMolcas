@@ -32,13 +32,16 @@
 ! SymK(m) as K + K^T. The cache of the X-half-transformed vectors (Fock_Dens%XVec_Mode, layout in
 ! module Fock_Builder) is read and written here. Extras: Ext_IntPWXY, Ext_IntJK2 and the active
 ! group (Ext_FockAct with Ext_Q, Ext_IntTUVX in blocks, Ext_Vec; module Cho_FockAct).
-! Scope (checked by Fock_Build): Sym = 1; Y and REC exchange outputs only with nSym = 1.
+! Scope (checked by Fock_Build): Sym = 1; the vector cache only with nSym = 1.
 !***********************************************************************
 
 module Fock_Build_LK_Mod
 
 use Cholesky, only: iBas, iiBstR, IndRed, InfVec, iRS2F, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRT, nnShl, nnShl_tot, nShell, &
                     nSym, NumCho, NumChT, timings
+use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Dens, Fock_ErrIO, &
+                      Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
+                      Fock_Opt, XVec_None, XVec_Read, XVec_Store
 use Index_Functions, only: iTri, nTri_Elem
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
 use Constants, only: Zero, One, Two, Half
@@ -92,9 +95,6 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   use Symmetry_Info, only: Mul
   use Fock_util_global, only: Estimate, Update
-  use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Dens, Fock_ErrIO, &
-                        Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
-                        Fock_Opt, XVec_None, XVec_Read, XVec_Store
   use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
   use Cho_JK2, only: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_nPairSym, JK2_RS_Begin, JK2_RS_End, JK2_Tra, &
                      mma_allocate, mma_deallocate
@@ -617,8 +617,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   end do
 
-  ! per-thread buffers for the exchange matrix (per-orbital path, lSym < kSym; not with square
-  ! exchange, which is nSym = 1 only) and the timings
+  ! per-thread buffers for the exchange matrix (per-orbital path: lSym < kSym with one set and
+  ! triangular exchange; square exchange always takes the batched path) and the timings
   if ((nThr > 1) .and. (.not. KSq)) then
     call mma_allocate(KBuf,[1,maxval(nKSym(1:nSym))],[0,nThr-1],Label='KBuf')
     KBuf(:,:) = Zero
@@ -1637,9 +1637,11 @@ end subroutine Fock_Build_LK
 
 !***********************************************************************
 subroutine LK_Full2RS(XLT,Xab,jSym,iLoc)
-! Gather of the totally symmetric matrix XLT (TRI storage) into the reduced set at iLoc:
-! Xab(jRab) = XLT(ab) for the element jRab = (a,b) of the reduced set (as swap_full2rs).
-!   XLT (in)  matrix in TRI storage; Xab (out) size nnBstR(jSym,iLoc); jSym = 1, iLoc (in)
+! Gather of the totally symmetric matrix XLT into the reduced set at iLoc: Xab(jRab) = XLT(ab)
+! for the element jRab = (a,b) of the reduced set (as swap_full2rs). TRI storage has the
+! off-diagonal elements doubled; from REC storage (a non-symmetric density, J sees only its
+! symmetric part) Xab = XLT(a,b)+XLT(b,a) for a /= b, the same doubling.
+!   XLT (in)  matrix in TRI or REC storage; Xab (out) size nnBstR(jSym,iLoc); jSym = 1, iLoc (in)
 
   type(DSBA_Type), intent(in) :: XLT
   real(kind=wp), intent(out) :: Xab(:)
@@ -1655,8 +1657,13 @@ subroutine LK_Full2RS(XLT,Xab,jSym,iLoc)
     iSyma = cho_isao(iag) ! symmetry block; Sym(b) = Sym(a)
     ias = iag-iBas(iSyma) ! address within that symmetry block
     ibs = ibg-iBas(iSyma)
-    iab = iTri(ias,ibs)
-    Xab(jRab) = XLT%SB(iSyma)%A1(iab)
+    if (XLT%iCase == DSBA_REC) then
+      Xab(jRab) = XLT%SB(iSyma)%A2(ias,ibs)
+      if (ias /= ibs) Xab(jRab) = Xab(jRab)+XLT%SB(iSyma)%A2(ibs,ias)
+    else
+      iab = iTri(ias,ibs)
+      Xab(jRab) = XLT%SB(iSyma)%A1(iab)
+    end if
   end do
 
 end subroutine LK_Full2RS

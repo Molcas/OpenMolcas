@@ -11,9 +11,10 @@
 
 subroutine RDJOB(JOB,READ_STATES)
 
-use Cntrl, only: bNAME, HAVE_DIAG, HAVE_HEFF, HEAD1, HEff, IDCMO, IFEJOB, IFHEFF, IROOT1, IRREP, ISTAT, iTOC15, JBNAME, LROT1, &
-                 LSYM1, LuIPH, MLTPLT, MPLET1, NACTE, NACTE1, NASH1, NBAS1, NCONF, NCONF1, NDEL1, NELE3, NELE31, NFRO1, NHOL11, &
-                 NHOLE1, NISH1, NROOT1, NRS11, NRS21, NRS31, NSTAT, NSTATE, NSYM1, RASTYP, RefEne, TITLE1
+use Cntrl, only: bNAME, DIAG_MISSING, HAVE_DIAG, HAVE_HEFF, HEAD1, HEff, HEFF_MISSING, IDCMO, IFEJOB, IFHEFF, IROOT1, IRREP, &
+                 ISTAT, iTOC15, JBNAME, LROT1, LSYM1, LuIPH, MLTPLT, MPLET1, NACTE, NACTE1, NASH1, NBAS1, NCONF, NCONF1, NDEL1, &
+                 NELE3, NELE31, NFRO1, NHOL11, NHOLE1, NISH1, NROOT1, NRS11, NRS21, NRS31, NSTAT, NSTATE, NSYM1, RASTYP, RefEne, &
+                 TITLE1
 use Molcas, only: LenIn, MxLev, MxOrb, MxRoot, MxSym
 use CI_Input, only: NRS1, NRS2, NRS3
 use RASDim, only: MxIter, MxTit
@@ -175,6 +176,8 @@ if (mh5_is_hdf5(jbname(job))) then
         REFENE(istate) = ref_Heff(ISNUM,ISNUM)
       end do
     else
+      ! no REFENE for this JobIph
+      DIAG_MISSING = .true.
       write(u6,'(2x,a)') ' Effective Hamiltonian from MRPT2 in action'
       write(u6,'(2x,a)') ' ------------------------------------------'
       do I=1,NSTAT(JOB)
@@ -214,6 +217,10 @@ if (mh5_is_hdf5(jbname(job))) then
       HEff(iState,iState) = ref_energies(ISNUM)
     end do
     call mma_deallocate(ref_energies)
+  else
+    ! no energies on this JobIph
+    DIAG_MISSING = .true.
+    HEFF_MISSING = .true.
   end if
   call mma_deallocate(root2state)
 
@@ -431,6 +438,21 @@ else
       ISTATE = ISTAT(JOB)-1+I
       REFENE(istate) = EREAD(istate)
     end do
+  end if
+
+  ! Without EJOB, keep the energies for the diagonal of H that another
+  ! (HDF5) JobIph may switch on (HAVE_DIAG or HAVE_HEFF, inpprc), as an
+  ! HDF5 JobIph with ROOT_ENERGIES does (HEFF overwrites them below)
+  if (.not. IFEJOB) then
+    if (NMAYBE > 0) then
+      do ISTATE=ISTAT(JOB),ISTAT(JOB)+NSTAT(JOB)-1
+        REFENE(ISTATE) = EREAD(ISTATE)
+        HEff(ISTATE,ISTATE) = EREAD(ISTATE)
+      end do
+    else
+      DIAG_MISSING = .true.
+      if (.not. IFHEFF) HEFF_MISSING = .true.
+    end if
   end if
 
   ! Using effective Hamiltonian from JobIph file?
