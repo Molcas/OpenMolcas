@@ -512,7 +512,7 @@ if (do_grad) then
   if (.not. if_invar) then
     M = NBSQT
     if (IFCHOL) M = 3*NBSQT+nOLagFro4
-    ngrad8 = NCONF*NROOTS+NASHT**2+max(ngrad8,2*NCONF+2*NASHT**2,M)
+    ngrad8 = NCONF*NSTATE+NASHT**2+max(ngrad8,2*NCONF+2*NASHT**2,M)
   end if
 
   ! gradient: kappa (orbital) derivatives
