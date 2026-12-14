@@ -49,6 +49,9 @@ integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
 !> as much as a super-CI iteration; WMK iterations cost more, increasingly so
 !> for larger basis sets)
 integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_SOSCI
+!> The fully coupled one-step method (orbitals and CI in one AH step;
+!> development only, MOLCAS_SO_STEP=ONESTEP, not an OPTImizer value yet)
+integer(kind=iwp), parameter :: SO_COUPLED = 3
 !> The names after OPTImizer (first four characters significant) and what
 !> each selects: Opt_Type (Optimizer_Type) and Opt_Method (SO_Method; not used
 !> by TWOStep)
@@ -110,7 +113,7 @@ end type SX_Step_t
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
 public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Orbital_Step_t, &
-          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
+          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_COUPLED, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
 
 contains
 
@@ -143,13 +146,17 @@ end subroutine Set_Optimizer
 function Optimizer_Label() result(Label)
   character(len=8) :: Label
   Label = Optimizer_Names(Optimizer_Choice)
+  if ((Optimizer_Type == Second_Order) .and. (SO_Method == SO_COUPLED)) Label = 'onestep'
 end function Optimizer_Label
 
 !> Environment variable MOLCAS_SO_STEP, development only (not in the manual;
 !> for stress tests over the whole test set): the values WMK and SOSCI (any
 !> case) override the optimizer chosen in the input, as OPTImizer with that
-!> name would. The value AH is read in SO_AH_Requested (so_ah_step.F90);
-!> unset or any other value: no effect.
+!> name would; ONESTEP selects the one-step method (SO_COUPLED, no input
+!> value yet; test additional/842 selects it this way: do not remove the
+!> value without moving that test to the keyword that replaces it). The value
+!> AH is read in SO_AH_Requested (so_ah_step.F90); unset or any other value:
+!> no effect.
 subroutine Set_Optimizer_Dev()
   integer(kind=iwp) :: iRc, iStat, Length
   character(len=8) :: Val
@@ -157,6 +164,10 @@ subroutine Set_Optimizer_Dev()
   if (iStat /= 0) return
   call LoCase(Val)
   if ((Val(1:3) == 'wmk') .or. (Val(1:5) == 'sosci')) call Set_Optimizer(Val,iRc)
+  if (Val(1:7) == 'onestep') then
+    call Set_Optimizer('sosci',iRc)
+    SO_Method = SO_COUPLED
+  end if
 end subroutine Set_Optimizer_Dev
 
 !> The orbital step of the selected optimizer

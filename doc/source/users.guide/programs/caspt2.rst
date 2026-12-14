@@ -800,6 +800,10 @@ Keywords
 :kword:`GRDT`
   Enable the calculation of quantities required by :program:`MCLR` to obtain the
   Lagrange multipliers for computing the analytical nuclear gradients.
+  The CASPT2 states must be all the roots of the :program:`RASSCF` state average, in the order of its
+  :kword:`CIROot` list (the default, or :kword:`MULTistate` = ``all``, or the same list given explicitly), and the
+  relaxed root (:kword:`RLXRoot`) must have the same number in that list as in :program:`RASSCF`; otherwise the input
+  is rejected (in a geometry optimization without :kword:`GRDT`, numerical gradients are used instead).
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="GRDT" APPEAR="Gradient" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: GRDT <advanced>
@@ -814,6 +818,7 @@ Keywords
   (derivative coupling, to be precise; see :kword:`NOCSf`).
   This keyword expects two 2 integers specifying the two states for which the NAC
   vector should be computed.
+  The same restrictions on the CASPT2 states as for :kword:`GRDT` apply, for both states of the NAC.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="NAC" APPEAR="Non-adiabatic coupling" KIND="INTS" SIZE="2" LEVEL="ADVANCED">
               %%Keyword: NAC <advanced>
@@ -838,6 +843,9 @@ Keywords
 
 :kword:`SADRef`
   Use the state-averaged density matrix, as weighted in the reference RASSCF, in the generalized Fock operator for all states.
+  All the roots of the :program:`RASSCF` state average must be CASPT2 states, in the order of its :kword:`CIROot` list
+  (no subset or other order in :kword:`MULTistate`); the same holds for :kword:`XMULtistate` with NEVPT2, which uses
+  this density.
   This keyword is mainly intended for development purposes and should not be activated in other situations.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SADREF" APPEAR="State-average density" KIND="SINGLE" LEVEL="ADVANCED">
@@ -880,8 +888,12 @@ Keywords
 
 :kword:`RLXRoot`
   Specifies which root to be relaxed in a geometry optimization of a
-  multi-state CASPT2 wave function. Defaults to the highest root or
-  root defined by the same keyword in the :program:`RASSCF` module.
+  multi-state CASPT2 wave function. Defaults to the root defined by the same keyword in the :program:`RASSCF`
+  module, else the last CASPT2 state. The root is numbered as in :program:`RASSCF` (not by its position in the
+  :kword:`MULTistate` list). It must be one of the CASPT2 states when it is given here, and for gradients,
+  nonadiabatic couplings and geometry optimizations; otherwise the input is rejected (in an energy calculation, an
+  inherited root that is not a CASPT2 state gives a warning and the last state is used). If the CASPT2 states are not
+  in root order, the output says which state the root is.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
               %%Keyword: RLXRoot <advanced>
@@ -889,7 +901,10 @@ Keywords
               Which root to use in a geometry optimization of a
               multi-state CASPT2 wave function. Default: root
               defined by RLXROOT in the RASSCF module, if any,
-              else the highest root.
+              else the last CASPT2 state. The root is numbered as
+              in RASSCF, not by its position in the MULTistate list,
+              and must be one of the CASPT2 states when given here,
+              and for gradients, NAC and geometry optimizations.
               </HELP>
               </KEYWORD>
 
