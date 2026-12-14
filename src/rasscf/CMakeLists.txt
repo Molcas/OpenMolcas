@@ -44,9 +44,6 @@ set (sources
      cmsrot.F90
      cmsscalex.F90
      cmstail.F90
-     covlp.F90
-     covlp_apply.F90
-     covlp_diag.F90
      cpinp.F90
      creiph.F90
      cvbinp_rvb.F90
@@ -143,6 +140,7 @@ set (sources
      spinorb.F90
      sumveenew.F90
      supsch.F90
+     sx_metric.F90
      sxctl.F90
      sxham.F90
      thetaopt.F90

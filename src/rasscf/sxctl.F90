@@ -108,14 +108,14 @@ integer(kind=iwp), external :: IsFreeUnit
 ! term, proportional to the square norm of the orbital rotations, is
 ! added to the optimization problem: this means in practice that a small
 ! extra term is added in the SIGVEC routine.
-! Also, an extra term is added to the overlap calculation. The
-! proportionality factor in SIGVEC should be small, but larger than the
-! one used in the COVLP routine.
-! Presently I try the following values:
+! Also, an extra term is added to the overlap (metric) of the super-CI
+! basis. The proportionality factor in SIGVEC should be small, but larger
+! than the one in the metric.
+! Present values:
 ! Huge elements in diagonal values: 1.0e32
 ! (Tested against 1.0e20 in IF-statements)
-! Extra term in overlaps (COVLP, SXHAM): 1.0e-14
-! Extra term in SIGVEC:                  1.0e-12
+! Extra term in the metric: SX_Shift (module SX_Metric)
+! Extra term in SIGVEC:     SXDAMP (rasscf_global, set in rasscf_init)
 ! Local print level (if any)
 IPRLEV = IPRLOC(4)
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering SXCTL'

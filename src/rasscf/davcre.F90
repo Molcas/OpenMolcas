@@ -23,7 +23,7 @@ subroutine DAVCRE(C,ESX,SXG,HD,SXSEL,NROOT,ITMAX,NDIM,ITERSX,NSXS,DIA,F1,nIAIA,F
 ! sigma vectors.
 !
 ! Externals: HMAT (set up the Davidson H-matrix HH)
-!            COVLP (calculate the overlap between two CI vectors)
+!            SX_Metric_Apply (metric S of the super-CI basis applied to a vector; overlaps a.(S b))
 !            Jacob (full diagonalization routine)
 !            DGEMM and other ESSL routines for matrix operations
 ! Parameters: C  SuperCI-vectors
@@ -44,6 +44,7 @@ use wadr, only: PA
 use PrintLevel, only: DEBUG, INSANE
 use output_ras, only: IPRLOC, RC_SX
 use RASDim, only: MxSXIt
+use SX_Metric, only: SX_Metric_Apply, SX_Metric_Diag
 use rasscf_global, only: iCIRst, iter, ThrSX
 use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -59,9 +60,9 @@ character(len=*), intent(in) :: SXSEL
 integer(kind=iwp), intent(out) :: ITERSX
 integer(kind=iwp) :: i, iConvA, iConvL, iConvQ, ii, ij, iPass, iPrLev, iSel, iST, iSTC, iSTQ, j, jST, k, kDimH, Length, nCR, &
                      nDimH, nDimH2, nST, nTotDC, nTrial
-real(kind=wp) :: ASQ, Ei, ENO, Ovl, QNorm, SWAP, THRA_, THRQ_, XMX, XNorm, XX
+real(kind=wp) :: ASQ, Ei, ENO, QNorm, SWAP, THRA_, THRQ_, XMX, XNorm, XX
 character(len=4) :: IOUTW, IOUTX
-real(kind=wp), allocatable :: C1(:), C2(:), CC(:), CY(:), E(:), HC(:), HH(:), Q(:), QQ(:), S(:), SC(:), SDiag(:), SY(:), X(:)
+real(kind=wp), allocatable :: C1(:), C2(:), CC(:), CY(:), E(:), HC(:), HH(:), Q(:), QQ(:), S(:), SC(:), SDiag(:), SY(:)
 ! THRQ: residual threshold at the default BLB threshold ThrSX_Default; the threshold used, THRQ_, follows ThrSX (the
 ! SX equations are solved 1e3 times tighter than the gradient convergence asked for), floored at THRA for ThrSX ~ 0
 real(kind=wp), parameter :: THRA = 1.0e-13_wp, THRLD1 = 1.0e-8_wp, THRLD2 = 5.0e-14_wp, THRQ = 1.0e-7_wp, &
@@ -111,17 +112,16 @@ do I=1,NROOT
   II = II+NDIM
 end do
 
-! memory allocation for COVLP
+! scratch for SX_Metric_Apply
 
 call mma_allocate(C1,NSXS,Label='C1')
 call mma_allocate(C2,NSXS,Label='C2')
-call mma_allocate(X,NSXS,Label='X')
-! The super-CI basis is not orthonormal: COVLP evaluates the metric S. The eigenproblem is H c = E S c; its residual needs
+! The super-CI basis is not orthonormal: S is its metric. The eigenproblem is H c = E S c; its residual needs
 ! S C y (CY, SY) and the preconditioner the diagonal of S (SDiag).
 call mma_allocate(CY,NDIM,Label='CY')
 call mma_allocate(SY,NDIM,Label='SY')
 call mma_allocate(SDiag,NDIM,Label='SDiag')
-call COVLP_Diag(SDiag,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS)
+call SX_Metric_Diag(SDiag,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS)
 
 ! Begin Davidson iterations
 ! Start by setting up the Davidson HH-matrix
@@ -209,14 +209,14 @@ do ITERSX=1,ITMAX
   ! vectors in each iterations E(I) is the current estimate of the
   ! energy of the I:th root, C(M,J) is the M:th trial vector used in
   ! the J:th iteration, HC being the corresponding sigma vector, S the
-  ! metric (COVLP). CC is the matrix of eigenvectors of the Davidson Hamiltonian.
+  ! metric S (SX_Metric_Apply). CC is the matrix of eigenvectors of the Davidson Hamiltonian.
 
   ! Step 1: form the matrix Q=HC*CC
   call DGEMM_('N','N',NDIM,NROOT,NDIMH,One,HC,NDIM,CC,NDIMH,Zero,Q(NDIM+1),NDIM)
   ! Step 2: subtract E_I S C y_I (residual of the generalized eigenproblem; C^T Q = 0 at every iteration)
   do I=1,NROOT
     call DGEMV_('N',NDIM,NDIMH,One,C,NDIM,CC(1+NDIMH*(I-1)),1,Zero,CY,1)
-    call COVLP_Apply(CY,SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
+    call SX_Metric_Apply(CY,SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
     Q(NDIM*I+1:NDIM*(I+1)) = Q(NDIM*I+1:NDIM*(I+1))-E(I)*SY(:)
   end do
 
@@ -236,7 +236,8 @@ do ITERSX=1,ITMAX
   ICONVQ = 0
   IST = 1+NDIM
   do I=1,NROOT
-    call COVLP(Q(IST),Q(IST),DIA,PA,SXN,nSXS,C1,C2,X,QQ(I))
+    call SX_Metric_Apply(Q(IST),SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
+    QQ(I) = DDOT_(NDIM,Q(IST),1,SY,1)
     IST = IST+NDIM
   end do
 
@@ -331,7 +332,7 @@ do ITERSX=1,ITMAX
   ! If it is not still normalized to within an accuracy THRLD after the
   ! second pass, then again it is discarded: it means that the rescaling
   ! after pass 1, together with numerical noise amplification in
-  ! COVLP, is beginning to be noticable. The latter will of course happen
+  ! the metric S, is beginning to be noticable. The latter will of course happen
   ! when some orbital rotation(s) are almost redundant.
 
   IPASS = 0
@@ -345,10 +346,10 @@ do ITERSX=1,ITMAX
     ISTQ = 1
     do I=1,NTOTDC
       ISTC = 1
+      call SX_Metric_Apply(Q(ISTQ),SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
       do J=1,NDIMH
         IJ = IJ+1
-        call COVLP(Q(ISTQ),C(ISTC),DIA,PA,SXN,nSXS,C1,C2,X,OVL)
-        S(IJ) = -OVL
+        S(IJ) = -DDOT_(NDIM,C(ISTC),1,SY,1)
         ISTC = ISTC+NDIM
       end do
       ISTQ = ISTQ+NDIM
@@ -372,10 +373,10 @@ do ITERSX=1,ITMAX
 
         ! Orthogonalize this vector to the preceding Q's of this iteration
 
+        call SX_Metric_Apply(Q(IST),SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
         JST = 1
         do J=1,NTRIAL
-          call COVLP(Q(IST),Q(JST),DIA,PA,SXN,nSXS,C1,C2,X,OVL)
-          S(J) = -OVL
+          S(J) = -DDOT_(NDIM,Q(JST),1,SY,1)
           JST = JST+NDIM
         end do
         !call DGEMX(NDIM,NTRIAL,One,Q,NDIM,S,1,Q(IST),1)
@@ -388,8 +389,9 @@ do ITERSX=1,ITMAX
 
       ! Normalize this vector and move to trial set if norm large enough
 
-      call COVLP(Q(IST),Q(IST),DIA,PA,SXN,nSXS,C1,C2,X,XNORM)
-      ! Due to large noise amplification in COVLP, the squared-norm
+      call SX_Metric_Apply(Q(IST),SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
+      XNORM = DDOT_(NDIM,Q(IST),1,SY,1)
+      ! Due to large noise amplification in the metric S, the squared-norm
       ! can actually come out as a negative number.
       ! Acceptable, only if it is very close to zero. Else, quit.
       if (XNORM < -1.0e-9_wp) then
@@ -427,7 +429,7 @@ do ITERSX=1,ITMAX
       else
         ! Second pass: Demand accurate normalization, else we know that
         ! poor independence, maybe with strong rounding-error amplification
-        ! in COVLP, has began to erode the orthonormalization of the
+        ! in the metric S, has began to erode the orthonormalization of the
         ! basis vectors, hence the integrity of the Davidson procedure.
         if ((ITERSX == 1) .or. (abs(XNORM-One) < THRLD2)) then
           ISTQ = NTRIAL*NDIM+1
@@ -513,7 +515,8 @@ end if
 
 IST = 1
 do I=1,NROOT
-  call COVLP(Q(IST),Q(IST),DIA,PA,SXN,nSXS,C1,C2,X,XNORM)
+  call SX_Metric_Apply(Q(IST),SY,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS,C1,C2)
+  XNORM = DDOT_(NDIM,Q(IST),1,SY,1)
   XNORM = One/XNORM
   C(IST:IST+NDIM-1) = XNORM*Q(IST:IST+NDIM-1)
   IST = IST+NDIM
@@ -531,13 +534,12 @@ if (IPRLEV >= INSANE) then
 end if
 
 ! End of diagonalization
-! Free memory for COVLP
+! Free memory
 
 ESX = E(1)
 
 call mma_deallocate(C1)
 call mma_deallocate(C2)
-call mma_deallocate(X)
 call mma_deallocate(CY)
 call mma_deallocate(SY)
 call mma_deallocate(SDiag)
