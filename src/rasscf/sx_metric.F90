@@ -24,10 +24,10 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-! Small diagonal added to the overlap of the Brillouin states (PAM01)
+! Small diagonal added to the overlap of the Brillouin states (PAM01; also used by SX_Precond)
 real(kind=wp), parameter :: SX_Shift = 1.0e-6_wp
 
-public :: SX_Metric_Apply, SX_Metric_Diag
+public :: SX_Metric_Apply, SX_Metric_Diag, SX_Shift
 
 contains
 

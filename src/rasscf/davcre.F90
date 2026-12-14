@@ -24,6 +24,7 @@ subroutine DAVCRE(C,ESX,SXG,HD,SXSEL,NROOT,ITMAX,NDIM,ITERSX,NSXS,DIA,F1,nIAIA,F
 !
 ! Externals: HMAT (set up the Davidson H-matrix HH)
 !            SX_Metric_Apply (metric S of the super-CI basis applied to a vector; overlaps a.(S b))
+!            SX_Precond (Fock-block preconditioner of the rotations into the secondary orbitals)
 !            Jacob (full diagonalization routine)
 !            DGEMM and other ESSL routines for matrix operations
 ! Parameters: C  SuperCI-vectors
@@ -45,6 +46,7 @@ use PrintLevel, only: DEBUG, INSANE
 use output_ras, only: IPRLOC, RC_SX
 use RASDim, only: MxSXIt
 use SX_Metric, only: SX_Metric_Apply, SX_Metric_Diag
+use SX_Precond, only: SX_Precond_Apply, SX_Precond_Free, SX_Precond_Setup
 use rasscf_global, only: iCIRst, iter, ThrSX
 use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -61,6 +63,7 @@ integer(kind=iwp), intent(out) :: ITERSX
 integer(kind=iwp) :: i, iConvA, iConvL, iConvQ, ii, ij, iPass, iPrLev, iSel, iST, iSTC, iSTQ, j, jST, k, kDimH, Length, nCR, &
                      nDimH, nDimH2, nST, nTotDC, nTrial
 real(kind=wp) :: ASQ, Ei, ENO, QNorm, SWAP, THRA_, THRQ_, XMX, XNorm, XX
+logical(kind=iwp) :: PrecOK
 character(len=4) :: IOUTW, IOUTX
 real(kind=wp), allocatable :: C1(:), C2(:), CC(:), CY(:), E(:), HC(:), HH(:), Q(:), QQ(:), S(:), SC(:), SDiag(:), SY(:)
 ! THRQ: residual threshold at the default BLB threshold ThrSX_Default; the threshold used, THRQ_, follows ThrSX (the
@@ -122,6 +125,8 @@ call mma_allocate(CY,NDIM,Label='CY')
 call mma_allocate(SY,NDIM,Label='SY')
 call mma_allocate(SDiag,NDIM,Label='SDiag')
 call SX_Metric_Diag(SDiag,DIA,nIAIA,PA,size(PA,kind=iwp),SXN,NSXS)
+! Fock-block preconditioner of the (inactive+active, secondary) elements (factorized once per call)
+call SX_Precond_Setup(SXG,DIA,nIAIA,F2,nAEAE,SXN,NSXS,PrecOK)
 
 ! Begin Davidson iterations
 ! Start by setting up the Davidson HH-matrix
@@ -298,7 +303,8 @@ do ITERSX=1,ITMAX
     exit
   end if
 
-  ! Calculate the D-vectors as D(I,K)=Q(I,K)/(E(I)-HD(K,K))
+  ! Calculate the D-vectors as D(I,K)=Q(I,K)/(E(I)*S(K,K)-HD(K,K)); on the (inactive+active, secondary) elements
+  ! replaced by the Fock-block preconditioner (SX_Precond) when it is usable
 
   IST = 1
   do I=1,NROOT
@@ -308,6 +314,7 @@ do ITERSX=1,ITMAX
       if (abs(SC(K)) < THRZ) SC(K) = One
     end do
     Q(IST:IST+NDIM-1) = Q(IST+NDIM:IST+2*NDIM-1)/SC(1:NDIM)
+    if (PrecOK) call SX_Precond_Apply(EI,Q(IST+NDIM),Q(IST),HD,NDIM,THRZ)
     IST = IST+NDIM
   end do
   ! Remove any unwanted components. These are signalled by
@@ -543,6 +550,7 @@ call mma_deallocate(C2)
 call mma_deallocate(CY)
 call mma_deallocate(SY)
 call mma_deallocate(SDiag)
+call SX_Precond_Free()
 call mma_deallocate(S)
 call mma_deallocate(QQ)
 call mma_deallocate(Q)

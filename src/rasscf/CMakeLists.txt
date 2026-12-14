@@ -141,6 +141,7 @@ set (sources
      sumveenew.F90
      supsch.F90
      sx_metric.F90
+     sx_precond.F90
      sxctl.F90
      sxham.F90
      thetaopt.F90
