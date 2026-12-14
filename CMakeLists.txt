@@ -1268,9 +1268,12 @@ else ()
         -D CMAKE_INSTALL_LIBDIR=lib
         -D ENABLE_FORTRAN=ON
         -D ENABLE_PYTHON=OFF
-        -D DISABLE_FXC=ON
-        -D DISABLE_KXC=ON
-        -D DISABLE_LXC=ON
+        # OpenMolcas evaluates the energy and the first derivatives of the
+        # functionals -- that is all the SCF and the gradients need -- so
+        # Libxc is built to first order. The DISABLE_FXC/KXC/LXC switches
+        # that used to request this are deprecated as of Libxc 7.1, which
+        # translates them into MAXORDER and says so at configure time.
+        -D MAXORDER=1
         -D BUILD_TESTING=NO
   )
   # Workaround for newer CMake
