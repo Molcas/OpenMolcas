@@ -39,8 +39,11 @@ use output_ras, only: IPRLOC
 use CI_Input, only: iDoGAS, ISPIN, NACTEL, STSYM
 use wadr, only: CMO, FA, FI, FMO, TUVX
 use PrintLevel, only: DEBUG, USUAL
+use CI_Lib, only: CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Sigma
+use Para_Info, only: nProcs
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -67,6 +70,13 @@ contains
   procedure :: save_state => Native_Save_State
   procedure :: restore_state => Native_Restore_State
   procedure :: finalize => Native_Finalize
+  procedure :: ci_length => Native_CI_Length
+  procedure :: ci_no_access => Native_CI_No_Access
+  procedure :: get_ci_vector => Native_Get_CI_Vector
+  procedure :: put_ci_vector => Native_Put_CI_Vector
+  procedure :: ci_sigma => Native_CI_Sigma
+  procedure :: ci_hdiag => Native_CI_HDiag
+  procedure :: ci_transition_rdms => Native_CI_Transition_RDMs
 end type Native_CI_solver_t
 
 !> The CI space of the CI library (RASSCF has one)
@@ -137,7 +147,6 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
   use RAS_CI_Dens, only: RAS_PDMs
   use sxci, only: IDXSX
   use CI_Lib_Info, only: CI_Lib_Space
-  use Constants, only: One
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -260,6 +269,112 @@ subroutine Native_Finalize(this,Problem)
   call mma_deallocate(this%RF,safe='*')
   unused_var(Problem)
 end subroutine Native_Finalize
+
+!> CI operations (AS_Solver): the CSF vectors of the lRoots roots on JOBIPH
+!> (IADR15(4), one after the other), in the basis of the CI library; one
+!> process only (each process keeps its own JOBIPH copy: not covered yet),
+!> else 0 = no access
+function Native_CI_Length(this) result(n)
+  class(Native_CI_solver_t), intent(in) :: this
+  integer(kind=iwp) :: n
+  n = 0
+  if (nProcs == 1) n = NCONF
+  unused_var(this)
+end function Native_CI_Length
+
+!> Why there is no access (ci_length = 0)
+function Native_CI_No_Access(this) result(Why)
+  class(Native_CI_solver_t), intent(in) :: this
+  character(len=80) :: Why
+  Why = ''
+  if (nProcs > 1) Why = 'the CI operations of the native CI solver are not available in parallel runs'
+  unused_var(this)
+end function Native_CI_No_Access
+
+!> The CI vector of root iState from JOBIPH
+function Native_Get_CI_Vector(this,iState,c) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(out) :: c(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: jDisk
+  Done = Native_CI_Access(this,iState,size(c,kind=iwp),jDisk)
+  if (Done) call DDafile(JOBIPH,2,c,NCONF,jDisk)
+end function Native_Get_CI_Vector
+
+!> c becomes the CI vector of root iState on JOBIPH (the start vector of the next CI)
+function Native_Put_CI_Vector(this,iState,c) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(in) :: c(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: jDisk
+  real(kind=wp), allocatable :: Buf(:)
+  Done = Native_CI_Access(this,iState,size(c,kind=iwp),jDisk)
+  if (.not. Done) return
+  ! DDafile takes an intent(inout) buffer: a copy keeps c intent(in)
+  call mma_allocate(Buf,NCONF,Label='PutCI_Buf')
+  Buf(:) = c(:)
+  call DDafile(JOBIPH,1,Buf,NCONF,jDisk)
+  call mma_deallocate(Buf)
+end function Native_Put_CI_Vector
+
+!> Access check for root iState with a vector of length n, and the disk
+!> address of that root on JOBIPH (the roots before it skipped)
+function Native_CI_Access(this,iState,n,jDisk) result(Ok)
+  class(Native_CI_solver_t), intent(in) :: this
+  integer(kind=iwp), intent(in) :: iState, n
+  integer(kind=iwp), intent(out) :: jDisk
+  logical(kind=iwp) :: Ok
+  integer(kind=iwp) :: i
+  real(kind=wp) :: Dum(1)
+  jDisk = IADR15(4)
+  Ok = (this%ci_length() > 0) .and. (n == NCONF) .and. (iState >= 1) .and. (iState <= lRoots)
+  if (.not. Ok) return
+  do i=1,iState-1
+    call DDafile(JOBIPH,0,Dum,NCONF,jDisk)
+  end do
+end function Native_CI_Access
+
+!> s = H c with the operator (h1, g2) in the layout of Problem%h1/g2: the
+!> sigma vector of the CI library (CI_Lib_Sigma, as David5 computes it)
+function Native_CI_Sigma(this,h1,g2,c,s) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:), c(:)
+  real(kind=wp), intent(out) :: s(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(c,kind=iwp) == NCONF) .and. (size(s,kind=iwp) == NCONF)
+  if (.not. Done) return
+  call CI_Lib_Sigma(iCI,0,STSYM,STSYM,.false.,.true.,size(h1,kind=iwp),h1,size(g2,kind=iwp),g2,NCONF,c,NCONF,s)
+end function Native_CI_Sigma
+
+!> The diagonal of the operator (h1, g2): the configuration average DavCtl
+!> preconditions with (CI_Lib_Diag)
+function Native_CI_HDiag(this,h1,g2,d) result(Done)
+  use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:)
+  real(kind=wp), intent(out) :: d(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(d,kind=iwp) == NCONF)
+  if (.not. Done) return
+  call CI_Lib_Diag(iCI,CI_Diag_Cnf_Avg,STSYM,size(h1,kind=iwp),h1,size(g2,kind=iwp),g2,Zero,NCONF,d)
+end function Native_CI_HDiag
+
+!> Transition densities <L|E_tu|R> and <L|E_tu E_vx - delta_uv E_tx|R> (CI_Lib_Dens, square layout)
+function Native_CI_Transition_RDMs(this,L,R,D,P) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: L(:), R(:)
+  real(kind=wp), intent(out) :: D(:), P(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(L,kind=iwp) == NCONF) .and. (size(R,kind=iwp) == NCONF) .and. &
+         (size(D,kind=iwp) >= NAC**2) .and. (size(P,kind=iwp) >= ((NAC**2)*(NAC**2+1))/2)
+  if (.not. Done) return
+  call CI_Lib_Dens(iCI,2,0,STSYM,STSYM,NCONF,L,NCONF,R,size(D,kind=iwp),D,size(P,kind=iwp),P)
+end function Native_CI_Transition_RDMs
 
 !> At the final stage reorder the CI vectors to the split-graph GUGA
 !> conventions, save and print them.
