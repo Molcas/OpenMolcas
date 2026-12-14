@@ -1076,6 +1076,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    ! FA from TRACTL2 was built with D1A of the previous CI step. It is rebuilt here (not in Fmat)
+    ! because every orbital step (all of them call SXCTL) and the final step read it.
+    call FA_Refresh(CMO,D1A,FA)
     call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take

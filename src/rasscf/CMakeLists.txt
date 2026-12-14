@@ -53,6 +53,7 @@ set (sources
      done_rasscf.F90
      dwdens_rasscf.F90
      export1.F90
+     fa_refresh.F90
      fcidump.F90
      fcidump_dump.F90
      fcidump_reorder.F90

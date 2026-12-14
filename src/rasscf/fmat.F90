@@ -148,14 +148,6 @@ end if
 call mma_allocate(Tmp1,nTot1,Label='Tmp1')
 call Fold(nSym,nBas,D1A,Tmp1)
 if (KSDFT /= 'SCF') NewFock = 0
-!if (NewFock == 0) then
-!  nBMX = 0
-!  do iSym=1,nSym
-!    nBMX = max(nBMX,nBas(iSym))
-!  end do
-!  FA(1:nTot1) = Zero
-!  call FTwo_Drv(nSym,nBas,nAsh,nSkipX,Tmp1,D1A,FA,nTot1,ExFac,nBMX,CMO)
-!end if
 
 ! Inactive-active contribution to ECAS
 VIA = dDot_(nTot1,FI,1,Tmp1,1)
