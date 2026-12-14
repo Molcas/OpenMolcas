@@ -13,10 +13,12 @@ subroutine RASSI(IRETURN)
 
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
-use Cntrl, only: BINA, Do_SK, DQVD, DYSEXPORT, DYSO, HOP, IFHAM, IFSO, LuExc, LuOne, LuTDM, MLTPLT, NATO, NJOB, NPROP, NSTATE, &
-                 ONLY_OVERLAPS, SaveDens, SONATNSTATE, SONTOSTATES, TRACK
+use Cntrl, only: BINA, Do_SK, DQVD, DYSEXPORT, DYSO, HOP, IFHAM, IFSO, IRREP, LuExc, LuOne, LuTDM, MLTPLT, NATO, NJOB, NPROP, &
+                 NSTATE, ONLY_OVERLAPS, SaveDens, SONATNSTATE, SONTOSTATES, TRACK
+use Exc_IO, only: Exc_IO_Close, Exc_IO_Open
+use Exc_Orb, only: Exc_Orb_Free
 use Fock_util_global, only: Fake_CMO2
-use frenkel_global_vars, only: doCoul, doExcitonics, eNucB, vNucB
+use frenkel_global_vars, only: doCoul, doExcitonics, eNucB, iTyp, nbas_A, nbas_B, vNucB
 use kVectors, only: k_Vector
 use Molcas, only: MxRoot
 use mspt2_eigenvectors, only: deinit_mspt2_eigenvectors
@@ -41,6 +43,7 @@ implicit none
 integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: IDISK, IOPT, IRC, ISTATE, ISY, J, JOB, JOB1, JOB2, MPLET, nh1, NSS, NZ, NZCOUL
 logical(kind=iwp) :: aux2, CLOSEONE
+character(len=8) :: DimerRun
 real(kind=wp), allocatable :: DMAT(:), DYSAMPS(:,:), ENERGY(:), OCC(:), OVLP(:,:), PROP(:,:,:), SOENE(:), TDMZZ(:), USOI(:,:), &
                               USOR(:,:), VNAT(:)
 
@@ -100,16 +103,35 @@ if (DYSO) call mma_allocate(SFDYS,nZ,nState,nState,Label='SFDYS')
 
 aux2 = .false.
 if (doCoul) then
+  ! file EXCMON<iTyp> with the data of this monomer for the excitonic couplings
+  call Exc_IO_Open(iTyp,NSTATE)
+  ! states with the same spin and irrep in different JobIphs: the energies and dipole moments of
+  ! the monomer belong to the RASSI eigenstates, the densities to the states of the JobIphs
+  do JOB1=1,NJOB
+    do JOB2=1,JOB1-1
+      if ((MLTPLT(JOB1) == MLTPLT(JOB2)) .and. (IRREP(JOB1) == IRREP(JOB2))) &
+        call WarningMessage(1,'Excitonic couplings: JobIphs with states of the same spin and symmetry;'// &
+                            'RASSI mixes these states, but the couplings are computed for the unmixed ones.')
+    end do
+  end do
+  ! monomer calculated with symmetry: symmetry info for calc_sapt_symm
+  if (nIrrep > 1) then
+    call prepsym(nIrrep)
+  end if
   call mma_allocate(eNucB,nTri_Elem(mxroot),Label='eNuc')
   eNucB(:) = Zero
   NZcoul = 0  ! (NBAS is already used...)
   inquire(file='AUXRFIL2',exist=aux2)
   if (aux2) then
-    call NameRun('AUXRFIL2')
+    DimerRun = 'AUXRFIL2'
   else
-    call NameRun('AUXRFIL1')
+    DimerRun = 'AUXRFIL1'
   end if
-  call get_iArray('nBas',nBas,nIrrep)
+  ! the dimer run just before this monomer: right ghost and same atoms
+  call Exc_Check_Dimer(DimerRun)
+  call NameRun(DimerRun)
+  ! the dimer runfile is without symmetry: nBas has length 1 (as in the old rassi.f)
+  call get_iArray('nBas',nBas,1)
   NZcoul = nBas(0)
   nh1 = nTri_Elem(NZcoul)
   call mma_allocate(vNucB,nh1,Label='Attr PotB')
@@ -171,6 +193,8 @@ else
   if (IFHAM) then
     call StatusLine('RASSI: ','Computing Hamiltonian.')
     call EIGCTL(PROP,OVLP,DYSAMPS,HAM,EIGVEC,ENERGY)
+    ! state energies and dipole matrix of this monomer for the Frenkel Hamiltonian
+    if (doCoul) call Exc_Store_Monomer(PROP,ENERGY)
   end if
 
   ! +++ J. Creutzberg, J. Norell - 2018
@@ -317,6 +341,11 @@ if (DoCoul) then
     call mma_deallocate(VNucB)
     call mma_deallocate(eNucB)
   end if
+  ! allocated by prepsym (monomer with symmetry), as in the old rassi.f
+  if (allocated(nbas_A)) call mma_deallocate(nbas_A)
+  if (allocated(nbas_B)) call mma_deallocate(nbas_B)
+  call Exc_Orb_Free()
+  call Exc_IO_Close()
 end if
 
 call mma_deallocate(Ovlp)

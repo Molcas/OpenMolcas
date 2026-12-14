@@ -182,6 +182,7 @@ Bernd Schimmelpfennig
 Lukas Schreder  
 Martin Schütz  
 Thais Scott  
+Francesco Segatta  
 Luis Seijo  
 Luis Serrano-Andrés  
 Grigory A. Shamov  

@@ -58,8 +58,8 @@ integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO
                      NTDM1, NTDM2, NTRAD, Tra_Lib
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
                  HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
-logical(kind=iwp) :: Chk_CI_Lib, DCH_Sides, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, &
-                     Need_SD, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib, Use_Spn_Lib
+logical(kind=iwp) :: Chk_CI_Lib, DCH_Sides, Do_TDM2, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, &
+                     mstate_dens, Need_SD, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib, Use_Spn_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
@@ -148,6 +148,8 @@ IFTWO = IFHAM .and. (.not. (IFHEXT .or. IFHEFF .or. IFEJOB))
 !> For the moment, we have no use for the two-electron density
 !> except when used for the scalar two-body Hamiltonian matrix:
 IF22 = IF22 .and. IFTWO .and. (MPLET1 == MPLET2) .and. (LSYM1 == LSYM2)
+!> The excitonic couplings need the 2-TDM of every pair of states with a 1-TDM:
+Do_TDM2 = IF22 .or. (DoCoul .and. IF11)
 
 if (IPGLOB >= 4) then
   if (IF00) write(u6,*) ' Overlap will be computed.'
@@ -155,7 +157,7 @@ if (IPGLOB >= 4) then
   if (IF20 .or. IF02) write(u6,*) ' Pair amplitudes will be computed.'
   if (IF11) write(u6,*) ' Density 1-matrix will be computed.'
   if (IF21 .or. IF12) write(u6,*) ' 2h1p amplitudes will be computed.'
-  if (IF22) write(u6,*) ' Density 2-matrix will be computed.'
+  if (Do_TDM2) write(u6,*) ' Density 2-matrix will be computed.'
 end if
 
 ! Pick up orbitals of ket and bra states.
@@ -233,7 +235,7 @@ if (IF11) then
   call mma_allocate(WERD,nTRAD+1,Label='WERD')
   call mma_allocate(SpinG,NASHT,NASHT,4,Label='SpinG')
 end if
-if (IF22) then
+if (Do_TDM2) then
   call mma_allocate(TDM2,nTDM2,Label='TDM2')
 else
   ! To avoid passing an unallocated argument
@@ -481,6 +483,8 @@ Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib .or.
 Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_DCH_Lib .or. &
                   (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) .or. Chk_CI_Lib .or. CIH5 .or. &
           (PRCI .and. (JOB1 /= JOB2))
+! (the 2-TDM of a spin pair for the excitonic couplings: determinant code)
+if (Do_TDM2 .and. (.not. Use_CI_Lib)) Need_SD = .true.
 if (Use_Det_Lib) then
   call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
   nDL1 = CI_Lib_Det_nDet(LSYM1)
@@ -796,6 +800,20 @@ job2_loop: do JST=1,NSTAT(JOB2)
     end if
     ! ------------------------------------------------------------
 
+    ! General 2-particle transition density matrix (before the 1-TDM, it is
+    ! needed by exctdm):
+    if (Do_TDM2) then
+      if (doDMRG) then
+        write(u6,*) '2-TDM import with QCMaquis in MPSSI not implemented yet'
+        call Quit_OnUserError()
+      end if
+      if ((.not. Use_CI_Lib) .or. Chk_CI_Lib) &
+        call MKTDM2(LSYM1,MSPROJ1,FSBTAB1,LSYM2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,NTDM2,TDM2,OrbTab)
+      if (Chk_CI_Lib .and. Use_CI_Lib) &
+        call RASSI_CI_Check_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
+      if (Use_CI_Lib) call RASSI_CI_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
+    end if
+
     ! General 1-particle transition density matrix:
     if (IF11) then
       if ((.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib)) .or. Chk_CI_Lib) then
@@ -839,7 +857,14 @@ job2_loop: do JST=1,NSTAT(JOB2)
       if (IFTWO .and. (MPLET1 == MPLET2)) HONE = DDOT_(NTRAD,TRAD,1,FMO,1)
 
       ! BEGIN MODIFIED by Aquilante, Segatta and Kaiser (2022)
-      if (DoCoul) call EXCTDM(SIJ,TRAD,TDMAB,iRC,CMO1,CMO2,TDMZZ,TRASD,TSDMAB,TSDMZZ,ISTATE,JSTATE)
+      ! monomer with symmetry: desymmetrised TDMs (exctdm_symm), otherwise exctdm
+      if (DoCoul) then
+        if (nIrrep > 1) then
+          call EXCTDM_SYMM(SIJ,TRAD,TDMAB,iRC,CMO1,CMO2,TDMZZ,TRASD,TSDMAB,TSDMZZ,ISTATE,JSTATE,TDM2,NTDM2)
+        else
+          call EXCTDM(SIJ,TRAD,TDMAB,iRC,CMO1,CMO2,TDMZZ,TRASD,TSDMAB,TSDMZZ,ISTATE,JSTATE,TDM2,NTDM2)
+        end if
+      end if
       ! END MODIFIED by Aquilante, Segatta and Kaiser(2022)
 
       ! Write density 1-matrices in AO basis to disk.
@@ -949,21 +974,8 @@ job2_loop: do JST=1,NSTAT(JOB2)
       OVLP(JSTATE,ISTATE) = SIJ
     end if
 
-    !> General 2-particle transition density matrix:
-    if (IF22) then
-      if (doDMRG) then
-        write(u6,*) '2-TDM import with QCMaquis in MPSSI not implemented yet'
-        call Quit_OnUserError()
-      end if
-      if ((.not. Use_CI_Lib) .or. Chk_CI_Lib) &
-        call MKTDM2(LSYM1,MSPROJ1,FSBTAB1,LSYM2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,NTDM2,TDM2,OrbTab)
-      if (Chk_CI_Lib) call RASSI_CI_Check_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
-      if (Use_CI_Lib) call RASSI_CI_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
-
-      !> Compute 2-electron contribution to Hamiltonian matrix element:
-      if (IFTWO .and. (MPLET1 == MPLET2)) HTWO = DDOT_(NTDM2,TDM2,1,TUVX,1)
-
-    end if ! IF22
+    !> Compute 2-electron contribution to Hamiltonian matrix element:
+    if (IF22 .and. IFTWO .and. (MPLET1 == MPLET2)) HTWO = DDOT_(NTDM2,TDM2,1,TUVX,1)
 
     !> PAM 2011 Nov 3, writing transition matrices if requested
     if ((IFTRD1 .or. IFTRD2) .and. (.not. mstate_dens)) call trd_print(ISTATE,JSTATE,IFTRD2 .and. IF22,TDMAB,TDM2,CMO1,CMO2,SIJ)
