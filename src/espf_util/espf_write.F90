@@ -11,6 +11,7 @@
 
 subroutine espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
 
+use espf_global, only: DoQCon
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -42,6 +43,7 @@ write(IPotFl,'(A10,I10)') 'GRID      ',nGrdPt
 if (DoTinker) write(IPotFl,'(A)') 'TINKER'
 if (lMorok) write(IPotFl,'(A)') 'LA_MOROK'
 if (DoCEFld) write(IPotFl,'(A)') 'CEFLD'
+if (DoQCon) write(IPotFl,'(A)') 'QCON'
 if (nMult > 0) then
   write(IPotFl,'(A10,I10)') 'MULTIPOLE ',nMult
   iMlt = 1
@@ -70,6 +72,7 @@ if (Show_espf .or. (iPL >= 4)) then
   if (DoTinker) write(u6,'(A)') ' TINKER'
   if (lMorok) write(u6,'(A)') ' LA_MOROK'
   if (DoCEFld) write(u6,'(A)') ' CEFLD'
+  if (DoQCon) write(u6,'(A)') ' QCON'
   if (nMult > 0) then
     write(u6,'(A10,I10)') ' MULTIPOLE ',nMult
     iMlt = 1

@@ -11,7 +11,7 @@
 
 subroutine espf_analysis(lSave)
 
-use espf_global, only: MxExtPotComp, nLebPt
+use espf_global, only: MxExtPotComp, nLebPt, DoQCon
 use Index_Functions, only: nTri_Elem1
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -50,6 +50,7 @@ nGrdPt = 0
 DoTinker = .false.
 lMorok = .false.
 DoCEFld = .false.
+DoQCon = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -80,6 +81,8 @@ if (Exists) then
       lMorok = .true.
     else if (ESPFKey == 'CEFLD') then
       DoCEFld = .true.
+    else if (ESPFKey == 'QCON') then
+      DoQCon = .true.
     else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if

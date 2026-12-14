@@ -24,8 +24,8 @@ integer(kind=iwp), intent(in) :: nAtom, IsMM(nAtom)
 real(kind=wp), intent(in) :: Cord(3,nAtom), CEFld(3)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
 character(len=12) :: ExtPotFormat
-real(kind=wp) :: CoM(3), tmp
-integer(kind=iwp) :: iPL, iAtom, IFilePot
+real(kind=wp) :: CoM(3)
+integer(kind=iwp) :: iPL, iAtom
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit
 
 iPL = iPL_espf()

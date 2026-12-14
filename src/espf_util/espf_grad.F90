@@ -9,30 +9,38 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,GradCl,DoTinker,iGrdTyp,DGrid)
+subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
 ! Gradient due to the external potential
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, DoQCon, PhiAv
 use Data_Structures, only: Alloc4DArray_Type
 use Index_Functions, only: nTri_Elem
+use Basis_Info, only: nBas
+use OneDat, only: sOpSiz
 use Disp, only: lDisp
 use NAC, only: isNAC
+use Grd_interface, only: grd_kernel, grd_mem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6
-use BLAS_wrappers, only: dgemv_
+use BLAS_wrappers, only: dgemv_, ddot_
 
 implicit none
 integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom), iGrdTyp
-real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM), GradCl(3,natom)
+real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM)
 logical(kind=iwp), intent(in) :: DoTinker
 type(Alloc4DArray_Type), intent(in) :: DGrid
-integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iCur, iNumb, iPL, iPnt, iQM, iStep, ITkQMMM, iXYZ, jAtom, jPnt, jXYZ, nAtMM, ncmp, &
-                     nData, nDiff, nGrad, nOrdOp
-real(kind=wp) :: FX(4), opnuc(1)
-logical(kind=iwp) :: DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
+integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iComp, iCur, idum(1), iIrrep, iNumb, iOpt, iPL, iPnt, iQM, iRc, iStep, iSyLbl, ITkQMMM, iXYZ, &
+                     jAtom, jPnt, jXYZ, nAtMM, ncmp, nData, nDiff, nGrad, nInts, nOrdOp, nSym, ntdg
+real(kind=wp) :: FX(4), N_el, opnuc(1)
+logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
-real(kind=wp), allocatable :: D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Temp(:), XC(:)
+character(len=8) :: Label
+integer(kind=iwp), allocatable :: lOper(:)
+real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Sovl(:), Temp(:), &
+                              TempS(:), XC(:)
+procedure(grd_kernel) :: OvrGrd
+procedure(grd_mem) :: OvrMmG
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit, LHR
 character(len=180), external :: Get_Ln
 
@@ -226,6 +234,70 @@ if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
   end do
   call mma_deallocate(Fld)
   if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF grid-point derivatives',Grad,lDisp(0))
+end if
+
+! Total charge enforcement (QCON): derivative of the -PhiAv*S term present
+! in the ESPF one-electron operator (eq. 28 and 34 of Huix-Rotllant & Ferre,
+! JCTC 17, 538 (2021)):
+!   d/dq[-PhiAv*Tr(P S)] = -PhiAv*Tr(P dS/dq) - (dPhiAv/dq)*N_el
+! with dPhiAv/dq_(l,C) = Ext(l+1,C)/N_QM and N_el = Tr(P S)
+
+if (DoQCon) then
+  call Get_iScalar('nSym',nSym)
+  call Get_iArray('nBas',nBas,nSym)
+  ntdg = 0
+  do iIrrep=0,nSym-1
+    ntdg = ntdg+nTri_Elem(nBas(iIrrep))
+  end do
+  call mma_allocate(D1ao,ntdg,label='D1ao')
+  call Get_dArray_chk('D1ao',D1ao,ntdg)
+
+  ! N_el = Tr(P S), reading the AO overlap matrix from ONEINT
+
+  Label = 'Mltpl  0'
+  iComp = 1
+  iSyLbl = 1
+  iRc = -1
+  iOpt = ibset(0,sOpSiz)
+  call iRdOne(iRc,iOpt,Label,iComp,idum,iSyLbl)
+  nInts = idum(1)
+  if (iRc /= 0) then
+    write(u6,'(A)') ' ESPF: Error reading ONEINT'
+    write(u6,'(A,A8)') ' Label = ',Label
+    call Abend()
+  end if
+  if (nInts /= ntdg) then
+    write(u6,'(A,2I6)') ' ESPF: nInts /= ntdg',nInts,ntdg
+    call Abend()
+  end if
+  call mma_allocate(Sovl,ntdg+4,label='Sovl')
+  iOpt = 0
+  call RdOne(iRc,iOpt,Label,iComp,Sovl,iSyLbl)
+  N_el = ddot_(ntdg,D1ao,1,Sovl,1)
+  call mma_deallocate(Sovl)
+
+  ! Tr(P dS/dq) for all the atoms, with the overlap gradient kernel
+
+  ncmp = 1
+  nOrdOp = 0
+  call mma_allocate(Coor,3,ncmp,label='Coor')
+  Coor(:,:) = Zero
+  call mma_allocate(lOper,ncmp,label='lOper')
+  lOper(1) = 1
+  call mma_allocate(TempS,nGrad,label='TempS')
+  DiffOp = .false.
+  call OneEl_g(OvrGrd,OvrMmG,TempS,nGrad,DiffOp,Coor,D1ao,ntdg,lOper,ncmp,nOrdOp,' ESPF QCON: Tr(P dS/dq)')
+  do iAt=1,natom
+    if (IsMM(iAt) == 1) cycle
+    do iXYZ=1,3
+      Grad(iXYZ,iAt) = Grad(iXYZ,iAt)-PhiAv*TempS(3*(iAt-1)+iXYZ)-Ext(iXYZ+1,iAt)/real(nAtQM,kind=wp)*N_el
+    end do
+  end do
+  call mma_deallocate(TempS)
+  call mma_deallocate(lOper)
+  call mma_deallocate(Coor)
+  call mma_deallocate(D1ao)
+  if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF charge-conservation S derivatives',Grad,lDisp(0))
 end if
 
 ! Apply Morokuma's scheme if needed

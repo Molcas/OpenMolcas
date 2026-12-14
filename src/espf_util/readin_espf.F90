@@ -10,12 +10,12 @@
 !***********************************************************************
 
 subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp, &
-                       nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
+                       nAtMM,lMorok,DoCEFld)
 
-use espf_global, only: MxExtPotComp, nLebPt
+use espf_global, only: MxExtPotComp, nLebPt, DoQCon
 use Index_Functions, only: nTri_Elem1
-use external_centers, only: iXPolType, nData_XF, nOrd_XF, nXF, nXMolnr, XF
-use Data_Structures, only: Alloc1DArray_Type, Alloc2DArray_Type
+use external_centers, only: nData_XF, nXF, XF
+use Data_Structures, only: Alloc1DArray_Type
 use spool, only: Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Nine, Angstrom, auTokJmolnm, elcharge, rBohr, auTokJ
@@ -26,15 +26,14 @@ integer(kind=iwp), intent(in) :: natom, IsMM(natom)
 real(kind=wp), intent(in) :: Cord(3,natom)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
 integer(kind=iwp), intent(out) :: MltOrd, iRMax, iGrdTyp, nAtMM
-real(kind=wp), intent(out) :: DeltaR, EnergyCl
+real(kind=wp), intent(out) :: DeltaR
 logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DynExtPot, lMorok, DoCEFld
 logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
-type(Alloc2DArray_Type), intent(out) :: GradCl
 integer(kind=iwp) :: iAt, ibla, iChg, iErr, iGrdTyp_old, ii, iMlt, iPL, IPotFl, iQMChg, iRMax_old, iShift, jAt, LuSpool, &
                      MltOrd_old, nChg, nLebPt_old, nMult, nOrd_ext, nWords
 real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC3, rAC5, rAC7, rAtChg
-logical(kind=iwp) :: Convert, DoFirst, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
+logical(kind=iwp) :: Convert, DoFirst, DoQCon_old, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
 character(len=180) :: Key, Line, PotFile, UpKey
 character(len=12) :: ExtPotFormat
 character(len=10) :: ESPFKey
@@ -85,6 +84,8 @@ lMorok_old = lMorok
 NoExt = .false.
 DoCEFld = .false.
 DoCEFld_old = DoCEFld
+DoQCon = .false.
+DoQCon_old = DoQCon
 CEFld = 0.0e0_wp
 nOrd_ext = 0
 
@@ -133,6 +134,8 @@ if (Exists) then
       lMorok_old = .true.
     else if (ESPFKey == 'CEFLD') then
       DoCEFld_old = .true.
+    else if (ESPFKey == 'QCON') then
+      DoQCon_old = .true.
     else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
@@ -146,6 +149,7 @@ if (Exists) then
   DoTinker = DoTinker_old
   lMorok = lMorok_old
   DoCEFld = DoCEFld_old
+  DoQCon = DoQCon_old
 end if
 
 if (StandAlone) then
@@ -358,6 +362,14 @@ if (StandAlone) then
         !>>>>>>>>>>>>> CEFL <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         DoCEFld = .true.
 
+      case ('QCON','CHAR')
+        !>>>>>>>>>>>>> QCON / CHARGE <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        ! Total molecular charge enforcement (charge-conserving ESPF
+        ! operator, section II.C of Huix-Rotllant & Ferre, JCTC 17, 538
+        ! (2021)), at both the energy and gradient levels
+        DoQCon = .true.
+        if (iPL >= 2) write(u6,'(A)') ' Total molecular charge enforcement (QCON) on'
+
       case ('END')
         !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         exit
@@ -387,6 +399,7 @@ if (Forces) then
   nLebPt = nLebPt_old
   DoTinker = DoTinker_old
   DoCEFld = DoCEFld_old
+  DoQCon = DoQCon_old
   iQMChg = 0
   DoFirst = .not. allocated(Mltp%A)
   if (DoFirst) call mma_allocate(Mltp%A,0,label='ESPFMltp')
@@ -534,11 +547,12 @@ if (Exists) then
   if ((.not. Forces) .and. ((MltOrd /= MltOrd_old) .or. (iRMax /= iRMax_old) .or. (iGrdTyp /= iGrdTyp_old) .or. &
                             (lMorok .neqv. lMorok_old) .or. &
                             (DoCEFld .neqv. DoCEFld_old) .or. &
+                            (DoQCon .neqv. DoQCon_old) .or. &
                             (abs(DeltaR-DeltaR_old) > 1.0e-6_wp))) then
     write(u6,'(A)') 'Conficts between some old and new ESPF keywords'
-    write(u6,'(A)') '           MltOrd iRMax  DeltaR iGrdTyp lMorok  DoCEFld'
-    write(u6,'(A6,2I8,F8.2,I8,2L8)') ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoCEFld_old
-    write(u6,'(A6,2I8,F8.2,I8,2L8)') ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoCEFld
+    write(u6,'(A)') '           MltOrd iRMax  DeltaR iGrdTyp lMorok  DoCEFld  DoQCon'
+    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoCEFld_old,DoQCon_old
+    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoCEFld,DoQCon
     write(u6,'(A)') ' Check these values or erase ESPF.DATA'
   end if
 else

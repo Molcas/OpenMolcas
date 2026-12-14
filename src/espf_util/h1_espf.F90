@@ -13,7 +13,7 @@ subroutine h1_espf(h1,RepNuc,nh1,First,Do_DFT)
 ! Driver for computing the ESPF one-electron modification
 ! of the core hamiltonian
 
-use espf_global, only: MxExtPotComp, nLebPt
+use espf_global, only: MxExtPotComp, nLebPt, DoQCon
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: nBas
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
@@ -27,7 +27,7 @@ real(kind=wp), intent(inout) :: h1(nh1), RepNuc
 logical(kind=iwp), intent(in) :: First, Do_DFT
 integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iMlt, iMode, iPL, IPotFl, iQMchg, iRMax, ITkQMMM, jAt, MltOrd, nAtMM, natom, nAtQM, &
                      nChg, nGrdPt, nMult, nSym
-real(kind=wp) :: DeltaR, RealDummy, rms2, rms3, rms4, sum1, sum2, sum3, sum4
+real(kind=wp) :: DeltaR, rms2, rms3, rms4, sum1, sum2, sum3, sum4
 logical(kind=iwp) :: DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
 character(len=180) :: Line
 character(len=10) :: ESPFKey
@@ -43,13 +43,12 @@ character(len=180), external :: Get_Ln
 !                                                                      *
 iPL = iPrintLevel(-1)
 
-RealDummy = Zero
-
 ! Recover some ESPF data
 
 StandAlone = .false.
 DoTinker = .false.
 lMorok = .false.
+DoQCon = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -78,6 +77,8 @@ if (Exists) then
       lMorok = .true.
     else if (ESPFKey == 'CEFLD') then
       DoCEFld = .true.
+    else if (ESPFKey == 'QCON') then
+      DoQCon = .true.
     else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
@@ -231,7 +232,7 @@ call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
 call Get_iScalar('nSym',nSym)
 call Get_iArray('nBas',nBas,nSym)
 call StatusLine('espf: ','Computing energy components')
-call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,RealDummy,DoTinker,DynExtPot)
+call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,DoTinker,DynExtPot)
 
 ! Save the modified h1 matrix
 

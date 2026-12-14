@@ -11,7 +11,7 @@
 
 subroutine espf(ireturn,StandAlone)
 
-use espf_global, only: MxExtPotComp, nLebPt
+use espf_global, only: MxExtPotComp, nLebPt, DoQCon
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
@@ -27,11 +27,11 @@ integer(kind=iwp), intent(out) :: ireturn
 logical(kind=iwp), intent(in) :: StandAlone
 integer(kind=iwp) :: iComp, idum(1), iGrdTyp, iOpt, iOption, iPL, iRc, iRMax, iSyLbl, MltOrd, nAtMM, natom, nAtQM, nBas0, nGrdPt, &
                      nInts, nMult, nSize, nSym
-real(kind=wp) :: DeltaR, EnergyCl, RepNuc
+real(kind=wp) :: DeltaR, RepNuc
 logical(kind=iwp) :: Close_Seward, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
 character(len=8) :: Label
 type(Alloc1DArray_Type) :: Mltp
-type(Alloc2DArray_Type) :: GradCl, Grid
+type(Alloc2DArray_Type) :: Grid
 type(Alloc4DArray_Type) :: DGrid
 integer(kind=iwp), allocatable :: IsMM(:)
 real(kind=wp), allocatable :: B(:), Cord(:,:), DB(:,:,:), Ext(:,:), H(:), T(:,:), TT(:,:), TTT(:,:)
@@ -75,7 +75,9 @@ isNAC_tmp = isNAC
 
 call StatusLine('espf: ','Reading input')
 call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp,nAtMM, &
-                 lMorok,GradCl,EnergyCl,DoCEFld)
+                 lMorok,DoCEFld)
+
+if (DoQCon .and. (iPL >= 2)) write(u6,'(A)') ' Total molecular charge enforcement (QCON) is active'
 
 nMult = MltOrd*nAtQM
 if (iPL >= 2) write(u6,'(/,A,I2,A,i4,A,i6)') ' Number of ESPF operators (nMult=',MltOrd,' * nAtQM=',nAtQM,'): ',nMult
@@ -148,7 +150,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
     iOpt = 0
     call RdOne(iRc,iOpt,Label,iComp,H,iSyLbl)
     call Get_dScalar('PotNuc',RepNuc)
-    call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,EnergyCl,DoTinker,DynExtPot)
+    call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,DoTinker,DynExtPot)
     call Put_dScalar('PotNuc',RepNuc)
     call WrOne(iRc,iOpt,Label,iComp,H,iSyLbl)
     if (iRC /= 0) then
@@ -161,8 +163,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
     if (iPL >= 2) write(u6,'(A,F16.10)') ' Nuclear energy, including Ext Pot = ',RepNuc
   else
     call StatusLine('espf: ','Computing gradient components')
-    call mma_allocate(GradCl%A,0,0,label='GradCl',safe='*')
-    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker,iGrdTyp,DGrid)
+    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
     call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
     call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
   end if
@@ -194,7 +195,6 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp%A)
 call mma_deallocate(Grid%A,safe='*')
 call mma_deallocate(DGrid%A,safe='*')
-call mma_deallocate(GradCl%A,safe='*')
 
 ! The gradient is NOT translational and rotational invariant for a generic external potential
 ! The gradient is NOT rotational invariant for a constant electric field

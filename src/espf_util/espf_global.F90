@@ -12,6 +12,7 @@
 module espf_global
 
 use Definitions, only: wp, iwp
+use Constants, only: Zero
 
 implicit none
 private
@@ -19,6 +20,15 @@ private
 integer(kind=iwp) :: nLebPt = 110
 integer(kind=iwp), parameter :: MxExtPotComp = 10
 
-public :: MxExtPotComp, nLebPt
+! Total molecular charge enforcement (charge-conserving ESPF operator,
+! Huix-Rotllant & Ferre, J. Chem. Theory Comput. 17, 538 (2021), section II.C):
+! DoQCon = .true. when the QCON keyword is active
+! PhiAv  = average external potential on the QM atoms, PhiAv = sum_A phi_A / N_QM
+!          (set by InitB, zero when DoQCon is off)
+
+logical(kind=iwp) :: DoQCon = .false.
+real(kind=wp) :: PhiAv = Zero
+
+public :: MxExtPotComp, nLebPt, DoQCon, PhiAv
 
 end module espf_global
