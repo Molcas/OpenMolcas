@@ -62,6 +62,7 @@ subroutine CHO_FOCKTWO(rc,nSym,nBas,nDen,DoCoulomb,DoExchange,FactC,FactX,DLT,DS
 use Cholesky, only: timings
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri, nTri_Elem
+use Fock_util_interface, only: Cho_Nmax_Occ
 use Fock_util_global, only: Lunit
 use Data_Structures, only: Deallocate_DT, DSBA_Type, Integer_Pointer, SBA_Type
 use BLAS_wrappers, only: dgemm_, dgemv_
@@ -77,14 +78,15 @@ real(kind=wp), intent(in) :: FactC(nDen), FactX(nDen)
 type(DSBA_Type), intent(in) :: DLT(nDen), DSQ(nDen)
 type(DSBA_Type), intent(inout) :: FLT(nDen), FSQ(nDen)
 type(Integer_Pointer), intent(in) :: pNocc(nDen)
-integer(kind=iwp) :: iBatch, iE, iS, iSkip(nSym), iSym, ISYMA, ISYMB, ISYMD, ISYMG, iSymp, ISYMQ, iSymr, iSymr_Occ, iSyms, iVec, &
-                     jD, jDen, jE, jR, jS, jSR, jSym, JVEC, k, kRdMem, kSym, l, lu, LWORK, MaxSym, Naa, nb, nBatch, nd, ndim3, nk, &
+integer(kind=iwp) :: iBatch, iE, iS, iSkip(nSym), ISYMA, ISYMB, ISYMD, ISYMG, iSymp, ISYMQ, iSymr, iSymr_Occ, iSyms, iVec, jD, &
+                     jDen, jE, jR, jS, jSR, jSym, JVEC, k, kRdMem, kSym, l, lu, LWORK, MaxSym, Naa, nb, nBatch, nd, ndim3, nk, &
                      Nmax, np, NumB, NumCho(nSym), NumV, nVec
 real(kind=wp) :: TC1X1, TC1X2, TC2X1, TC2X2, TCC1, TCC2, tcoul(2), TCR1, TCR2, TCREO1, TCREO2, TCREO3, TCREO4, texch(2), TOTCPU, &
                  TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), TW1X1, TW1X2, TW2X1, TW2X2, TWC1, TWC2, TWR1, TWR2, &
                  TWREO1, TWREO2, TWREO3, TWREO4
 logical(kind=iwp) :: DoSomeC, DoSomeX
 #ifdef _DEBUGPRINT_
+integer(kind=iwp) :: iSym
 logical(kind=iwp) :: Debug
 #endif
 character(len=50) :: CFmt
@@ -134,6 +136,10 @@ end if
 
 call get_iarray('NumCho',NumCho,nSym)
 
+! Max dimension of an occupied symmetry block (the same value as in CHOSCF_MEM):
+! symmetry block 1 of the jSym=1 vectors also holds X(p,Js) of the diagonal exchange
+Nmax = Cho_Nmax_Occ(nSym,nBas,nDen,pNocc)
+
 ! *************** BIG LOOP OVER VECTORS SYMMETRY *****************
 do jSym=1,MaxSym
 
@@ -158,31 +164,38 @@ do jSym=1,MaxSym
   ! ------------------
   call mma_maxDBLE(LWORK)
 
-  if (MinMem(jSym) > 0) then
-    nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+  if (MinMem(jSym) == 0) then
+    ! REORD: no symmetry block of the vectors of compound symmetry jSym pairs with an occupied irrep
+    ! (CHOSCF_MEM: MinMem = 2*Nab = 0); they contribute nothing, so none are read
+    nVec = 0
+    nBatch = 0
   else
-    ! ***QUIT*** bad initialization
-    write(u6,*) 'Cho_FockTwo: bad initialization'
-    rc = 99
-    call Abend()
-    nVec = -9999 ! dummy assignment - avoid compiler warnings
-  end if
+    if (MinMem(jSym) > 0) then
+      nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+    else
+      ! ***QUIT*** bad initialization
+      write(u6,*) 'Cho_FockTwo: bad initialization'
+      rc = 99
+      call Abend()
+      nVec = -9999 ! dummy assignment - avoid compiler warnings
+    end if
 
-  !...this is ONLY for debug:
-  !      nVec = min(nVec,1)
+    !...this is ONLY for debug:
+    !      nVec = min(nVec,1)
 
-  if (nVec > 0) then
-    nBatch = (NumCho(jSym)-1)/nVec+1
-  else
-    ! ***QUIT*** insufficient memory
-    write(u6,*) 'Cho_FockTwo: Insufficient memory for batch'
-    write(u6,*) 'LWORK= ',LWORK
-    write(u6,*) 'min. mem. need= ',MinMem(jSym)
-    write(u6,*) 'NumCho= ',NumCho(jsym)
-    write(u6,*) 'jsym= ',jsym
-    rc = 205
-    call Abend()
-    nBatch = -9999 ! dummy assignment
+    if (nVec > 0) then
+      nBatch = (NumCho(jSym)-1)/nVec+1
+    else
+      ! ***QUIT*** insufficient memory
+      write(u6,*) 'Cho_FockTwo: Insufficient memory for batch'
+      write(u6,*) 'LWORK= ',LWORK
+      write(u6,*) 'min. mem. need= ',MinMem(jSym)
+      write(u6,*) 'NumCho= ',NumCho(jsym)
+      write(u6,*) 'jsym= ',jsym
+      rc = 205
+      call Abend()
+      nBatch = -9999 ! dummy assignment
+    end if
   end if
 
   ! *************** BATCHING  *****************
@@ -217,12 +230,6 @@ do jSym=1,MaxSym
       end if
     end do
 
-    ! Max dimension of a symmetry block
-    Nmax = 0
-    do iSym=1,nSym
-      if ((NBAS(iSym) > Nmax) .and. (iSkip(iSym) /= 0)) Nmax = NBAS(iSym)
-    end do
-
     call CWTIME(TCR1,TWR1)
 
     iE = 0
@@ -241,8 +248,8 @@ do jSym=1,MaxSym
         NumB = nTri_Elem(nk)
         ! Special trick for the vector L11 ; used to store X(a,Jb)
         if ((ksym == 1) .and. (jSym == 1) .and. DoSomeX) then
-          iE = iE+(Nmax**2)*NumV
-          Wab%SB(iSymp)%A1(1:Nmax**2*NumV) => Wab%A0(iS:iE)
+          iE = iE+max(NumB,Nmax**2)*NumV
+          Wab%SB(iSymp)%A1(1:max(NumB,Nmax**2)*NumV) => Wab%A0(iS:iE)
         else
           iE = iE+NumB*NumV
         end if
@@ -484,12 +491,12 @@ do jSym=1,MaxSym
               ISYMD = ISYMG ! only total symmetric Density
               ISYMA = ISYMB ! block diagonal Fock Matrix
 
-              ! mem used to store the intermediate
-              nd = NBAS(ISYMD)
-              nb = NBAS(ISYMB)
-              XdJb(1:nd*NUMV*nb) => Wab%A0(1:nd*NUMV*nb)
-
               if ((ISYMG > ISYMB) .and. (iSkip(iSymg) /= 0)) then
+
+                ! mem used to store the intermediate (only for a block that is read)
+                nd = NBAS(ISYMD)
+                nb = NBAS(ISYMB)
+                XdJb(1:nd*NUMV*nb) => Wab%A0(1:nd*NUMV*nb)
 
                 ! ---------------------------
                 ! F(a,b) = - D(g,d) * (ad|gb)
@@ -530,9 +537,9 @@ do jSym=1,MaxSym
 
                 end if
 
-              end if
+                nullify(XdJb)
 
-              nullify(XdJb)
+              end if
 
             end if
             nullify(LqJs%SB(ISYMG)%A3)

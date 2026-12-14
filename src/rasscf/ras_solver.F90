@@ -52,9 +52,10 @@ character, allocatable :: Guess_Occ(:,:)
 class(AS_Solver_t), allocatable :: Solver
 
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
-          Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
+          Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_CI_HDiag, Solver_CI_Length, Solver_CI_No_Access, &
+          Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Energy_Tolerance, Solver_Finalize, Solver_Get_CI, &
           Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
-          Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
+          Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -237,6 +238,66 @@ function Solver_Restore_State() result(Done)
   Done = .false.
   if (allocated(Solver)) Done = Solver%restore_state()
 end function Solver_Restore_State
+
+!> CI operations of the solver (AS_Solver: ci_length ...; see there for the
+!> layouts): length of one CI vector (0: no access), get/put the vector of a
+!> state, s = H c with the operator (h1, g2), its diagonal, transition densities
+function Solver_CI_Length() result(n)
+  integer(kind=iwp) :: n
+  n = 0
+  if (allocated(Solver)) n = Solver%ci_length()
+end function Solver_CI_Length
+
+function Solver_CI_No_Access() result(Why)
+  character(len=80) :: Why
+  Why = 'no active-space solver'
+  if (allocated(Solver)) Why = Solver%ci_no_access()
+end function Solver_CI_No_Access
+
+function Solver_Get_CI(iState,c) result(Done)
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(out) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  c(:) = Zero
+  if (allocated(Solver)) Done = Solver%get_ci_vector(iState,c)
+end function Solver_Get_CI
+
+function Solver_Put_CI(iState,c) result(Done)
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(in) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  if (allocated(Solver)) Done = Solver%put_ci_vector(iState,c)
+end function Solver_Put_CI
+
+function Solver_CI_Sigma(h1,g2,c,s) result(Done)
+  real(kind=wp), intent(in) :: h1(:), g2(:), c(:)
+  real(kind=wp), intent(out) :: s(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  s(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_sigma(h1,g2,c,s)
+end function Solver_CI_Sigma
+
+function Solver_CI_HDiag(h1,g2,d) result(Done)
+  real(kind=wp), intent(in) :: h1(:), g2(:)
+  real(kind=wp), intent(out) :: d(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  d(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_hdiag(h1,g2,d)
+end function Solver_CI_HDiag
+
+function Solver_CI_Transition_RDMs(L,R,D,P) result(Done)
+  real(kind=wp), intent(in) :: L(:), R(:)
+  real(kind=wp), intent(out) :: D(:), P(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  D(:) = Zero
+  P(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_transition_rdms(L,R,D,P)
+end function Solver_CI_Transition_RDMs
 
 subroutine Solver_Finalize()
   if (allocated(Solver)) then

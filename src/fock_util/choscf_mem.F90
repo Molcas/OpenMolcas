@@ -32,6 +32,7 @@ subroutine CHOSCF_MEM(nSym,nBas,nD,DoExchange,pNocc,ALGO,REORD,MinMem,lOff1)
 !*****************************************************************
 
 use Index_Functions, only: nTri_Elem
+use Fock_util_interface, only: Cho_Nmax_Occ
 use Cholesky, only: nDimRS
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Integer_Pointer
@@ -42,7 +43,7 @@ integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nD, ALGO
 logical(kind=iwp), intent(in) :: DoExchange(*), REORD
 type(Integer_Pointer), intent(in) :: pNocc(*)
 integer(kind=iwp), intent(out) :: MinMem(nSym), lOff1
-integer(kind=iwp) :: i, iSym, iSymp, j, jSym, ksym, Mabmx(nSym), Moccmx(nSym), MxBas(nSym), Nab, nDen, Nmax, NSab
+integer(kind=iwp) :: i, iSymp, j, jSym, ksym, Mabmx(nSym), Moccmx(nSym), MxBas(nSym), Nab, nDen, Nmax, NSab
 logical(kind=iwp) :: xToDo
 
 !*************************************************
@@ -64,11 +65,8 @@ do j=1,nSym
   end do
 end do
 
-! Max dimension of a read symmetry block
-Nmax = 0
-do iSym=1,nSym
-  if ((NBAS(iSym) > Nmax) .and. (Moccmx(isym) /= 0)) Nmax = NBAS(iSym)
-end do
+! Max dimension of an occupied symmetry block (the same value in CHO_FOCKTWO and CHO_FOCKTWO_RED)
+Nmax = Cho_Nmax_Occ(nSym,nBas,nDen,pNocc)
 
 lOff1 = Nmax*lOff1
 
@@ -148,7 +146,8 @@ do jSym=1,nSym
         end if
       else
 
-        MinMem(jSym) = 2*(Nmax**2)+(Nab-nTri_Elem(nBas(1)))
+        ! block 1 holds L(11) and X(p,Js), the other diagonal blocks, scratch L(r,J,s)
+        MinMem(jSym) = max(nTri_Elem(nBas(1)),Nmax**2)+(Nab-nTri_Elem(nBas(1)))+Nmax**2
         lOff1 = Nmax**2
 
       end if
