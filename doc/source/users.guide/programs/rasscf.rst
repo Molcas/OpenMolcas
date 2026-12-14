@@ -441,6 +441,21 @@ A list of these keywords is given below:
 
 .. class:: keywordlist
 
+:kword:`ENEX`
+  This keyword enables the single-CSF-SCF method. It calculates the energy
+  expectation value using user-provided reduced density matrices (RDMs) and
+  keeps these RDMs fixed during the Super-CI procedure.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: ENEX <advanced>
+              <HELP>
+              This keyword enables the single-CSF-SCF method. It calculates the
+              energy expectation value using user-provided reduced density
+              matrices (RDMs), and keep them fixed during the orbital
+              optimization procedure.
+              </HELP>
+              </KEYWORD>
+
 :kword:`DMPO`
   This keyword is used to produce the FCIDUMP file only.
   The program will deallocate memory and quit in a clean manner.
@@ -580,7 +595,7 @@ A list of these keywords is given below:
   numbers, specifying the number of roots used in the average
   calculation (NROOTS), the dimension of the small CI matrix in
   the Davidson procedure (LROOTS), and possibly a non-zero integer IALL.
-  If IALL\ :math:`\ne`\1 or there is no IALL, the second line gives the index of
+  If IALL\ :math:`\ne`\1 or there is no IALL, the second line gives the indx of
   the states over which the average is taken (NROOTS numbers,
   IROOT). **Note** that the size of the CI matrix, LROOTS, must be at least as
   large as the highest root, IROOT. If, **and only if**, NROOTS\ :math:`>`\1 a third
@@ -3159,8 +3174,6 @@ activating the Stochastic-CASSCF:
        rdmsamplingiters= 1000
        calcrdmonfly= 3 500 500
 
-Optional important keywords are:
-
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" APPEAR="NECI" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: NECI <advanced>
               <HELP>
@@ -3169,6 +3182,8 @@ Optional important keywords are:
               calculations, where the NECI program is executed externally.
               </HELP>
               </KEYWORD>
+
+Optional important keywords are:
 
 .. class:: keywordlist
 
@@ -3446,6 +3461,8 @@ orbital optimization.
 We also implement a state-averaged formulation, in which RDMs from multiple
 electronic states are combined to optimize a common set of molecular orbitals.
 
+The method is triggered by the :kword:`ENEX` keyword (see the optional keyword section above).
+
 .. _UG\:sec\:PTSHF_dependencies:
 
 Dependencies
@@ -3459,36 +3476,14 @@ orbital. This partitioning allows all possible orbital rotations between
 different active orbitals to be considered during orbital optimization.
 Some of the redundant rotations (for example
 between parallel spins on one magnetic center) can be removed by combining
-the orbitals of the same metal center in the same GAS subspace.
-
-An example of the single-CSF-SCF is given below.
-
-.. _UG\:sec\:PTSHF_Keywords:
-
-Input keywords
-..............
-
-:kword:`ENEX`
-  This keyword enables the single-CSF-SCF method. It calculates the energy
-  expectation value using user-provided reduced density matrices (RDMs) and
-  keeps these RDMs fixed during the Super-CI procedure.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
-              %%Keyword: ENEX <advanced>
-              <HELP>
-              This keyword enables the single-CSF-SCF method. It calculates the
-              energy expectation value using user-provided reduced density
-              matrices (RDMs), and keep them fixed during the orbital
-              optimization procedure.
-              </HELP>
-              </KEYWORD>
+the orbitals of the same metal center in the same GAS subspace (see example below).
 
 .. _UG\:sec\:PTSHF_InputExample:
 
 Input Example
 .............
 
-A minimal input example for using state-averaged Perturbatiavely corrected spin adapted HF: ::
+A minimal input example for using state-averaged Perturbatiavely corrected spin adapted HF:
 
   &GATEWAY
    RICD
