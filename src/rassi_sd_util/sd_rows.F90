@@ -151,8 +151,7 @@ subroutine SD_Orb_Sym(nCnfTab,ICNFTAB,NORB,OrbSym,OrbPos)
 
   integer(kind=iwp), intent(in) :: nCnfTab, ICNFTAB(nCnfTab), NORB
   integer(kind=iwp), intent(out) :: OrbSym(NORB), OrbPos(NORB)
-  integer(kind=iwp) :: i, IGAS, IORB, ISYM, N, NSYM
-  integer(kind=iwp) :: nUsed(MxSym)
+  integer(kind=iwp) :: i, IGAS, IORB, ISYM, N, NSYM, nUsed(MxSym)
 
   NSYM = ICNFTAB(7)
   nUsed(:) = 0

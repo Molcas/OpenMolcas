@@ -27,9 +27,8 @@ implicit none
 character(len=8), intent(in) :: WFTP
 integer(kind=iwp), intent(in) :: iState, LSYM, ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NCONF, NDET
 real(kind=wp), intent(in) :: CI(NCONF), SPTRA(*)
-real(kind=wp), intent(inout) :: DET(NDET)
+real(kind=wp), intent(inout) :: DET(NDET), detcoeff(NDET)
 character(len=*), intent(inout) :: detocc(NDET)
-real(kind=wp), intent(inout) :: detcoeff(NDET)
 integer(kind=iwp) :: IMODE
 real(kind=wp), allocatable :: CTMP(:)
 
