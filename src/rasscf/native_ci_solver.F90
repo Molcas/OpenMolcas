@@ -137,7 +137,7 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
   use RAS_CI_Dens, only: RAS_PDMs
   use sxci, only: IDXSX
   use CI_Lib_Info, only: CI_Lib_Space
-  use Constants, only: One, Zero
+  use Constants, only: Zero, One
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
