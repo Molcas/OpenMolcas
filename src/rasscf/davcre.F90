@@ -193,6 +193,7 @@ do ITERSX=1,ITMAX
         HH(KDIMH+nTri_Elem(ISEL)) = HH(KDIMH+1)
         HH(KDIMH+1) = SWAP
       end if
+      E(1) = HH(KDIMH+1)
     end if
 
     if (IPRLEV >= DEBUG) then
