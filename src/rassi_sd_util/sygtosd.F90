@@ -9,39 +9,36 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CISYG,CISD,detocc,detcoeff,SPTRA)
+subroutine SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CISYG,NDET,CISD,detocc,detcoeff,SPTRA)
 
 use BLAS_wrappers, only: dgemm_
+use SD_Rows, only: SD_Det_Occ, SD_Occ_Text, SD_Row_Dims
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
-#include "intent.fh"
-
 implicit none
-integer(kind=iwp), intent(in) :: ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*)
+integer(kind=iwp), intent(in) :: ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NDET
 real(kind=wp), intent(in) :: CISYG(*), SPTRA(*)
-real(kind=wp), intent(_OUT_) :: CISD(*), detcoeff(*)
-character(len=*), intent(_OUT_) :: detocc(*)
-integer(kind=iwp) :: I, IBLK, ICNF, idet, IEL, IEL1, IEL2, IERR, IFORM, IFSB, IMORS, IOCC, IOEND, IORB, IOSTA, IPART, IPOS, IREST, &
-                     ISBSTR, ISORB, ISPART, ISPD, ISPEND, ISPN, ISPSTA, ISST, ISUM, ISYGEND, ISYGSTA, IWORD, IWRD, JSST, KCNF, &
-                     KCNFINF, KFSB, KGSLIM, KGSORB, KHSHMAP, KMRSSBS, KSPN, KSPNINF, KSSTARR, KSSTTB, LSPTRA, LSYM, MAXOP, MINOP, &
-                     MORSBITS, MXBLK, NACTEL, NAPART, NASPRT, NBLK, NCLSD, NCNF, NCPL, NFSB, NHEAD, NHSHMAP, NO, NOCC, NOP, NOPEN, &
-                     NORB, NSP, NSPD, NSSTP, NSYM, NWRD
-integer(kind=iwp), allocatable :: ndim(:), OccArr(:), OrbArr(:), SBSET(:), SSArr(:), STArr(:)
+! (detocc, detcoeff: set for the determinants of configurations with CSFs)
+real(kind=wp), intent(inout) :: CISD(NDET), detcoeff(NDET)
+character(len=*), intent(inout) :: detocc(NDET)
+integer(kind=iwp) :: IBLK, ICNF, idet, IERR, IFSB, IMORS, IOEND, IOSTA, IPART, IPOS, ISBSTR, ISORB, ISPART, ISPD, ISPEND, ISPSTA, &
+                     ISST, ISUM, ISYGEND, ISYGSTA, JSST, KCNFINF, KFSB, KGSLIM, KGSORB, KHSHMAP, KMRSSBS, KSPNINF, KSSTARR, &
+                     KSSTTB, LSPTRA, LSYM, MAXOP, MINOP, MORSBITS, MXBLK, NAPART, NASPRT, NBLK, NCNF, NCPL, NFSB, NHEAD, NHSHMAP, &
+                     NO, NOP, NOPEN, NORB, NSP, NSPD, NSSTP, NSYM
+integer(kind=iwp), allocatable :: ndim(:), OccArr(:), SBSET(:), SSArr(:), STArr(:)
 real(kind=wp), allocatable :: BLK(:)
 character, allocatable :: occ(:)
 integer(kind=iwp), external :: OCC2MRS
 
 ! Unbutton the configuration table:
-NACTEL = ICNFTAB(3)
 NORB = ICNFTAB(4)
 MINOP = ICNFTAB(5)
 MAXOP = ICNFTAB(6)
 NSYM = ICNFTAB(7)
 LSYM = ICNFTAB(8)
 NAPART = ICNFTAB(9)
-IFORM = ICNFTAB(10)
 NHEAD = 10
 KGSORB = NHEAD+1
 KGSLIM = KGSORB+(NSYM+1)*(NAPART+1)
@@ -79,7 +76,6 @@ do NOPEN=MINOP,MAXOP
 end do
 ! A variety of small temporary arrays used:
 call mma_allocate(BLK,MXBLK,Label='BLK')
-call mma_allocate(ORBARR,NACTEL,Label='OrbArr')
 call mma_allocate(OCCARR,2*NORB,Label='OccArr')
 call mma_allocate(STARR,NASPRT,Label='STArr')
 call mma_allocate(NDIM,NASPRT,Label='nDim')
@@ -96,20 +92,8 @@ end do
 ! Loop over nr of open shells.
 ISYGEND = 0
 do NOPEN=MINOP,MAXOP
-  NCLSD = (NACTEL-NOPEN)/2
-  if (NCLSD < 0) cycle
-  if (2*NCLSD+NOPEN /= NACTEL) cycle
-  NOCC = NCLSD+NOPEN
-  if (NOCC > NORB) cycle
-  NCNF = ICNFTAB(KCNFINF+3*(LSYM-1+NSYM*(NOPEN-MINOP)))
+  call SD_Row_Dims(ICNFTAB(1),ICNFTAB,ISPNTAB(1),ISPNTAB,NOPEN,NCNF,NCPL,NSPD)
   if (NCNF == 0) cycle
-  KCNF = ICNFTAB(KCNFINF+3*(LSYM-1+NSYM*(NOPEN-MINOP))+1)
-  NWRD = ICNFTAB(KCNFINF+3*(LSYM-1+NSYM*(NOPEN-MINOP))+2)
-  NCPL = ISPNTAB(KSPNINF+6*(NOPEN-MINOP)+1)
-  NSPD = ISPNTAB(KSPNINF+6*(NOPEN-MINOP)+2)
-  KSPN = ISPNTAB(KSPNINF+6*(NOPEN-MINOP)+4)
-  if (NSPD == 0) cycle
-  if (NCPL == 0) cycle
   ! ISYGSTA=1st element of each block
   NBLK = NCPL*NCNF
   ISYGSTA = ISYGEND+1
@@ -124,52 +108,7 @@ do NOPEN=MINOP,MAXOP
   ! correct position of each CI coefficient.
   IBLK = 0
   ! Loop over configurations
-  IWORD = 0 ! dummy initialize
   do ICNF=1,NCNF
-    if (IFORM == 1) then
-      ORBARR(1:NOCC) = ICNFTAB(KCNF+NWRD*(ICNF-1):KCNF+NWRD*(ICNF-1)+NOCC-1)
-    else if (IFORM == 2) then
-      IEL2 = 0
-      IEL1 = NCLSD
-      do IORB=1,NORB
-        IOCC = ICNFTAB(KCNF-1+IORB+NWRD*(ICNF-1))
-        if (IOCC == 1) then
-          IEL1 = IEL1+1
-          ORBARR(IEL1) = IORB
-        else
-          IEL2 = IEL2+1
-          ORBARR(IEL2) = IORB
-        end if
-      end do
-    else if (IFORM == 3) then
-      do IEL=1,NOCC
-        IWRD = (3+IEL)/4
-        IREST = (3+IEL)-4*IWRD
-        if (IREST == 0) IWORD = ICNFTAB(KCNF-1+IWRD+NWRD*(ICNF-1))
-        IORB = mod(IWORD,256)
-        IWORD = IWORD/256
-        ORBARR(IEL) = IORB
-      end do
-    else if (IFORM == 4) then
-      IEL2 = 0
-      IEL1 = NCLSD
-      do IORB=1,NORB
-        IWRD = (IORB+14)/15
-        IREST = IORB+14-15*IWRD
-        if (IREST == 0) IWORD = ICNFTAB(KCNF-1+IWRD+NWRD*(ICNF-1))
-        IOCC = mod(IWORD,4)
-        IWORD = IWORD/4
-        if (IOCC == 1) then
-          IEL1 = IEL1+1
-          ORBARR(IEL1) = IORB
-        else
-          IEL2 = IEL2+1
-          ORBARR(IEL2) = IORB
-        end if
-      end do
-    end if
-
-    !TEST write(u6,'(1x,a,10i5)') 'Configuration:',(ORBARR(iel),iel=1,nocc)
     !TEST write(u6,*) ' Loop over spin determinants.'
     ! Loop over spin determinants
     do ISPD=1,NSPD
@@ -177,36 +116,8 @@ do NOPEN=MINOP,MAXOP
       IBLK = IBLK+1
       ! count the determinants
       idet = idet+1
-      ! Construct occupation number array:
-      OCCARR(:) = 0
-      do IEL=1,NCLSD
-        IORB = ORBARR(IEL)
-        OCCARR(2*IORB-1) = 1
-        OCCARR(2*IORB) = 1
-      end do
-      do I=1,NOPEN
-        ! Spin of each electron is coded as 1 for alpha, 0 for beta.
-        ISPN = ISPNTAB(KSPN-1+I+NOPEN*(ISPD-1))
-        IEL = NCLSD+I
-        ISORB = 2*ORBARR(IEL)-ISPN
-        OCCARR(ISORB) = 1
-      end do
-      ! Identify substrings:
-      ! Loop over active partitions. Subdivide as needed into subpartitions.
-      !TEST write(u6,*) ' Identify substrings.'
-      !TEST write(u6,'(1x,a,10i5)') 'Occupation array:',(OCCARR(isorb),isorb=1,2*norb)
-      ! construct occupation array in 0,u,d,2 format
-      do IORB=1,2*norb-1,2
-        if ((OCCARR(IORB) == 1) .and. (OCCARR(1+IORB) == 1)) then
-          occ((IORB+1)/2) = '2'
-        else if ((OCCARR(IORB) == 1) .and. (OCCARR(1+IORB) == 0)) then
-          occ((IORB+1)/2) = 'u'
-        else if ((OCCARR(IORB) == 0) .and. (OCCARR(1+IORB) == 1)) then
-          occ((IORB+1)/2) = 'd'
-        else if ((OCCARR(IORB) == 0) .and. (OCCARR(1+IORB) == 0)) then
-          occ((IORB+1)/2) = '0'
-        end if
-      end do
+      call SD_Det_Occ(ICNFTAB(1),ICNFTAB,ISPNTAB(1),ISPNTAB,NOPEN,ICNF,ISPD,NORB,OCCARR)
+      call SD_Occ_Text(NORB,OCCARR,occ)
 
       IOEND = 0
       ISPEND = 0
@@ -287,8 +198,7 @@ do NOPEN=MINOP,MAXOP
       end do
       if (IERR /= 0) then
         write(u6,*) ' SYGTOSD Error: Hash map returned the wrong FS block!'
-        write(u6,'(1x,a,8I8)') 'NOPEN,ICNF,ISPN:',NOPEN,ICNF,ISPN
-        write(u6,'(1x,a,20I3)') 'Configuration:',(ORBARR(IEL),IEL=1,NACTEL)
+        write(u6,'(1x,a,8I8)') 'NOPEN,ICNF,ISPD:',NOPEN,ICNF,ISPD
         write(u6,'(1x,a,20I3)') 'Determinant:',(OCCARR(ISORB),ISORB=1,2*NORB)
         write(u6,'(1x,a,10I5)') 'Substring type combination:',(STARR(ISPART),ISPART=1,NASPRT)
         write(u6,'(1x,a,10I5)') 'Substring combination:',(SSARR(ISPART),ISPART=1,NASPRT)
@@ -313,7 +223,6 @@ do NOPEN=MINOP,MAXOP
   ! End of loop over nr of open shells
 end do
 call mma_deallocate(BLK)
-call mma_deallocate(ORBARR)
 call mma_deallocate(OCCARR)
 call mma_deallocate(STARR)
 call mma_deallocate(NDIM)

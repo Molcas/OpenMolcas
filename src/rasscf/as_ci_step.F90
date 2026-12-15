@@ -40,6 +40,7 @@ module AS_CI_Step
 use rasscf_global, only: CBLBM, CRVEC, Emy, Ener, ExFac, IADR15, iCIonly, iCIRFRoot, IfCRPR, iOrbTyp, iPCMRoot, iRoot, ITER, &
                          ITERCI, KSDFT, l_casdft, lRoots, n_Det, NAC, nAcPar, nAcpr2, nroots, RotMax, S
 use RAS_Solver, only: Active_Fock, Last_Info, Problem, Solver, Solver_State_RDMs
+use SO_Check_Mod, only: SO_Check_Requested, SO_CI_Check
 use rctfld_module, only: lRF
 use DWSol, only: DWSol_root, DWSolv
 use generic_CI, only: CI_solver_t
@@ -245,6 +246,8 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
     call Solver%solve(Problem,Energy,Info)
     nSolve = nSolve+1
     ENER(1:lRoots,ITER) = Energy(:)
+    ! development check of the solver's CI operations (MOLCAS_SO_CHECK=YES)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_CI_Check(Energy)
     ITERCI = Info%nMicro
     Last_Info = Info
     call mma_deallocate(Energy)

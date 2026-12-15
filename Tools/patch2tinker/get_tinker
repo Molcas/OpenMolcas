@@ -15,7 +15,10 @@
 
 # Tinker version to which the QM/MM patch can be applied
 TINKERVERSION='tinker-6.3.3'
-TINKERSHA256='380a920d363c6e1a96976e60a3373d1fd344406be179f30caf170c8dc85fb64c'
+# SHA-256 of the uncompressed tar file, not of the .tar.gz: the same tar
+# is distributed with different gzip compressions (the Tinker site and
+# the Molcas mirror differ), which give different .tar.gz checksums
+TINKERSHA256='209f68090a5c050fd9e9f6d6914d7ee1fad367f54bfa114ce525289627b5e56b'
 TINKERURL="https://dasher.wustl.edu/tinker/downloads/$TINKERVERSION.tar.gz"
 PATCH=patch_$TINKERVERSION.diff
 
@@ -42,7 +45,8 @@ Options:
   -r N        try "make all" up to N times (default: 1), to work around
               intermittent compiler crashes
 
-The tarball checksum is always verified (SHA-256: $TINKERSHA256).
+The checksum of the uncompressed tarball is always verified
+(SHA-256 of $TINKERVERSION.tar: $TINKERSHA256).
 When done, set the environment variable TINKER to DIR/tinker/bin
 (not needed if DIR is the OpenMolcas directory).
 EOF
@@ -148,17 +152,21 @@ mkdir -p "$PREFIX" || die "cannot create $PREFIX"
 cd "$PREFIX" || exit 2
 PREFIX=`pwd`
 
-# Checksum helper
+# Checksum helper: SHA-256 of the uncompressed contents of a .tar.gz file
+# ("bad" if it cannot be decompressed)
 sha256() {
   if which sha256sum > /dev/null 2>&1 ; then
-    sha256sum "$1" | cut -d ' ' -f 1
+    sumcmd='sha256sum'
   elif which shasum > /dev/null 2>&1 ; then
-    shasum -a 256 "$1" | cut -d ' ' -f 1
+    sumcmd='shasum -a 256'
   elif which openssl > /dev/null 2>&1 ; then
-    openssl dgst -sha256 "$1" | sed 's/.*= *//'
+    sumcmd='openssl dgst -sha256'
   else
     echo unknown
+    return
   fi
+  gzip -t "$1" > /dev/null 2>&1 || { echo bad ; return ; }
+  gzip -dc "$1" | $sumcmd | sed -e 's/.*= *//' -e 's/ .*//'
 }
 
 # Make sure a verified tarball is available, sets TARBALL
@@ -187,8 +195,10 @@ get_tarball() {
   sum=`sha256 "$TARBALL"`
   if [ "$sum" = "unknown" ] ; then
     echo "WARNING: no SHA-256 tool found, the tarball cannot be verified."
+  elif [ "$sum" = "bad" ] ; then
+    die "$TARBALL is not a valid gzip file."
   elif [ "$sum" != "$TINKERSHA256" ] ; then
-    die "checksum mismatch for $TARBALL (got $sum, expected $TINKERSHA256)."
+    die "checksum mismatch for the uncompressed contents of $TARBALL (got $sum, expected $TINKERSHA256)."
   fi
 }
 
