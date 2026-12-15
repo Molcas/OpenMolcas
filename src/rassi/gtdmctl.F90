@@ -17,11 +17,12 @@ use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
-                        RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Label, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, &
-                        RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, &
-                        RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
-                        RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, &
-                        RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+                        RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Check, RASSI_CI_Det_Label, RASSI_CI_Det_Out, &
+                        RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, &
+                        RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Out_Setup, RASSI_CI_Overlap, RASSI_CI_Pair_Close, &
+                        RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, &
+                        RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, &
+                        RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -31,9 +32,9 @@ use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM, Level
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
 use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
-use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, &
-                 ISTAT, iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, &
-                 NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, sonatnstate, TDYS
+use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, ISTAT, LSYM1, &
+                 LSYM2, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, &
+                 RASTYP, SAVEDENS, sonatnstate, TDYS
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetOcc, wfn_DetOcc_OR
@@ -51,29 +52,27 @@ implicit none
 real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), OVLP(NSTATE,NSTATE), DYSAMPS(NSTATE,NSTATE)
 integer(kind=iwp), intent(in) :: JOB1, JOB2, NZ
 integer(kind=iwp), intent(inout) :: IDISK
-integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, &
-                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPBra, &
-                     MPKet, MPLET1, MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, &
-                     NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, &
-                     NTDM1, NTDM2, NTRAD, Tra_Lib
-real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
-                 HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
-logical(kind=iwp) :: Chk_CI_Lib, DCH_Sides, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, &
-                     Need_SD, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib, Use_Spn_Lib
+integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, iAug, IEMPTY, IGO, iGraph2, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, &
+                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, MPBra, MPKet, MPLET1, &
+                     MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, NDET1, NDET2, &
+                     nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, &
+                     NTRAD, Tra_Lib
+real(kind=wp) :: BEi, BEij, BEj, DYNORM, DYSAMP, DysAmpRef, ECORE, fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, OVERLAP_RASSI, SIJ
+logical(kind=iwp) :: Chk_CI_Lib, Chk_Out, DCH_Sides, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, &
+                     mstate_dens, Need_SD, Out_Lib1, Out_Lib2, Out_Own, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, &
+                     Use_R2_Lib, Use_Spn_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
 real(kind=wp), pointer :: DET1(:), DET2(:)
-real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSA(:), DCHSM(:), &
-                              DCHSRef(:), detcoeff1(:), detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), &
-                              DYSZZ(:), FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), &
-                              mixed_1p_wtdm(:,:,:), RT2M(:), RT2MAB(:), RT2MRef(:), SpinG(:,:,:), SpnTDM(:,:), TDM2(:), TDMAB(:), &
-                              TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), &
-                              TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
+real(kind=wp), allocatable :: CI1(:), CI2(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), CRef(:), DCHSA(:), DCHSM(:), DCHSRef(:), &
+                              detcoeff1(:), detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), DYSZZ(:), &
+                              FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), &
+                              RT2M(:), RT2MAB(:), RT2MRef(:), SpinG(:,:,:), SpnTDM(:,:), TDM2(:), TDMAB(:), TDMZZ(:), TRA1(:), &
+                              TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
-character(len=NASHT+1), allocatable :: detocc(:)
+character(len=NASHT+1), allocatable :: detocc(:), OccRef(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
-integer(kind=iwp), external :: IsFreeUnit
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_
@@ -242,16 +241,6 @@ end if
 
 if (JOB1 /= JOB2) then
   ! Transform to biorthonormal orbital system
-  if (DoGSOR) then
-    call FCopy(trim(JBNAME(JOB2)),'JOBGS',ierr)
-    call DANAME(LUIPH,'JOBGS')
-    IAD = 0
-    call IDAFile(LUIPH,2,ITOC15,30,IAD)
-    IAD = ITOC15(2)
-    call DDAFile(LUIPH,1,CMO2,nCMO,IAD)
-    call DACLOS(LUIPH)
-  end if !DoGSOR
-
   call mma_allocate(TRA1,nTRA,Label='TRA1')
   call mma_allocate(TRA2,nTRA,Label='TRA2')
   call FINDT(CMO1,CMO2,TRA1,TRA2)
@@ -432,7 +421,6 @@ else
   NCONF2 = 1
 end if
 call mma_allocate(CI2,NCONF2,Label='CI2')
-if (DoGSOR) call mma_allocate(CI2_o,NCONF2,Label='CI2_o')
 
 ! Determinant structures ('tables') of JOB2
 if (.not. doDMRG) then
@@ -479,8 +467,20 @@ Use_DCH_Lib = (.not. doDMRG) .and. (IF20 .or. IF02) .and. DCHS .and. (WFTP1 == '
 DCH_Sides = Use_DCH_Lib .and. (MPLET1 == MPLET2)
 Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib .or. Use_DCH_Lib) .and. CI_Verify('SIGMA')
 Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_DCH_Lib .or. &
-                  (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) .or. Chk_CI_Lib .or. CIH5 .or. &
-          (PRCI .and. (JOB1 /= JOB2))
+                  (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) .or. Chk_CI_Lib
+! The determinant output (PRCI, CIH5) of the GENERAL states from the CI
+! library (RASSI_CI_Det_Out), in the rows of RASSI's determinant code; under
+! MOLCAS_CI_VERIFY=SIGMA compared row by row with PREPSD. With Faroald the
+! states of a JobIph need its determinant space at their M_S: that of the
+! pair if it has one (for the second JobIph of a same-graph pair the one of
+! the first, iGraph2), else one of their own (Out_Own).
+Out_Lib1 = (.not. doDMRG) .and. (WFTP1 == 'GENERAL') .and. (CIH5 .or. (PRCI .and. (JOB1 /= JOB2)))
+Out_Lib2 = (.not. doDMRG) .and. (WFTP2 == 'GENERAL') .and. (JOB1 /= JOB2) .and. (CIH5 .or. PRCI)
+Out_Own = .false.
+if (Out_Lib1 .or. Out_Lib2) Out_Own = RASSI_CI_Out_Setup(Use_CI_Lib .or. Use_Det_Lib .or. Use_Dys_Lib .or. DCH_Sides)
+Chk_Out = (Out_Lib1 .or. Out_Lib2) .and. CI_Verify('SIGMA')
+iGraph2 = iState2
+if (Use_CI_Lib) iGraph2 = iState1
 if (Use_Det_Lib) then
   call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
   nDL1 = CI_Lib_Det_nDet(LSYM1)
@@ -513,6 +513,12 @@ Tra_Lib = RASSI_CI_Tra_Lib(Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use
 call mma_allocate(DETTOT1,NDET1,NSTAT(JOB1),Label='DETTOT1')
 call mma_allocate(DETTOT2,NDET2,NSTAT(JOB2),Label='DETTOT2')
 call mma_allocate(detocc,max(nDet1,nDet2),label='detocc')
+if (Chk_Out) then
+  call mma_allocate(OccRef,max(nDet1,nDet2),label='OccRef')
+  call mma_allocate(CRef,max(nDet1,nDet2),label='CRef')
+end if
+if (Out_Lib1 .and. Out_Own) &
+  call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
 
 ! Loop over the states of JOBIPH nr JOB1
 do IST=1,NSTAT(JOB1)
@@ -540,7 +546,18 @@ do IST=1,NSTAT(JOB1)
     end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState1,LSYM1,NCONF1,CI1,nDL1,DLTOT1(:,IST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(1,IST,LSYM1,NCONF1,CI1)
-    if (Need_SD) call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
+    if (Need_SD .or. (Out_Lib1 .and. Chk_Out)) &
+      call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,NDET1,DET1,detocc(1:NDET1),detcoeff1,TRANS1)
+    if (Out_Lib1) then
+      if (Chk_Out) then
+        OccRef(1:NDET1) = detocc(1:NDET1)
+        CRef(1:NDET1) = detcoeff1(:)
+      end if
+      detocc(:) = ''
+      detcoeff1(:) = Zero
+      call RASSI_CI_Det_Out(iState1,LSYM1,MSPROJ1,NCONF1,CI1,CNFTAB1(1),CNFTAB1,SPNTAB1(1),SPNTAB1,NDET1,detocc(1:NDET1),detcoeff1)
+      if (Chk_Out) call RASSI_CI_Det_Check(NDET1,OccRef(1:NDET1),CRef(1:NDET1),detocc(1:NDET1),detcoeff1)
+    end if
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -569,15 +586,12 @@ do IST=1,NSTAT(JOB1)
   end if
 end do
 
-if (DoGSOR) then
-  call mma_allocate(Theta1,NCONF2,Label='Theta1')
-  Theta1(:) = Zero
-end if
-
 !-------------------------------------------------------------
 
 ! the states of JOB2 in the same determinant space (their own CSFs)
 if (Use_Det_Lib) &
+  call RASSI_CI_Det_Setup(iState2,nIrrep,NACTE2,MPLET2,MSPROJ2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL12,NELE32)
+if (Out_Lib2 .and. Out_Own) &
   call RASSI_CI_Det_Setup(iState2,nIrrep,NACTE2,MPLET2,MSPROJ2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL12,NELE32)
 if (Use_Dys_Lib .or. DCH_Sides) &
   call RASSI_CI_Dys_Init(2,NSTAT(JOB2),iState2,nIrrep,NACTE2,MPLET2,MSPROJ2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep), &
@@ -592,7 +606,6 @@ do JST=1,NSTAT(JOB2)
     else
       CI2(1) = One
     end if
-    if (DoGSOR) CI2_o(:) = CI2(:)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
@@ -607,7 +620,18 @@ do JST=1,NSTAT(JOB2)
     end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState2,LSYM2,NCONF2,CI2,nDL2,DLTOT2(:,JST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(2,JST,LSYM2,NCONF2,CI2)
-    if (Need_SD) call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
+    if (Need_SD .or. (Out_Lib2 .and. Chk_Out)) &
+      call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,NDET2,DET2,detocc(1:NDET2),detcoeff2,TRANS2)
+    if (Out_Lib2) then
+      if (Chk_Out) then
+        OccRef(1:NDET2) = detocc(1:NDET2)
+        CRef(1:NDET2) = detcoeff2(:)
+      end if
+      detocc(:) = ''
+      detcoeff2(:) = Zero
+      call RASSI_CI_Det_Out(iGraph2,LSYM2,MSPROJ2,NCONF2,CI2,CNFTAB2(1),CNFTAB2,SPNTAB2(1),SPNTAB2,NDET2,detocc(1:NDET2),detcoeff2)
+      if (Chk_Out) call RASSI_CI_Det_Check(NDET2,OccRef(1:NDET2),CRef(1:NDET2),detocc(1:NDET2),detcoeff2)
+    end if
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -645,13 +669,6 @@ job2_loop: do JST=1,NSTAT(JOB2)
     if (.not. doDMRG) then
       DET1 => DETTOT1(1:NDET1,IST)
       DET2 => DETTOT2(1:NDET2,JST)
-    end if
-
-    if (doGSOR) then
-      if (JOB1 /= JOB2) then
-        Dot_prod = DDOT_(NCONF2,CI1,1,CI2,1)
-        THETA1(:) = THETA1(:)+Dot_prod*CI2(:)
-      end if
     end if
 
     ! Calculate whatever type of GTDM that was requested, unless
@@ -979,20 +996,6 @@ job2_loop: do JST=1,NSTAT(JOB2)
       HAM(ISTATE,JSTATE) = HIJ
       HAM(JSTATE,ISTATE) = HIJ
 
-      ! SI-PDFT related code for "second_time" case
-      if (second_time) then
-        Energies(:) = Zero
-        call DANAME(LUIPH,'JOBGS')
-        IAD = 0
-        call IDAFILE(LUIPH,2,ITOC15,30,IAD)
-        IAD = ITOC15(6)
-        call DDAFILE(LUIPH,2,Energies,NSTAT(JOB1),IAD)
-        do i=1,NSTAT(JOB1)
-          HAM(i,i) = Energies(i)
-        end do
-        call DACLOS(LUIPH)
-      end if
-
       if (IPGLOB >= 4) then
         write(u6,'(1x,a,2I5)') ' ISTATE, JSTATE:',ISTATE,JSTATE
         write(u6,'(1x,a,f16.8)') ' HZERO=',HZERO
@@ -1049,103 +1052,6 @@ if (JOB1 == JOB2) then
     end do
   end do
 end if
-
-if (DoGSOR) then
-  if (job1 /= job2) then
-    dot_prod = DDOT_(NCONF2,THETA1,1,THETA1,1)
-    Norm_Fac = One/sqrt(dot_prod)
-    THETA1(:) = Norm_Fac*THETA1(:)
-
-    !Write theta1 to file.
-    LUCITH = IsFreeUnit(87)
-    !Open(87,file='CI_THETA', action='write',iostat=ios)
-    call Molcas_Open(LUCITH,'CI_THETA')
-    do i=1,NCONF2
-      write(LUCITH,*) Theta1(i)
-    end do
-    close(LUCITH)
-
-    ! Now we need to build the other states.
-    call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    do JST=2,NSTAT(JOB2)
-      JSTATE = ISTAT(JOB2)-1+JST
-      call READCI(JSTATE,iState2,NCONF2,CI2)
-      CI2_o(:) = CI2(:)
-      DET2(:) = Zero
-      if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
-      call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
-
-      call mma_allocate(ThetaN,NCONF2,Label='ThetaN')
-      ThetaN(:) = Zero
-      Norm_Fac = DDOT_(NCONF2,THETA1,1,CI2_o,1)
-      ThetaN(:) = ThetaN(:)-Norm_Fac*THETA1(:)
-
-      LUCITH = IsFreeUnit(LUCITH)
-      call Molcas_Open(LUCITH,'CI_THETA')
-      !open(87,file='CI_THETA',action='read',iostat=ios)
-      if (JST-1 >= 2) then
-        do i=1,NCONF2
-          read(LUCITH,*) dot_prod ! dummy
-        end do
-      end if
-      call mma_allocate(ThetaM,NCONF2,Label='ThetaM')
-      do IST=2,JST-1
-        ! Read in previous theta vectors
-        do i=1,NCONF2
-          read(LUCITH,*) ThetaM(i)
-        end do
-        Dot_prod = DDOT_(NCONF2,ThetaM,1,CI2_o,1)
-        ThetaN(:) = ThetaN(:)-Dot_prod*ThetaM(:)
-
-      end do
-      call mma_deallocate(detcoeff2)
-      close(LUCITH)
-      ! Normalize
-      dot_prod = DDOT_(NCONF2,ThetaN,1,ThetaN,1)
-      Norm_Fac = One/sqrt(dot_prod)
-      ThetaN(:) = Norm_Fac*ThetaN(:)
-
-      !dot_prod = DDOT_(NCONF2,THETA1,1,THETA1,1)
-      !dot_prod = DDOT_(NCONF2,ThetaN,1,THETA1,1)
-      !dot_prod = DDOT_(NCONF2,ThetaN,1,ThetaN,1)
-
-      ! Write to file
-      LUCITH = IsFreeUnit(LUCITH)
-      call Molcas_Open(LUCITH,'CI_THETA')
-      call Append_file(LUCITH)
-      !open(87,file='CI_THETA',position='append',iostat=ios,action='write')
-      do i=1,nConf2
-        write(LUCITH,*) ThetaN(i)
-      end do
-      close(LUCITH)
-      ! Deallocate
-      call mma_deallocate(ThetaN)
-    end do
-    ! Copy to new IPH file
-    LUCITH = IsFreeUnit(LUCITH)
-    call Molcas_Open(LUCITH,'CI_THETA')
-    !open(87,file='CI_THETA',iostat=ios,action='read')
-    call DANAME(LUIPHn,'JOBGS')
-    IAD = 0
-    call IDAFILE(LUIPHn,2,ITOC15,30,IAD)
-    IAD = ITOC15(4)
-    do i=1,ISTAT(JOB1)-1
-      do j=1,nCONF2
-        read(LUCITH,*) ThetaM(i)
-      end do
-      call DDafile(LUIPHn,1,ThetaM,nCONF2,IAD)
-    end do
-
-    IAD = ITOC15(4)
-    call DDAFILE(LUIPHn,2,ThetaM,nCONF2,IAD)
-    call DDAFILE(LUIPHn,2,ThetaM,nCONF2,IAD)
-
-    close(LUCITH)
-    call DACLOS(LUIPHn)
-    call mma_deallocate(ThetaM)
-  end if
-  call mma_deallocate(Theta1)
-end if !DoGSOR
 
 if (IPGLOB >= 4) then
   write(u6,*) 'full SF-HAMILTONIAN'
@@ -1204,8 +1110,14 @@ if (Use_Det_Lib) then
 end if
 call mma_deallocate(DETTOT2)
 call mma_deallocate(detocc)
+call mma_deallocate(OccRef,safe='*')
+call mma_deallocate(CRef,safe='*')
+if (Out_Own) then
+  call CI_Lib_Det_Close()
+  if (Out_Lib1) call CI_Space_Free(CI_Lib_Space(iState1)%Space)
+  if (Out_Lib2) call CI_Space_Free(CI_Lib_Space(iState2)%Space)
+end if
 call mma_deallocate(CI2)
-if (DoGSOR) call mma_deallocate(CI2_o)
 call mma_deallocate(CI1)
 if ((IF10 .or. IF01) .and. DYSO) then
   call mma_deallocate(DYSCOF)
