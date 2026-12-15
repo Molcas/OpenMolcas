@@ -108,8 +108,8 @@ if (MODE == 0) then
   call mma_allocate(LISTS,NLSTOT,LABEL='LISTS')
   call MKLIST(LISTS,NLSTOT)
   GradSav = do_grad
-  ! with gradients, MSTATE(iRlxRoot) = iRlxRoot (checked in PROCINP), so this selects state iRlxRoot
-  if ((MSTATE(JSTATE) /= iRlxRoot) .and. (.not. IFMSCOUP)) do_grad = .false.
+  ! iRlxRoot is the CASPT2 state of the relaxation root (PROCINP)
+  if ((JSTATE /= iRlxRoot) .and. (.not. IFMSCOUP)) do_grad = .false.
   call DENS(IVECX,NDMAT,NSTATE,DMAT,UEFF)
   do_grad = GradSav
   call mma_deallocate(LISTS)
@@ -301,7 +301,7 @@ if (IPRGLB >= USUAL) then
   Label = 'Mltpl  0'
   call RdOne(iRc,iOpt,Label,iComp,Scr,iSyLbl)
   if (iRc == 0) then
-    lSave = MSTATE(JSTATE) == irlxroot
+    lSave = JSTATE == iRlxRoot
     call Charge(nSym,nBas,bName,CNAT,OCC,Scr,2,FullMlk,lSave)
   end if
   call mma_deallocate(Scr)
@@ -331,7 +331,7 @@ call Prpt()
 !nf
 !------- ESPF analysis
 call DecideOnESPF(Do_ESPF)
-lSave = MSTATE(JSTATE) == irlxroot
+lSave = JSTATE == iRlxRoot
 if (Do_ESPF) call espf_analysis(lSave)
 !nf
 

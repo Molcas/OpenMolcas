@@ -182,31 +182,38 @@ do jSym=1,MaxSym
   ! ------------------
   call mma_maxDBLE(LWORK)
 
-  if (MinMem(jSym) > 0) then
-    nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+  if (MinMem(jSym) == 0) then
+    ! REORD: no symmetry block of the vectors of compound symmetry jSym pairs with an occupied irrep
+    ! (CHOSCF_MEM: MinMem = 2*Nab = 0); they contribute nothing, so none are read
+    nVec = 0
+    nBatch = 0
   else
-    ! ***QUIT*** bad initialization
-    write(u6,*) 'Cho_FTwo_MO: bad initialization'
-    rc = 99
-    call Abend()
-    nVec = -9999 ! dummy assignment - avoid compiler warnings
-  end if
+    if (MinMem(jSym) > 0) then
+      nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+    else
+      ! ***QUIT*** bad initialization
+      write(u6,*) 'Cho_FTwo_MO: bad initialization'
+      rc = 99
+      call Abend()
+      nVec = -9999 ! dummy assignment - avoid compiler warnings
+    end if
 
-  !...this is ONLY for debug:
-  !nVec = min(nVec,1)
+    !...this is ONLY for debug:
+    !nVec = min(nVec,1)
 
-  if (nVec > 0) then
-    nBatch = (NumCho(jSym)-1)/nVec+1
-  else
-    ! ***QUIT*** insufficient memory
-    write(u6,*) 'Cho_FTwo_MO: Insufficient memory for batch'
-    write(u6,*) 'LWORK= ',LWORK
-    write(u6,*) 'min. mem. need= ',MinMem(jSym)
-    write(u6,*) 'NumCho= ',NumCho(jsym)
-    write(u6,*) 'jsym= ',jsym
-    rc = 205
-    call Abend()
-    nBatch = -9999 ! dummy assignment
+    if (nVec > 0) then
+      nBatch = (NumCho(jSym)-1)/nVec+1
+    else
+      ! ***QUIT*** insufficient memory
+      write(u6,*) 'Cho_FTwo_MO: Insufficient memory for batch'
+      write(u6,*) 'LWORK= ',LWORK
+      write(u6,*) 'min. mem. need= ',MinMem(jSym)
+      write(u6,*) 'NumCho= ',NumCho(jsym)
+      write(u6,*) 'jsym= ',jsym
+      rc = 205
+      call Abend()
+      nBatch = -9999 ! dummy assignment
+    end if
   end if
 
   ! *************** BATCHING  *****************

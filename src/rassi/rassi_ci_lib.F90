@@ -22,17 +22,20 @@
 module RASSI_CI_Lib
 
 use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
-use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_DCHS, CI_Lib_Det_Dens, CI_Lib_Det_Init, &
-                       CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, &
-                       CI_Lib_File_To_Basis, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_DCHS, CI_Lib_Det_Dens, CI_Lib_Det_Find, &
+                       CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_Phase, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, &
+                       CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
+                       CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
 use CI_Verify_Options, only: CI_Verify
 use Cntrl, only: CILib, CILib_Kw
 use Index_Functions, only: nTri_Elem
+use Molcas, only: MxSym
 use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
 use rassi_data, only: NISH, NOSH, RS_nAsh => NASH
+use SD_Rows, only: SD_Det_Occ, SD_Occ_Text, SD_Orb_Sym, SD_Row_Dims
 use Symmetry_Info, only: Mul, nIrrep
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -57,10 +60,11 @@ real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
-          RASSI_CI_DCHS, RASSI_CI_Det_Label, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, &
-          RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
-          RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, &
-          RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_DCHS, RASSI_CI_Det_Check, RASSI_CI_Det_Label, RASSI_CI_Det_Out, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, &
+          RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Out_Setup, &
+          RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
+          RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
+          RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -862,5 +866,140 @@ subroutine RASSI_CI_Det_Label(nDet,Occ,C)
   call Add_Info('RASSI_DETOUT',Val,3,8)
 
 end subroutine RASSI_CI_Det_Label
+
+!> Does the determinant output of the states of a JobIph need a Faroald
+!> setup of its own: the library is Faroald and the pair has none
+!> (Has_Setup: the pair set up Faroald for this JobIph, same graph, spin
+!> pair, Dyson or DCHS sides)
+function RASSI_CI_Out_Setup(Has_Setup) result(Own)
+
+  logical(kind=iwp) :: Own
+  logical(kind=iwp), intent(in) :: Has_Setup
+
+  call RASSI_CI_Lib_Init()
+  Own = CI_Lib_Is(CI_Lib_Faroald) .and. (.not. Has_Setup)
+
+end function RASSI_CI_Out_Setup
+
+!> The determinant expansion of the CSF vector CI (symmetry LSym, nConf
+!> CSFs, in the order of the files) of a state of the CI graph of iGraph at
+!> M_S = ms2/2, from the CI library, in the rows of RASSI's determinant
+!> output (PRCI, CIH5): the determinants of the configuration table ICnfTab
+!> (MKCONF) and the spin table ISpnTab (PROTOSD) in the order of SD_Rows;
+!> Occ(k) their 0/u/d/2 strings (with the leading blank of a list-directed
+!> write), C(k) their coefficients. The orbitals of the table are ordered
+!> by RAS partition, then symmetry; a row is the product of the creation
+!> operators of its orbitals from the last one down, the beta before the
+!> alpha one of an orbital (RASSI's SD phase), the library's list is in
+!> the canonical phase over the levels of iGraph: the sign between them is
+!> CI_Lib_Det_Phase. Rows past those with CSFs (configurations without
+!> CSFs at this spin) keep the values of the caller. Every determinant of
+!> the library's list with a coefficient must be a row.
+subroutine RASSI_CI_Det_Out(iGraph,LSym,ms2,nConf,CI,nCnfTab,ICnfTab,nSpnTab,ISpnTab,nDet,Occ,C)
+
+  integer(kind=iwp), intent(in) :: iGraph, LSym, ms2, nConf, nCnfTab, ICnfTab(nCnfTab), nSpnTab, ISpnTab(nSpnTab), nDet
+  real(kind=wp), intent(in) :: CI(nConf)
+  character(len=*), intent(inout) :: Occ(nDet)
+  real(kind=wp), intent(inout) :: C(nDet)
+  integer(kind=iwp) :: a, b, i, iCnf, iDet, iOpen, iSpd, k, nCnf, nCpl, nD, nOff(MxSym), nOrb, nSpd
+  character(len=48) :: Txt
+  integer(kind=iwp), allocatable :: DA(:), DB(:), Lev(:), OccArr(:), OrbPos(:), OrbSym(:)
+  real(kind=wp), allocatable :: DC(:)
+  logical(kind=iwp), allocatable :: Used(:)
+  character, allocatable :: Str(:)
+  real(kind=wp), parameter :: Thr = 1.0e-12_wp
+
+  call RASSI_CI_Lib_Init()
+  nOrb = ICnfTab(4)
+  ! the level of every orbital of the table
+  call mma_allocate(OrbSym,max(1,nOrb),Label='OrbSym')
+  call mma_allocate(OrbPos,max(1,nOrb),Label='OrbPos')
+  call mma_allocate(Lev,max(1,nOrb),Label='Lev')
+  call SD_Orb_Sym(nCnfTab,ICnfTab,nOrb,OrbSym,OrbPos)
+  nOff(1) = 0
+  do i=2,MxSym
+    nOff(i) = nOff(i-1)+count(OrbSym(1:nOrb) == i-1,kind=iwp)
+  end do
+  do i=1,nOrb
+    Lev(i) = CI_Lib_Space(iGraph)%Level(nOff(OrbSym(i))+OrbPos(i))
+  end do
+  call mma_deallocate(OrbSym)
+  call mma_deallocate(OrbPos)
+
+  call CI_Lib_Det_List(iGraph,LSym,ms2,nConf,CI,nD,DA,DB,DC)
+  call mma_allocate(Used,max(1,nD),Label='Used')
+  Used(:) = .false.
+  call mma_allocate(OccArr,2*max(1,nOrb),Label='OccArr')
+  call mma_allocate(Str,max(1,nOrb),Label='Str')
+  iDet = 0
+  do iOpen=ICnfTab(5),ICnfTab(6)
+    call SD_Row_Dims(nCnfTab,ICnfTab,nSpnTab,ISpnTab,iOpen,nCnf,nCpl,nSpd)
+    do iCnf=1,nCnf
+      do iSpd=1,nSpd
+        iDet = iDet+1
+        if (iDet > nDet) then
+          write(Txt,'(A,I0)') 'rows ',nDet
+          call SysAbendMsg('RASSI_CI_Det_Out','more determinants than rows:',' '//trim(Txt))
+        end if
+        call SD_Det_Occ(nCnfTab,ICnfTab,nSpnTab,ISpnTab,iOpen,iCnf,iSpd,nOrb,OccArr)
+        a = 0
+        b = 0
+        do i=1,nOrb
+          if (OccArr(2*i-1) == 1) a = ibset(a,Lev(i)-1)
+          if (OccArr(2*i) == 1) b = ibset(b,Lev(i)-1)
+        end do
+        k = CI_Lib_Det_Find(nD,DA,DB,a,b)
+        if (k > 0) then
+          C(iDet) = real(CI_Lib_Det_Phase(nOrb,Lev,a,b),kind=wp)*DC(k)
+          Used(k) = .true.
+        else
+          C(iDet) = Zero
+        end if
+        call SD_Occ_Text(nOrb,OccArr,Str)
+        write(Occ(iDet),*) Str
+      end do
+    end do
+  end do
+  if (nD > 0) then
+    if (any((.not. Used(1:nD)) .and. (abs(DC(1:nD)) > Thr))) then
+      write(Txt,'(A,I0)') 'missing determinants: ',count((.not. Used(1:nD)) .and. (abs(DC(1:nD)) > Thr),kind=iwp)
+      call SysAbendMsg('RASSI_CI_Det_Out','a determinant of the CI library is not a row of the output:',' '//trim(Txt))
+    end if
+  end if
+  call mma_deallocate(Lev)
+  call mma_deallocate(OccArr)
+  call mma_deallocate(Str)
+  call mma_deallocate(Used)
+  call mma_deallocate(DA)
+  call mma_deallocate(DB)
+  call mma_deallocate(DC)
+
+end subroutine RASSI_CI_Det_Out
+
+!> MOLCAS_CI_VERIFY=SIGMA: the determinant output of RASSI_CI_Det_Out (Occ,
+!> C) compared row by row with that of PREPSD (OccRef, CRef): equal strings,
+!> coefficients within 1e-10
+subroutine RASSI_CI_Det_Check(nDet,OccRef,CRef,Occ,C)
+
+  integer(kind=iwp), intent(in) :: nDet
+  character(len=*), intent(in) :: OccRef(nDet), Occ(nDet)
+  real(kind=wp), intent(in) :: CRef(nDet), C(nDet)
+  integer(kind=iwp) :: k
+  real(kind=wp) :: Dev
+  character(len=48) :: Txt
+  ! reported once per run (CI_Chk_Report_Dev)
+  logical(kind=iwp), save :: Done = .false.
+
+  do k=1,nDet
+    if (Occ(k) /= OccRef(k)) then
+      write(Txt,'(A,I0)') 'first different row ',k
+      call SysAbendMsg('RASSI_CI_Det_Check','the determinant strings differ from those of PREPSD:',' '//trim(Txt))
+    end if
+  end do
+  Dev = Zero
+  if (nDet > 0) Dev = maxval(abs(C(:)-CRef(:)))
+  call CI_Chk_Report_Dev('RASSI determinant output: CI library vs PREPSD',Dev,1.0e-10_wp,Done)
+
+end subroutine RASSI_CI_Det_Check
 
 end module RASSI_CI_Lib

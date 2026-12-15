@@ -134,6 +134,9 @@ type InputTable
   ! HDCH  implies HDIRect: a serial analytic gradient (also MS, XMS, RMS, XDW, NAC) that cannot keep two copies of case H
   !       in memory keeps case H in chunks (formed again in every gradient pass, slower) instead of storing it on disk
   logical(kind=iwp) :: SchurHChunks = .false.
+  ! SGSP  with the Schur solver: precondition its PCG by a symmetric Gauss-Seidel sweep over cases 1-11 in case order
+  !       (Eisenstat's trick) instead of the diagonal; falls back to the diagonal if that is not positive
+  logical(kind=iwp) :: SchurSGS = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -478,6 +481,9 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('HDCH')
         Input%SchurDirectH = .true.
         Input%SchurHChunks = .true.
+
+      case ('SGSP')
+        Input%SchurSGS = .true.
 
       case ('HDMA')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
@@ -882,6 +888,10 @@ subroutine readin_CASPT2(LuIn,nSym)
   if (FullPCG) then
     if (SchurKey) then
       call WarningMessage(2,'SCHUr and FULLpcg cannot be used together')
+      call Quit_OnUserError()
+    end if
+    if (Input%SchurSGS) then
+      call WarningMessage(2,'SGSPrec and FULLpcg cannot be used together')
       call Quit_OnUserError()
     end if
     Input%Schur = .false.

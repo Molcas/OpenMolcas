@@ -71,7 +71,7 @@ Using |molcas| together with :program:`Tinker`
 
 * At any time, with the ":command:`molcas get_tinker`" command (the script is :file:`Tools/patch2tinker/get_tinker` in the sources). By default it installs :program:`TINKER` in :file:`$MOLCAS/tinker`, run :command:`molcas get_tinker -h` for the available options, e.g. ``-p DIR`` to install it somewhere else, ``-t FILE`` to use a tarball that was downloaded beforehand, or ``-y`` to run without asking for confirmation.
 
-In both cases, the integrity of the downloaded tarball is verified with its SHA-256 checksum.
+In both cases, the integrity of the downloaded tarball is verified with the SHA-256 checksum of its uncompressed contents, so that the tarball from the TINKER web site and differently compressed copies of it are all accepted.
 
 .. [#fn1] https://dasher.wustl.edu/tinker/
 

@@ -39,8 +39,8 @@ use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iSym, J, nCore(mxSym), nDiff, NFI, NSD
-logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RootOK
+integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iRlxRootIn, iSym, J, nCore(mxSym), nDiff, NFI, NSD
+logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RlxAbsent, RootOK
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
@@ -48,6 +48,8 @@ logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
+! iRlxRootIn: relaxation root as a root number (RASSCF numbering); iRlxRoot is the CASPT2 state of that root
+! RlxAbsent: the relaxation root is not one of the CASPT2 states
 ! RootOK: with ONLY, the relaxation root is the ONLY root
 ! OrderOK: the CASPT2 states are the RASSCF roots in RASSCF order (needed by analytic gradients)
 ! Env: Environment
@@ -343,18 +345,26 @@ do I=1,NSTATE
 end do
 
 ! Relax root selection
+! RLXRoot is a root number, as in RASSCF: the CASPT2 input, else the root RASSCF relaxes ('Relax CASSCF root', which
+! CASPT2 itself writes only as a root number, in GRDCLS; NumGradRoot is not used, since after a CASPT2 run it is the
+! state number of that run). iRlxRoot is the CASPT2 state of that root (ROOT2STATE); default: the last state.
+! A root that is not a CASPT2 state is an input error for gradients, NAC, geometry optimizations and an explicit
+! RLXRoot (checked below, once these are known); otherwise the last state is used, with a warning.
 
-iRlxRoot = -1
-call Qpg_iScalar('NumGradRoot',Is_iRlxRoot_Set)
-if (Is_iRlxRoot_Set) call Get_iScalar('NumGradRoot',iRlxRoot)
-if (Input%RlxRoot > 0) iRlxRoot = Input%RlxRoot
-if (iRlxRoot == -1) iRlxRoot = NSTATE
-if (iRlxRoot > NSTATE) then
-  if (IPRGLB >= TERSE) then
-    call WarningMessage(1,'Too large iRlxRoot.')
-    write(u6,*) ' Reset to NSTATE=',NSTATE
-  end if
+iRlxRootIn = 0
+call Qpg_iScalar('Relax CASSCF root',Is_iRlxRoot_Set)
+if (Is_iRlxRoot_Set) call Get_iScalar('Relax CASSCF root',iRlxRootIn)
+if (Input%RlxRoot > 0) iRlxRootIn = Input%RlxRoot
+RlxAbsent = .false.
+if (iRlxRootIn <= 0) then
   iRlxRoot = NSTATE
+else
+  iRlxRoot = 0
+  if (iRlxRootIn <= size(ROOT2STATE,kind=iwp)) iRlxRoot = ROOT2STATE(iRlxRootIn)
+  if (iRlxRoot == 0) then
+    RlxAbsent = .true.
+    iRlxRoot = NSTATE
+  end if
 end if
 
 !***********************************************************************
@@ -749,7 +759,7 @@ if (do_grad) then
 
   ! The gradient interface works in RASSCF root order: CASPT2 writes the CI and state Lagrangians (PT2_Lag) with one
   ! column per state, which MCLR reads as one column per state-averaged root, and the roots of the gradient or NAC
-  ! ('Relax CASSCF root', iRoot1, iRoot2) are passed on as state numbers, which MCLR takes as root numbers. Both are
+  ! (iRoot1, iRoot2) are passed on as state numbers, which MCLR takes as root numbers. Both are
   ! right only if the states are all the state-averaged roots in the CIRoot order (MSTATE = IROOT) and the requested
   ! roots have the same number in both lists. Otherwise an explicit request is an input error, and the implicit one of
   ! a geometry optimization falls back to numerical gradients.
@@ -776,12 +786,28 @@ if (do_grad) then
   call put_iScalar('mp2prpt',2)
 end if
 
+! the relaxation root must be a CASPT2 state when it is used (see the relax root selection above)
+if (RlxAbsent) then
+  if (input%GRDT .or. input%NAC .or. (isStructure() == 1) .or. (Input%RlxRoot > 0)) then
+    write(u6,'(1X,A,I4,A)') 'The relaxation root (RLXRoot) ',iRlxRootIn,' is not one of the CASPT2 states.'
+    call warningMessage(2,'The relaxation root (RLXRoot) must be one of the CASPT2 states.')
+    call quit_onUserError()
+  else if (IPRGLB >= TERSE) then
+    call WarningMessage(1,'The relaxation root is not a CASPT2 state.')
+    write(u6,'(1X,A,I4,A,I4,A)') 'Root ',iRlxRootIn,' is not one of the CASPT2 states; state ',iRlxRoot,' is used instead.'
+  end if
+end if
+! with the CASPT2 states not in root order, say which state the relaxation root is
+if ((IPRGLB >= TERSE) .and. (.not. RlxAbsent) .and. (iRlxRootIn > 0)) then
+  if (any(MSTATE(1:NSTATE) /= [(I,I=1,NSTATE)])) &
+    write(u6,'(1X,A,I4,A,I4)') 'Relaxation root ',iRlxRootIn,' = CASPT2 state ',iRlxRoot
+end if
+
 ! Without MS coupling, ONLY computes one state (state NLYROOT, root MSTATE(NLYROOT)); its gradient is the only one that
-! is computed (PRPCTL tests iRlxRoot == MSTATE(JSTATE)) and the only energy that is defined, so the relaxation root of
-! a gradient or a geometry optimization must be that root
+! is computed (PRPCTL tests JSTATE == iRlxRoot) and the only energy that is defined, so the relaxation root of a
+! gradient or a geometry optimization must be that root
 if ((NLYROOT /= 0) .and. (.not. do_nac) .and. (do_grad .or. (isStructure() == 1))) then
-  RootOK = NLYROOT <= NSTATE
-  if (RootOK) RootOK = MSTATE(NLYROOT) == iRlxRoot
+  RootOK = NLYROOT == iRlxRoot
   if (.not. RootOK) then
     call warningMessage(2,'With ONLY, RlxRoot must be the ONLY root.')
     call quit_onUserError()
