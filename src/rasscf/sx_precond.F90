@@ -212,13 +212,13 @@ end subroutine SX_Precond_Apply
 subroutine SX_Precond_Free()
 ! Releases the factorizations and work blocks (no-op if not allocated).
 
-  if (allocated(PV)) call mma_deallocate(PV)
-  if (allocated(PE)) call mma_deallocate(PE)
-  if (allocated(PW)) call mma_deallocate(PW)
-  if (allocated(PL)) call mma_deallocate(PL)
-  if (allocated(PR)) call mma_deallocate(PR)
-  if (allocated(PT1)) call mma_deallocate(PT1)
-  if (allocated(PT2)) call mma_deallocate(PT2)
+  call mma_deallocate(PV,safe='*')
+  call mma_deallocate(PE,safe='*')
+  call mma_deallocate(PW,safe='*')
+  call mma_deallocate(PL,safe='*')
+  call mma_deallocate(PR,safe='*')
+  call mma_deallocate(PT1,safe='*')
+  call mma_deallocate(PT2,safe='*')
 
 end subroutine SX_Precond_Free
 
