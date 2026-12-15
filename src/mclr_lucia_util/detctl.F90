@@ -11,7 +11,7 @@
 
 subroutine DetCtl()
 
-use MCLR_Lucia_Data, only: FnCSF2SD, i12, ICISTR, idc, IDIAG, iST, L_iSpin, L_nActEl, L_nElec3, L_nHole1, L_nRs1, L_nRs2, L_nRs3, &
+use MCLR_Lucia_Data, only: FnCSF2SD, i12, ICISTR, idc, IDIAG, L_iSpin, L_nActEl, L_nElec3, L_nHole1, L_nRs1, L_nRs2, L_nRs3, &
                            L_nSym, L_STSym, LuCSF2SD, MS2, NOCSF, NOPART, pINT1, PSSIGN
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, One
@@ -28,7 +28,6 @@ nopart = 0
 mxr4tp = 0
 idiag = 1
 icistr = 1
-ist = 1
 i12 = 2
 MS2 = L_iSpin-1
 if (ms2 /= 0) then

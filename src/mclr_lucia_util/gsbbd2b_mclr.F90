@@ -12,7 +12,7 @@
 !***********************************************************************
 
 subroutine GSBBD2B_MCLR(RHO2,IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,JBTP,NJA,NJB,IAGRP,IBGRP,NGAS,IAOC,IBOC,JAOC,JBOC,SB,CB, &
-                        NOBPTS,IOBPTS,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,X,NSM,IUSEAB,CJRES,SIRES,NORB,ieaw)
+                        NOBPTS,IOBPTS,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,X,NSM,IUSEAB,CJRES,SIRES,NORB)
 ! alpha-beta contribution to two-particle density matrix
 ! from given c-block and s-block.
 !
@@ -63,13 +63,13 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: RHO2(*)
 integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, NIA, NIB, JASM, JATP, JBSM, JBTP, NJA, NJB, IAGRP, IBGRP, IAOC(*), &
-                                 IBOC(*), JAOC(*), JBOC(*), NOBPTS(3,*), IOBPTS(3,*), MAXK, NSM, IUSEAB, NORB, ieaw
+                                 IBOC(*), JAOC(*), JBOC(*), NOBPTS(3,*), IOBPTS(3,*), MAXK, NSM, IUSEAB, NORB
 integer(kind=iwp), intent(out) :: NGAS
 real(kind=wp), intent(in) :: SB(*), CB(*)
 integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(_OUT_) :: XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), CJRES(*), SIRES(*)
-integer(kind=iwp) :: IDOCOMP, II, IJSM, IJTYP, IKABTC, IKORD, IOFF, ISM, ITP(3), ITYP, itype, JJ, JOFF, JSM, JTP(3), JTYP, KABOT, &
-                     KAEND, KATOP, KBBOT, KBEND, KBTOP, KLSM, KLTYP, KOFF, KSM, KTP(3), KTYP, LKABTC, LOFF, LSM, LTP(3), LTYP, NI, &
+integer(kind=iwp) :: IDOCOMP, II, IJSM, IJTYP, IKABTC, IKORD, IOFF, ISM, ITP(3), ITYP, JJ, JOFF, JSM, JTP(3), JTYP, KABOT, KAEND, &
+                     KATOP, KBBOT, KBEND, KBTOP, KLSM, KLTYP, KOFF, KSM, KTP(3), KTYP, LKABTC, LOFF, LSM, LTP(3), LTYP, NI, &
                      NIJTYP, NJ, NK, NKABTC, NKAEFF, NKASTR, NKBSTR, NKLTYP, NL
 
 NGAS = 3
@@ -77,8 +77,6 @@ NGAS = 3
 ! Symmetry of allowed excitations
 IJSM = Mul(IASM,JASM)
 KLSM = Mul(IBSM,JBSM)
-itype = 2
-if (ieaw == 1) itype = 3
 if ((IJSM == 0) .or. (KLSM == 0)) return
 ! Types of SX that connects the two strings
 call SXTYP_GAS(NKLTYP,KTP,LTP,NGAS,IBOC,JBOC)
@@ -159,7 +157,7 @@ do IJTYP=1,NIJTYP
 
           call ABTOR2(SIRES,CJRES,LKABTC,NKBSTR,X,NI,NJ,NK,NL,NKBSTR,I4,XI4S,I2,XI2S,IKORD)
           ! contributions to Rho2(ij,kl) has been obtained, scatter out
-          call ADTOR2_MCLR(RHO2,X,itype,NI,IOFF,NJ,JOFF,NK,KOFF,NL,LOFF,NORB)
+          call ADTOR2_MCLR(RHO2,X,2,NI,IOFF,NJ,JOFF,NK,KOFF,NL,LOFF,NORB)
 
         end do
       end do

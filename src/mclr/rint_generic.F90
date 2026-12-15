@@ -12,7 +12,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine RInt_Generic(rkappa,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco,jspin)
+subroutine RInt_Generic(rkappa,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco)
 !                          ~
 ! Constructs  F  = <0|[E  ,H]|0> (+ <0|[[E  , Kappa],H]|0>)
 !              pq       pq                pq
@@ -37,7 +37,7 @@ implicit none
 ! rMOs (nMOs >= the number of active integrals for CASSCF, else any size): inout as before, the
 ! non-ChoFock path (Pickmo_MCLR) writes only the symmetry-allowed elements, the others keep the
 ! callers' contents
-integer(kind=iwp), intent(in) :: nMOs, iDSym, jSpin
+integer(kind=iwp), intent(in) :: nMOs, iDSym
 real(kind=wp), intent(in) :: rkappa(nDens), reco
 real(kind=wp), intent(inout) :: rMOs(nMOs), Q(nDens), FockI(nDens), FockA(nDens)
 real(kind=wp), intent(out) :: Fock(nDens)
@@ -78,7 +78,7 @@ if (.not. NewCho) then  ! Cho-MO
   MT1(:) = Zero
   MT2(:) = Zero
 
-  call R2ElInt(rkappa,MT1,MT2,focki,focka,idSym,ReCo,Fact,jspin)
+  call R2ElInt(rkappa,MT1,MT2,focki,focka,idSym,ReCo,Fact)
 # ifdef _DEBUGPRINT_
   write(LuWr,*) 'MT1=',DDot_(nmba,MT1,1,MT1,1)
   write(LuWr,*) 'MT2=',DDot_(nmba,MT2,1,MT2,1)

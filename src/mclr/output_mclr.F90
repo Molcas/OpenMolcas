@@ -40,7 +40,7 @@ use MckDat, only: sLength
 use ipPage, only: ipclose, ipget, ipin, W
 use MCLR_Data, only: Hss, lDisp, LuTEMP, nConf1, nDensC, nHess
 use Orbital_Spaces, only: nSym
-use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp, nTPert
+use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -51,7 +51,7 @@ integer(kind=iwp), intent(in) :: iKapDisp(nDisp), isigdisp(nDisp), iCiDisp(nDisp
                                  iRHSCiDisp(nDisp)
 logical(kind=iwp), intent(in) :: converged(8)
 integer(kind=iwp) :: iDis, iDisk, iDisp, iDum, ielec(3), iLen, Indx, iOpt, ipCIP1, ipCIP2, ipRP1, ipRP2, ipSP, iRC, iSym, jDisp, &
-                     jSpin, kDisp, kSpin, kSym, ldisp2(8), Length, Lu_10, mSym, nConfm, nHss, Pstate_sym
+                     kDisp, kSym, ldisp2(8), Length, Lu_10, mSym, nConfm, nHss, Pstate_sym
 real(kind=wp) :: Fact, Pola(6), rTempC1, rTempC2, rTempC3, rTempK1, rTempK2, rTempK3
 logical(kind=iwp) :: CI
 character(len=8) :: Label
@@ -130,13 +130,7 @@ do iSym=1,nSym
 
   do jDisp=1,lDisp(iSym)
     iDisp = iDisp+1
-    jspin = 0
-    if (btest(nTPert(idisp),0)) jSpin = 1
-    if (jspin == 0) then
-      nconf1 = ncsf(Pstate_sym)
-    else
-      nconf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
-    end if
+    nconf1 = ncsf(Pstate_sym)
 
     !------------------------------------------------------------------*
     !                                                                  *
@@ -225,13 +219,7 @@ do iSym=1,nSym
       ! E    = k   E   k   + F   k   +  F   k
       !  Resp
 
-      kspin = 0
-      if (btest(nTPert(kdisp+ksym),0)) kSpin = 1
-      if (kspin == 0) then
-        nconf1 = ncsf(PState_Sym)
-      else
-        nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
-      end if
+      nconf1 = ncsf(PState_Sym)
       if (.not. lCalc(kDisp+ksym)) cycle
 
       !write(u6,*) 'kDisp+kSym',kDisp+kSym

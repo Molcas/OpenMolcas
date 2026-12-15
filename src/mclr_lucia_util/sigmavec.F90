@@ -20,8 +20,8 @@ subroutine SigmaVec(C,HC,kic)
 ! This routine is just a setup routine for memory etc
 
 use Str_Info, only: CNSM, DTOC, ITYP_Dummy, nElec, NOCTYP, STR
-use MCLR_Lucia_Data, only: i12, IASTFI, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, ist, ITSOB, L_nSym, MAXI, MAXK, MNR1IC, MXINKA, &
-                           MXR3IC, MXSB, MXSOOB, NOCSF, NOPART, NTSOB, PSSIGN, Square, XISPSM
+use MCLR_Lucia_Data, only: i12, IASTFI, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, ITSOB, L_nSym, MAXI, MAXK, MNR1IC, MXINKA, MXR3IC, &
+                           MXSB, MXSOOB, NOCSF, NOPART, NTSOB, PSSIGN, Square, XISPSM
 use CandS, only: ICSM, ICSPC, ISSM, ISSPC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -253,7 +253,7 @@ if (ICISTR == 1) then
   call RASSG4(C,HC,CB,SB,pC2,CIOIO,SIOIO,ICSM,ISSM,CBLTP,SBLTP,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,NAEL,IATP,NBEL,IBTP,NOCTPA,NOCTPB, &
               L_nSym,NTSOB,IBTSOB,ITSOB,MAXK,MAXI,LSCR1,LSCR1,INSCR,pCJRES,pSIRES,Str(IATP)%EL1,Str(IATP)%EL3,Str(IBTP)%EL1, &
               Str(IBTP)%EL3,IDC,OOS(:,1),OOS(:,2),OOS(:,3),OOS(:,4),OOS(:,5),OOS(:,6),OOS(:,7),OOS(:,8),OOS(:,9),OOS(:,10),I1, &
-              XI1S,I2,XI2S,I3,XI3S,I4,XI4S,IDOH2,SVST,PSSIGN,LLUC,LLUHC,IST,pCJRES,pSIRES,NOPARt,Square)
+              XI1S,I2,XI2S,I3,XI3S,I4,XI4S,IDOH2,SVST,PSSIGN,LLUC,LLUHC,pCJRES,pSIRES,NOPARt,Square)
 
 else
   call SysHalt('sigmavec')

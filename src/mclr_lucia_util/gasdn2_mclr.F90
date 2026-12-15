@@ -15,7 +15,7 @@
 subroutine GASDN2_MCLR(I12,RHO1,RHO2,R,L,CB,SB,C2,ICOCOC,ISOCOC,ICSM,ISSM,ICBLTP,ISBLTP,NACOB,NSSOA,NSSOB,NAEL,IAGRP,NBEL,IBGRP, &
                        IOCTPA,IOCTPB,NOCTPA,NOCTPB,NSM,MXPNGAS,NOBPTS,IOBPTS,MAXK,MAXI,LC,LS,CSCR,SSCR,NGAS,NELFSPGPA,NELFSPGPB, &
                        IDC,ISOOSC,NSOOSC,ISOOSE,NSOOSE,ICOOSC,NCOOSC,ICOOSE,NCOOSE,IASOOS,IACOOS,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S, &
-                       X,RHO1S,LUL,LUR,PSL,PSR,ieaw,n1,n2)
+                       X,RHO1S,LUL,LUR,PSL,PSR,n1,n2)
 ! Jeppe Olsen, Winter of 1991
 ! GAS modifications, August 1995
 !
@@ -69,7 +69,7 @@ implicit none
 integer(kind=iwp), intent(in) :: I12, NOCTPA, NOCTPB, ICOCOC(NOCTPA,NOCTPB), ISOCOC(NOCTPA,NOCTPB), ICSM, ISSM, ICBLTP(*), &
                                  ISBLTP(*), NACOB, NSM, NSSOA(NOCTPA,NSM), NSSOB(NOCTPB,NSM), NAEL, IAGRP, NBEL, IBGRP, IOCTPA, &
                                  IOCTPB, MXPNGAS, NOBPTS(*), IOBPTS(*), MAXK, MAXI, LC, LS, NELFSPGPA(3,*), NELFSPGPB(3,*), IDC, &
-                                 LUL, LUR, ieaw, n1, n2
+                                 LUL, LUR, n1, n2
 real(kind=wp), intent(inout) :: RHO1(*), RHO2(*)
 real(kind=wp), intent(in) :: R(*), L(*), PSL, PSR
 real(kind=wp), intent(_OUT_) :: CB(*), SB(*), C2(*), CSCR(*), SSCR(*), XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), RHO1S(*)
@@ -217,7 +217,7 @@ outer: do
               call GSDNBB2_MCLR(I12,RHO1,RHO2,IIASM,IIATP,IIBSM,IIBTP,JJASM,JJATP,JJBSM,JJBTP,NGAS,NELFSPGPA(:,IOCTPA-1+IIATP), &
                                 NELFSPGPB(:,IOCTPB-1+IIBTP),NELFSPGPA(:,IOCTPA-1+JJATP),NELFSPGPB(:,IOCTPB-1+JJBTP),NAEL,NBEL, &
                                 IAGRP,IBGRP,SB(ISOFF),CB(ICOFF),C2,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S,I2,XI2S,I3, &
-                                XI3S,I4,XI4S,X,NSM,NIIA,NIIB,NJJA,NJJB,NACOB,RHO1S,ieaw,n1,n2)
+                                XI3S,I4,XI4S,X,NSM,NIIA,NIIB,NJJA,NJJB,NACOB,RHO1S,n1,n2)
             end do
             ! Transpose or scale R block to restore order ??
             if (RTRP(NRPERM+1) == 1) then

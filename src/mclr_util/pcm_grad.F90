@@ -694,7 +694,7 @@ subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
   ! Note that ipCIOUT will be weighted with (2)W_SOLV
   call dswap_(nRoots,weight,1,W_SOLV,1)
   Weight(:) = Two*Weight(:)
-  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,DZMO,size(DZMO,kind=iwp),rdum,1,rdum,1,ipCI,ipCIOUT, &
+  call CISigma_sa(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,DZMO,size(DZMO,kind=iwp),rdum,1,rdum,1,ipCI,ipCIOUT, &
                   .false.)
   Weight(:) = Half*Weight(:)
   call dswap_(nRoots,weight,1,W_SOLV,1)
@@ -758,7 +758,7 @@ subroutine PCM_grad_CLag(mode,ipCI,ipCID)
   !! state averaged quantities (ipCID is overwritten)
   !! it is not actually state-averaged; it is solvent density, so use W_SOLV
   call dswap_(nRoots,weight,1,W_SOLV,1)
-  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,SCFcont,nDens,rtmp,1,rtmp,1,ipCI,ipCID,.false.)
+  call CISigma_sa(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,SCFcont,nDens,rtmp,1,rtmp,1,ipCI,ipCID,.false.)
   call dswap_(nRoots,weight,1,W_SOLV,1)
 
   !! consider the weight of the derivative
