@@ -270,17 +270,28 @@ fi
 # Tinker compilation
 # (the variables given in the command line override the Makefile)
 mkdir -p ../bin
-MAKEVARS="TINKERDIR=$PREFIX/tinker BINDIR=$PREFIX/tinker/bin F77=$TKFC"
+MAKEVARS="TINKERDIR=$PREFIX/tinker BINDIR=$PREFIX/tinker/bin"
+# GNU Fortran 15 rejects Tinker's mixed use of procedure arguments (e.g. a
+# function passed where a subroutine is expected), -fallow-argument-mismatch
+# (GNU Fortran 10 and later) turns that back into a warning. The flag goes into
+# F77 so that the compilation flags of the Tinker Makefile are kept.
+TKFC_FLAGS=''
+TESTDIR=`mktemp -d` || die "could not create a temporary directory."
+printf '      end\n' > "$TESTDIR/t.f"
+if $TKFC -fallow-argument-mismatch -c "$TESTDIR/t.f" -o "$TESTDIR/t.o" > /dev/null 2>&1 ; then
+  TKFC_FLAGS='-fallow-argument-mismatch'
+fi
+rm -rf "$TESTDIR"
 echo "Now relax during the compilation."
 make clean > /dev/null || exit 3
 i=1
 while true ; do
-  make -j "$JOBS" $MAKEVARS all && break
+  make -j "$JOBS" $MAKEVARS "F77=$TKFC $TKFC_FLAGS" all && break
   [ $i -ge $RETRIES ] && die "Tinker compilation failed."
   i=`expr $i + 1`
   echo "Compilation failed, attempt $i of $RETRIES"
 done
-make $MAKEVARS rename || exit 3
+make $MAKEVARS "F77=$TKFC $TKFC_FLAGS" rename || exit 3
 
 if [ ! -x "$PREFIX/tinker/bin/tkr2qm_s" ] ; then
   die "tkr2qm_s was not produced."
