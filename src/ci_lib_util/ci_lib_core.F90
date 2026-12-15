@@ -82,8 +82,9 @@ use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layo
                          MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
 use Molcas, only: MxAct, MxGAS, MxLev, MxSym
 use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
-use sguga, only: CIS, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_Explicit_Block, SG_Free, &
-                 SG_Level_Map, SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
+use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_CSF_StepVec, &
+                 SG_Explicit_Block, SG_Free, SG_Level_Map, SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, &
+                 SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, SG_Sigma_Free
@@ -164,6 +165,9 @@ logical(kind=iwp) :: CI_Spn_Batched = .false.
 integer(kind=iwp), allocatable :: CI_Faro_MaxEl(:), CI_Faro_MinEl(:), CI_Faro_OrbRas(:), CI_Faro_OrbSym(:), CI_Spn_MapB(:), &
                                   CI_Spn_MapK(:), CI_Spn_OffB(:), CI_Spn_OffK(:)
 real(kind=wp), allocatable :: CI_Spn_AB(:,:), CI_Spn_AK(:,:)
+! 2 M_S of the determinant space of the Faroald setup made by
+! CI_Lib_Det_Init (-1: no such setup)
+integer(kind=iwp) :: CI_Faro_MS2 = -1
 !> (public, read-only: the level map for the programs' Faroald paths)
 integer(kind=iwp), allocatable, protected :: CI_Faro_Lev(:)
 ! Faroald: the integrals h(t,u), g(t,u,v,x) over its orbitals (the levels),
@@ -206,15 +210,16 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 ! Faroald: its string-driven sigma checked once against the full space
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
-public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, &
-          CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
-          CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, &
-          CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, &
-          CI_Lib_Dyson_Side, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, &
-          CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, &
-          CI_Lib_Selected, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
-          CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, &
-          CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_Det_Ready, CI_Faro_G, CI_Faro_H, &
+          CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, &
+          CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, &
+          CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
+          CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Faroald, &
+          CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
+          CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
+          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, &
+          CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
+          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -2193,6 +2198,8 @@ subroutine CI_Faro_Init(iState,ms2)
   CI_Faro_nAct = nAct
   CI_Faro_nPrt = nPrt
   CI_Faro_Cur = CI_Faro_Sym
+  CI_Faro_MS2 = -1
+  if (present(ms2)) CI_Faro_MS2 = ms2
   call mma_deallocate(MaxEl)
   call mma_deallocate(MinEl)
   call mma_deallocate(OrbSym)
@@ -2230,6 +2237,7 @@ subroutine CI_Faro_Close()
   call mma_deallocate(CI_Faro_MinEl,safe='*')
   call mma_deallocate(CI_Faro_MaxEl,safe='*')
   CI_Faro_Sym = 0
+  CI_Faro_MS2 = -1
   CI_Faro_Cur = 0
 end subroutine CI_Faro_Close
 
@@ -2520,24 +2528,26 @@ subroutine CI_Lib_Det_Dens(iBSym,nB,Bra,iKSym,nK,Ket,nAct,D,SD)
 end subroutine CI_Lib_Det_Dens
 
 !> The CSF vector CI (symmetry iSym, n CSFs, in the order of the files) of
-!> the CI state iState expanded at M_S = ms2/2 in an explicit list of the
-!> determinants of Faroald (its native basis; determinant space of
-!> CI_Lib_Det_Init, which the caller has set up for iState and ms2): DA(k),
-!> DB(k) the alpha and beta occupations (bit l-1: level l of the split graph
-!> of iState), DC(k) the coefficient, sorted by (DA, DB) (for
-!> CI_Lib_Det_Ann). Faroald's determinants (alpha orbitals ascending, then
-!> the beta ones) are brought to the canonical phase of the CI interface:
-!> the determinant is the product of the creation operators from the top
-!> level down, the beta before the alpha one of a level. Only M_S = S so
-!> far. (SGUGA gets its Dyson amplitudes without determinants,
-!> CI_Lib_Dyson.)
+!> the CI state iState expanded at M_S = ms2/2 (0 <= ms2 <= 2S, ms2 - 2S
+!> even) in an explicit list of determinants: DA(k), DB(k) the alpha and
+!> beta occupations (bit l-1: level l of the split graph of iState), DC(k)
+!> the coefficient, sorted by (DA, DB) (for CI_Lib_Det_Ann), in the canonical
+!> phase of the CI interface: the determinant is the product of the creation
+!> operators from the top level down, the beta before the alpha one of a
+!> level (that of CSF_Det_Expand). Determinants with a zero coefficient may
+!> be missing. Faroald: its own determinants (CI_Lib_Det_Init, which the
+!> caller has set up for iState and ms2), brought to the canonical phase.
+!> SGUGA: the CSFs expanded at M_S = S and lowered (CI_SG_Det_List). The
+!> list must fit into the memory (stop with the size otherwise); it is meant
+!> for output and checks of small CI spaces.
 subroutine CI_Lib_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
   integer(kind=iwp), intent(in) :: iState, iSym, ms2, n
   real(kind=wp), intent(in) :: CI(n)
   integer(kind=iwp), intent(out) :: nD
   integer(kind=iwp), allocatable, intent(out) :: DA(:), DB(:)
   real(kind=wp), allocatable, intent(out) :: DC(:)
-  integer(kind=iwp) :: k, nLev
+  integer(kind=iwp) :: iS2, k, nLev
+  real(kind=wp) :: Dev
   character(len=48) :: Txt
   real(kind=wp), allocatable :: V(:)
   nLev = SGS(iState)%nLev
@@ -2545,21 +2555,270 @@ subroutine CI_Lib_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
     write(Txt,'(A,I0,A,I0)') 'at most ',bit_size(0_iwp)-2,' active orbitals, here ',nLev
     call SysAbendMsg('CI_Lib_Det_List','too many active orbitals for the determinant bit strings',Txt)
   end if
-  if (ms2 /= CI_Lib_Space(iState)%iSpin-1) call Not_Yet('CI_Lib_Det_List','determinant lists with M_S /= S')
-  if (CI_Lib_Selected /= CI_Lib_Faroald) call Not_Yet('CI_Lib_Det_List','determinant lists of this library')
-  nD = CI_Lib_Det_nDet(iSym)
-  call mma_allocate(V,nD,Label='V')
-  call CI_Lib_Det_Expand(iState,iSym,n,CI,nD,V)
-  call mma_allocate(DA,nD,Label='DA')
-  call mma_allocate(DB,nD,Label='DB')
-  call mma_allocate(DC,nD,Label='DC')
-  call Faro_RAS_det_occ(iSym,nD,DA,DB)
-  do k=1,nD
-    DC(k) = real(Det_Phase_Faro(nLev,DA(k),DB(k)),kind=wp)*V(k)
-  end do
-  call mma_deallocate(V)
-  call Det_Sort_Merge(nD,DA,DB,DC)
+  iS2 = CI_Lib_Space(iState)%iSpin-1
+  if ((ms2 < 0) .or. (ms2 > iS2) .or. (mod(iS2-ms2,2) /= 0)) then
+    write(Txt,'(A,I0,A,I0)') '2S = ',iS2,', 2M_S = ',ms2
+    call SysAbendMsg('CI_Lib_Det_List','M_S out of range:',' '//trim(Txt))
+  end if
+  select case (CI_Lib_Selected)
+    case (CI_Lib_Faroald)
+      if (.not. CI_Faro_Det_Ready(iState,ms2)) then
+        write(Txt,'(3(A,I0))') '2M_S ',CI_Faro_MS2,', electrons ',CI_Faro_nEl,', orbitals ',CI_Faro_nAct
+        call SysAbendMsg('CI_Lib_Det_List','no determinant space of Faroald (CI_Lib_Det_Init) for this state:',' '//trim(Txt))
+      end if
+      nD = CI_Lib_Det_nDet(iSym)
+      call CI_Det_Mem_Check(nD,'Faroald determinants')
+      call mma_allocate(V,nD,Label='V')
+      call CI_Lib_Det_Expand(iState,iSym,n,CI,nD,V)
+      call mma_allocate(DA,nD,Label='DA')
+      call mma_allocate(DB,nD,Label='DB')
+      call mma_allocate(DC,nD,Label='DC')
+      call Faro_RAS_det_occ(iSym,nD,DA,DB)
+      do k=1,nD
+        DC(k) = real(Det_Phase_Faro(nLev,DA(k),DB(k)),kind=wp)*V(k)
+      end do
+      call mma_deallocate(V)
+      call Det_Sort_Merge(nD,DA,DB,DC)
+      if (CI_Verify('SIGMA')) call CI_Chk_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
+    case (CI_Lib_SGUGA)
+      call CI_SG_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
+    case default
+      call Not_Yet('CI_Lib_Det_List','determinant lists of this library')
+  end select
+  ! the expansion is orthonormal: a determinant space that does not hold
+  ! the CSF space (or a wrong lowering) changes the norm
+  Dev = abs(sum(DC(1:nD)**2)-sum(CI(:)**2))
+  if (Dev > 1.0e-10_wp*max(One,sum(CI(:)**2))) then
+    write(Txt,'(A,ES10.3)') 'difference of the norms ',Dev
+    call SysAbendMsg('CI_Lib_Det_List','the determinant list does not keep the norm of the CI vector:',' '//trim(Txt))
+  end if
 end subroutine CI_Lib_Det_List
+
+!> SGUGA part of CI_Lib_Det_List: every CSF (step vector of the split graph
+!> of iState) expanded at M_S = S (CSF_Det_Expand), times its coefficient,
+!> the equal determinants merged, then S - M_S lowering steps (Det_Lower).
+subroutine CI_SG_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
+  integer(kind=iwp), intent(in) :: iState, iSym, ms2, n
+  real(kind=wp), intent(in) :: CI(n)
+  integer(kind=iwp), intent(out) :: nD
+  integer(kind=iwp), allocatable, intent(out) :: DA(:), DB(:)
+  real(kind=wp), allocatable, intent(out) :: DC(:)
+  integer(kind=iwp) :: I, iS2, m2, nLev, nTot, nX
+  character(len=48) :: Txt
+  integer(kind=iwp), allocatable :: Step(:), XA(:), XB(:)
+  real(kind=wp), allocatable :: XC(:)
+  nLev = SGS(iState)%nLev
+  iS2 = CI_Lib_Space(iState)%iSpin-1
+  if (n /= CIS(iState)%NCSF(iSym)) then
+    write(Txt,'(A,I0,A,I0)') 'n = ',n,', CSFs ',CIS(iState)%NCSF(iSym)
+    call SysAbendMsg('CI_SG_Det_List','the CI vector does not fit the split graph:',' '//trim(Txt))
+  end if
+  call mma_allocate(Step,max(1,nLev),Label='Step')
+  ! the length of the list before merging: 2**(open shells) per CSF
+  nTot = 0
+  do I=1,n
+    call SG_CSF_StepVec(SGS(iState),CIS(iState),iSym,I,Step)
+    nTot = nTot+2**count((Step(1:nLev) == 1) .or. (Step(1:nLev) == 2),kind=iwp)
+  end do
+  call CI_Det_Mem_Check(nTot,'SGUGA determinant expansion')
+  call mma_allocate(DA,max(1,nTot),Label='DA')
+  call mma_allocate(DB,max(1,nTot),Label='DB')
+  call mma_allocate(DC,max(1,nTot),Label='DC')
+  nD = 0
+  do I=1,n
+    call SG_CSF_StepVec(SGS(iState),CIS(iState),iSym,I,Step)
+    call CSF_Det_Expand(nLev,Step(1:nLev),nX,XA,XB,XC)
+    DA(nD+1:nD+nX) = XA(1:nX)
+    DB(nD+1:nD+nX) = XB(1:nX)
+    DC(nD+1:nD+nX) = CI(I)*XC(1:nX)
+    nD = nD+nX
+    call mma_deallocate(XA)
+    call mma_deallocate(XB)
+    call mma_deallocate(XC)
+  end do
+  call mma_deallocate(Step)
+  call Det_Sort_Merge(nD,DA,DB,DC)
+  m2 = iS2
+  do while (m2 > ms2)
+    call Det_Lower(nLev,iS2,m2,nD,DA,DB,DC)
+    m2 = m2-2
+  end do
+end subroutine CI_SG_Det_List
+
+!> MOLCAS_CI_VERIFY=SIGMA: the determinant list of Faroald (nD; DA, DB, DC)
+!> compared, entry by entry, with that of SGUGA (CI_SG_Det_List: expansion
+!> at M_S = S and lowering) for the split graph of iState; entries below
+!> 1e-12 are ignored on both sides.
+subroutine CI_Chk_Det_List(iState,iSym,ms2,n,CI,nD,DA,DB,DC)
+  integer(kind=iwp), intent(in) :: iState, iSym, ms2, n, nD, DA(nD), DB(nD)
+  real(kind=wp), intent(in) :: CI(n), DC(nD)
+  integer(kind=iwp) :: i, j, nS
+  real(kind=wp) :: Dev
+  logical(kind=iwp), save :: Done = .false.
+  integer(kind=iwp), allocatable :: SA(:), SB(:)
+  real(kind=wp), allocatable :: SC(:)
+  real(kind=wp), parameter :: Tiny = 1.0e-12_wp
+  call CI_SG_Det_List(iState,iSym,ms2,n,CI,nS,SA,SB,SC)
+  ! both lists are sorted by (DA, DB): walk them together
+  Dev = Zero
+  i = 1
+  j = 1
+  do while ((i <= nD) .or. (j <= nS))
+    if (i > nD) then
+      Dev = max(Dev,abs(SC(j)))
+      j = j+1
+    else if (j > nS) then
+      Dev = max(Dev,abs(DC(i)))
+      i = i+1
+    else if ((DA(i) == SA(j)) .and. (DB(i) == SB(j))) then
+      Dev = max(Dev,abs(DC(i)-SC(j)))
+      i = i+1
+      j = j+1
+    else if ((DA(i) < SA(j)) .or. ((DA(i) == SA(j)) .and. (DB(i) < SB(j)))) then
+      if (abs(DC(i)) > Tiny) Dev = max(Dev,abs(DC(i)))
+      i = i+1
+    else
+      if (abs(SC(j)) > Tiny) Dev = max(Dev,abs(SC(j)))
+      j = j+1
+    end if
+  end do
+  call mma_deallocate(SA)
+  call mma_deallocate(SB)
+  call mma_deallocate(SC)
+  call CI_Chk_Report_Dev('Determinant list: Faroald vs SGUGA (lowered from M_S = S)',Dev,1.0e-10_wp,Done)
+end subroutine CI_Chk_Det_List
+
+!> One spin lowering step S_- = Sum_k a+_(k,beta) a_(k,alpha) on the list
+!> (DA, DB, DC; nD determinants, canonical phase) of a state of spin
+!> S = iS2/2 at M_S = M = m2/2, normalized: S_-|S,M> =
+!> sqrt((S+M)(S-M+1)) |S,M-1>, so each term is divided by
+!> sqrt((S+M)(S-M+1)) = sqrt((iS2+m2)*(iS2-m2+2))/2. In the canonical order
+!> (levels descending, beta before alpha in a level) a+_(k,beta) takes the
+!> place of a_(k,alpha) with no operator in between: no sign. The result
+!> (at M_S = M-1) replaces the list, sorted and merged.
+subroutine Det_Lower(nLev,iS2,m2,nD,DA,DB,DC)
+  integer(kind=iwp), intent(in) :: nLev, iS2, m2
+  integer(kind=iwp), intent(inout) :: nD
+  integer(kind=iwp), allocatable, intent(inout) :: DA(:), DB(:)
+  real(kind=wp), allocatable, intent(inout) :: DC(:)
+  integer(kind=iwp) :: k, l, m, nNew
+  real(kind=wp) :: Fac
+  integer(kind=iwp), allocatable :: TA(:), TB(:)
+  real(kind=wp), allocatable :: TC(:)
+  nNew = 0
+  do k=1,nD
+    nNew = nNew+popcnt(iand(DA(k),not(DB(k))))
+  end do
+  call CI_Det_Mem_Check(nNew,'SGUGA spin lowering')
+  call mma_allocate(TA,max(1,nNew),Label='TA')
+  call mma_allocate(TB,max(1,nNew),Label='TB')
+  call mma_allocate(TC,max(1,nNew),Label='TC')
+  Fac = Two/sqrt(real((iS2+m2)*(iS2-m2+2),kind=wp))
+  m = 0
+  do k=1,nD
+    do l=1,nLev
+      if (btest(DA(k),l-1) .and. (.not. btest(DB(k),l-1))) then
+        m = m+1
+        TA(m) = ibclr(DA(k),l-1)
+        TB(m) = ibset(DB(k),l-1)
+        TC(m) = Fac*DC(k)
+      end if
+    end do
+  end do
+  call Det_Sort_Merge(m,TA,TB,TC)
+  call mma_deallocate(DA)
+  call mma_deallocate(DB)
+  call mma_deallocate(DC)
+  call mma_allocate(DA,max(1,m),Label='DA')
+  call mma_allocate(DB,max(1,m),Label='DB')
+  call mma_allocate(DC,max(1,m),Label='DC')
+  DA(1:m) = TA(1:m)
+  DB(1:m) = TB(1:m)
+  DC(1:m) = TC(1:m)
+  nD = m
+  call mma_deallocate(TA)
+  call mma_deallocate(TB)
+  call mma_deallocate(TC)
+end subroutine Det_Lower
+
+!> Does the determinant space of Faroald (CI_Lib_Det_Init) hold the CSF
+!> space of the CI state iState at M_S = ms2/2: the same M_S, electrons and
+!> CI space (orbital symmetries, partitions and their electron bounds, as
+!> CI_Lib_Space(iState)%Space describes it)?
+function CI_Faro_Det_Ready(iState,ms2) result(Ready)
+  logical(kind=iwp) :: Ready
+  integer(kind=iwp), intent(in) :: iState, ms2
+  integer(kind=iwp) :: n, nP
+  Ready = (CI_Faro_MS2 >= 0) .and. (CI_Faro_MS2 == ms2) .and. (CI_Faro_nEl == CI_Lib_Space(iState)%nActEl)
+  if (.not. Ready) return
+  n = CI_Lib_Space(iState)%Space%nLev
+  nP = CI_Lib_Space(iState)%Space%nPart
+  Ready = (n == CI_Faro_nAct) .and. (nP == CI_Faro_nPrt)
+  if (.not. Ready) return
+  if (n > 0) Ready = all(CI_Lib_Space(iState)%Space%LevSym(1:n) == CI_Faro_OrbSym(1:n)) .and. &
+                     all(CI_Lib_Space(iState)%Space%LevPart(1:n) == CI_Faro_OrbRas(1:n))
+  if (Ready .and. (nP > 0)) Ready = all(CI_Lib_Space(iState)%Space%MinEl(1:nP) == CI_Faro_MinEl(1:nP)) .and. &
+                                    all(CI_Lib_Space(iState)%Space%MaxEl(1:nP) == CI_Faro_MaxEl(1:nP))
+end function CI_Faro_Det_Ready
+
+!> The position of the determinant (a, b) in the sorted list (DA, DB; nD
+!> entries; CI_Lib_Det_List), 0 if it is not there
+function CI_Lib_Det_Find(nD,DA,DB,a,b) result(k)
+  integer(kind=iwp) :: k
+  integer(kind=iwp), intent(in) :: nD, DA(nD), DB(nD), a, b
+  integer(kind=iwp) :: Hi, Lo
+  call Det_Alpha_Range(nD,DA,a,Lo,Hi)
+  k = 0
+  if (Lo <= Hi) k = Det_Find_B(Lo,Hi,DB,b)
+end function CI_Lib_Det_Find
+
+!> The sign between a determinant written in another orbital order and the
+!> canonical phase of the CI interface: the determinant (a, b: alpha and
+!> beta occupations, bit l-1 = level l) written as the product of the
+!> creation operators of the orbitals i = nOrb, ..., 1, the beta before the
+!> alpha one of an orbital, where orbital i is level Lev(i). The canonical
+!> order is the same over the levels (from the top level down), so the sign
+!> is the parity of the permutation between the two orders of the occupied
+!> spin orbitals.
+function CI_Lib_Det_Phase(nOrb,Lev,a,b) result(Phase)
+  integer(kind=iwp) :: Phase
+  integer(kind=iwp), intent(in) :: nOrb, Lev(nOrb), a, b
+  integer(kind=iwp) :: i, j, m, nInv, R(2*nOrb)
+  ! the occupied spin orbitals from the left: key 2l (beta) or 2l-1 (alpha)
+  ! of level l; the canonical order has the keys descending
+  m = 0
+  do i=nOrb,1,-1
+    if (btest(b,Lev(i)-1)) then
+      m = m+1
+      R(m) = 2*Lev(i)
+    end if
+    if (btest(a,Lev(i)-1)) then
+      m = m+1
+      R(m) = 2*Lev(i)-1
+    end if
+  end do
+  nInv = 0
+  do i=1,m-1
+    do j=i+1,m
+      if (R(i) < R(j)) nInv = nInv+1
+    end do
+  end do
+  Phase = 1-2*mod(nInv,2)
+end function CI_Lib_Det_Phase
+
+!> Stop with the size if a determinant list of n entries does not fit: it
+!> takes 3 words per entry, and Det_Sort_Merge 5 more.
+subroutine CI_Det_Mem_Check(n,What)
+  integer(kind=iwp), intent(in) :: n
+  character(len=*), intent(in) :: What
+  integer(kind=iwp) :: MaxMem
+  character(len=80) :: Txt
+  call mma_maxDBLE(MaxMem)
+  if (8*n > MaxMem) then
+    write(Txt,'(I0,A,I0,A,I0,A)') n,' determinants need ',8*n,' words, ',MaxMem,' available'
+    call SysAbendMsg('CI_Lib_Det_List',What//': not enough memory:',' '//trim(Txt))
+  end if
+end subroutine CI_Det_Mem_Check
 
 !> The Dyson amplitudes between the states of two CI states with N and N-1
 !> electrons (RASSI), the same for every library. Side k (1, 2): nSt states
