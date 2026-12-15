@@ -15,7 +15,7 @@ subroutine OLagFro3(NBSQT,FIFA,FIMO,WRK1,WRK2)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: CMOPT2
-use caspt2_module, only: NBAS, NBTRI, NSYM
+use caspt2_module, only: NBAS, NBTRI, NSYM, RFpert
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -24,8 +24,9 @@ integer(kind=iwp), intent(in) :: NBSQT
 real(kind=wp), intent(inout) :: FIFA(NBSQT), FIMO(NBSQT)
 real(kind=wp), intent(out) :: WRK1(NBSQT), WRK2(NBSQT)
 integer(kind=iwp) :: iAOtr, ICOMP, IOPT, IRC, iSQ, ISYLBL, iSym, nBasI
+logical(kind=iwp) :: Found
 character(len=8) :: Label
-real(kind=wp), allocatable :: WFLT(:)
+real(kind=wp), allocatable :: Temp(:), WFLT(:)
 
 !! Read H_{\mu \nu}
 call mma_allocate(WFLT,NBTRI,Label='WFLT')
@@ -35,6 +36,17 @@ ICOMP = 1
 ISYLBL = 1
 Label = 'OneHam'
 call RDONE(IRC,IOPT,Label,ICOMP,WFLT,ISYLBL)
+
+! The one-electron Hamiltonian of CASPT2 contains the reaction field of a perturbative RF calculation (see TraOne)
+if (RFpert) then
+  call mma_allocate(Temp,NBTRI,Label='Temp')
+  call f_Inquire('RUNOLD',Found)
+  if (Found) call NameRun('RUNOLD')
+  call Get_dArray('Reaction field',Temp,NBTRI)
+  if (Found) call NameRun('#Pop')
+  WFLT(:) = WFLT(:)+Temp(:)
+  call mma_deallocate(Temp)
+end if
 
 !! AO -> MO transformation
 iAOtr = 1
