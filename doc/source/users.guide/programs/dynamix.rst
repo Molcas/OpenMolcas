@@ -251,6 +251,7 @@ General keywords
   depending on the quantity being transformed. The result is read back from :file:`RED_OUTPUT`.
   The initial velocities are also projected onto the subspace.
   :file:`transformer.py` and the ``.pickle`` file must be in the working directory, and ``python`` must be in the path.
+  The reduction on the geometry is not implemented with :kword:`VELVerlet`; use :kword:`VERLet` instead.
   This keyword is ignored if :kword:`OUT` or :kword:`IN` is given.
 
   .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="RED" APPEAR="Reduced dimensionality via external script" KIND="STRINGS" SIZE="3" LEVEL="ADVANCED" EXCLUSIVE="OUT,IN">

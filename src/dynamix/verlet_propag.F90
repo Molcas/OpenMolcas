@@ -9,6 +9,8 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 2006, Igor Schapiro                                    *
+!               2026, Morgane Vacher                                   *
+!               2026, Alessandro Nicola Nardi                          *
 !***********************************************************************
 !
 ! *********************************************************************
@@ -19,6 +21,13 @@
 ! *                                                                   *
 ! * 27/06/2023                                                        *
 ! * Morgane Vacher                                                    *
+! *                                                                   *
+! * If the RED keyword is given, performs dynamics in reduced         *
+! * dimensionality by projecting the forces or geometry onto a        *
+! * reduced-dimensionality subspace by an external Python script.     *
+! *                                                                   *
+! * 15/12/2026                                                        *
+! * Morgane Vacher, Alessandro Nicola Nardi                           *
 ! *                                                                   *
 ! *********************************************************************
 
