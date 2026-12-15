@@ -177,6 +177,10 @@ get_tarball() {
       echo "Using previously downloaded $TARBALL"
       return
     fi
+    # The Tinker web server may not send its intermediate certificate, which curl
+    # and wget then reject although browsers accept it; the checksum below
+    # verifies a manually downloaded tarball just as well
+    MANUAL="Download $TINKERURL with a web browser and use -t FILE (with CMake: -DTINKER_SOURCE=FILE)."
     echo "Downloading $TINKERURL"
     rm -f "$TARBALL"
     if which curl > /dev/null 2>&1 ; then
@@ -184,11 +188,11 @@ get_tarball() {
     elif which wget > /dev/null 2>&1 ; then
       wget -O "$TARBALL" "$TINKERURL"
     else
-      die "neither curl nor wget found, download $TINKERURL manually and use -t FILE."
+      die "neither curl nor wget found. $MANUAL"
     fi
     if [ $? -ne 0 ] ; then
       rm -f "$TARBALL"
-      die "download failed. Download $TINKERVERSION.tar.gz manually and use -t FILE."
+      die "download failed. $MANUAL"
     fi
   fi
   [ -f "$TARBALL" ] || die "$TARBALL not found."

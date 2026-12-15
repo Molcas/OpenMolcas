@@ -59,6 +59,7 @@ Using |molcas| together with :program:`Tinker`
 
   ``TINKER_SOURCE``
     Local :program:`TINKER` tarball (or a directory containing it) or URL to use instead of the default download location.
+    If the automatic download fails, for example because :command:`curl` or :command:`wget` does not accept the certificate of the TINKER web site, download the tarball with a web browser and give its path here.
 
   ``TINKER_MAXATM``
     Maximum number of atoms in :program:`TINKER` (default 100000). A smaller value reduces the memory needed.
