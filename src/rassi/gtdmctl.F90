@@ -702,10 +702,23 @@ job2_loop: do JST=1,NSTAT(JOB2)
       ! In full biorthonormal basis:
       call MKDYSAB(DYSCOF,DYSAB)
       ! Correct Dyson norms, for a biorth. basis. Add by Bruno
-      call DYSNORM(CMO2,DYSAB,DYNORM) !do not change CMO2
+      ! The coefficients belong to the biorthonormal orbitals of the state
+      ! with N electrons: MKDYSORB annihilates in state 1 for IF10 and in
+      ! state 2 for IF01, and for IF10 D(r) = <N-1|psi(r)|N> is the
+      ! conjugate of <N|psi^+(r)|N-1>, whose creators are those of set 1.
+      ! The norm and the AO form use that set (CMO1 or CMO2, not changed).
+      if (IF10) then
+        call DYSNORM(CMO1,DYSAB,DYNORM)
+      else
+        call DYSNORM(CMO2,DYSAB,DYNORM)
+      end if
       if (DYNORM > 1.0e-5_wp) then
         ! In AO basis:
-        call MKDYSZZ(CMO2,DYSAB,DYSZZ)  !do not change CMO2
+        if (IF10) then
+          call MKDYSZZ(CMO1,DYSAB,DYSZZ)
+        else
+          call MKDYSZZ(CMO2,DYSAB,DYSZZ)
+        end if
         if (DYSO) then
           SFDYS(:,JSTATE,ISTATE) = DYSZZ(:)
           SFDYS(:,ISTATE,JSTATE) = DYSZZ(:)
