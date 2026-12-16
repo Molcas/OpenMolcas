@@ -24,12 +24,11 @@ subroutine write_red_input(dat,geom,natom)
 
 use stdalloc, only: mma_Allocate, mma_Deallocate
 use Definitions, only: wp, iwp
-! use Constants, only: Angstrom
 
 implicit none
-integer(kind=iwp) :: LU, i
 integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(in) :: dat(natom*3), geom(natom*3)
+integer(kind=iwp) :: i, LU
 real(kind=wp), allocatable :: Mass(:)
 integer(kind=iwp), external :: IsFreeUnit
 

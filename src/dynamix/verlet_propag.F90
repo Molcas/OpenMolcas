@@ -35,26 +35,25 @@ subroutine Verlet_propag(irc)
 
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
-use Dynamix_Globals, only: dyn_geom, dyn_time, dyn_vel, dyn_etot
+use Dynamix_Globals, only: dyn_etot, dyn_geom, dyn_time, dyn_vel
 #endif
-use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO, lRed, RedDyn
-use PrintLevel, only: USUAL, INSANE
+use Dynamix_Globals, only: DT, iPrint, lRed, PIN, POUT, RedDyn, THERMO
+use PrintLevel, only: INSANE, USUAL
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two, Half, kBoltzmann, auTokJ, Three, OneHalf ! Angstrom
+use Constants, only: Zero, Two, Three, Half, OneHalf, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: n, natom, i, j, nsAtom, status ! natom2, filenum
-real(kind=wp) :: scalfac, tempNow, tolerance, DT_2, DTSQ2, Ekin, time, totimpl, RMS, Epot, Etot, Etot0, Ekin_target, EtotLastPoint
-character(len=15) :: caption
-character(len=80) :: lastline, filename
+integer(kind=iwp) :: i, j, n, natom, nsAtom, status
+real(kind=wp) :: DT_2, DTSQ2, Ekin, Ekin_target, Epot, Etot, Etot0, EtotLastPoint, RMS, scalfac, tempNow, time, tolerance, totimpl
+logical(kind=iwp) :: found, hybrid, qmmm
 character(len=600) :: command
 character(len=180) :: InFile, OutFile
-logical(kind=iwp) :: hybrid, qmmm, found
-real(kind=wp), allocatable :: vel(:), xyz(:), force(:), Mass(:), tstxyz(:), xyz2(:) ! Coord(:), force2(:)
-character(len=2), allocatable :: atom(:) !, atom2(:)
-! integer(kind=iwp), external :: IsFreeUnit
+character(len=80) :: filename, lastline
+character(len=15) :: caption
+real(kind=wp), allocatable :: force(:), Mass(:), tstxyz(:), vel(:), xyz(:), xyz2(:)
+character(len=2), allocatable :: atom(:)
 #include "warnings.h"
 real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
 
@@ -104,25 +103,26 @@ if (POUT /= 0) then
   call project_out_for(force,natom)
 else if (PIN /= natom*3) then
   call project_in_for(force,natom)
-! Dimensionality reduction applied on the gradient
-else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+  ! Dimensionality reduction applied on the gradient
+else if ((lRed) .and. (trim(RedDyn(2)) == 'force')) then
   call write_red_input(force,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
-                             trim(RedDyn(1))//' force '//trim(RedDyn(3))
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+            trim(RedDyn(1))//' force '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(force,natom)
 end if
 
 !--------------------------------------------------------------------C
 ! CANONICAL ENSEMBLE
 !--------------------------------------------------------------------C
-if (THERMO == 2) then
-  call NhcThermo(vel)
-end if
+if (THERMO == 2) call NhcThermo(vel)
 
 !--------------------------------------------------------------------C
 ! Write out the old coordinates
@@ -154,15 +154,18 @@ end do
 
 ! Check if dynamics in reduced dimensionality
 ! Dimensionality reduction applied on the geometry
-if ((lRed) .and. (trim(RedDyn(2))=='geom')) then
+if ((lRed) .and. (trim(RedDyn(2)) == 'geom')) then
   call write_red_input(xyz,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
-                             trim(RedDyn(1))//' geom '//trim(RedDyn(3))
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+            trim(RedDyn(1))//' geom '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(xyz,natom)
 
   !** Root mean square deviation ****************************
@@ -186,9 +189,7 @@ do i=1,natom
 end do
 
 !  Calling the thermostats for canonical ensemble
-if (THERMO == 2) then
-  call NhcThermo(vel)
-end if
+if (THERMO == 2) call NhcThermo(vel)
 
 call Add_Info('EKin',[EKin],1,6)
 
@@ -219,7 +220,7 @@ tempNow = Two*Ekin/(Three*natom*kb)
 if (THERMO == 2) then
   tempNow = Two*Ekin/(Three*natom*kb)
   write(u6,'(//,5x,a)') 'Canonical Ensemble'
-  write(u6,'(5x,a)') 'The temperature is control with a '
+  write(u6,'(5x,a)') 'The temperature is control with a'
   write(u6,'(5x,a)') 'Nose-Hoover chain of thermostats'
   write(u6,'(5x,a,/)') '========================'
   write(u6,'(5x,a,5x,es11.4,1x,a,//)') 'instantaneous temperature',tempNow,'kelvin'
@@ -271,8 +272,8 @@ if (found) then
   call Get_iScalar('Unique atoms',nsAtom)
   call get_dScalar('MD_Etot',EtotLastPoint)
   Ekin_target = EtotLastPoint-Epot
-  if (Ekin_target < 0.0) then
-    Ekin_target = 0.0
+  if (Ekin_target < Zero) then
+    Ekin_target = Zero
     write(u6,*) 'warning negative kin energy rescaled to 0.0'
   end if
   !write(u6,*) 'DEBUGS'
@@ -344,14 +345,13 @@ call DxCoord(natom,atom,xyz,hybrid)
 
 ! Save the new coordinates
 call Put_Coord_Full(xyz,natom)
-# ifdef _HDF5_
+#ifdef _HDF5_
 call mh5_put_dset(dyn_geom,xyz)
-# endif
+#endif
 
 ! Update the "Previous geometry"
 ! Save on RUNFILE
 call Put_dArray('Prev_Geom',tstxyz,natom*3)
-
 
 call mma_deallocate(vel)
 call mma_deallocate(xyz)

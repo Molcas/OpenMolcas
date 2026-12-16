@@ -34,26 +34,25 @@ subroutine Verlet_init(irc)
 
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
-use Dynamix_Globals, only: dyn_geom, dyn_time !, dyn_vel, dyn_etot
+use Dynamix_Globals, only: dyn_geom, dyn_time
 #endif
-use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO, lRed, RedDyn
-use PrintLevel, only: USUAL, INSANE
+use Dynamix_Globals, only: DT, iPrint, lRed, PIN, POUT, RedDyn, THERMO
+use PrintLevel, only: INSANE, USUAL
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two ! Angstrom, Zero, Two, Half, kBoltzmann, auTokJ, Three, OneHalf
+use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: n, natom, natom2, i, j, status ! filenum, nsAtom, status
-real(kind=wp) :: DT_2, DTSQ2, time, RMS ! scalfac, tempNow, tolerance, DT_2, DTSQ2, Ekin, time, totimpl, RMS, Epot, Etot, Etot0, Ekin_target, EtotLastPoint
-character(len=15) :: caption
-character(len=80) :: lastline, filename
+integer(kind=iwp) :: i, j, n, natom, natom2, status
+real(kind=wp) :: DT_2, DTSQ2, RMS, time
+logical(kind=iwp) :: hybrid, qmmm
 character(len=600) :: command
 character(len=180) :: InFile, OutFile
-logical(kind=iwp) :: hybrid, qmmm ! , found
-real(kind=wp), allocatable :: vel(:), xyz(:), force(:), Mass(:), tstxyz(:), force2(:), xyz2(:) ! Coord(:), vel(:), xyz(:), force(:), Mass(:), tstxyz(:), force2(:), xyz2(:)
+character(len=80) :: filename, lastline
+character(len=15) :: caption
+real(kind=wp), allocatable :: force(:), force2(:), Mass(:), tstxyz(:), vel(:), xyz(:), xyz2(:)
 character(len=2), allocatable :: atom(:), atom2(:)
-! integer(kind=iwp), external :: IsFreeUnit
 #include "warnings.h"
 ! real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
 
@@ -102,24 +101,25 @@ if (POUT /= 0) then
 else if (PIN /= natom*3) then
   call project_in_for(force,natom)
 ! Dimensionality reduction applied on the gradient
-else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+else if ((lRed) .and. (trim(RedDyn(2)) == 'force')) then
   call write_red_input(force,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
                              trim(RedDyn(1))//' force '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(force,natom)
 end if
 
 !--------------------------------------------------------------------C
 ! CANONICAL ENSEMBLE
 !--------------------------------------------------------------------C
-if (THERMO == 2) then
-  call NhcThermo(vel)
-end if
+if (THERMO == 2) call NhcThermo(vel)
 
 !--------------------------------------------------------------------C
 ! Write out the old coordinates
@@ -157,15 +157,18 @@ end do
 
 ! Check if dynamics in reduced dimensionality
 ! Dimensionality reduction applied on the geometry
-if ((lRed) .and. (trim(RedDyn(2))=='geom')) then
+if ((lRed) .and. (trim(RedDyn(2)) == 'geom')) then
   call write_red_input(xyz,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
                              trim(RedDyn(1))//' geom '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(xyz,natom)
 
   !** Root mean square deviation ****************************
@@ -212,9 +215,9 @@ call DxCoord(natom,atom,xyz,hybrid)
 ! Save the new coordinates
 
 call Put_Coord_Full(xyz,natom)
-# ifdef _HDF5_
+#ifdef _HDF5_
 call mh5_put_dset(dyn_geom,xyz)
-# endif
+#endif
 
 call mma_deallocate(vel)
 call mma_deallocate(xyz)

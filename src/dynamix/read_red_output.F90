@@ -22,16 +22,14 @@
 
 subroutine read_red_output(dat,natom)
 
-! use stdalloc, only: mma_Allocate, mma_Deallocate
 use Definitions, only: wp, iwp
-! use Constants, only: Angstrom
 
 implicit none
-integer(kind=iwp) :: LU, i, EOF
 integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(out) :: dat(natom*3)
-integer(kind=iwp), external :: IsFreeUnit
+integer(kind=iwp) :: EOF, i, LU
 character(len=16) :: line
+integer(kind=iwp), external :: IsFreeUnit
 
 ! write interface input file
 LU = IsFreeUnit(31)
@@ -42,7 +40,7 @@ do
   select case (line)
     case ('[DATA]')
       do i=1,natom
-         read(LU,*) dat((i-1)*3+1:(i-1)*3+3)
+        read(LU,*) dat((i-1)*3+1:(i-1)*3+3)
       end do
     case default
   end select

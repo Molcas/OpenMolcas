@@ -24,14 +24,13 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp), parameter :: nTasks = 3
-integer(kind=iwp) :: i, irc, iseed, iTask, Itr, j, LuInput, maxHop, mTasks, MxItr, natom, nFlag, Task(nTasks), status
+integer(kind=iwp) :: i, irc, iseed, iTask, Itr, j, LuInput, maxHop, mTasks, MxItr, n, natom, nFlag, status, Task(nTasks)
 real(kind=wp) :: arg, buffer, Ekin, Epot, Etot0, Freq, mean, NHC(nh), Q1, Q2, Sigma, time, val
 logical(kind=iwp) :: Exists, Found, lHop
-character(len=16) :: StdIn
-character(len=15) :: caption
 character(len=600) :: command
 character(len=180) :: InFile, OutFile
-integer(kind=iwp) :: n
+character(len=16) :: StdIn
+character(len=15) :: caption
 character(len=8) :: ENV, JOB1, JOB2, Method
 real(kind=wp), allocatable :: force(:), Mass(:), pcoo(:,:), vel(:), xyz(:)
 character(len=2), allocatable :: atom(:)
@@ -190,44 +189,46 @@ if (.not. Found) then
     caption = 'Vel (red. dim.)'
     call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
   ! Dimensionality reduction applied on the initial velocity
-  else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+  else if ((lRed) .and. (trim(RedDyn(2)) == 'force')) then
     ! xyz and force from RUNFILE
     call DxRdStnd(natom,atom,xyz,force)
     ! Write the file for reduced dimensionality with [DATA], [MASSES], [GEOM]
     call write_red_input(vel,xyz,natom)
     call PrgmTranslate('RED_INPUT',InFile,n)
     call PrgmTranslate('RED_OUTPUT',OutFile,n)
-    command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+    command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
                                trim(RedDyn(1))//' vel '//trim(RedDyn(3))
     write(u6,*) command
-    ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
-    ! call execute_command_line(command, wait=.TRUE., exitstat=status)
-    call systemf('which python',status)
     call systemf(trim(command),status)
+    if (status /= 0) then
+      write(u6,*) 'Error running: ',trim(command)
+      call Abend()
+    end if
 
     call read_red_output(vel,natom)
   ! Dimensionality reduction applied on the initial velocity
-  else if ((lRed) .and. (trim(RedDyn(2))=='geom')) then
+  else if ((lRed) .and. (trim(RedDyn(2)) == 'geom')) then
     ! xyz and force from RUNFILE
     call DxRdStnd(natom,atom,xyz,force)
     ! Write the file for reduced dimensionality with [DATA], [MASSES], [GEOM]
     call write_red_input(vel,xyz,natom)
     call PrgmTranslate('RED_INPUT',InFile,n)
     call PrgmTranslate('RED_OUTPUT',OutFile,n)
-    command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+    command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
                                trim(RedDyn(1))//' vel '//trim(RedDyn(3))
     write(u6,*) command
-    ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
-    ! call execute_command_line(command, wait=.TRUE., exitstat=status)
-    call systemf('which python',status)
     call systemf(trim(command),status)
+    if (status /= 0) then
+      write(u6,*) 'Error running: ',trim(command)
+      call Abend()
+    end if
 
     call read_red_output(vel,natom)
   end if
-  if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2))=='force'))) then
+  if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2)) == 'force'))) then
     caption = 'Vel (red. dim.)'
     call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
-  else if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2))=='geom'))) then
+  else if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2)) == 'geom'))) then
     call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
   end if
 
@@ -338,7 +339,7 @@ do iTask=1,mTasks
         if (lRed) then
           write(LuInput,'(A)') 'RED'
           write(LuInput,*) RedDyn
-        endif
+        end if
         write(LuInput,'(A)') 'End of Input'
         write(LuInput,'(A)') '> export MOLCAS_TRAP=$DYN_OLD_TRAP'
         write(LuInput,'(A)') '>ECHO ON'
@@ -381,15 +382,15 @@ do iTask=1,mTasks
     end if
 
     if (Found) then
-#   ifdef _DEBUGPRINT_
+#     ifdef _DEBUGPRINT_
       write(u6,*) ' Dynamix calls Verlet propagation.'
-#   endif
+#     endif
       call Verlet_propag(irc)
-#   ifdef _DEBUGPRINT_
+#     ifdef _DEBUGPRINT_
       write(u6,*) ' Dynamix back from Verlet propagation.'
-#   endif
+#     endif
     else
-! first step
+      ! first step
       call Verlet_init(irc)
     end if
 

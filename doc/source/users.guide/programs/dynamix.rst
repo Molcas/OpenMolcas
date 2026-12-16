@@ -247,10 +247,10 @@ General keywords
   #. the name of the ``.pickle`` file that describes the selected subspace.
 
   Whenever a quantity must be reduced, DYNAMIX writes it to :file:`RED_INPUT` and runs
-  ``python transformer.py RED_INPUT RED_OUTPUT <arg1> <mode> <arg3>``, where ``<mode>`` is ``force``, ``vel`` or ``geom``
+  ``python3 transformer.py RED_INPUT RED_OUTPUT <arg1> <mode> <arg3>``, where ``<mode>`` is ``force``, ``vel`` or ``geom``
   depending on the quantity being transformed. The result is read back from :file:`RED_OUTPUT`.
   The initial velocities are also projected onto the subspace.
-  :file:`transformer.py` and the ``.pickle`` file must be in the working directory, and ``python`` must be in the path.
+  :file:`transformer.py` and the ``.pickle`` file must be in the working directory, and ``python3`` must be in the path.
   The reduction on the geometry is not implemented with :kword:`VELVerlet`; use :kword:`VERLet` instead.
   This keyword is ignored if :kword:`OUT` or :kword:`IN` is given.
 

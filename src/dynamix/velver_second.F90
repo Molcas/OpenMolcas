@@ -54,10 +54,10 @@ integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp) :: filenum, i, j, n, natom, nsAtom, status
 real(kind=wp) :: DT2, Ekin, Ekin_target, Epot, Etot, Etot0, EtotLastPoint, scalfac, tempNow, time, tolerance
 logical(kind=iwp) :: found, hybrid
-character(len=80) :: filename, lastline, line
-character(len=15) :: caption
 character(len=600) :: command
 character(len=180) :: InFile, OutFile
+character(len=80) :: filename, lastline, line
+character(len=15) :: caption
 real(kind=wp), allocatable :: force(:), Mass(:), vel(:), xyz(:)
 character(len=2), allocatable :: atom(:)
 real(kind=wp), parameter :: conv = -One, kb = kBoltzmann/(auTokJ*1.0e3_wp)
@@ -102,31 +102,35 @@ if (POUT /= 0) then
   call project_out_for(force,natom)
 else if (PIN /= natom*3) then
   call project_in_for(force,natom)
-else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+else if ((lRed) .and. (trim(RedDyn(2)) == 'force')) then
   call write_red_input(force,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
                              trim(RedDyn(1))//' force '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(force,natom)
 end if
 
 ! Dimensionality reduction applied on the velocity
 ! If the dynamics runs in a linear subspace the velocity is already in the subspace
-if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+if ((lRed) .and. (trim(RedDyn(2)) == 'force')) then
   call write_red_input(vel,xyz,natom)
   call PrgmTranslate('RED_INPUT',InFile,n)
   call PrgmTranslate('RED_OUTPUT',OutFile,n)
-  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+  command = 'python3 transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
           trim(RedDyn(1))//' vel '//trim(RedDyn(3))
   write(u6,*) command
-  ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
-  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
-  call systemf('which python',status)
   call systemf(trim(command),status)
+  if (status /= 0) then
+    write(u6,*) 'Error running: ',trim(command)
+    call Abend()
+  end if
   call read_red_output(vel,natom)
 end if
 
