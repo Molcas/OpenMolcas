@@ -218,12 +218,12 @@ subroutine OS_Setup(h1x,g2x,Ok,No_RR)
 end subroutine OS_Setup
 
 subroutine OS_Free()
-  if (allocated(Cv)) call mma_deallocate(Cv)
-  if (allocated(Sig0)) call mma_deallocate(Sig0)
-  if (allocated(ESt)) call mma_deallocate(ESt)
-  if (allocated(Wt)) call mma_deallocate(Wt)
-  if (allocated(h1)) call mma_deallocate(h1)
-  if (allocated(g2)) call mma_deallocate(g2)
+  call mma_deallocate(Cv,safe='*')
+  call mma_deallocate(Sig0,safe='*')
+  call mma_deallocate(ESt,safe='*')
+  call mma_deallocate(Wt,safe='*')
+  call mma_deallocate(h1,safe='*')
+  call mma_deallocate(g2,safe='*')
   nCI = 0
 end subroutine OS_Free
 

@@ -223,7 +223,7 @@ subroutine Sgm_Fock_Free()
 
 end subroutine Sgm_Fock_Free
 
-subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
+subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH,IC1LO,IC1HI)
   ! Pass IMLTOP=0, see the module header.
   ! ALPHA       in  scale factor
   ! IVEC, JVEC  in  source (contravariant) and target (covariant) vectors; JVEC may equal IVEC if the
@@ -232,14 +232,16 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
   ! IVECH       in  optional: vector (or iVecHCore) holding the case-H sources
   ! FACTH       in  optional: scale factor of the case-H sources
   ! RESH        in  optional: multiply the case-H sources by D_H^-1 first
+  ! IC1LO, IC1HI in optional: only the target cases c1 in IC1LO..IC1HI (default 1..11; the sweeps of the SGS
+  !                 preconditioner in Schur_Solver run one target case at a time)
 
   real(kind=wp), intent(in) :: ALPHA
   integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI
-  integer(kind=iwp), intent(in), optional :: IVECH
+  integer(kind=iwp), intent(in), optional :: IVECH, IC1LO, IC1HI
   real(kind=wp), intent(in), optional :: FACTH
   logical(kind=iwp), intent(in), optional :: RESH
-  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, jHi, jLo, lCX, lg_CX, lg_Sgm2, lg_SgmX, NAS1, &
-                       NAS2, NC2, nCX, NIS1, NIS2, nSgm1, nSgm2
+  integer(kind=iwp) :: I1HI, I1LO, IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, jHi, jLo, lCX, lg_CX, lg_Sgm2, &
+                       lg_SgmX, NAS1, NAS2, NC2, nCX, NIS1, NIS2, nSgm1, nSgm2
   real(kind=wp) :: XTST
   logical(kind=iwp) :: IsH, UseHC
   real(kind=wp), allocatable :: SGM1(:), SGM2(:)
@@ -247,8 +249,9 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
 
   IMLTOP = 0
   ICASE2 = 0
+  call C1_Range(I1LO,I1HI,IC1LO,IC1HI)
   ! Loop over types and symmetry block of sigma vector:
-  do ICASE1=1,11
+  do ICASE1=I1LO,I1HI
     if (.not. Cpl_Range(ICASE1,ICLO,ICHI,IC2LO,IC2HI)) cycle
     do ISYM1=1,NSYM
       if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
@@ -397,19 +400,22 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
 
 end subroutine Sgm_Lower
 
-subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
+subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH,IC1LO,IC1HI)
   ! Pass IMLTOP=1, see the module header.
   ! ALPHA       in  scale factor
   ! IVEC, JVEC  in  source (contravariant) and target (covariant) vectors
   ! ICLO, ICHI  in  range of the target cases c2
   ! JVECH       in  vector (or iVecHCore) receiving the case-H contributions
   ! ZEROH       in  optional: do not read the case-H blocks of JVECH, start each from zero
+  ! IC1LO, IC1HI in optional: only the source cases c1 in IC1LO..IC1HI (default 1..11; the sweeps of the SGS
+  !                 preconditioner in Schur_Solver run one source case at a time)
 
   real(kind=wp), intent(in) :: ALPHA
   integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI, JVECH
   logical(kind=iwp), intent(in), optional :: ZEROH
-  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, jHi, jLo, lg_CX, lg_D2, lg_SgmX, lSgmX, NAS1, NAS2, &
-                       NC2, ND1, NIS1, NIS2, nSgmX
+  integer(kind=iwp), intent(in), optional :: IC1LO, IC1HI
+  integer(kind=iwp) :: I1HI, I1LO, IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, jHi, jLo, lg_CX, lg_D2, lg_SgmX, lSgmX, &
+                       NAS1, NAS2, NC2, ND1, NIS1, NIS2, nSgmX
   real(kind=wp) :: XTST
   logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
   real(kind=wp), allocatable :: D1(:), D2(:)
@@ -417,11 +423,12 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
 
   IMLTOP = 1
   ICASE2 = 0
+  call C1_Range(I1LO,I1HI,IC1LO,IC1HI)
   NoRead = .false.
   if (present(ZEROH)) NoRead = ZEROH
   HDone(:,:) = .false.
   ! Loop over types and symmetry block of CX vector:
-  do ICASE1=1,11
+  do ICASE1=I1LO,I1HI
     if (.not. Cpl_Range(ICASE1,ICLO,ICHI,IC2LO,IC2HI)) cycle
     do ISYM1=1,NSYM
       if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
@@ -537,6 +544,21 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
   end do
 
 end subroutine Sgm_Upper
+
+subroutine C1_Range(I1LO,I1HI,IC1LO,IC1HI)
+  ! The range I1LO..I1HI of the cases c1 of a pass (Sgm_Lower, Sgm_Upper): 1..11, restricted by IC1LO, IC1HI if present
+  ! I1LO, I1HI    out  range
+  ! IC1LO, IC1HI  in   optional: bounds
+
+  integer(kind=iwp), intent(out) :: I1LO, I1HI
+  integer(kind=iwp), intent(in), optional :: IC1LO, IC1HI
+
+  I1LO = 1
+  I1HI = 11
+  if (present(IC1LO)) I1LO = max(1,IC1LO)
+  if (present(IC1HI)) I1HI = min(11,IC1HI)
+
+end subroutine C1_Range
 
 subroutine Sgm_HCore_Alloc(OnDisk,Par)
   ! Allocate the in-core case-H scratch if it fits comfortably in the memory left (3/4 of it at most);

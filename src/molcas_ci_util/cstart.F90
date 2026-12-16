@@ -69,16 +69,19 @@ integer(kind=iwp) :: i, iDisk, iJOB, IPRLEV, j, k, l
 #ifdef _HDF5_
 integer(kind=iwp) :: mh5id
 #endif
-logical(kind=iwp) :: Exists
+logical(kind=iwp) :: Exists, No_CI
 character(len=80) :: String
 real(kind=wp), allocatable :: Tmp1(:)
 integer(kind=iwp), parameter :: iState = 1
 
 IPRLEV = IPRLOC(3)
 
-! special case: nConf=1
+! special case: nConf=1 without a CI (no active orbitals, or no active
+! electrons: the only CSF is the empty active space, as in DavCtl)
 
-if ((nConf == 1) .and. (nAc == 0)) then
+No_CI = (nAc == 0)
+if (.not. No_CI) No_CI = (CI_Lib_Space(iState)%nActEl == 0)
+if ((nConf == 1) .and. No_CI) then
   iDisk = IADR15(4)
   !ExplE(1) = C(1)  ! Commented out by Jesper
   !ExplV(1) = One   ! Commented out by Jesper
