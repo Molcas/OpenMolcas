@@ -42,7 +42,7 @@ end if
 if (Cho_Real_Par) then
 # ifdef _DEBUGPRINT_
   l_Idle = 0
-  if (allocated(Idle)) l_Idle = size(Idle)
+  if (allocated(Idle)) l_Idle = size(Idle,kind=iwp)
   if (l_Idle < nProcs) then
     write(LuPri,'(A)') 'Error detected in Cho_TrcIdl_Report: l_Idle < nProcs'
     write(LuPri,*) 'Trace_Idle=',Trace_Idle

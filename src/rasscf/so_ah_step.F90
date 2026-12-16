@@ -32,7 +32,7 @@ module SO_AH_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -69,21 +69,19 @@ function SO_AH_Requested() result(Res)
 end function SO_AH_Requested
 
 subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals, SO_Supported
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Exp_Rotate, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals, &
+                      SO_Supported
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
   use rasscf_global, only: NACPAR, NACPR2
-  use BLAS_wrappers, only: dgemm_
   use LAPACK_wrappers, only: dsyev_
-  use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, info, iOffC, iOffG, iSym, j, k, lWork, n, nB, nPar, p_, q_
+  integer(kind=iwp) :: i, info, j, k, lWork, nPar, p_, q_
   real(kind=wp) :: GdA, Scal, XMax
   integer(kind=iwp), allocatable :: Pp(:), Pq(:)
-  real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), Rb(:,:), T(:,:), U(:,:), W(:,:), Work(:)
+  real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), Work(:)
 
   if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -176,38 +174,7 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
   ! new orbitals C0 exp(R), per irrep
-  CMO(1:nTot2) = C0(:)
-  iOffC = 0
-  iOffG = 0
-  do iSym=1,nSym
-    n = nOrbSO(iSym)
-    nB = nBas(iSym)
-    if (n > 0) then
-      call mma_allocate(U,n,n,Label='U')
-      call mma_allocate(T,n,n,Label='T')
-      call mma_allocate(W,n,n,Label='W')
-      call mma_allocate(Rb,n,n,Label='Rb')
-      Rb(:,:) = R(iOffG+1:iOffG+n,iOffG+1:iOffG+n)
-      U(:,:) = Zero
-      T(:,:) = Zero
-      do k=1,n
-        U(k,k) = One
-        T(k,k) = One
-      end do
-      do k=1,40
-        call DGEMM_('N','N',n,n,n,One/real(k,kind=wp),T,n,Rb,n,Zero,W,n)
-        T(:,:) = W(:,:)
-        U(:,:) = U(:,:)+T(:,:)
-      end do
-      call DGEMM_('N','N',nB,n,n,One,C0(iOffC+1),nB,U,n,Zero,CMO(iOffC+1),nB)
-      call mma_deallocate(U)
-      call mma_deallocate(T)
-      call mma_deallocate(W)
-      call mma_deallocate(Rb)
-    end if
-    iOffC = iOffC+nB**2
-    iOffG = iOffG+n
-  end do
+  call SO_Exp_Rotate(C0,size(R,1,kind=iwp),R,One,CMO)
   THMAX = maxval(abs(R))
   call mma_deallocate(C0)
   call mma_deallocate(G)

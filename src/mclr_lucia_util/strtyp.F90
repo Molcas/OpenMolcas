@@ -116,7 +116,7 @@ else
   end if
 end if
 
-NSTTYP_Max = size(NELEC)
+NSTTYP_Max = size(NELEC,kind=iwp)
 NSTTYP = ITYPE
 if (NSTTYP > NSTTYP_Max) then
   write(u6,*) 'STRTYP: NSTTYP>NSTTYP_Max'

@@ -24,7 +24,7 @@ character(len=256) :: RealName
 integer(kind=iwp) :: irc, n
 character(len=256) :: FTMP1, FTMP2
 
-n = len(filename)
+n = len(filename,kind=iwp)
 do
   if (filename(n:n) /= ' ') exit
   n = n-1

@@ -41,6 +41,32 @@
 !> did it (default: .false., not available); the caller defines what
 !> happens otherwise.
 !>
+!> CI operations (optional; for optimizers that treat the CI coefficients
+!> themselves, e.g. the coupled orbital-CI (one-step) optimizer). Every
+!> one reports whether it did it (default: .false., not available):
+!>   - ci_length(): the length n of one CI vector in the solver's own
+!>     basis; 0 = no access, and ci_no_access() then says why (e.g. "not
+!>     in parallel runs"), for the caller's message.
+!>   - get_ci_vector(iState,c), put_ci_vector(iState,c): the vector of
+!>     state iState (1, ..., Problem%nStates) of the current solution;
+!>     put makes c the vector of that state (and the start of the next
+!>     solve).
+!>   - ci_sigma(h1,g2,c,s): s = H c for the active-space operator
+!>       H = sum_tu h1_tu E_tu + 1/2 sum_tuvx g2_tuvx (E_tu E_vx - delta_uv E_tx),
+!>     h1 and g2 in the layout of Problem%h1 and Problem%g2 (below), any
+!>     values (not necessarily the integrals of the problem). The solver
+!>     adds no constant: a constant the caller puts on the diagonal of h1
+!>     (RASSCF's h1 carries E_Core/N_act there) ends up in c.(H c).
+!>     Elements outside the symmetry of the states must be zero.
+!>   - ci_hdiag(h1,g2,d): an approximation of the diagonal of that H in the
+!>     solver's basis, good enough to precondition (not necessarily the
+!>     exact diagonal; the native solver gives its configuration average).
+!>   - ci_transition_rdms(L,R,D,P): the densities between the bra L and the
+!>     ket R (vectors of the states' symmetry): D(t+(u-1)*nOrb) = <L|E_tu|R>
+!>     (square, nOrb**2) and P(iTri(tu,vx)) = <L|E_tu E_vx - delta_uv E_tx|R>
+!>     with the square pair index tu = t+(u-1)*nOrb, packed over tu >= vx
+!>     (nTri(nOrb**2)); not symmetrized. L = R gives the state densities.
+!>
 !> Orbitals are ordered by irrep (nOrb_Irrep). Density matrices and
 !> integrals are packed as in RASSCF: 1-RDMs and h1 as lower triangles
 !> (nOrb*(nOrb+1)/2), 2-RDMs and g2 as triangles of orbital-pair
@@ -130,6 +156,13 @@ contains
   procedure :: finalize => Default_Finalize
   procedure :: save_state => Default_Save_State
   procedure :: restore_state => Default_Restore_State
+  procedure :: ci_length => Default_CI_Length
+  procedure :: ci_no_access => Default_CI_No_Access
+  procedure :: get_ci_vector => Default_Get_CI_Vector
+  procedure :: put_ci_vector => Default_Put_CI_Vector
+  procedure :: ci_sigma => Default_CI_Sigma
+  procedure :: ci_hdiag => Default_CI_HDiag
+  procedure :: ci_transition_rdms => Default_CI_Transition_RDMs
 end type AS_Solver_t
 
 abstract interface
@@ -258,6 +291,87 @@ function Default_Restore_State(this) result(Done)
   unused_var(this)
 end function Default_Restore_State
 
+!> Length of one CI vector (see the module header); 0: no access
+function Default_CI_Length(this) result(n)
+  class(AS_Solver_t), intent(in) :: this
+  integer(kind=iwp) :: n
+  n = 0
+  unused_var(this)
+end function Default_CI_Length
+
+!> Why ci_length() is 0 (one line for the caller's message)
+function Default_CI_No_Access(this) result(Why)
+  class(AS_Solver_t), intent(in) :: this
+  character(len=80) :: Why
+  Why = 'the active-space solver has no CI operations'
+  unused_var(this)
+end function Default_CI_No_Access
+
+!> The CI vector of state iState; .false.: not available
+function Default_Get_CI_Vector(this,iState,c) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(out) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  c(:) = Zero
+  unused_var(this)
+  unused_var(iState)
+end function Default_Get_CI_Vector
+
+!> c becomes the CI vector of state iState; .false.: not available
+function Default_Put_CI_Vector(this,iState,c) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(in) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  unused_var(this)
+  unused_var(iState)
+  unused_var(c)
+end function Default_Put_CI_Vector
+
+!> s = H c with the operator (h1, g2) (see the module header); .false.: not available
+function Default_CI_Sigma(this,h1,g2,c,s) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:), c(:)
+  real(kind=wp), intent(out) :: s(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  s(:) = Zero
+  unused_var(this)
+  unused_var(h1)
+  unused_var(g2)
+  unused_var(c)
+end function Default_CI_Sigma
+
+!> The diagonal of the operator (h1, g2) (see the module header); .false.: not available
+function Default_CI_HDiag(this,h1,g2,d) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:)
+  real(kind=wp), intent(out) :: d(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  d(:) = Zero
+  unused_var(this)
+  unused_var(h1)
+  unused_var(g2)
+end function Default_CI_HDiag
+
+!> Transition densities <L|...|R> (see the module header); .false.: not available
+function Default_CI_Transition_RDMs(this,L,R,D,P) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: L(:), R(:)
+  real(kind=wp), intent(out) :: D(:), P(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  D(:) = Zero
+  P(:) = Zero
+  unused_var(this)
+  unused_var(L)
+  unused_var(R)
+end function Default_CI_Transition_RDMs
+
 !> Make state iState the reference
 subroutine Default_Store_Reference(this,iState)
   class(AS_Solver_t), intent(inout) :: this
@@ -320,10 +434,10 @@ subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
     Line = adjustl(Line)
     Up = Line
     call UpCase(Up)
-    if (any([(Up(1:len_trim(End_Markers(i))) == End_Markers(i),i=1,size(End_Markers))])) exit
+    if (any([(Up(1:len_trim(End_Markers(i),kind=iwp)) == End_Markers(i),i=1,size(End_Markers,kind=iwp))])) exit
     if (Line == '') cycle
     n = n+1
-    if (n > size(Tmp)) call Grow(Tmp)
+    if (n > size(Tmp,kind=iwp)) call Grow(Tmp)
     Tmp(n) = Line
   end do
   call mma_deallocate(Lines,safe='*')
@@ -338,7 +452,7 @@ subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
     character(len=AS_Line_Len), allocatable, intent(inout) :: A(:)
     integer(kind=iwp) :: m
     character(len=AS_Line_Len), allocatable :: B(:)
-    m = size(A)
+    m = size(A,kind=iwp)
     call mma_allocate(B,m,Label='AS_Grow')
     B(:) = A(:)
     call mma_deallocate(A)
@@ -356,9 +470,9 @@ subroutine AS_Prepend_Lines(Front,Lines)
   character(len=AS_Line_Len), allocatable, intent(inout) :: Lines(:)
   integer(kind=iwp) :: m, n
   character(len=AS_Line_Len), allocatable :: Tmp(:)
-  m = size(Front)
+  m = size(Front,kind=iwp)
   n = 0
-  if (allocated(Lines)) n = size(Lines)
+  if (allocated(Lines)) n = size(Lines,kind=iwp)
   call mma_allocate(Tmp,m+n,Label='AS_Prepend')
   Tmp(1:m) = Front(:)
   if (n > 0) Tmp(m+1:m+n) = Lines(:)
@@ -391,9 +505,9 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
   ! number of pairs
   n = 0
   i = 1
-  do while (i <= size(Lines))
+  do while (i <= size(Lines,kind=iwp))
     n = n+1
-    if (index(Lines(i),'=') > 0) then
+    if (index(Lines(i),'=',kind=iwp) > 0) then
       i = i+1
     else
       i = i+2
@@ -405,9 +519,9 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
   call mma_allocate(Values,n,Label='AS_Values')
   n = 0
   i = 1
-  do while (i <= size(Lines))
+  do while (i <= size(Lines,kind=iwp))
     n = n+1
-    ie = index(Lines(i),'=')
+    ie = index(Lines(i),'=',kind=iwp)
     if (ie > 0) then
       Keys(n) = adjustl(Lines(i)(1:ie-1))
       Values(n) = adjustl(Lines(i)(ie+1:))
@@ -415,7 +529,7 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
     else
       Keys(n) = adjustl(Lines(i))
       Values(n) = ''
-      if (i < size(Lines)) Values(n) = adjustl(Lines(i+1))
+      if (i < size(Lines,kind=iwp)) Values(n) = adjustl(Lines(i+1))
       i = i+2
     end if
     if (Lower) call LoCase(Keys(n))
@@ -433,7 +547,7 @@ subroutine AS_Get_Option(Lines,Key,Opt_Val,Found)
   call AS_Option_Pairs(Lines,Keys,Values)
   Found = .false.
   Opt_Val = ''
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     if (Keys(i) == Key) then
       Opt_Val = Values(i)
       Found = .true.
@@ -452,7 +566,7 @@ function AS_Unknown_Options(Lines,Known,Solver) result(nUnknown)
 
   call AS_Option_Pairs(Lines,Keys,Values)
   nUnknown = 0
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     if (any(Known(:) == Keys(i))) cycle
     nUnknown = nUnknown+1
     write(u6,'(1X,A)') 'Unknown '//Solver//' option: '//trim(Keys(i))
@@ -468,7 +582,7 @@ function AS_Unknown_Options(Lines,Known,Solver) result(nUnknown)
     character(len=:), allocatable :: Text
     integer(kind=iwp) :: j
     Text = trim(Words(1))
-    do j=2,size(Words)
+    do j=2,size(Words,kind=iwp)
       Text = Text//', '//trim(Words(j))
     end do
   end function Join

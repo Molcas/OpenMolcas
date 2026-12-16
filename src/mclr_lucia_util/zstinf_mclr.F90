@@ -61,7 +61,7 @@ end do
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Type - type mapping array ISTAC'
 write(u6,*) ' ==============================='
-call IWRTMA(ISTAC,NSTTYP,2,size(ISTAC,1),2)
+call IWRTMA(ISTAC,NSTTYP,2,size(ISTAC,1,kind=iwp),2)
 #endif
 ! *************************************************
 ! Number of occupation classes and strings per type
@@ -125,7 +125,5 @@ call IWRTMA(NSTFTP,1,NSTTYP,1,NSTTYP)
 !write(u6,*) ' Down mappings of string types'
 !call IWRTMA(INDMAP,1,NSTTYP,1,NSTTYP)
 !#endif
-
-return
 
 end subroutine ZSTINF_MCLR

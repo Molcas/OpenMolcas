@@ -44,6 +44,4 @@ do iL=1,lRoots
   end do
 end do
 
-return
-
 end subroutine GetDDgMat

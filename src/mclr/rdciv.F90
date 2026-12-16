@@ -21,6 +21,7 @@ subroutine RdCIV()
 !***********************************************************************
 
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_File_To_Basis
 use MCLR_Data, only: ERAS, LuCIV, LuJob
 use input_mclr, only: iTOC, lRoots, nConf
 use Molcas, only: MxRoot
@@ -29,11 +30,10 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
-use CI_Lib_Core, only: CI_Lib_File_To_Basis
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: i, iDisk, iDisk1, Iter
 real(kind=wp), allocatable :: OCIvec(:), Tmp(:,:)
+integer(kind=iwp), parameter :: iState = 1
 
 call DaName(LuCIV,'ROOTS')
 iDisk = 0

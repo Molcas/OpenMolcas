@@ -23,6 +23,8 @@
 
 module ZVec_Guess
 
+use MCLR_Data, only: CMO, ipMat, IRLXROOT, ISNAC, NACSTATES, nCMO, nConf1, nDens, nDensC
+use input_mclr, only: ColdStart, nBas, nOrb, nRoots, PT2
 use BLAS_wrappers, only: ddot_, dgemm_
 use Definitions, only: wp, iwp, u6
 
@@ -36,11 +38,10 @@ public :: ZG_Active, ZG_Load, ZG_Save
 contains
 
 function ZG_Active()
-  use input_mclr, only: ColdStart
   logical(kind=iwp) :: ZG_Active
   integer(kind=iwp) :: iErr, Iter
-  character(len=80) :: Val
   logical(kind=iwp) :: MD
+  character(len=80) :: Val
   ! Only inside a geometry loop (MOLCAS_ITER >= 1) or a molecular dynamics run
   ! (Dynamix has stored 'MD_Time'); the keyword COLD or MOLCAS_MCLR_WARM=0 switches it off
   ZG_Active = .false.
@@ -48,10 +49,10 @@ function ZG_Active()
     write(u6,*) 'ZVec_Guess: keyword COLD, cold start'
     return
   end if
-  Val = ' '
+  Val = ''
   call get_environment_variable('MOLCAS_MCLR_WARM',Val)
   if (trim(adjustl(Val)) == '0') return
-  Val = ' '
+  Val = ''
   call get_environment_variable('MOLCAS_ITER',Val)
   read(Val,*,iostat=iErr) Iter
   if (iErr /= 0) Iter = 0
@@ -78,7 +79,6 @@ end function NumDiff_Step
 
 ! kind of equations: 0 SA-MCSCF, 1 SA-MCSCF with a PT2 Lagrangian, 2 MC-PDFT
 function iEqs(Method)
-  use input_mclr, only: PT2
   integer(kind=iwp) :: iEqs
   integer(kind=iwp), intent(in) :: Method
   iEqs = merge(2,merge(1,0,PT2),Method == 1)
@@ -86,7 +86,6 @@ end function iEqs
 
 ! one file per target: ZV<equations><NAC><root or NAC state 1><NAC state 2>
 function FName(Method)
-  use MCLR_Data, only: IRLXROOT, ISNAC, NACSTATES
   character(len=8) :: FName
   integer(kind=iwp), intent(in) :: Method
   if (isNAC) then
@@ -97,8 +96,6 @@ function FName(Method)
 end function FName
 
 subroutine Make_Key(Key,Method)
-  use MCLR_Data, only: IRLXROOT, ISNAC, NACSTATES, nConf1, nDensC, nCMO
-  use input_mclr, only: nRoots
   integer(kind=iwp), intent(out) :: Key(nKey)
   integer(kind=iwp), intent(in) :: Method
   Key(1) = merge(1,0,isNAC)
@@ -114,8 +111,6 @@ end subroutine Make_Key
 
 ! Method: 0 (default) SA-MCSCF (wfctl_sa), 1 MC-PDFT (wfctl_pdft)
 subroutine ZG_Save(Kappa,CIT,Xvec,CI,Method)
-  use MCLR_Data, only: CMO, nConf1, nDensC, nCMO
-  use input_mclr, only: nRoots
   ! inout because dDaFile's buffer is intent(inout) (read and write); the arrays are only written to disk
   real(kind=wp), intent(inout) :: Kappa(nDensC), CIT(nConf1*nRoots), Xvec(nRoots**2), CI(nConf1*nRoots)
   integer(kind=iwp), intent(in), optional :: Method
@@ -137,8 +132,6 @@ end subroutine ZG_Save
 
 subroutine ZG_Load(Kappa,CIT,Xvec,CI,Found,Method)
   use Index_Functions, only: nTri_Elem
-  use MCLR_Data, only: CMO, ipMat, nConf1, nDens, nDensC, nCMO
-  use input_mclr, only: nBas, nOrb, nRoots
   use Orbital_Spaces, only: nSym
   use OneDat, only: sNoNuc, sNoOri
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -147,12 +140,12 @@ subroutine ZG_Load(Kappa,CIT,Xvec,CI,Found,Method)
   real(kind=wp), intent(in) :: CI(nConf1*nRoots)
   logical(kind=iwp), intent(out) :: Found
   integer(kind=iwp), intent(in), optional :: Method
-  integer(kind=iwp) :: iMeth, i, iComp, iDisk, iOff, iOffC, iOpt, irc, iSym, iSymLbl, j, k, Key(nKey), KeyOld(nKey), Lu, nB, nO
+  integer(kind=iwp) :: i, iComp, iDisk, iMeth, iOff, iOffC, iOpt, irc, iSym, iSymLbl, j, k, Key(nKey), KeyOld(nKey), Lu, nB, nO
   real(kind=wp) :: dev, q
   logical(kind=iwp) :: Exists
   character(len=8) :: Label
-  real(kind=wp), allocatable :: CIOld(:), CITOld(:), CMOOld(:), Kf(:), Kn(:), KapOld(:), O(:,:), S(:), Sq(:), T(:), Tmp(:), &
-                                Tmp2(:), XOld(:,:), X(:,:)
+  real(kind=wp), allocatable :: CIOld(:), CITOld(:), CMOOld(:), KapOld(:), Kf(:), Kn(:), O(:,:), S(:), Sq(:), T(:), Tmp(:), &
+                                Tmp2(:), X(:,:), XOld(:,:)
 
   iMeth = 0
   if (present(Method)) iMeth = Method

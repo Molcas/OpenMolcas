@@ -195,7 +195,7 @@ end do
 call HRR(la,lb,A,RB,Array(ipAInt),nZeta,nMem,ipIn)
 ii = ipAInt+ipIn-1
 ! Move result
-call dcopy_(size(rFinal),Array(ii),1,rFinal,1)
+call dcopy_(size(rFinal,kind=iwp),Array(ii),1,rFinal,1)
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Result in M1Int'

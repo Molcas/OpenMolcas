@@ -263,10 +263,10 @@ input: do
       !VV: make it really nasty. if it looks like a file - read from the file
       !    else-  this is a title
       read(LuIn,'(a)') Line
-      call f_inquire(Line(1:index(Line,' ')-1),exists)
+      call f_inquire(Line(1:index(Line,' ',kind=iwp)-1),exists)
       if (exists) then
         LuIn1 = IsFreeUnit(15)
-        call molcas_open(LuIn1,Line(1:index(Line,' ')-1))
+        call molcas_open(LuIn1,Line(1:index(Line,' ',kind=iwp)-1))
         Line = Get_Ln(LuIn1)
       else
         LuIn1 = LuIn

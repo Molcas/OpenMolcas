@@ -58,7 +58,7 @@ if (nIter <= 1) return
 ! Get the MM mask
 DoMask = .false.
 if (allocated(UpdMask)) then
-  if (size(UpdMask) == nInter) DoMask = .true.
+  if (size(UpdMask,kind=iwp) == nInter) DoMask = .true.
 end if
 !                                                                      *
 !***********************************************************************

@@ -80,7 +80,7 @@ do lDCRT=0,nDCRT-1
 
   ! Compute contribution from a,b+1
 
-  nComp_ = 1
+  nComp_ = 3
   call EFPrm(Zeta,ZInv,rKappa,P,Array(ipS1),nZeta,nComp_,la,lb+1,A,RB,Array(ipArr),mArr,TC,nOrdOp-1)
 
   ! Compute contribution from a,b

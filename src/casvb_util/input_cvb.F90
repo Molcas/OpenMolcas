@@ -31,7 +31,6 @@ integer(kind=iwp) :: i, i2s_min, iconf_add, idum(1), ifrag, ifrom, ifsc, igroup,
                      isyme, isymput, itag, ito, jorb, kbasis_old, kbasiscvb_inp, ltmp, mxalter, mxdimrel, mxortl, mxpair, mxread, &
                      nelcheck, nfrorb1, nfxorb1, nmov, nops, nread
 real(kind=wp) :: swap
-logical(kind=iwp) :: DoCholesky
 character(len=50) :: inpstr
 integer(kind=iwp), allocatable :: idelstr(:), ifxorb(:), ifxstr(:), iorbrel(:), iorts(:,:), irdorbs(:), irots(:,:), itmp(:), &
                                   itmp2(:), itmp3(:,:), izeta(:)
@@ -93,12 +92,6 @@ call mma_allocate(irdorbs,mxorb_cvb,label='irdorbs')
 call mma_allocate(orbs,mxaobf,mxorb_cvb,label='orbs')
 irdorbs(:) = 0
 orbs(:,:) = Zero
-
-call DecideOnCholesky(DoCholesky)
-if (DoCholesky) then
-  write(u6,*) '** Cholesky or RI/DF not yet implemented in CASVB **'
-  call abend_cvb()
-end if
 
 call fstring_cvb(specl,nspec,istr,ncmp,2)
 if (istr == 1) then
@@ -496,15 +489,15 @@ if (inputmode == 2) then
     call move_alloc(itmp3,confsinp)
   end if
 
-  if (nfrag <= 1) then
-    nMs_fr(1) = 1
-    nalf_fr(1,1) = nalf
-    nbet_fr(1,1) = nbet
-  else
-    nMs_fr(1:nfrag) = 1
-    nalf_fr(1,1:nfrag) = (nel_fr(1:nfrag)+i2s_fr(1,1:nfrag))/2
-    nbet_fr(1,1:nfrag) = nel_fr(1:nfrag)-nalf_fr(1,1:nfrag)
+  ! Direct products of wavefunction fragments (several WAVE cards) are not supported:
+  ! the fragment code has never worked (inconsistent indexing of the fragment arrays).
+  if (nfrag > 1) then
+    write(u6,*) ' Error: only one WAVE card may be given (wavefunction fragments are not supported).'
+    call abend_cvb()
   end if
+  nMs_fr(1) = 1
+  nalf_fr(1,1) = nalf
+  nbet_fr(1,1) = nbet
   if (nfrag == 0) then
     nfrag = 1
     nel_fr(1) = nel
@@ -518,6 +511,11 @@ if (inputmode == 2) then
       i2s_fr(1,ifrag) = nalf-nbet
     end if
   end do
+  ! The VB spin must be reachable from the CASSCF determinants (M_S = SPIN) with this number of electrons
+  if ((i2s_fr(1,1) < nalf-nbet) .or. (i2s_fr(1,1) > nel) .or. (mod(nel-i2s_fr(1,1),2) /= 0)) then
+    write(u6,*) ' Error: the WAVE spin S must be at least the CASSCF spin and at most N/2, with N-2S even.'
+    call abend_cvb()
+  end if
   iconf_add = 0
   do ifrag=1,nfrag
     if (nel_fr(ifrag) == 0) then

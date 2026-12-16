@@ -38,24 +38,24 @@ character(len=len(str)+len(str1)+len(str2)) :: Junk
 iTooLong = 60
 iLongEnough = 50
 Junk = str//trim(str1)//trim(str2)
-mlen = len_trim(Junk)
+mlen = len_trim(Junk,kind=iwp)
 mleni = mlen
 ipos = 1
 ! check is '\n' == <CR>?
-icr = len('\n')-1
+icr = len('\n',kind=iwp)-1
 icr1 = 0
 do
   j = 100000
-  ii = index(Junk(ipos:mleni),'\n')
+  ii = index(Junk(ipos:mleni),'\n',kind=iwp)
   if (ii > 0) j = min(j,ii)
-  iii = index(Junk(ipos:mleni),';')
+  iii = index(Junk(ipos:mleni),';',kind=iwp)
   if (iii > 0) j = min(j,iii)
   if ((j == ii) .and. (ii > 0)) icr1 = icr
   if ((j == iii) .and. (iii > 0)) icr1 = 0
   if (j == 100000) j = 0
   i = j
   if ((i > iTooLong) .or. ((i == 0) .and. (mlen > iTooLong))) then
-    ij = index(Junk(ipos+iLongEnough:mleni),' ')
+    ij = index(Junk(ipos+iLongEnough:mleni),' ',kind=iwp)
     if (ij == 0) then
       call SysDumpStr(Junk(ipos:mleni))
       if (i == 0) return

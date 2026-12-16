@@ -29,6 +29,6 @@ ierr = 0
 key_found = .false.
 rewind(DATA_FILE)
 call file_advance_to_string(DATA_FILE,key,line,ierr,dbg)
-if (index(line,trim(key)) /= 0) key_found = .true.
+if (index(line,trim(key),kind=iwp) /= 0) key_found = .true.
 
 end function key_found

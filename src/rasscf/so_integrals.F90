@@ -32,9 +32,11 @@
 
 module SO_Integrals
 
+use Cholesky, only: InfVec, nDimRS, NumCho
+use Orbital_Spaces, only: nAsh, nBas, nDel, nFro, nIsh, nOrb, nSym, nTot2
 use Symmetry_Info, only: Mul
 use BLAS_wrappers, only: dgemm_, dgemv_
-use stdalloc, only: mma_allocate, mma_deallocate
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -63,7 +65,6 @@ contains
 subroutine SO_Transform(CMO)
   use transform_procedures, only: SetUp_CASPT2_Tra
   use caspt2_module, only: OutFmt
-  use Orbital_Spaces, only: nAsh, nBas, nDel, nFro, nIsh, nSym, nTot2
   real(kind=wp), intent(in) :: CMO(nTot2)
   integer(kind=iwp) :: MaxOrb, nIshF(8), nNoFro(8)
   integer(kind=iwp), external :: IsFreeUnit
@@ -97,8 +98,6 @@ end subroutine SO_Transform
 !> Cholesky vectors LMO (all pq, all vectors), or nothing for conventional
 !> integrals (on MOLINT, read block by block)
 function SO_Integrals_Need() result(nNeed)
-  use Cholesky, only: NumCho
-  use Orbital_Spaces, only: nSym
   integer(kind=iwp) :: nNeed
   integer(kind=iwp) :: i, JSym
   logical(kind=iwp) :: Cho
@@ -115,7 +114,6 @@ end function SO_Integrals_Need
 
 !> The orbital spaces of the transformation (frozen orbitals included)
 subroutine SO_Spaces()
-  use Orbital_Spaces, only: nAsh, nFro, nIsh, nOrb, nSym
   nOrbSO(:) = 0
   nOccSO(:) = 0
   nOrbSO(1:nSym) = nFro(1:nSym)+nOrb(1:nSym)
@@ -128,7 +126,7 @@ subroutine SO_Get_J(iSymR,iSymS,iSymK,iSymL,kk,ll,J)
   integer(kind=iwp), intent(in) :: iSymR, iSymS, iSymK, iSymL, kk, ll
   real(kind=wp), intent(out) :: J(nOrbSO(iSymR),nOrbSO(iSymS))
   integer(kind=iwp) :: JS, nR, nS
-  if (size(J) == 0) return
+  if (size(J,kind=iwp) == 0) return
   if (Use_Cho) then
     JS = Mul(iSymK,iSymL)
     nR = nOrbSO(iSymR)
@@ -137,10 +135,10 @@ subroutine SO_Get_J(iSymR,iSymS,iSymK,iSymL,kk,ll,J)
       J(:,:) = Zero
       return
     end if
-    call DGEMV_('N',nR*nS,size(LMO(JS)%A,2),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1,1),nPQ(JS), &
+    call DGEMV_('N',nR*nS,size(LMO(JS)%A,2,kind=iwp),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1,1),nPQ(JS), &
                 LMO(JS)%A(iOffPQ(iSymK,JS)+kk+nOrbSO(iSymK)*(ll-1),1),nPQ(JS),Zero,J,1)
     ! in parallel runs each process has its own vectors
-    call GAdGOp(J,size(J),'+')
+    call GAdGOp(J,size(J,kind=iwp),'+')
   else
     call COUL(iSymR,iSymS,iSymK,iSymL,kk,ll,J,Scr)
   end if
@@ -151,7 +149,7 @@ subroutine SO_Get_K(iSymR,iSymS,iSymK,iSymL,kk,ll,K)
   integer(kind=iwp), intent(in) :: iSymR, iSymS, iSymK, iSymL, kk, ll
   real(kind=wp), intent(out) :: K(nOrbSO(iSymR),nOrbSO(iSymS))
   integer(kind=iwp) :: JS, nR, nS
-  if (size(K) == 0) return
+  if (size(K,kind=iwp) == 0) return
   if (Use_Cho) then
     JS = Mul(iSymR,iSymK)
     nR = nOrbSO(iSymR)
@@ -160,9 +158,9 @@ subroutine SO_Get_K(iSymR,iSymS,iSymK,iSymL,kk,ll,K)
       K(:,:) = Zero
       return
     end if
-    call DGEMM_('N','T',nR,nS,size(LMO(JS)%A,2),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1+nR*(kk-1),1),nPQ(JS), &
+    call DGEMM_('N','T',nR,nS,size(LMO(JS)%A,2,kind=iwp),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1+nR*(kk-1),1),nPQ(JS), &
                 LMO(JS)%A(iOffPQ(iSymS,JS)+1+nS*(ll-1),1),nPQ(JS),Zero,K,nR)
-    call GAdGOp(K,size(K),'+')
+    call GAdGOp(K,size(K,kind=iwp),'+')
   else
     call EXCH(iSymR,iSymK,iSymS,iSymL,kk,ll,K,Scr)
   end if
@@ -192,10 +190,7 @@ end subroutine SO_Integrals_Free
 
 !> The MO Cholesky vectors of all orbitals (frozen ones included) in memory
 subroutine SO_Cho_MO(CMO)
-  use Cholesky, only: InfVec, nDimRS, NumCho
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
-  use Orbital_Spaces, only: nBas, nSym, nTot2
-  use stdalloc, only: mma_maxDBLE
   real(kind=wp), intent(in) :: CMO(nTot2)
   integer(kind=iwp) :: i, iBatch, iOffC, irc, IREDC, iSym, IVEC2, iVrs, JNUM, JRED, JSym, jv, JVEC, k, LRead, LWork, MUSED, mVec, &
                        nBatch, nRS, NUMV, nVec, nVrs, p_

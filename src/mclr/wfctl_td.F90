@@ -33,20 +33,19 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, ipSX, iSym, Iter, jDisp, jSpin, kkkSym, &
                      kkSym, Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), &
-                 ReCo, Res, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), ReCo, Res, &
+                 rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, RAS
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: Dens(:), DigPrec(:), dKappa(:), KapAA(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), &
                               Sc4(:), Sigma(:), Temp1(:), Temp2(:), Temp3(:), Temp4(:), TempTD(:)
-integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
+integer(kind=iwp), parameter :: iState = 1, iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: niPre, nPre
 
 !----------------------------------------------------------------------*
@@ -340,7 +339,8 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
+          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,'T', &
+                          .true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
           ! This will give us a better
@@ -369,7 +369,8 @@ do iSym=kksym,kkksym
           ! for the two halves, kappa_aa the active-active rotations
           if (RAS) then
             call TD_RAS_Act_Kappa(dKappa,KapAA,iSym)
-            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipSX,'T',.false.)
+            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipSX, &
+                            'T',.false.)
             call ipin(ipSX)
             call ipin(ipS1)
             W(ipS1)%A(1:nConf1) = W(ipS1)%A(1:nConf1)-Two*Omega*W(ipSX)%A(1:nConf1)
@@ -382,13 +383,13 @@ do iSym=kksym,kkksym
         end if  ! If ci
 
       end if
-      !
+
       !*****************************************************************
       !
       !    C I    P A R T of the trial vector
       !
       !*****************************************************************
-      !
+
       if (CI) then
 
         !***************************************************************
@@ -399,7 +400,8 @@ do iSym=kksym,kkksym
         !***************************************************************
 
         call ipnout(-1)
-        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO),Int2,size(Int2),rdum,1,ipCId,ipS2,'S',.true.)
+        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,'S', &
+                                .true.)
 
         ! I want the RASSCF energy of the ACTIVE electrons !!!!
         ! EC=-E[act]           E[RASSCF]=E[inact]+E[act]+E[nuc]

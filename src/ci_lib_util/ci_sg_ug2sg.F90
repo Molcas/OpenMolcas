@@ -26,13 +26,12 @@ subroutine CI_SG_UG2SG(NROOTS,NCONF,NORB,NEL,IREFSM,ICI,JCJ,CCI,MXROOTS)
 !          UNITARY GROUP AND THE SPLIT ORDERING NUMBER.
 
 use sguga, only: EXS, SG_NUM, SG_Num_Setup, SG_PHASE, SGS, StepVec
-use Lucia_data, only: CFTP, Conf_Occ
-use lucia_data, only: MINOP, NCNFTP, NCSFTP, NTYP
+use Lucia_data, only: CFTP, Conf_Occ, MINOP, NCNFTP, NCSFTP, NTYP
 use Molcas, only: MxAct
 use RASDim, only: MxRef
 use CI_Lib_Info, only: CI_Lib_Space
-use Constants, only: One
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6

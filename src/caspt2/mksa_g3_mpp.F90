@@ -72,7 +72,8 @@ call MMA_ALLOCATE(IBUF,NPROCS,Label='IBUF')
 ! buffers for sending and receiving values and indices)
 call mma_MaxDBLE(MAXMEM)
 ! we need two real and four integer values per element
-iscal = (storage_size(SENDVAL)+2*storage_size(SENDIDX)+storage_size(RECVVAL)+2*storage_size(RECVIDX))/storage_size(1.0_wp)
+iscal = (storage_size(SENDVAL,kind=iwp)+2*storage_size(SENDIDX,kind=iwp)+storage_size(RECVVAL,kind=iwp)+ &
+         2*storage_size(RECVIDX,kind=iwp))/storage_size(1.0_wp,kind=iwp)
 !MAXBUF = min(nint(0.95_wp*MAXMEM,kind=iwp)/4,2000000000/8)
 MAXBUF = min(nint(0.95_wp*MAXMEM,kind=iwp)/iscal,2000000000/8)
 

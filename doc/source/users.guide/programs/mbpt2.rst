@@ -578,6 +578,49 @@ are disregarded for algorithm 0 (see below).
   .. xmldoc:: %%Keyword: Presort <advanced>
               Presort the MO Cholesky vectors according to the batches over occupied orbitals.
 
+:kword:`F12Gamma`
+  The geminal exponent :math:`\gamma` of the MP2-F12 correction on the next
+  line. Overrides :kword:`F12Gamma` of :program:`GATEWAY` (default 1.0).
+  MP2-F12 is done automatically if :kword:`F12` is given in :program:`GATEWAY`;
+  it gives the closed-shell MP2-F12 correction with fixed amplitudes (exact
+  geminal-geminal term, no GBC/EBC), the CABS singles correction and the
+  coupling of the conventional doubles to the geminals. RHF references only.
+
+  .. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12G" APPEAR="F12 geminal exponent" KIND="REAL" LEVEL="ADVANCED">
+              %%Keyword: F12Gamma <advanced>
+              <HELP>
+              Geminal exponent of the MP2-F12 correction; overrides F12Gamma of GATEWAY.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12NGauss`
+  Number of Gaussians in the geminal fit (6, 8, 10) on the next line.
+  Overrides :kword:`F12NGauss` of :program:`GATEWAY`.
+
+  .. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12N" APPEAR="Gaussians in the geminal fit" KIND="INT" LEVEL="ADVANCED">
+              %%Keyword: F12NGauss <advanced>
+              <HELP>
+              Number of Gaussians in the geminal fit; overrides F12NGauss of GATEWAY.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Exact`
+  F12 integrals without density fitting (as :kword:`F12Exact` of
+  :program:`GATEWAY`).
+
+  .. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12E" APPEAR="F12 without DF" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: F12Exact <advanced>
+              <HELP>
+              F12 integrals without density fitting.
+              </HELP>
+              </KEYWORD>
+
+.. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
+
+.. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12A" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
+
+.. xmldoc:: <KEYWORD MODULE="MBPT2" NAME="F12P" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
+
 Limitations
 ...........
 

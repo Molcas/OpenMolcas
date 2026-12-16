@@ -15,6 +15,9 @@
 ! argument lists as the procedures OpenMolcas uses; each stops with a
 ! message if it is ever called.
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 #include "macros.fh"
 
 module qcmaquis_interface
@@ -293,14 +296,14 @@ subroutine qcmaquis_interface_update_integrals(oneint,twoint,corenergy)
   unused_var(corenergy)
 end subroutine qcmaquis_interface_update_integrals
 
-subroutine qcmaquis_interface_update_integrals_C(integral_indices,integral_values,size)
+subroutine qcmaquis_interface_update_integrals_C(integral_indices,integral_values,size_)
   integer(kind=c_int), intent(in) :: integral_indices(*)
   real(kind=c_double), intent(in) :: integral_values(*)
-  integer(kind=c_int), value, intent(in) :: size
+  integer(kind=c_int), value, intent(in) :: size_
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_update_integrals_C')
   unused_var(integral_indices(1))
   unused_var(integral_values(1))
-  unused_var(size)
+  unused_var(size_)
 end subroutine qcmaquis_interface_update_integrals_C
 
 subroutine remove_comment(instring,comment_string)
@@ -312,3 +315,11 @@ subroutine remove_comment(instring,comment_string)
 end subroutine remove_comment
 
 end module qcmaquis_interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface)
+
+#endif

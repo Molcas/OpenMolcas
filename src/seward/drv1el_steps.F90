@@ -281,7 +281,7 @@ subroutine Make_AMFI()
     Charge2(i) = dbsc(i)%Charge
 
     iAtom_Number = dbsc(i)%AtmNr
-    if ((iAtom_Number < 0) .or. (iAtom_Number > size(No_AMFI))) then
+    if ((iAtom_Number < 0) .or. (iAtom_Number > size(No_AMFI,kind=iwp))) then
       write(u6,*) 'Illegal atom number.'
       write(u6,*) 'Atom number=',iAtom_Number
       call Abend()

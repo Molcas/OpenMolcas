@@ -37,18 +37,15 @@ subroutine cre_raswfn(With_CI_Vectors,With_State_Files)
   use mh5, only: mh5_close_dset, mh5_create_attr_int, mh5_create_dset_int, mh5_create_dset_real, mh5_create_dset_str, &
                  mh5_create_file, mh5_init_attr, mh5_put_dset
   use sxci, only: IDXCI, IDXSX
-  use CI_Input, only: iDoGAS, IGSOCCX, NGAS, NGSSH
+  use CI_Input, only: iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS2, NRS3, STSYM
   use input_ras, only: Key
   use Orbital_Spaces, only: NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NSYM, NTOT, NTOT2
-  use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
-  use rasscf_global, only: NCONF, NDET
+  use rasscf_global, only: IROOT, IXSYM, LROOTS, NAC, NCONF, NDET, NROOTS, WEIGHT
   use CI_Lib_Info, only: CI_Lib_Space
   use CI_Lib_States, only: CI_Space_Rec_Len, CI_Space_To_Rec
   use Molcas, only: MxAct, MxSym
-  use rasscf_global, only: IROOT, IXSYM, LROOTS, NAC, NROOTS, WEIGHT
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  implicit none
   logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
   integer(kind=iwp) :: dsetid, NTMP1(mxsym), NTMP2(mxsym), NTMP3(mxsym), SpaceRec(CI_Space_Rec_Len)
   logical(kind=iwp) :: HaveSpace

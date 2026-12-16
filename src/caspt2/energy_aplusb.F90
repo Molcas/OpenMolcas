@@ -30,7 +30,7 @@ nAct(:) = 0
 nOrb = 0
 do iSym=1,nSym
   iE = nOrb+nFro(iSym)+nIsh(iSym)
-  nAct(iSym) = count(OrbE(iE+1:iE+nAsh(iSym)) < Zero)
+  nAct(iSym) = count(OrbE(iE+1:iE+nAsh(iSym)) < Zero,kind=iwp)
   nOrb = nOrb+nBas(iSym)
 end do
 

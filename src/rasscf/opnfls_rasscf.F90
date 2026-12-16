@@ -28,7 +28,7 @@ subroutine OpnFls_RASSCF(DSCF,DoCholesky)
 !                                                                      *
 !***********************************************************************
 
-use rasscf_files, only: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE
+use rasscf_files, only: ITERFILE, ITERROOTS, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE
 use Definitions, only: iwp, u6
 
 implicit none
@@ -95,11 +95,13 @@ call DaName(LUINTM,'TRAINT')
 call DaName(LuDavid,'TEMP01')
 !---  open the file carrying the hessian update vectors ---------------*
 call DaName(LuQune,'TEMP02')
-!
+
 ! Open file for storage of information on CI-iterations
-!
+
 IterFile = IsFreeUnit(10)
 call molcas_open(IterFile,'CIITER')
+ITERROOTS = IsFreeUnit(14)
+call molcas_open(ITERROOTS,'ITERROOTSEN')
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*

@@ -153,6 +153,4 @@ do IJTP=1,NSXTP
   ! (end of loop over symmetries)
 end do
 
-return
-
 end subroutine GSBBD1_MCLR

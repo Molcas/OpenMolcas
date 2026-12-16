@@ -56,7 +56,7 @@ else
   ! otherwise we check each option
   call upcase(h5_data)
   call split(h5_data,',',splitted)
-  do i=1,size(splitted)
+  do i=1,size(splitted,kind=iwp)
     if (str(splitted(i)%str) == 'ANGMOM') store_angmom = .true.
     if (str(splitted(i)%str) == 'MLTPL') store_multipole = .true.
   end do

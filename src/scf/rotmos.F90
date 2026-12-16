@@ -108,7 +108,7 @@ call mma_deallocate(Scratch)
 call mma_deallocate(RoM)
 
 #ifdef _DEBUGPRINT_
-nCMO = size(CMO,1)
+nCMO = size(CMO,1,kind=iwp)
 call NrmClc(Delta,nDelta,'RotMos','Delta')
 call NrmClc(CMO,nCMO*nD,'RotMos','CMO')
 call RecPrt('RotMOs: Delta',' ',Delta,1,nDelta)

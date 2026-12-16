@@ -54,6 +54,4 @@ do ICBL=1,NBLK
   end do
 end do
 
-return
-
 end subroutine GATRMT

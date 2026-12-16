@@ -12,7 +12,8 @@
 subroutine SOCtl_Seward(Mamn,nMamn)
 
 use Index_Functions, only: nTri_Elem1
-use Basis_Info, only: dbsc, icent, iCnttp_Dummy, lant, lmag, lnang, MolWgh, nBas, nBas_Aux, nBas_Frag, nCnttp, nrBas, nrSym, Shells
+use Basis_Info, only: dbsc, icent, iCnttp_Dummy, lant, lmag, lnang, MolWgh, nBas, nBas_ABS, nBas_Aux, nBas_Frag, nCnttp, nrBas, &
+                      nrSym, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: ChOper, iChBas, iChTbl, iOper, iSkip, lBsFnc, lIrrep, nIrrep
 use SOAO_Info, only: iAOtSO, iOffSO, iSOInf, nSOInf, SOAO_Info_Init
@@ -192,6 +193,7 @@ if (nIrrep /= 1) then
     jSO = 0
     nBas(iIrrep) = 0
     nBas_Aux(iIrrep) = 0
+    nBas_ABS(iIrrep) = 0
     nBas_Frag(iIrrep) = 0
     bType(iIrrep) = .true.
 
@@ -323,11 +325,16 @@ if (nIrrep /= 1) then
                 if (S%MaxBas(iAng) > 0) iAOtSO(iAO,iIrrep) = jSO+1
                 S%m2Max = max(S%m2Max,nExpi**2)
                 do iCntrc=1,nBasisi
-                  iSO_Tot = iSO_Tot+1
-                  if (Shells(iSh)%Aux) then
+                  ! ABS SOs are not counted: iOffSO must stay the offset of the valence SOs (IndSft2, sorting)
+                  if (.not. Shells(iSh)%ABS) iSO_Tot = iSO_Tot+1
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS) then
                     iSO_Aux = iSO_Aux+1
                     iSO_ = iSO_Aux
-                    nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    if (Shells(iSh)%ABS) then
+                      nBas_ABS(iIrrep) = nBas_ABS(iIrrep)+1
+                    else
+                      nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    end if
                   else if (Shells(iSh)%Frag) then
                     iSO_Frag = iSO_Frag+1
                     iSO_ = iSO_Frag
@@ -391,7 +398,7 @@ if (nIrrep /= 1) then
                   iSOInf(2,iSO_) = iCnt
                   iSOInf(3,iSO_) = iAng
 
-                  if (Shells(iSh)%Aux .or. Shells(iSh)%Frag) cycle
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS .or. Shells(iSh)%Frag) cycle
 
                   if (.not. Primitive_Pass) &
                     write(isymunit,'(13(I4,4X))') iSO_,mdc,LVAL(lculf),MVAL(lculf),nIrrep/dc(mdc)%nStab, &
@@ -531,6 +538,7 @@ else
     jSO = 0
     nBas(iIrrep) = 0
     nBas_Aux(iIrrep) = 0
+    nBas_ABS(iIrrep) = 0
     nBas_Frag(iIrrep) = 0
     bType(iIrrep) = .true.
 
@@ -626,11 +634,16 @@ else
                 ! Loop over contracted basis functions
 
                 do iCntrc=1,nBasisi
-                  iSO_Tot = iSO_Tot+1
-                  if (Shells(iSh)%Aux) then
+                  ! ABS SOs are not counted: iOffSO must stay the offset of the valence SOs (IndSft2, sorting)
+                  if (.not. Shells(iSh)%ABS) iSO_Tot = iSO_Tot+1
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS) then
                     iSO_Aux = iSO_Aux+1
                     iSO_ = iSO_Aux
-                    nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    if (Shells(iSh)%ABS) then
+                      nBas_ABS(iIrrep) = nBas_ABS(iIrrep)+1
+                    else
+                      nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    end if
                   else if (Shells(iSh)%Frag) then
                     iSO_Frag = iSO_Frag+1
                     iSO_ = iSO_Frag
@@ -691,7 +704,7 @@ else
                   iSOInf(2,iSO_) = iCnt
                   iSOInf(3,iSO_) = iAng
 
-                  if (Shells(iSh)%Aux .or. Shells(iSh)%Frag) cycle
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS .or. Shells(iSh)%Frag) cycle
                   write(isymunit,'(13(I4,4X))') iSO,mdc,LVAL(lculf),MVAL(lculf),nIrrep/dc(mdc)%nStab, &
                     (iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iChbs)*iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
                      iCo=0,nIrrep/dc(mdc)%nStab-1)

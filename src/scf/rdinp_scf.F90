@@ -1002,7 +1002,7 @@ do
       !>>>>>>>>>>>>> ITDIIS <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       Line = Get_Ln(LuSpool)
       call UpCase(Line)
-      if (index(Line,'TRUE') /= 0) then
+      if (index(Line,'TRUE',kind=iwp) /= 0) then
         FckAuf = .true.
       else
         FckAuf = .false.
@@ -1204,6 +1204,11 @@ end if
 
 if (Do_SpinAV) DThr = 1.0e4_wp ! reset because it is not meaningful
 if (MxConstr > 0) InVec = 6
+
+! No minimized density differences for UHF: the coefficients are chosen per spin, but the
+! Coulomb part of each spin Fock matrix depends on both spin densities (UHF and ZSPIN turn it
+! off, but CHOINPUT resets it, whatever the keyword order)
+if (nD == 2) MiniDn = .false.
 
 ! Check parameters of KS-DFT
 

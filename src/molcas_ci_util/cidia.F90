@@ -20,7 +20,8 @@ subroutine CIDIA(NCONF,CSFDIA,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 ! CSFDIA:  DIAGONAL OF CI MATRIX IN CSF BASIS
 ! FMO, TUVX: THE ACTIVE-SPACE INTEGRALS (AS IN DAVCTL)
 
-use CI_Lib, only: CI_Diag_Cnf_Avg, CI_Lib_Diag
+use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
+use CI_Lib, only: CI_Lib_Diag
 use CI_Lib_Info, only: CI_Lib_Space
 use rasscf_global, only: NSEL
 use timers, only: TimeHDiag

@@ -20,7 +20,7 @@ character, intent(in) :: LINE
 integer(kind=iwp), intent(in) :: LENMAX, LUNIT
 integer(kind=iwp) :: I, LENSTR, LENTOT
 
-LENSTR = len(STRING)
+LENSTR = len(STRING,kind=iwp)
 LENTOT = min(LENSTR,LENMAX-2)
 if (LENTOT > 0) then
   write(LUNIT,'(//,2X,A)') STRING(1:LENTOT)

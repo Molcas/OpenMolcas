@@ -46,7 +46,7 @@ do iSym=1,nSym
   end do
 end do
 
-Level(1:MxLev)=[(iq,iq=1,MxLev)]
+Level(1:MxLev) = [(iq,iq=1,MxLev)]
 
 call CI_Setup_RAS(istate,nSym,nActEl,iSpin,STSym,nRs1(1:nSym),nRs2(1:nSym),nRs3(1:nSym),nHole1,nElec3,.false.,nLev,Level(1:nLev), &
                   Level(1:nLev),ISM(1:nLev),Mode)

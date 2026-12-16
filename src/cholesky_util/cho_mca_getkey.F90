@@ -72,7 +72,7 @@ do
     KWORD = adjustl(KWORD)
   end do
 
-  LAST = ICLAST(KWORD,len(KWORD))
+  LAST = ICLAST(KWORD,len(KWORD,kind=iwp))
   do I=LAST+1,LKEY
     KWORD(I:I) = ' '
   end do

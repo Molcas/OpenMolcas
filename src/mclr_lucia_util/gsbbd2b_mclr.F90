@@ -66,8 +66,8 @@ integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, NIA, NIB, JASM, JATP, J
                                  IBOC(*), JAOC(*), JBOC(*), NOBPTS(3,*), IOBPTS(3,*), MAXK, NSM, IUSEAB, NORB, ieaw
 integer(kind=iwp), intent(out) :: NGAS
 real(kind=wp), intent(in) :: SB(*), CB(*)
-real(kind=wp), intent(_OUT_) :: XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), CJRES(*), SIRES(*)
 integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
+real(kind=wp), intent(_OUT_) :: XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), CJRES(*), SIRES(*)
 integer(kind=iwp) :: IDOCOMP, II, IJSM, IJTYP, IKABTC, IKORD, IOFF, ISM, ITP(3), ITYP, itype, JJ, JOFF, JSM, JTP(3), JTYP, KABOT, &
                      KAEND, KATOP, KBBOT, KBEND, KBTOP, KLSM, KLTYP, KOFF, KSM, KTP(3), KTYP, LKABTC, LOFF, LSM, LTP(3), LTYP, NI, &
                      NIJTYP, NJ, NK, NKABTC, NKAEFF, NKASTR, NKBSTR, NKLTYP, NL

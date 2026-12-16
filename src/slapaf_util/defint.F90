@@ -68,7 +68,7 @@ lPIC(:) = .true.
 lAtom(:) = .true.
 Labels(:) = ''
 
-nTemp = len(Temp)
+nTemp = len(Temp,kind=iwp)
 write(Frmt,'(A,I3.3,A)') '(F',nTemp,'.0)'
 
 Lu_UDIC = 91
@@ -118,7 +118,7 @@ do iLines=1,iRow
 
   ! Move the label of the internal coordinate
 
-  neq = index(Line,'=')
+  neq = index(Line,'=',kind=iwp)
   if (neq == 0) then
     call WarningMessage(2,'Error in DefInt')
     write(u6,*)
@@ -149,9 +149,9 @@ do iLines=1,iRow
   ! Construct the corresponding transformation vector
 
   mCntr = 0
-  if (index(Temp,'CART') /= 0) then
+  if (index(Temp,'CART',kind=iwp) /= 0) then
     nCntr = 1
-    nGo = index(Temp,'CART')
+    nGo = index(Temp,'CART',kind=iwp)
     call NxtWrd(Temp,nGo,nGo2)
     nGo = nGo2+1
     call NxtWrd(Temp,nGo,nGo2)
@@ -177,41 +177,41 @@ do iLines=1,iRow
       write(u6,*) '******************************'
       call Quit_OnUserError()
     end if
-  else if (index(Temp,'BOND') /= 0) then
+  else if (index(Temp,'BOND',kind=iwp) /= 0) then
     nCntr = 2
-    nGo = index(Temp,'BOND')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'BOND',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'STRTCH'
-  else if (index(Temp,'LANGLE(2)') /= 0) then
+  else if (index(Temp,'LANGLE(2)',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'LANGLE(2)')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'LANGLE(2)',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'LBEND2'
-  else if (index(Temp,'LANGLE(1)') /= 0) then
+  else if (index(Temp,'LANGLE(1)',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'LANGLE(1)')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'LANGLE(1)',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'LBEND1'
-  else if (index(Temp,'ANGL') /= 0) then
+  else if (index(Temp,'ANGL',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'ANGL')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'ANGL',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'BEND'
-  else if (index(Temp,'DIHE') /= 0) then
+  else if (index(Temp,'DIHE',kind=iwp) /= 0) then
     nCntr = 4
-    nGo = index(Temp,'DIHE')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'DIHE',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'TRSN'
     Flip = .not. First
-  else if (index(Temp,'OUTO') /= 0) then
+  else if (index(Temp,'OUTO',kind=iwp) /= 0) then
     nCntr = 4
-    nGo = index(Temp,'OUTO')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'OUTO',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'OUTOFP'
-  else if (index(Temp,'DISS') /= 0) then
-    i1 = index(Line,'(')
-    i2 = index(Line,'+')
-    i3 = index(Line,')')
+  else if (index(Temp,'DISS',kind=iwp) /= 0) then
+    i1 = index(Line,'(',kind=iwp)
+    i2 = index(Line,'+',kind=iwp)
+    i3 = index(Line,')',kind=iwp)
     if ((i1 >= i2) .or. (i2 >= i3)) then
       call WarningMessage(2,'Error in DefInt')
       write(u6,*)
@@ -311,7 +311,7 @@ do
   jEnd = iEnd
   if (Line(iEnd:iEnd) == '=') jEnd = iEnd-1
   Lbl(iBMtrx) = Line(iFrst:jEnd)
-  neq = index(Line,'=')
+  neq = index(Line,'=',kind=iwp)
   if (neq == 0) then
 
     ! a single vector (this will only extend over one line)
@@ -379,8 +379,8 @@ do
 
       iFrst = iEnd+1
       Temp = Line(iFrst:nTemp)
-      nPlus = index(Temp,'+')
-      nMinus = index(Temp,'-')
+      nPlus = index(Temp,'+',kind=iwp)
+      nMinus = index(Temp,'-',kind=iwp)
       if ((nPlus /= 0) .and. ((nPlus < nMinus) .eqv. (nMinus > 0))) then
         Sgn = One
         iFrst = iFrst+nPlus
@@ -394,7 +394,7 @@ do
 
       ! Here if all statements processed of this line
 
-      if (index(Line,'&') == 0) exit
+      if (index(Line,'&',kind=iwp) == 0) exit
       jLines = jLines+1
       if (jLines > iRow) then
         call WarningMessage(2,'Error in DefInt')

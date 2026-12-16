@@ -29,6 +29,8 @@
 module RAS_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Input_Free, AS_Input_Lines, AS_Input_Name, AS_Problem_t, AS_Solver_t
+use rasscf_global, only: iRoot, l_casdft, lRoots, NAC, nRoots, ThrE, Weight
+use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -50,9 +52,10 @@ character, allocatable :: Guess_Occ(:,:)
 class(AS_Solver_t), allocatable :: Solver
 
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
-          Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
+          Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_CI_HDiag, Solver_CI_Length, Solver_CI_No_Access, &
+          Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Energy_Tolerance, Solver_Finalize, Solver_Get_CI, &
           Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
-          Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
+          Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -105,9 +108,7 @@ end subroutine Create_Solver
 !> Fill the fixed part of the problem from the RASSCF input and set up
 !> the solver with its input lines
 subroutine Solver_Setup(iRc)
-  use Orbital_Spaces, only: NASH, NSYM
   use CI_Input, only: ISPIN, NACTEL, STSYM
-  use rasscf_global, only: iRoot, l_casdft, lRoots, NAC, nRoots, ThrE, Weight
   use input_ras, only: Key
   integer(kind=iwp), intent(out) :: iRc
   character :: No_Lines(0)
@@ -130,7 +131,7 @@ subroutine Solver_Setup(iRc)
   Problem%Weight(:) = Weight(1:nRoots)
   call mma_deallocate(Problem%Guess_Occ,safe='*')
   if (allocated(Guess_Occ)) then
-    call mma_allocate(Problem%Guess_Occ,size(Guess_Occ,1),size(Guess_Occ,2),Label='AS_Guess_Occ')
+    call mma_allocate(Problem%Guess_Occ,size(Guess_Occ,1,kind=iwp),size(Guess_Occ,2,kind=iwp),Label='AS_Guess_Occ')
     Problem%Guess_Occ(:,:) = Guess_Occ(:,:)
   end if
   Problem%E_Thr = ThrE
@@ -238,6 +239,66 @@ function Solver_Restore_State() result(Done)
   if (allocated(Solver)) Done = Solver%restore_state()
 end function Solver_Restore_State
 
+!> CI operations of the solver (AS_Solver: ci_length ...; see there for the
+!> layouts): length of one CI vector (0: no access), get/put the vector of a
+!> state, s = H c with the operator (h1, g2), its diagonal, transition densities
+function Solver_CI_Length() result(n)
+  integer(kind=iwp) :: n
+  n = 0
+  if (allocated(Solver)) n = Solver%ci_length()
+end function Solver_CI_Length
+
+function Solver_CI_No_Access() result(Why)
+  character(len=80) :: Why
+  Why = 'no active-space solver'
+  if (allocated(Solver)) Why = Solver%ci_no_access()
+end function Solver_CI_No_Access
+
+function Solver_Get_CI(iState,c) result(Done)
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(out) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  c(:) = Zero
+  if (allocated(Solver)) Done = Solver%get_ci_vector(iState,c)
+end function Solver_Get_CI
+
+function Solver_Put_CI(iState,c) result(Done)
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(in) :: c(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  if (allocated(Solver)) Done = Solver%put_ci_vector(iState,c)
+end function Solver_Put_CI
+
+function Solver_CI_Sigma(h1,g2,c,s) result(Done)
+  real(kind=wp), intent(in) :: h1(:), g2(:), c(:)
+  real(kind=wp), intent(out) :: s(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  s(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_sigma(h1,g2,c,s)
+end function Solver_CI_Sigma
+
+function Solver_CI_HDiag(h1,g2,d) result(Done)
+  real(kind=wp), intent(in) :: h1(:), g2(:)
+  real(kind=wp), intent(out) :: d(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  d(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_hdiag(h1,g2,d)
+end function Solver_CI_HDiag
+
+function Solver_CI_Transition_RDMs(L,R,D,P) result(Done)
+  real(kind=wp), intent(in) :: L(:), R(:)
+  real(kind=wp), intent(out) :: D(:), P(:)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  D(:) = Zero
+  P(:) = Zero
+  if (allocated(Solver)) Done = Solver%ci_transition_rdms(L,R,D,P)
+end function Solver_CI_Transition_RDMs
+
 subroutine Solver_Finalize()
   if (allocated(Solver)) then
     call Solver%finalize(Problem)
@@ -260,8 +321,6 @@ end subroutine Solver_Finalize
 !> for solvers that prepare perturbation theory (Problem%Fock)
 subroutine Set_Active_Fock_FA(FA)
   use Index_Functions, only: nTri_Elem
-  use Orbital_Spaces, only: NASH, NISH, NORB, NSYM
-  use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FA(*)
   integer(kind=iwp) :: iAct, iActOffset, iOff, iSym, jAct
   call mma_deallocate(Active_Fock,safe='*')
@@ -283,8 +342,6 @@ end subroutine Set_Active_Fock_FA
 
 !> Active Fock matrix of pseudo-canonical orbitals: diagonal, from FDIAG
 subroutine Set_Active_Fock_Diagonal(FDIAG)
-  use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM
-  use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FDIAG(*)
   integer(kind=iwp) :: iAct, iActOffset, iB, iSym
   call mma_deallocate(Active_Fock,safe='*')
@@ -323,18 +380,18 @@ subroutine Read_Guess_Occ(Lu,Occ,iRc)
 
   iRc = 0
   Occ(:,:) = '0'
-  do i=1,size(Occ,2)
+  do i=1,size(Occ,2,kind=iwp)
     read(Lu,'(A)',iostat=io) Line
     if (io /= 0) then
       iRc = 1
       return
     end if
     j = 0
-    do k=1,len_trim(Line)
+    do k=1,len_trim(Line,kind=iwp)
       c = Line(k:k)
       if ((c == ' ') .or. (c == ',')) cycle
       j = j+1
-      if (j > size(Occ,1)) exit
+      if (j > size(Occ,1,kind=iwp)) exit
       select case (c)
         case ('2','0')
           Occ(j,i) = c
@@ -348,7 +405,7 @@ subroutine Read_Guess_Occ(Lu,Occ,iRc)
           return
       end select
     end do
-    if (j /= size(Occ,1)) then
+    if (j /= size(Occ,1,kind=iwp)) then
       write(u6,'(1X,A)') 'Read_Guess_Occ: wrong number of active orbitals in the occupations'
       iRc = 1
       return

@@ -31,7 +31,7 @@ subroutine FCKPT2(CMOO,CMON,FI,FP,FTR,VEC,WO,SQ,CMOX)
 ! ********** IBM-3090 Release 88 09 07 **********
 
 use Index_Functions, only: iTri, nTri_Elem
-use rasscf_global, only: NORBT, NTOT3, FDIAG, ixSym, IADR15
+use rasscf_global, only: FDIAG, IADR15, ixSym, NORBT, NTOT3
 use PrintLevel, only: DEBUG, VERBOSE
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
@@ -92,7 +92,6 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
   nOrbCount = 0  ! keeps track of indices over different irreps
 end if
 #endif
-
 
 do ISYM=1,NSYM
   NBF = NBAS(ISYM)
@@ -481,10 +480,10 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
     call mh5_close_dset(dset_id)
     call mma_deallocate(vecs)
   end if
-  dset_id = mh5_create_dset_int(file_id,'ACT_FOCK_INDEX',2,[2,size(vals)])
+  dset_id = mh5_create_dset_int(file_id,'ACT_FOCK_INDEX',2,[2,size(vals,kind=iwp)])
   call mh5_put_dset(dset_id,indices)
   call mh5_close_dset(dset_id)
-  dset_id = mh5_create_dset_real(file_id,'ACT_FOCK_VALUES',1,[size(vals)])
+  dset_id = mh5_create_dset_real(file_id,'ACT_FOCK_VALUES',1,[size(vals,kind=iwp)])
   call mh5_put_dset(dset_id,vals)
   call mh5_close_dset(dset_id)
   call mma_deallocate(indices)

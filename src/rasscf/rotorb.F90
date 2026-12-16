@@ -22,12 +22,11 @@ subroutine rotorb(cmoo,c,thmax,FA)
 !      ********** IBM-3090 MOLCAS Release: 90 02 22 **********
 
 use Index_Functions, only: nTri_Elem
-use CI_Input, only: iDoGAS, NGAS, NGSSH
-use rasscf_global, only: CMAX, iXSym, PURIFY, ROTMAX, NO2M
+use CI_Input, only: iDoGAS, NGAS, NGSSH, NRS1, NRS2
+use rasscf_global, only: CMAX, iXSym, NO2M, PURIFY, ROTMAX
 use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRLOC
-use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NORB, NSSH, NSYM, NTOT2, NTOT1
-use CI_Input, only: NRS1, NRS2
+use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NORB, NSSH, NSYM, NTOT1, NTOT2
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -37,14 +36,14 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(inout) :: cmoo(NTOT2), FA(*)
-real(kind=wp), intent(out) ::  THMAX
 real(kind=wp), intent(in) :: c(*)
+real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp) :: I, IB, ICORE, ICOREGAS(0:4,0:4), IDAMP, IDAMPGAS(0:4,0:4), IGAS, II, IJ, IO, iOff, iOrb, iPrLev, iSpace, IST, &
                      ISTBM, ISTMO, ISTMO1, ISUM, ISYM, jPr, jSPace, MOType, NACI, NACJ, NAE, NAO, NB, NBO, ND, NDB, NEO, NF, NFB, &
                      NI, NIO, NIO1, NJ, NO, NOC, NOC1, NP, NR
 real(kind=wp) :: COREGAS(10), DAMPGAS(10), TERM, THM, Xn, XX
 logical(kind=iwp) :: iFrzAct
-real(kind=wp), allocatable :: SqFA(:), Unt(:), CMON(:), X(:), X2(:), Y(:)
+real(kind=wp), allocatable :: CMON(:), SqFA(:), Unt(:), X(:), X2(:), Y(:)
 real(kind=wp), parameter :: ACC = 1.0e-13_wp, Thrs = 1.0e-14_wp
 
 IPRLEV = IPRLOC(4)
@@ -62,10 +61,10 @@ if (IPRLEV >= DEBUG) then
 
 end if
 
-Call mma_allocate(CMON,NTOT2,Label='CMON')
-Call mma_allocate(X,NO2M,Label='X')
-Call mma_allocate(X2,NTOT1,Label='X2')
-Call mma_allocate(Y,NO2M,Label='Y')
+call mma_allocate(CMON,NTOT2,Label='CMON')
+call mma_allocate(X,NO2M,Label='X')
+call mma_allocate(X2,NTOT1,Label='X2')
+call mma_allocate(Y,NO2M,Label='Y')
 
 istbm = 1
 istmo1 = 0
@@ -137,7 +136,7 @@ do isym=1,nsym
         do nj=1,no
           ij = ij+1
           !io = ib+nf ! offset counting all nbas of previous sym and nfro of current sym.
-          if ((ni > nio) .and. (ni < nio+nao) .or. (nj > nio) .and. (nj < nio+nao)) x(ij) = Zero
+          if (((ni > nio) .and. (ni < nio+nao)) .or. ((nj > nio) .and. (nj < nio+nao))) x(ij) = Zero
         end do
       end do
     end if
@@ -150,11 +149,11 @@ do isym=1,nsym
     ! Only loop over the active spaces
 
     IDAMP = 0
-    IDAMPGAS = 0
-    DAMPGAS = Zero
+    IDAMPGAS(:,:) = 0
+    DAMPGAS(:) = Zero
     ICORE = 0
-    ICOREGAS = 0
-    COREGAS = 0.1_wp
+    ICOREGAS(:,:) = 0
+    COREGAS(:) = 0.1_wp
     !COREGAS(1) = Zero
     !COREGAS(2) = Zero
     ICOREGAS(0,1) = 1
@@ -408,9 +407,9 @@ cmoo(1:ntot2) = cmon(1:ntot2)
 
 1010 format(6x,'Molecular orbital',i4,' of symmetry',i2,' MO space',i2,'  weight is',f12.6)
 
-Call mma_deallocate(Y)
-Call mma_deallocate(X2)
-Call mma_deallocate(X)
-Call mma_deallocate(CMON)
+call mma_deallocate(Y)
+call mma_deallocate(X2)
+call mma_deallocate(X)
+call mma_deallocate(CMON)
 
 end subroutine rotorb

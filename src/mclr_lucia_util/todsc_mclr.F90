@@ -72,6 +72,4 @@ end if
 
 !write(u6,*) ' leaving TODSC'
 
-return
-
 end subroutine TODSC_MCLR

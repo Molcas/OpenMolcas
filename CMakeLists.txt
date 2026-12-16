@@ -12,6 +12,7 @@
 #               2014-2023,2026, Ignacio Fdez. Galván                   *
 #               2015, Stefan Knecht                                    *
 #               2020, Gerardo Raggi                                    *
+#               2026, Susi Lehtola                                     *
 #***********************************************************************
 # Global CMakeLists.txt file for building OpenMolcas with CMake.
 #
@@ -1223,8 +1224,18 @@ else ()
   set (EP_PATH ${PROJECT_BINARY_DIR}/External/${EP_PROJECT})
   set (EP_INSTALL ${PROJECT_BINARY_DIR}/External/${EP_PROJECT}_install)
 
+  # Fetch a shallow single-branch clone of the release tag, rather than the
+  # tips of every branch that ExternalProject's built-in git method downloads
+  # (it hardcodes --no-single-branch). That turns ~550 MB of transfer into
+  # 71 MB at 7.2.1. The figure grows with each release -- 16 MB at 7.1.2 --
+  # because Libxc's regression references do, so measure rather than trust it.
+  # The pinned commit serves as the integrity check; when updating the version,
+  # obtain it without downloading anything:
+  #   git ls-remote https://gitlab.com/libxc/libxc.git "refs/tags/<tag>*"
+  # (the "*" also lists <tag>^{}, the pin to use if the tag is annotated)
   set (Libxc_REPO https://gitlab.com/libxc/libxc.git)
-  set (Libxc_HASH 7bd5bb41) # Release 7.0.0
+  set (Libxc_TAG 7.2.1)
+  set (Libxc_COMMIT f5607cc42224b6bfcba61c04d938f4fbee918cc9)
 
   if (";Debug;Release;RelWithDebInfo;" MATCHES ";${CMAKE_BUILD_TYPE};")
     set (LIBXC_BUILD_TYPE ${CMAKE_BUILD_TYPE})
@@ -1257,9 +1268,12 @@ else ()
         -D CMAKE_INSTALL_LIBDIR=lib
         -D ENABLE_FORTRAN=ON
         -D ENABLE_PYTHON=OFF
-        -D DISABLE_FXC=ON
-        -D DISABLE_KXC=ON
-        -D DISABLE_LXC=ON
+        # OpenMolcas evaluates the energy and the first derivatives of the
+        # functionals -- that is all the SCF and the gradients need -- so
+        # Libxc is built to first order. The DISABLE_FXC/KXC/LXC switches
+        # that used to request this are deprecated as of Libxc 7.1, which
+        # translates them into MAXORDER and says so at configure time.
+        -D MAXORDER=1
         -D BUILD_TESTING=NO
   )
   # Workaround for newer CMake
@@ -1269,35 +1283,14 @@ else ()
   # "Hidden" option to pass extra arguments to Libxc CMake
   list (APPEND LibxcCMakeArgs ${Libxc_EXTRA_CMakeArgs})
 
-  # Workaround for ExternalProject's shortcoming
-  # (see https://gitlab.kitware.com/cmake/cmake/-/issues/16419)
-  # UPDATE_DISCONNECTED is ON if the current commit has already
-  # been built, and OFF when the commit changes, but it requires
-  # to run cmake for detection
-  set (last_hash "None")
-  set (hash_file ${EP_PATH}/${EP_PROJECT}.hash)
-  if (EXISTS ${hash_file})
-    file (READ ${hash_file} last_hash)
-    string (REGEX REPLACE "\n$" "" last_hash "${last_hash}")
-  endif ()
-  if (last_hash STREQUAL ${Libxc_HASH})
-    set (LibxcSkipUpdate ON)
-  else ()
-    set (LibxcSkipUpdate OFF)
-  endif ()
-
+  # The final checkout of the pinned commit doubles as the integrity check:
+  # it can only succeed if the tag still points to the expected commit.
   ExternalProject_Add (${EP_PROJECT}
                        PREFIX ${EP_PATH}
-                       GIT_REPOSITORY ${Libxc_REPO}
-                       GIT_TAG ${Libxc_HASH}
-                       GIT_PROGRESS 1
+                       DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>
+                               COMMAND git clone --depth 1 --branch ${Libxc_TAG} -c advice.detachedHead=false ${Libxc_REPO} <SOURCE_DIR>
+                               COMMAND git -C <SOURCE_DIR> checkout --detach ${Libxc_COMMIT}
                        CMAKE_ARGS ${LibxcCMakeArgs}
-                       UPDATE_DISCONNECTED ${LibxcSkipUpdate}
-  )
-
-  ExternalProject_Add_Step (${EP_PROJECT} update_hash
-                            COMMAND echo ${Libxc_HASH} > ${hash_file}
-                            DEPENDEES build
   )
 
   link_directories(${EP_INSTALL}/lib)
@@ -2357,8 +2350,8 @@ endif ()
 
 # External DMRG/SHCI back-end interfaces. These directories are always
 # compiled: with the option ON they contain the real interface, with it OFF
-# stand-in routines that stop with a message (see each CMakeLists.txt and
-# the DMRG_Backends module generated in wfn_util).
+# stand-in routines that stop with a message (controlled by preprocessor
+# definitions here and in the DMRG_Backends module in wfn_util).
 foreach (util
   block_dmrg_util
   chemps2_util
@@ -2371,8 +2364,22 @@ foreach (util
     message (FATAL_ERROR "\"${util}\" not found in source directories.")
   endif ()
 endforeach ()
+if (BLOCK)
+  list (APPEND block_dmrg_util_defs "_ENABLE_BLOCK_DMRG_")
+  list (APPEND wfn_util_defs "_ENABLE_BLOCK_DMRG_")
+endif ()
 if (CHEMPS2)
+  list (APPEND chemps2_util_defs "_ENABLE_CHEMPS2_DMRG_")
   list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
+  list (APPEND wfn_util_defs "_ENABLE_CHEMPS2_DMRG_")
+endif ()
+if (DICE)
+  list (APPEND dice_util_defs "_ENABLE_DICE_SHCI_")
+  list (APPEND wfn_util_defs "_ENABLE_DICE_SHCI_")
+endif ()
+if (DMRG)
+  list (APPEND qcmaquis_util_defs "_DMRG_")
+  list (APPEND wfn_util_defs "_DMRG_")
 endif ()
 
 # activate libwfa support
@@ -2643,6 +2650,14 @@ set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# Libxc is called from libmolcas's own sources (dft_util, nq_util), so link it
+# into libmolcas rather than leaving those symbols undefined for the executables
+# to resolve out of the static libxc.a one by one. In a shared build that is the
+# difference between one copy in libmolcas.so and a copy inside each of the ten
+# executables that reference it: 8.2 MB apiece in a Release build, 39.5 MB with
+# debug information. In a static build (the default) it only records the
+# dependency, since an archive does not absorb another archive.
+target_link_libraries (libmolcas ${Libxc_LIBRARIES})
 # The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
 # libmolcas, so QCMaquis must come after it on the link line
 if (DMRG)
@@ -2656,6 +2671,7 @@ if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   list (APPEND MOLCAS_LIBRARIES "libmolcas_static")
   target_link_libraries (libmolcas_static ${utils_obj})
   target_link_libraries (libmolcas_static mods_obj)
+  target_link_libraries (libmolcas_static ${Libxc_LIBRARIES})
 endif ()
 # make sure these are installed
 if (LINALG STREQUAL "Internal")

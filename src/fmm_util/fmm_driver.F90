@@ -76,7 +76,7 @@ subroutine fmm_allocate_Vff(scheme)
   if (.not. associated(LHS_mms%paras)) call fmm_quit('mms ptrs not set in fmm_driver!')
   if (associated(Vff)) call fmm_quit('Vff should NOT be allocated already!')
 
-  mms_dim = size(LHS_mms%paras)
+  mms_dim = size(LHS_mms%paras,kind=iwp)
   ! Note we shouldn't use this array for translated, BOXED potentials
   lm_dim = (1+scheme%raw_LMAX)**2
   if (scheme%job_type == GFC_FMM) lm_dim = 1
@@ -206,8 +206,8 @@ subroutine fmm_get_multipole_potential(mode,dens,potential)
   call fmm_get_Vff(scheme,LHS_mms%paras,RHS_mms,Vff)
 
   ! Note we assume here that the LHS hasn't been rearranged
-  lmdim = size(potential,1)
-  if (size(potential,2) /= size(Vff,2)) call fmm_quit('bounds: potential')
+  lmdim = size(potential,1,kind=iwp)
+  if (size(potential,2,kind=iwp) /= size(Vff,2,kind=iwp)) call fmm_quit('bounds: potential')
   potential(:,:) = Vff(1:lmdim,:)
 
   call fmm_free_driver()

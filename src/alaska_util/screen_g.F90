@@ -57,8 +57,8 @@ real(kind=wp) :: alpha, beta, Cut2, eMin, Et, Px, Py, Pz, qEta, Qx, Qy, Qz, qZet
 logical(kind=iwp) :: EPreScr, ZPreScr
 real(kind=wp), pointer :: ab(:,:), abG(:,:), cd(:,:), cdG(:,:)
 
-nab = size(k2Data1%abG,1)/nZeta
-ncd = size(k2Data2%abG,1)/nEta
+nab = size(k2Data1%abG,1,kind=iwp)/nZeta
+ncd = size(k2Data2%abG,1,kind=iwp)/nEta
 
 ab(1:nZeta,1:nab) => k2Data1%abG(1:nZeta*nab,1)
 abG(1:nZeta,1:nab) => k2Data1%abG(1:nZeta*nab,2)

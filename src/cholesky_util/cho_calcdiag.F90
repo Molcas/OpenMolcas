@@ -85,7 +85,7 @@ n_NegCalcDiag = 0
 ! ----------------------------------------------
 
 NIATOMSHL = 0
-if (allocated(IATOMSHL)) NIATOMSHL = size(IATOMSHL)
+if (allocated(IATOMSHL)) NIATOMSHL = size(IATOMSHL,kind=iwp)
 if (CHO_NO2CENTER .and. (NIATOMSHL < NSHELL)) call CHO_QUIT(SECNAM//': iAtomShl not allocated correctly!',103)
 
 XLDIAG = Zero
@@ -146,7 +146,7 @@ do I_MYSP=1,N_MYSP
         DIAAB = SCR(IAB)
         if (DIAAB < Zero) then
           n_NegCalcDiag = n_NegCalcDiag+1
-          call UpdateMostNegative(size(NegCalcDiag),NegCalcDiag,DIAAB)
+          call UpdateMostNegative(size(NegCalcDiag,kind=iwp),NegCalcDiag,DIAAB)
         end if
         if (DIAAB > THRDIAG) then
           DIAMAX(ISYMAB) = max(DIAMAX(ISYMAB),DIAAB)
@@ -177,7 +177,7 @@ do I_MYSP=1,N_MYSP
             DIAAB = SCR(IAB)
             if (DIAAB < Zero) then
               n_NegCalcDiag = n_NegCalcDiag+1
-              call UpdateMostNegative(size(NegCalcDiag),NegCalcDiag,DIAAB)
+              call UpdateMostNegative(size(NegCalcDiag,kind=iwp),NegCalcDiag,DIAAB)
             end if
             if (DIAAB > THRDIAG) then
               DIAMAX(ISYMAB) = max(DIAMAX(ISYMAB),DIAAB)
@@ -220,7 +220,7 @@ if (n_NegCalcDiag > 0) then
   write(LuPri,'(3X,A,I10)') 'Number of negative elements computed:   ',n_NegCalcDiag
   write(LuPri,'(3X,A,I10)') 'Number of negative elements (this node):',n_NegCalcDiag_local
   if (n_NegCalcDiag_local > 0) then
-    ll = min(n_NegCalcDiag_local,size(NegCalcDiag))
+    ll = min(n_NegCalcDiag_local,size(NegCalcDiag,kind=iwp))
     write(LuPri,'(I5,A)') ll,' most negative elements (this node):'
     write(LuPri,'(10ES12.4)') (NegCalcDiag(i),i=1,ll)
   end if

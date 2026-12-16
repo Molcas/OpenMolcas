@@ -18,7 +18,10 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
 ! M. R. Hestenes, E. Stiefel, J. Res. Natl. Bur. Stand. 49 (1952) 409). One solver for the amplitude
 ! equation (PCG) and for the lambda equation of the analytic gradients (PCG_RES). With UseSchur, case H is
 ! eliminated exactly by a Schur complement (module Schur_Solver) and the iterations run over cases 1-11 only;
-! otherwise the full system is iterated, as before.
+! otherwise the full system is iterated, as before. With the Schur solver and the keyword SGSPrec the same iterations run
+! on the reduced system preconditioned by symmetric Gauss-Seidel in case order (module Schur_Solver, Schur_SGS_*): the
+! operator S is replaced by A' = M_L^-1 S M_U^-1 and the preconditioner D^-1 by D (Eisenstat's trick), and the iterations
+! stop only when the true residual is below ThrConv; the SGS preconditioner is not used if the diagonal is not positive.
 !
 ! Solve (H0-E0) X = -RHS. On entry iRHS holds RHS (SR basis); on exit iVecX holds X, iVecR the residual and
 ! rNorm (caspt2_module) its norm. iVecC and iVecC2 are used as scratch (search direction p, (H0-E0)*p).
@@ -30,7 +33,9 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecX
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: HZERO, MaxIt, MxCase, rNorm, ThrConv
-use Schur_Solver, only: Schur_Diag, Schur_Finish, Schur_Setup, Schur_Sigma
+use INPUTDATA, only: Input
+use Schur_Solver, only: Schur_Diag, Schur_Finish, Schur_Setup, Schur_SGS_Apply, Schur_SGS_Begin, Schur_SGS_End, Schur_SGS_True, &
+                        Schur_Sigma
 use PrintLevel, only: TERSE, USUAL
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -40,7 +45,7 @@ logical(kind=iwp), intent(in) :: UseSchur, Lambda
 integer(kind=iwp), intent(out) :: ICONV
 integer(kind=iwp) :: ITER, IVECP, IVECT, IVECU
 real(kind=wp) :: ALPHA, BETA, CPU, CPU0, CPU1, DSCALE, ECORR(0:8,0:MxCase), OVLAPS(0:8,0:MxCase), PR, PT, TIO, TIO0, TIO1, UR
-logical(kind=iwp) :: Schur
+logical(kind=iwp) :: Schur, SGS
 
 ICONV = 0
 ITER = 0
@@ -53,7 +58,7 @@ IVECU = iVecC2
 ! Start: X = D^-1 R with R = -RHS (reduced system with Schur)
 if (Schur) then
   call TIMING(CPU0,CPU,TIO0,TIO)
-  call Schur_Setup(IVECT)
+  call Schur_Setup(IVECT,Lambda)
 else
   call PSCAVEC(-One,iRHS,iVecR)
   call PRESDIA(iVecR,iVecX,OVLAPS)
@@ -70,9 +75,16 @@ if (MaxIt == 0) then
   return
 end if
 
+! SGS: R := b' = M_L^-1 R, X := D b' (Schur_SGS_Begin), then the same iterations with A' (Schur_SGS_Apply)
+SGS = .false.
+if (Schur .and. Input%SchurSGS) call Schur_SGS_Begin(SGS)
+
 ! R <- R - (H0-E0)*X
 rNorm = Zero
-if (Schur) then
+if (SGS) then
+  call Schur_SGS_Apply(iVecX,IVECT)
+  call PLCVEC(-One,One,IVECT,iVecR)
+else if (Schur) then
   call Schur_Sigma(iVecX,IVECT)
   call PLCVEC(-One,One,IVECT,iVecR)
 else
@@ -82,20 +94,26 @@ call POVLVEC(iVecR,iVecR,OVLAPS)
 rNorm = sqrt(OVLAPS(0,0))
 if (Schur .and. (iPrGlb >= USUAL)) then
   write(u6,*)
-  write(u6,'(2X,A)') 'IT.    RNORM (reduced = full system)'
+  if (SGS) then
+    write(u6,'(2X,A)') 'IT.    RNORM (SGS-preconditioned system; the true residual when checked)'
+  else
+    write(u6,'(2X,A)') 'IT.    RNORM (reduced = full system)'
+  end if
   write(u6,'(1X,I3,ES14.4)') 0,rNorm
 end if
 
-if (rNorm >= ThrConv) then
+if (.not. Converged()) then
   if ((.not. Schur) .and. (iPrGlb >= USUAL)) call Print_Header()
-  call PRESDIA(iVecR,IVECP,OVLAPS)
+  call Precond(IVECP)
   do
     call POVLVEC(IVECP,IVECP,OVLAPS)
     DSCALE = One/sqrt(OVLAPS(0,0))
     call PSCAVEC(DSCALE,IVECP,IVECP)
     call POVLVEC(IVECP,iVecR,OVLAPS)
     PR = OVLAPS(0,0)
-    if (Schur) then
+    if (SGS) then
+      call Schur_SGS_Apply(IVECP,IVECT)
+    else if (Schur) then
       call Schur_Sigma(IVECP,IVECT)
     else
       call SIGMA_CASPT2(One,Zero,IVECP,IVECT)
@@ -107,7 +125,7 @@ if (rNorm >= ThrConv) then
     call PLCVEC(-ALPHA,One,IVECT,iVecR)
     call POVLVEC(iVecR,iVecR,OVLAPS)
     rNorm = sqrt(OVLAPS(0,0))
-    if (rNorm < ThrConv) exit
+    if (Converged()) exit
 
     ITER = ITER+1
     if (iPrGlb >= USUAL) then
@@ -131,13 +149,15 @@ if (rNorm >= ThrConv) then
       exit
     end if
 
-    call PRESDIA(iVecR,IVECU,OVLAPS)
+    call Precond(IVECU)
     UR = OVLAPS(0,0)
     BETA = PR/UR
     call PLCVEC(BETA,One,IVECU,IVECP)
   end do
 end if
 
+! SGS: x = M_U^-1 x^, R := the true residual
+if (SGS) call Schur_SGS_End(IVECP,IVECT,ICONV == 0)
 if (Schur) then
   call Schur_Finish(IVECT,Lambda)
   call TIMING(CPU1,CPU,TIO1,TIO)
@@ -145,6 +165,31 @@ if (Schur) then
 end if
 
 contains
+
+function Converged()
+  ! rNorm below ThrConv; with SGS rNorm is that of the preconditioned system, and the true residual b - S x must be
+  ! below ThrConv too (Schur_SGS_True forms it in IVECT, from where Schur_SGS_End takes it if the iterations stop)
+
+  logical(kind=iwp) :: Converged
+
+  Converged = (rNorm < ThrConv)
+  if (Converged .and. SGS) Converged = Schur_SGS_True(IVECT)
+
+end function Converged
+
+subroutine Precond(IVEC)
+  ! IVEC := the preconditioned residual, D^-1 R (with SGS: D R, see Schur_SGS_Begin); OVLAPS(0,0) = R.IVEC
+
+  integer(kind=iwp), intent(in) :: IVEC
+
+  if (SGS) then
+    call PSGMDIA(One,Zero,iVecR,IVEC)
+    call POVLVEC(IVEC,iVecR,OVLAPS)
+  else
+    call PRESDIA(iVecR,IVEC,OVLAPS)
+  end if
+
+end subroutine Precond
 
 subroutine Print_Header()
   ! Header of the iteration table of the full system (title from Lambda of the host).

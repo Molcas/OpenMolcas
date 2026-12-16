@@ -15,7 +15,8 @@
 !> the layouts of RASSCF.
 module RAS_CI_Dens
 
-use CI_Lib, only: CI_Lib_Dens, CI_Lib_Level_Map
+use CI_Lib_Core, only: CI_Lib_Level_Map
+use CI_Lib, only: CI_Lib_Dens
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -37,10 +38,10 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   integer(kind=iwp), intent(in) :: nCIVEC, nD, nP
   real(kind=wp), intent(in) :: CIVEC(nCIVEC)
   real(kind=wp), intent(out), optional :: D(:), SD(:), P(:), PA(:)
-  ! the CI state of RASSCF
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp) :: I12, LSM, NACPAR, NACPR2
   real(kind=wp), allocatable :: D_loc(:), R2(:), SD_loc(:)
+  ! the CI state of RASSCF
+  integer(kind=iwp), parameter :: iState = 1
 
   LSM = CI_Lib_Space(iState)%STSym
   ! the packed active pairs and pairs of pairs
@@ -51,7 +52,7 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   call mma_allocate(D_loc,max(1,NACPAR),Label='D_loc')
   call mma_allocate(R2,max(1,2*NACPR2),Label='R2')
   R2(:) = Zero
-  call CI_Lib_Dens(iState,I12,0,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(D_loc),D_loc,size(R2),R2,Packed=.true.)
+  call CI_Lib_Dens(iState,I12,0,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(D_loc,kind=iwp),D_loc,size(R2,kind=iwp),R2,Packed=.true.)
   if (present(D)) then
     D(1:nD) = Zero
     D(1:NACPAR) = D_loc(1:NACPAR)
@@ -60,7 +61,7 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   if (present(PA)) PA(1:nP) = R2(NACPR2+1:NACPR2+nP)
   if (present(SD)) then
     call mma_allocate(SD_loc,max(1,NACPAR),Label='SD_loc')
-    call CI_Lib_Dens(iState,1,1,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(SD_loc),SD_loc,size(R2),R2,Packed=.true.)
+    call CI_Lib_Dens(iState,1,1,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(SD_loc,kind=iwp),SD_loc,size(R2,kind=iwp),R2,Packed=.true.)
     SD(1:nD) = Zero
     SD(1:NACPAR) = SD_loc(1:NACPAR)
     call mma_deallocate(SD_loc)
@@ -80,11 +81,11 @@ subroutine RAS_T1DM(Bra_Vec,Ket_Vec,nVec,T1DM,nT1DM,T1SDM)
   real(kind=wp), intent(in) :: Bra_Vec(nVec), Ket_Vec(nVec)
   real(kind=wp), intent(out) :: T1DM(nT1DM)
   real(kind=wp), optional, intent(out) :: T1SDM(nT1DM)
-  ! the CI state of RASSCF
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp) :: LSM, NAC
   integer(kind=iwp), allocatable :: L2O(:)
   real(kind=wp), allocatable :: R1(:), R2(:)
+  ! the CI state of RASSCF
+  integer(kind=iwp), parameter :: iState = 1
 
   LSM = CI_Lib_Space(iState)%STSym
   NAC = CI_Lib_Space(iState)%nLev
@@ -92,10 +93,10 @@ subroutine RAS_T1DM(Bra_Vec,Ket_Vec,nVec,T1DM,nT1DM,T1SDM)
   call CI_Lib_Level_Map(iState,NAC,L2O)
   call mma_allocate(R1,max(1,NAC**2),Label='R1')
   call mma_allocate(R2,1,Label='R2')
-  call CI_Lib_Dens(iState,1,0,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+  call CI_Lib_Dens(iState,1,0,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
   call Level_Layout(NAC,L2O,R1,nT1DM,T1DM)
   if (present(T1SDM)) then
-    call CI_Lib_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+    call CI_Lib_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
     call Level_Layout(NAC,L2O,R1,nT1DM,T1SDM)
   end if
   call mma_deallocate(R2)

@@ -30,6 +30,4 @@ do ICOL=1,NDIM
   IBSF = IBSF+NDIM
 end do
 
-return
-
 end subroutine PMPLFM

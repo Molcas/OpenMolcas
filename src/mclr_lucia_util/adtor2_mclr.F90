@@ -275,6 +275,4 @@ end if
 !call PRSYM(RHO2,NORB**2)
 !#endif
 
-return
-
 end subroutine AdToR2_MCLR

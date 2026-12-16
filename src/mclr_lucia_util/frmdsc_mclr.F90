@@ -54,6 +54,4 @@ if ((MBLOCK < 0) .and. (NDIM > 0) .and. (ICRAY == 0)) then
   call SysHalt('frmdsc')
 end if
 
-return
-
 end subroutine FRMDSC_MCLR

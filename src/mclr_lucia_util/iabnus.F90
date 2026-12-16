@@ -98,7 +98,7 @@ else if (PSSIGN /= Zero) then
     else
       IABNUS = IOOS(IBTP,IATP,IBSYM)+(IAREL-1)*NSSOB(IBTP,IBSYM)+IBREL-1
     end if
-    IPSFAC = nint(PSSIGN)
+    IPSFAC = nint(PSSIGN,kind=iwp)
   end if
 
 end if

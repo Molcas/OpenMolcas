@@ -94,7 +94,7 @@ do iiUHF=0,merge(1,0,isUHF)
     !ii = 1
     !fullname = outf
     do
-      i = index(FullName(l:),Slash)
+      i = index(FullName(l:),Slash,kind=iwp)
       if (i == 0) exit
       !ii = i+l
       l = l+i+1
@@ -129,11 +129,11 @@ do iiUHF=0,merge(1,0,isUHF)
       if (TheName == '') then
         if (.not. isUHF) TMPLUS = 'LUSCUS'
         if (isUHF) TMPLUS = 'AM2L'
-        mm = len_trim(TMPLUS)+1
+        mm = len_trim(TMPLUS,kind=iwp)+1
         !write(u6,*) ' before 2 lusop',mm
         RC = lusopen(LID,trim(TMPLUS)//c_null_char,mm)
       else
-        mm = len_trim(RealName)+1
+        mm = len_trim(RealName,kind=iwp)+1
         !write(u6,*) ' before 2 lusop',mm
         RC = lusopen(LID,trim(RealName)//c_null_char,mm)
       end if
@@ -185,11 +185,11 @@ do iiUHF=0,merge(1,0,isUHF)
       RC = -1
       if (TheName == '') then
         if (isUHF) TMPLUS = 'BM2L'
-        mm = len_trim(TMPLUS)+1
+        mm = len_trim(TMPLUS,kind=iwp)+1
         !write(u6,*) ' before 1 lusop',mm
         RC = lusopen(LID_ab,trim(TMPLUS)//c_null_char,mm)
       else
-        mm = len_trim(RealName)+1
+        mm = len_trim(RealName,kind=iwp)+1
         !write(u6,*) ' before 1 lusop',mm
         RC = lusopen(LID_ab,trim(RealName)//c_null_char,mm)
       end if

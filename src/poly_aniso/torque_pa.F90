@@ -146,7 +146,7 @@ write(u6,*) 'hinput   = ',hinput
 mem_local = 0
 ! Zeeman exchange energy spectrum
 call mma_allocate(Wex,nM,'Wex')
-mem_local = mem_local+size(Wex)*RtoB
+mem_local = mem_local+size(Wex,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 1 = ',mem_local
@@ -154,68 +154,68 @@ write(u6,*) 'mem_local 1 = ',mem_local
 
 ! exchange statistical sum, Boltzmann distribution
 call mma_allocate(Zex,nTempMagn,'Zex')
-mem_local = mem_local+size(Zex)*RtoB
+mem_local = mem_local+size(Zex,kind=iwp)*RtoB
 ! spin magnetisation, from the exchange block
 call mma_allocate(SEX,3,nTempMagn,'SEX')
-mem_local = mem_local+size(SEX)*RtoB
+mem_local = mem_local+size(SEX,kind=iwp)*RtoB
 ! magnetisation, from the exchange block
 call mma_allocate(MEX,3,nTempMagn,'MEX')
-mem_local = mem_local+size(MEX)*RtoB
+mem_local = mem_local+size(MEX,kind=iwp)*RtoB
 
 ! total statistical sum, Boltzmann distribution
 call mma_allocate(ZT,nTempMagn,'ZT')
-mem_local = mem_local+size(ZT)*RtoB
+mem_local = mem_local+size(ZT,kind=iwp)*RtoB
 ! total spin magnetisation
 call mma_allocate(ST,3,nTempMagn,'ST')
-mem_local = mem_local+size(ST)*RtoB
+mem_local = mem_local+size(ST,kind=iwp)*RtoB
 ! total magnetisation
 call mma_allocate(MT,3,nTempMagn,'MT')
-mem_local = mem_local+size(MT)*RtoB
+mem_local = mem_local+size(MT,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 2 = ',mem_local
 #endif
 ! local statistical sum, Boltzmann distribution
 call mma_allocate(ZL,nTempMagn,nneq,'ZL')
-mem_local = mem_local+size(ZL)*RtoB
+mem_local = mem_local+size(ZL,kind=iwp)*RtoB
 ! spin magnetisation, from the local sites, using ALL states
 call mma_allocate(SL,3,nTempMagn,nneq,'SL')
-mem_local = mem_local+size(SL)*RtoB
+mem_local = mem_local+size(SL,kind=iwp)*RtoB
 ! magnetisation, from local sites, using ALL states
 call mma_allocate(ML,3,nTempMagn,nneq,'ML')
-mem_local = mem_local+size(ML)*RtoB
+mem_local = mem_local+size(ML,kind=iwp)*RtoB
 
 ! local statistical sum, Boltzmann distribution
 call mma_allocate(ZR,nTempMagn,nneq,'ZR')
-mem_local = mem_local+size(ZR)*RtoB
+mem_local = mem_local+size(ZR,kind=iwp)*RtoB
 ! spin magnetisation, from the local sites, using only NEXCH states
 call mma_allocate(SR,3,nTempMagn,nneq,'SR')
-mem_local = mem_local+size(SR)*RtoB
+mem_local = mem_local+size(SR,kind=iwp)*RtoB
 ! magnetisation, from the local sites, using only NEXCH states
 call mma_allocate(MR,3,nTempMagn,nneq,'MR')
-mem_local = mem_local+size(MR)*RtoB
+mem_local = mem_local+size(MR,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 3 = ',mem_local
 #endif
 ! ZRT(nCenter,nTempMagn)
 call mma_allocate(ZRT,nCenter,nTempMagn,'ZRT')
-mem_local = mem_local+size(ZT)*RtoB
+mem_local = mem_local+size(ZT,kind=iwp)*RtoB
 ! ZLT(nCenter,nTempMagn)
 call mma_allocate(ZLT,nCenter,nTempMagn,'ZLT')
-mem_local = mem_local+size(ZLT)*RtoB
+mem_local = mem_local+size(ZLT,kind=iwp)*RtoB
 ! MRT(nCenter,3,nTempMagn)
 call mma_allocate(MRT,nCenter,3,nTempMagn,'MRT')
-mem_local = mem_local+size(MRT)*RtoB
+mem_local = mem_local+size(MRT,kind=iwp)*RtoB
 ! MLT(nCenter,3,nTempMagn)
 call mma_allocate(MLT,nCenter,3,nTempMagn,'MLT')
-mem_local = mem_local+size(MLT)*RtoB
+mem_local = mem_local+size(MLT,kind=iwp)*RtoB
 ! SRT(nCenter,3,nTempMagn)
 call mma_allocate(SRT,nCenter,3,nTempMagn,'SRT')
-mem_local = mem_local+size(SRT)*RtoB
+mem_local = mem_local+size(SRT,kind=iwp)*RtoB
 ! SLT(nCenter,3,nTempMagn)
 call mma_allocate(SLT,nCenter,3,nTempMagn,'SLT')
-mem_local = mem_local+size(SLT)*RtoB
+mem_local = mem_local+size(SLT,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 4 = ',mem_local
@@ -227,40 +227,40 @@ call mma_allocate(tz,nPlanes,AngPoints,nH,nTempMagn,'tz')
 call mma_allocate(sx,nPlanes,AngPoints,nH,nTempMagn,'sx')
 call mma_allocate(sy,nPlanes,AngPoints,nH,nTempMagn,'sy')
 call mma_allocate(sz,nPlanes,AngPoints,nH,nTempMagn,'sz')
-mem_local = mem_local+size(tx)*RtoB
-mem_local = mem_local+size(ty)*RtoB
-mem_local = mem_local+size(tz)*RtoB
-mem_local = mem_local+size(sx)*RtoB
-mem_local = mem_local+size(sy)*RtoB
-mem_local = mem_local+size(sz)*RtoB
+mem_local = mem_local+size(tx,kind=iwp)*RtoB
+mem_local = mem_local+size(ty,kind=iwp)*RtoB
+mem_local = mem_local+size(tz,kind=iwp)*RtoB
+mem_local = mem_local+size(sx,kind=iwp)*RtoB
+mem_local = mem_local+size(sy,kind=iwp)*RtoB
+mem_local = mem_local+size(sz,kind=iwp)*RtoB
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 5 = ',mem_local
 #endif
 
 ! Zeeman local energies
 call mma_allocate(WL,nLoc,nneq,'WL')
-mem_local = mem_local+size(WL)*RtoB
+mem_local = mem_local+size(WL,kind=iwp)*RtoB
 ! Zeeman local reduced energies, using only NEXCH states
 call mma_allocate(WR,nLoc,nneq,'WR')
-mem_local = mem_local+size(WR)*RtoB
+mem_local = mem_local+size(WR,kind=iwp)*RtoB
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 6 = ',mem_local
 #endif
 
 call mma_allocate(Ang,AngPoints,'Ang')
-mem_local = mem_local+size(Ang)*RtoB
+mem_local = mem_local+size(Ang,kind=iwp)*RtoB
 call mma_allocate(dX,AngPoints,nPlanes,'dX')
 call mma_allocate(dY,AngPoints,nPlanes,'dY')
 call mma_allocate(dZ,AngPoints,nPlanes,'dZ')
-mem_local = mem_local+size(dX)*RtoB
-mem_local = mem_local+size(dY)*RtoB
-mem_local = mem_local+size(dZ)*RtoB
+mem_local = mem_local+size(dX,kind=iwp)*RtoB
+mem_local = mem_local+size(dY,kind=iwp)*RtoB
+mem_local = mem_local+size(dZ,kind=iwp)*RtoB
 #ifdef _DEBUGPRINT_
 write(u6,*) 'mem_local 7 = ',mem_local
 #endif
 
 call mma_allocate(H,nH,'H')
-mem_local = mem_local+size(H)*RtoB
+mem_local = mem_local+size(H,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'TORQ:  memory allocated (local):'

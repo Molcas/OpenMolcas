@@ -19,7 +19,7 @@ subroutine GSAXPY(AB,A,B,NABCOL,NACOL,NROW,IABCOL,IACOL)
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: NABCOL, NACOL, NROW, IACOL(NACOL), IABCOL(NABCOL)
+integer(kind=iwp), intent(in) :: NABCOL, NACOL, NROW, IABCOL(NABCOL), IACOL(NACOL)
 real(kind=wp), intent(inout) :: AB(NROW,*)
 real(kind=wp), intent(in) :: A(NROW,*), B(NACOL,NABCOL)
 integer(kind=iwp) :: J, JACT, K, K1ACT, K2ACT, K3ACT, K4ACT, K5ACT, NRES, NROL
@@ -85,7 +85,5 @@ do K=NRES+1,NACOL,NROL
   end do
 end do
 #endif
-
-return
 
 end subroutine GSAXPY

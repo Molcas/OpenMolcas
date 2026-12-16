@@ -60,6 +60,4 @@ write(u6,*) ' Number of strings per type'
 call IWRTMA(NSTTP,1,ITPMAX,1,ITPMAX)
 #endif
 
-return
-
 end subroutine NUMST4_MCLR

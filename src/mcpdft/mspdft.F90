@@ -61,7 +61,7 @@ subroutine mspdft_init()
     heff(:,:) = Zero
     mspdftmethod = 'LPDFT'
   else
-    call readmat2('ROT_HAM',matrix_info,heff,size(heff,1),size(heff,2),7,len(matrix_info),'T')
+    call readmat2('ROT_HAM',matrix_info,heff,size(heff,1,kind=iwp),size(heff,2,kind=iwp),7,len(matrix_info,kind=iwp),'T')
     call determine_method(matrix_info)
   end if
 
@@ -122,7 +122,7 @@ subroutine mspdft_finalize(nroots)
     write(u6,*)
     write(Line,'(6X,2A)') trim(MSPDFTMethod),' FINAL RESULTS'
     call CollapseOutput(1,Line)
-    write(u6,'(6X,A)') repeat('-',len_trim(Line)-3)
+    write(u6,'(6X,A)') repeat('-',len_trim(Line,kind=iwp)-3)
     write(u6,*)
 
     if (mcpdft_options%otfnal%is_hybrid()) then
@@ -206,9 +206,9 @@ subroutine mspdft_finalize(nroots)
   ! Deallocate here!
   call mma_deallocate(heff)
   call mma_deallocate(w_rf)
-  if (allocated(dao_pair)) call mma_deallocate(dao_pair)
-  if (allocated(pair_roots)) call mma_deallocate(pair_roots)
-  if (allocated(dao_core)) call mma_deallocate(dao_core)
+  call mma_deallocate(dao_pair,safe='*')
+  call mma_deallocate(pair_roots,safe='*')
+  call mma_deallocate(dao_core,safe='*')
   if (mcpdft_options%grad) call mspdftgrad_free()
 
 end subroutine mspdft_finalize
@@ -253,7 +253,7 @@ subroutine lpdft_rf_step(nroots,e_states,d_rf,k)
   end if
 
   d_rf(:) = dao_core(:)
-  do iPair=1,size(dao_pair,2)
+  do iPair=1,size(dao_pair,2,kind=iwp)
     ir = pair_roots(1,iPair)
     jr = pair_roots(2,iPair)
     s1 = si(ir,k)*si(jr,k)
@@ -380,7 +380,7 @@ subroutine lpdft_rf_scf(nroots)
 
     call get_dArray('Reaction field',v,ntot1)
     e_rf_core = dDot_(ntot1,v,1,dao_core,1)
-    do iPair=1,size(dao_pair,2)
+    do iPair=1,size(dao_pair,2,kind=iwp)
       ir = pair_roots(1,iPair)
       jr = pair_roots(2,iPair)
       w_rf(ir,jr) = dDot_(ntot1,v,1,dao_pair(:,iPair),1)
@@ -409,10 +409,10 @@ subroutine lpdft_rf_scf(nroots)
   if (hc_ras) call Put_dArray('PCM Charges',c_ras,nc_ras)
   if (hself_ras) call Put_dScalar('RF Self Energy',erfself_ras)
   if (hpot_ras) call Put_dScalar('RF Pot Energy',erfpot_ras)
-  if (allocated(q_lp)) call mma_deallocate(q_lp)
-  if (allocated(q_ras)) call mma_deallocate(q_ras)
-  if (allocated(v_ras)) call mma_deallocate(v_ras)
-  if (allocated(c_ras)) call mma_deallocate(c_ras)
+  call mma_deallocate(q_lp,safe='*')
+  call mma_deallocate(q_ras,safe='*')
+  call mma_deallocate(v_ras,safe='*')
+  call mma_deallocate(c_ras,safe='*')
 
   call mma_deallocate(g2d)
   call mma_deallocate(h1d)
@@ -430,7 +430,7 @@ subroutine get_rf_slow(lab,q,has_q,s,has_s)
   real(kind=wp), intent(out) :: s(3)
   integer(kind=iwp) :: i, n
 
-  if (allocated(q)) call mma_deallocate(q)
+  call mma_deallocate(q,safe='*')
   call Qpg_dArray(lab(1),has_q,n)
   has_q = has_q .and. (n > 0)
   if (has_q) then
@@ -455,7 +455,7 @@ subroutine put_rf_slow(lab,q,has_q,s,has_s)
   logical(kind=iwp), intent(in) :: has_q, has_s(3)
   integer(kind=iwp) :: i
 
-  if (has_q) call Put_dArray(lab(1),q,size(q))
+  if (has_q) call Put_dArray(lab(1),q,size(q,kind=iwp))
   do i=1,3
     if (has_s(i)) call Put_dScalar(lab(i+1),s(i))
   end do

@@ -100,6 +100,4 @@ do ICI=1,NICISP
 end do
 #endif
 
-return
-
 end subroutine ICISPC

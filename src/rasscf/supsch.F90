@@ -68,11 +68,11 @@ call RdOne(i_Rc,i_Opt,Label,i_Component,Smat,i_SymLbl)
 if (i_Rc /= 0) then
   write(u6,*)
   write(u6,*) ' ********************* ERROR **********************'
-  write(u6,*) ' SUPSCH: Failed to read overlap from ONEINT.       '
-  write(u6,*) ' RASSCF is using overlaps to compare old and new   '
+  write(u6,*) ' SUPSCH: Failed to read overlap from ONEINT.'
+  write(u6,*) ' RASSCF is using overlaps to compare old and new'
   write(u6,*) ' orbitals, but could not read overlaps from ONEINT.'
   write(u6,*) ' Something is wrong with the file, or possibly with'
-  write(u6,*) ' the program. Please check.                        '
+  write(u6,*) ' the program. Please check.'
   write(u6,*) ' **************************************************'
   call Quit(_RC_IO_ERROR_READ_)
 end if

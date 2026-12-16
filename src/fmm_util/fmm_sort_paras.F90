@@ -40,7 +40,7 @@ subroutine insertion_sort_wrt_branches(arr)
   integer(kind=iwp) :: i, j
   type(box_mm_paras) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%bra > tmp%bra) then
@@ -98,7 +98,7 @@ recursive subroutine fmm_quicksort_wrt_branches(arr)
   integer(kind=iwp) :: i, j, left, pivot, right
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it
@@ -150,7 +150,7 @@ subroutine insertion_sort_wrt_vector(arr,xyz)
   integer(kind=iwp) :: i, j
   type(raw_mm_paras) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%cntr(xyz) > tmp%cntr(xyz)) then
@@ -214,7 +214,7 @@ recursive subroutine fmm_quicksort_wrt_vector(arr,xyz)
   real(kind=wp) :: pivot
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it
@@ -266,7 +266,7 @@ subroutine insertion_sort_wrt_boxes(arr,xyz)
   integer(kind=iwp) :: i, j
   type(box_mm_paras) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%box(xyz) > tmp%box(xyz)) then
@@ -329,7 +329,7 @@ recursive subroutine fmm_quicksort_wrt_boxes(arr,xyz)
   integer(kind=iwp) :: i, j, left, pivot, right
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it

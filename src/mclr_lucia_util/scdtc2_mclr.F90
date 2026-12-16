@@ -118,6 +118,4 @@ write(u6,*) ' Scaled vector'
 call WRTRS2_MCLR(RASVEC,ISM,ICBLTP,IOCOC,NOCTPA,NOCTPB,NSASO,NSBSO,NSM)
 #endif
 
-return
-
 end subroutine SCDTC2_MCLR

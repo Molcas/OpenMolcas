@@ -34,7 +34,7 @@ integer(kind=iwp), external :: iDeg
 E1 = Energy(lIter)
 E0 = Energy0(lIter)
 #ifdef _DEBUGPRINT_
-nAtoms = size(Gx0,2)
+nAtoms = size(Gx0,2,kind=iwp)
 write(u6,*) 'ConInt: lIter=',lIter
 write(u6,*) 'ConInt: E1, E0=',E1,E0
 call RecPrt('ConInt: Gx0',' ',Gx0(:,:,lIter),3,nAtoms)

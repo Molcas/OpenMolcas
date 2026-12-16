@@ -33,6 +33,8 @@
 
 module MCSCF_Optimizer
 
+use rasscf_global, only: NACPAR, NACPR2
+use Orbital_Spaces, only: nTot, nTot1, nTot2
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -42,9 +44,14 @@ private
 integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
 !> Second-order methods (Optimizer_Type = Second_Order): WMK (Werner-Meyer-
 !> Knowles micro iterations with CI steps) and SO-SCI (Kreplin-Knowles-Werner
-!> 2020); SO_Recommended is the one OPTImizer = SECOnd selects: WMK until the
-!> SO-SCI integrals avoid the full Cholesky transformation (then SO-SCI)
-integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_WMK
+!> 2020); SO_Recommended is the one OPTImizer = SECOnd selects: SO-SCI (with
+!> Cholesky/RI its integrals come from Fock_Build, so an iteration costs about
+!> as much as a super-CI iteration; WMK iterations cost more, increasingly so
+!> for larger basis sets)
+integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_SOSCI
+!> The fully coupled one-step method (orbitals and CI in one AH step;
+!> development only, MOLCAS_SO_STEP=ONESTEP, not an OPTImizer value yet)
+integer(kind=iwp), parameter :: SO_COUPLED = 3
 !> The names after OPTImizer (first four characters significant) and what
 !> each selects: Opt_Type (Optimizer_Type) and Opt_Method (SO_Method; not used
 !> by TWOStep)
@@ -83,9 +90,7 @@ end type Orbital_Step_t
 
 abstract interface
   subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-    use Orbital_Spaces, only: nTot, nTot1, nTot2
-    use rasscf_global, only: NACPAR, NACPR2
-    import :: Orbital_Step_t, wp, iwp
+    import :: Orbital_Step_t, NACPAR, NACPR2, nTot, nTot1, nTot2, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
     real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
     real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -108,7 +113,7 @@ end type SX_Step_t
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
 public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Orbital_Step_t, &
-          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
+          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_COUPLED, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
 
 contains
 
@@ -123,7 +128,7 @@ subroutine Set_Optimizer(Name,iRc)
   call LoCase(LName)
   iRc = 0
   ! the first four characters are enough, as for the keywords
-  do i=1,size(Optimizer_Names)
+  do i=1,size(Optimizer_Names,kind=iwp)
     if (LName(1:4) == Optimizer_Names(i)(1:4)) then
       Optimizer_Choice = i
       Optimizer_Type = Opt_Type(i)
@@ -132,7 +137,7 @@ subroutine Set_Optimizer(Name,iRc)
     end if
   end do
   write(u6,'(1X,A)') 'Unknown optimizer '''//trim(adjustl(Name))//''' after OPTImizer; known:'
-  do i=1,size(Optimizer_Names)
+  do i=1,size(Optimizer_Names,kind=iwp)
     write(u6,'(3X,A)') trim(Optimizer_Names(i))
   end do
   iRc = 1
@@ -141,13 +146,17 @@ end subroutine Set_Optimizer
 function Optimizer_Label() result(Label)
   character(len=8) :: Label
   Label = Optimizer_Names(Optimizer_Choice)
+  if ((Optimizer_Type == Second_Order) .and. (SO_Method == SO_COUPLED)) Label = 'onestep'
 end function Optimizer_Label
 
 !> Environment variable MOLCAS_SO_STEP, development only (not in the manual;
 !> for stress tests over the whole test set): the values WMK and SOSCI (any
 !> case) override the optimizer chosen in the input, as OPTImizer with that
-!> name would. The value AH is read in SO_AH_Requested (so_ah_step.F90);
-!> unset or any other value: no effect.
+!> name would; ONESTEP selects the one-step method (SO_COUPLED, no input
+!> value yet; test additional/842 selects it this way: do not remove the
+!> value without moving that test to the keyword that replaces it). The value
+!> AH is read in SO_AH_Requested (so_ah_step.F90); unset or any other value:
+!> no effect.
 subroutine Set_Optimizer_Dev()
   integer(kind=iwp) :: iRc, iStat, Length
   character(len=8) :: Val
@@ -155,6 +164,10 @@ subroutine Set_Optimizer_Dev()
   if (iStat /= 0) return
   call LoCase(Val)
   if ((Val(1:3) == 'wmk') .or. (Val(1:5) == 'sosci')) call Set_Optimizer(Val,iRc)
+  if (Val(1:7) == 'onestep') then
+    call Set_Optimizer('sosci',iRc)
+    SO_Method = SO_COUPLED
+  end if
 end subroutine Set_Optimizer_Dev
 
 !> The orbital step of the selected optimizer
@@ -177,8 +190,6 @@ end subroutine Free_Orbital_Step
 !> internal procedures use this module procedure instead of the type-bound
 !> call (classic ifort 13 aborts on the latter).
 subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   integer(kind=iwp), intent(in) :: IFINAL
@@ -186,8 +197,6 @@ subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 end subroutine Orbital_Step_Run
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)

@@ -49,6 +49,4 @@ RMat(:) = RScr(:)
 
 call mma_deallocate(RScr)
 
-return
-
 end subroutine UpdateRotMat

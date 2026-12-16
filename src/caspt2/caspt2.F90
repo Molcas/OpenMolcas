@@ -63,6 +63,7 @@ subroutine CASPT2(IRETURN)
 use INPUTDATA, only: INPUT
 use PT2WFN, only: PT2WFN_DATA, PT2WFN_ESTORE
 use caspt2_qmc_interface, only: DoFCIQMC
+use CASPT2_F12_Drv, only: CASPT2_F12, CASPT2_F12_MS, CASPT2_F12_Undress
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd, nStpGrd
 use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, &
                          CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, DMRG, E2ToT, Energy, HZERO, &
@@ -85,11 +86,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: I, ICONV, IGROUP, ISTATE, J, JSTATE_OFF
-real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, TIOTF12, &
-                 TIOTF13, TIOTF14, TIOTOT
+real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, EF12S, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, &
+                 TIOTF12, TIOTF13, TIOTF14, TIOTOT
 logical(kind=iwp) :: IFGRDT0
 character(len=60) :: STLNE2
 real(kind=wp), allocatable :: ESav(:), H0(:,:), H0Sav(:,:), Heff(:,:), U0(:,:), U0Sav(:,:), Ueff(:,:), UeffSav(:,:)
+logical(kind=iwp), external :: F12_On
 #include "warnings.h"
 
 call StatusLine('CASPT2: ','Just starting')
@@ -172,6 +174,8 @@ end if
 ! For (X)Multi-State, a long loop over root states.
 ! The states are ordered by group, with each group containing a number
 ! of group states for which GRPINI is called.
+! With ONLY one state is computed; the energies of the others are stored as zero (Store_Energies), not left undefined
+ENERGY(1:NSTATE) = Zero
 JSTATE_OFF = 0
 STATELOOP: do IGROUP=1,NGROUP
 
@@ -254,10 +258,25 @@ STATELOOP: do IGROUP=1,NGROUP
 
     call StatusLine('CASPT2: ',STLNE2)
 
+    ! F12: geminal part and RHS dressing of this state (before the equations)
+    if (F12_On()) call CASPT2_F12(JSTATE,EF12S)
     call EQCTL2(ICONV)
 
     ! Save the final caspt2 energy in the global array ENERGY():
     ENERGY(JSTATE) = E2TOT
+
+    ! F12 (GATEWAY keyword F12): CASPT2-F12 (amplitudes coupled to the
+    ! geminals through the dressed RHS) + SF-[2]_R12 + [2]_S; the F12 part
+    ! is added to the CASPT2 energy of the state (and the diagonal of HEFF)
+    if (F12_On()) then
+      call CASPT2_F12_Undress()
+      write(u6,'(4x,a,f20.12)') 'CASPT2-F12: E2 with coupled amplitudes   :',E2TOT
+      write(u6,'(4x,a,f20.12)') 'CASPT2-F12: + SF-[2]_R12 + [2]_S         :',E2TOT+EF12S
+      E2TOT = E2TOT+EF12S
+      ENERGY(JSTATE) = E2TOT
+      if (IFMSCOUP) HEFF(JSTATE,JSTATE) = HEFF(JSTATE,JSTATE)+EF12S
+      call Add_Info('E_CASPT2_F12',[E2TOT],1,8)
+    end if
 
     call TIMING(CPTF12,CPE,TIOTF12,TIOE)
     CPUPT2 = CPTF12-CPTF11
@@ -276,7 +295,8 @@ STATELOOP: do IGROUP=1,NGROUP
     ! for that the serial LUSOLV file is needed, in that case copy
     ! the distributed LURHS() to LUSOLV here.
     ! Only PRPCTL below reads it, and only for the properties.
-    if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= MSTATE(JSTATE)))) then
+    ! iRlxRoot is the CASPT2 state of the relaxation root (PROCINP)
+    if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= JSTATE))) then
       if (do_FIC) then
         call PCOLLVEC(IRHS,0)
         call PCOLLVEC(IVECX,0)
@@ -287,7 +307,7 @@ STATELOOP: do IGROUP=1,NGROUP
       end if
     end if
 
-    if (IFPROP .or. (do_grad .and. (iRlxRoot == MSTATE(JSTATE)))) then
+    if (IFPROP .or. (do_grad .and. (iRlxRoot == JSTATE))) then
 
       call PRPCTL(0,UEFF,U0,nState)
       call IO_Stamp('Properties')
@@ -299,7 +319,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
-    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    ! End of direct case H after the properties (PROP); after a gradient, where DENS freed case H already, only the
+    ! CASPT2_HDIRECT report; a no-op otherwise
     call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)
@@ -321,6 +342,8 @@ STATELOOP: do IGROUP=1,NGROUP
         end if
         call StatusLine('CASPT2: ','Multi-State couplings')
         call MCCTL(HEFF,NSTATE,JSTATE)
+        ! F12 couplings between the states (MS-CASPT2-F12)
+        if (F12_On()) call CASPT2_F12_MS(HEFF,JSTATE)
       end if
 
     end if

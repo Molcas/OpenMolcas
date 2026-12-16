@@ -16,6 +16,7 @@ subroutine ThrdO(nInter,g,A,e,Fail)
 !                                                                      *
 !***********************************************************************
 
+use LAPACK_wrappers, only: dpotrs_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -38,7 +39,7 @@ Fail = .true.
 ! Observe that g is the force and NOT the gradient
 
 e(:,i0) = g(:)
-call DPOTRS('U',nInter,1,A,nInter,e(:,i0),nInter,iRC)
+call DPOTRS_('U',nInter,1,A,nInter,e(:,i0),nInter,iRC)
 if (iRC /= 0) then
   write(u6,*) 'ThrdO(DPOTRS): iRC=',iRC
   call Abend()
@@ -54,7 +55,7 @@ do
   ! Newton-Raphson scheme
 
   e(:,i1) = g(:)
-  call DPOTRS('U',nInter,1,A,nInter,e(:,i1),nInter,iRC)
+  call DPOTRS_('U',nInter,1,A,nInter,e(:,i1),nInter,iRC)
   if (iRC /= 0) then
     write(u6,*) 'ThrdO(DPOTRS): iRC=',iRC
     call Abend()

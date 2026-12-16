@@ -34,8 +34,7 @@ subroutine INTCSF(NACTOB,NACTEL,MULTP,MS2,NORB1,NORB2,NORB3,NEL1MN,NEL3MX,LCSF,N
 !                      in CNSM(:)%ICTS
 
 use Str_Info, only: CFTP, CNSM, DFTP, DTOC
-use MCLR_Lucia_Data, only: MINOP, NCNFTP, NCSFTP, NTYP
-use MCLR_Lucia_Data, only: MAXOP, MS2P, MULTSP, MXPCSM, NCNASM, NCSASM, NDPCNT, NDTASM
+use MCLR_Lucia_Data, only: MAXOP, MINOP, MS2P, MULTSP, MXPCSM, NCNASM, NCNFTP, NCSASM, NCSFTP, NDPCNT, NDTASM, NTYP
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -83,7 +82,7 @@ end do
 !write(u6,*) ' MAXOP with RAS constraints :',MAXOP
 NTYP = MAXOP-MINOP+1
 
-MXPCTP = size(NCSFTP)
+MXPCTP = size(NCSFTP,kind=iwp)
 if (NTYP > MXPCTP) then
   write(u6,*) '  NUMBER OF CONFIGURATION TYPES TO LARGE'
   write(u6,*) '  CHANGE PARAMETER MXPCTP TO AT LEAST ',NTYP
@@ -196,7 +195,7 @@ call mma_allocate(CFTP,LICS,Label='CFTP')
 call mma_allocate(DTOC,LDTOC,Label='DTOC')
 
 ! Permanent arrays for reordering and phases
-MXCNSM = size(CNSM)
+MXCNSM = size(CNSM,kind=iwp)
 if (NCNSM > MXCNSM) then
   write(u6,'(A,2I2)') '  TROUBLE IN CSFDIM NCNSM > MXCNSM : NCNSM,MXCNSM',NCNSM,MXCNSM
   write(u6,*) ' CSFDIM : NCNSM  IS GREATER THAN MXCNSM'

@@ -41,26 +41,24 @@ subroutine SXHAM(D,P,PA,FP,SXN,nSXS,F1,F2,DIA,G,nIAIA,H,nAOAE,HDIAG,nDF,nDDIAG)
 ! ********** IBM-3090 RELEASE 89 01 23 **********
 
 use BLAS_wrappers, only: dgemm_
-use stdalloc, only: mma_deallocate, mma_allocate
 use Index_Functions, only: iTri, nTri_Elem
 use rasscf_global, only: Ener, ExFac, ICICP, IROOT, ISCF, ITER, IXSYM, IZROT, LVSHFT, NROOT, SXSHFT
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSSH, NSYM
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: nDF, nDDIAG, nIAIA, nAOAE, nSXS
+integer(kind=iwp), intent(in) :: nSXS, nIAIA, nAOAE, nDF, nDDIAG
 real(kind=wp), intent(in) :: D(*), PA(*), FP(*)
 real(kind=wp), intent(_OUT_) :: P(*), SXN(nSXS), F1(*), F2(*), DIA(nIAIA), G(nIAIA), H(nAOAE), HDIAG(*)
-
-integer(kind=iwp) :: I, IASHI, IASHJ, IPQ, IQP, IROOT1, ISTAE, ISTBM, ISTD, ISTFP, ISTFPJ, ISTH, ISTIA, ISTZ, ISYM, IX, &
-                     IX1, JSYM, JUSTONE, NAE, NAO, NAOJ, NEO, NIA, NIO, NIOJ, NO, NP, nP2Act, NPR, NQ, NR, NRR, NT, NTT, NTU, &
-                     NTUT, NTUTU, NTUVX, NU, NUT, NV, NVT, NVX, NVXF, NVXT, NX, NXT
+integer(kind=iwp) :: I, IASHI, IASHJ, IPQ, IQP, IROOT1, ISTAE, ISTBM, ISTD, ISTFP, ISTFPJ, ISTH, ISTIA, ISTZ, ISYM, IX, IX1, JSYM, &
+                     JUSTONE, NAE, NAO, NAOJ, NEO, NIA, NIO, NIOJ, NO, NP, nP2Act, NPR, NQ, NR, NRR, NT, NTT, NTU, NTUT, NTUTU, &
+                     NTUVX, NU, NUT, NV, NVT, NVX, NVXF, NVXT, NX, NXT
 real(kind=wp) :: DPP, DRR, DTU, FAC, FACD, FPP, GTU, HDMIN, HPP, P2Act(1), PRPR, SXNRM2, XLEV
-real(kind=wp), allocatable :: DF(:)
-real(kind=wp), allocatable :: DDIAG(:)
+real(kind=wp), allocatable :: DDIAG(:), DF(:)
 real(kind=wp), parameter :: Large = 1.0e32_wp, THRA = 1.0e-6_wp
 
 #include "warnings.h"
@@ -69,8 +67,8 @@ real(kind=wp), parameter :: Large = 1.0e32_wp, THRA = 1.0e-6_wp
 
 ! Local print level (if any)
 
-Call mma_allocate(DF,nDF,Label='DF')
-Call mma_allocate(DDIAG,nDDIAG,Label='DDiag')
+call mma_allocate(DF,nDF,Label='DF')
+call mma_allocate(DDIAG,nDDIAG,Label='DDiag')
 
 ! Loop over all symmetry blocks
 
@@ -193,7 +191,7 @@ do ISYM=1,NSYM
           F2(NAE*(NQ-NIO-1)+NP-NIO+ISTAE) = FP(IPQ)
         end if
         if ((NP <= NIO) .and. (NP == NQ)) DIA(ISTIA+NIA*(NP-1)+NP) = Two
-        if (((NP > NIO) .and. (NP <= NIA)) .and. NQ > NIO) then
+        if (((NP > NIO) .and. (NP <= NIA)) .and. (NQ > NIO)) then
           NT = NP-NIO
           NU = NQ-NIO
           NTU = iTri(NT,NU)+ISTD
@@ -217,7 +215,7 @@ do ISYM=1,NSYM
 
     if (ExFac /= One) then
       call Get_Temp('nP2Act  ',P2Act,1)
-      nP2Act = int(P2Act(1))
+      nP2Act = int(P2Act(1),kind=iwp)
       call Get_Temp('P2_RAW  ',P,nP2Act)
     end if
     do NP=1,NIA
@@ -374,7 +372,7 @@ if (ICICP /= 0) then
   HDIAG(1:NROOT) = ENER(1:NROOT,ITER)-ENER(IROOT1,ITER)
 end if
 
-Call mma_deallocate(DF)
-Call mma_deallocate(DDIAG)
+call mma_deallocate(DF)
+call mma_deallocate(DDIAG)
 
 end subroutine SXHAM

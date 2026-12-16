@@ -75,12 +75,11 @@ subroutine CREIPH()
 ! ********** IBM 3090 MOLCAS Release 90 02 22 **********
 
 use sxci, only: IDXCI, IDXSX
-use rasscf_global, only: BName, header, IADR15, IPT2, iRoot, lRoots, NACPAR, NACPR2, nOrbT, nRoots, NTOT3, POTNUC, Title, Weight
+use rasscf_global, only: BName, header, IADR15, IPT2, iRoot, lRoots, NACPAR, NACPR2, NCONF, nOrbT, nRoots, NTOT3, POTNUC, Title, &
+                         Weight
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT2
-use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
-use rasscf_global, only: NCONF
-use CI_Input, only: iDoGAS
+use CI_Input, only: iDoGAS, ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
 use CI_Lib_States, only: CI_Space_Rec_Len, CI_Space_To_Rec
 use Molcas, only: LenIn, MxAct, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
@@ -88,11 +87,11 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: I, IAD15, NFOCK, SpaceRec(CI_Space_Rec_Len)
-logical(kind=iwp) :: HaveSpace
 real(kind=wp) :: Dum(1)
+logical(kind=iwp) :: HaveSpace
 real(kind=wp), allocatable :: HEFF(:,:)
+integer(kind=iwp), parameter :: iState = 1
 
 IADR15(1:15) = 0
 ! Dummy write table of contents.

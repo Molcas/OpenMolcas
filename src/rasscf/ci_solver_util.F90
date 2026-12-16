@@ -16,10 +16,12 @@
 
 module CI_solver_util
 
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem_Rev
 use Para_Info, only: MyRank
 use linalg_mod, only: verify_
-use rasscf_global, only: nAc, nAcPar, nAcpr2, nroots
-use rasscf_files, only: JobIPH
+use rasscf_global, only: iter, nAc, nAcPar, nAcpr2, nroots
+use rasscf_files, only: ITERROOTS, JobIPH
+use EnergyExp, only: Calculate_Exp_Hamil
 #ifdef _MOLCAS_MPP_
 use MPI_Wrapper, only: MPI_Bcast, MPI_COMM_WORLD, MPI_LOGICAL, MPI_REAL8
 use GA_Wrapper, only: GA_Create
@@ -33,7 +35,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: wait_and_read, RDM_to_runfile, rdm_from_runfile, cleanMat, write_RDM
+public :: cleanMat, rdm_from_runfile, RDM_to_runfile, wait_and_read, write_RDM
 
 #ifdef _MOLCAS_MPP_
 integer(kind=MPIInt) :: error
@@ -56,8 +58,8 @@ subroutine wait_and_read(filename,energy)
 
   character(len=*), intent(in) :: filename
   real(kind=wp), intent(out) :: energy(nroots)
-  logical(kind=iwp) :: newcycle_found
   integer(kind=iwp) :: i, LuNewC
+  logical(kind=iwp) :: newcycle_found
 
   newcycle_found = .false.
   do while (.not. newcycle_found)
@@ -68,12 +70,27 @@ subroutine wait_and_read(filename,energy)
 #   endif
   end do
   if (myrank == 0) then
-    write(u6,*) 'NEWCYCLE file found. Proceeding with SuperCI'
     LuNewC = isFreeUnit(12)
     call molcas_open(LuNewC,'NEWCYCLE')
     read(LuNewC,*) (energy(i),i=1,nroots)
     close(LuNewC,status='delete')
-    write(u6,*) 'I read the following energies:',energy
+    if (Calculate_Exp_Hamil) then
+      if (iter == 1) then
+        write(ITERROOTS,'(A8,8X)',advance='no') 'Iter'
+        do i=1,size(energy,kind=iwp)
+          write(ITERROOTS,'(8X,A,I0,13X)',advance='no') 'Root',i
+        end do
+        write(ITERROOTS,*)
+      end if
+      write(ITERROOTS,'(I5)',advance='no') iter
+      do i=1,size(energy,kind=iwp)
+        write(ITERROOTS,'(5X,F22.8)',advance='no') energy(i)
+      end do
+      write(ITERROOTS,*)
+    else
+      write(u6,*) 'NEWCYCLE file found. Proceeding with SuperCI'
+      write(u6,*) 'I read the following energies:',energy
+    end if
   end if
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) call MPI_Bcast(energy,1_MPIInt,MPI_REAL8,ROOT,MPI_COMM_WORLD,error)
@@ -152,7 +169,6 @@ subroutine CleanMat(MAT)
   ! DMAT will be destroyed and replaced with a positive semi-definite one.
   ! N-representability will be preserved.
 
-  use Index_Functions, only: iTri, nTri_Elem
   use Constants, only: Zero, One, Two
 
   real(kind=wp), intent(inout) :: MAT(NacPar)
@@ -183,11 +199,11 @@ subroutine CleanMat(MAT)
   call JACOB(MAT_copy,EVC,NAC,NAC)
 
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'eigenvalues: '
+  write(u6,*) 'eigenvalues:'
   do i=1,nac
     write(u6,*) MAT_copy(nTri_Elem(I))
   end do
-  write(u6,*) 'eigenvectors: '
+  write(u6,*) 'eigenvectors:'
   do i=1,nac
     write(u6,*) (EVC(i*NAC+j),j=0,NAC)
   end do
@@ -210,7 +226,7 @@ subroutine CleanMat(MAT)
     do i=1,nac
       trace = trace+MAT_copy(nTri_Elem(I))
     end do
-    write(u6,*) 'trace after removing negative eigenvalues =',trace
+    if (.not. Calculate_Exp_Hamil) write(u6,*) 'trace after removing negative eigenvalues =',trace
     ! Combine pieced to form the output MAT
     ! blas routine for square*triangular operation
     call mma_allocate(Tmp,nac**2)
@@ -243,20 +259,16 @@ subroutine CleanMat(MAT)
   call mma_deallocate(EVC)
   !***************** Exit ****************
 
-  return
-
 end subroutine cleanMat
 
 subroutine write_RDM(RDM,i_unit)
-
-  use Index_Functions, only: nTri_Elem_Rev
 
   real(kind=wp), intent(in) :: RDM(:)
   integer(kind=iwp), intent(in) :: i_unit
   integer(kind=iwp) :: curr_line, i, io_err, j, n_lines
 
   if (myrank == 0) then
-    n_lines = nTri_Elem_Rev(size(RDM))
+    n_lines = nTri_Elem_Rev(size(RDM,kind=iwp))
 
     i = 1
     do curr_line=1,n_lines

@@ -68,8 +68,8 @@ do
     read(LUQRP,'(4es20.13)') (V(k),k=1,Npoint)
 
     ! check the symmetry
-    if (((index(ORBLAB,'S') == 0) .or. (ISIM == 1)) .and. ((index(ORBLAB,'P') == 0) .or. (ISIM == 2)) .and. &
-        ((index(ORBLAB,'D') == 0) .or. (ISIM == 3)) .and. ((index(ORBLAB,'F') == 0) .or. (ISIM == 4))) exit
+    if (((index(ORBLAB,'S',kind=iwp) == 0) .or. (ISIM == 1)) .and. ((index(ORBLAB,'P',kind=iwp) == 0) .or. (ISIM == 2)) .and. &
+        ((index(ORBLAB,'D',kind=iwp) == 0) .or. (ISIM == 3)) .and. ((index(ORBLAB,'F',kind=iwp) == 0) .or. (ISIM == 4))) exit
   end if
 end do
 !write(u6,601) ORBLAB,NPOINT,R(1),R(NPOINT)

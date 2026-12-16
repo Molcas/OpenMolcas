@@ -12,6 +12,10 @@
 !> SGUGA: printing of the split graph and of CI vectors.
 module SGUGA_Print
 
+use sguga, only: CIS, SGS
+use CSF_Graph, only: CSFG_nPack
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -21,24 +25,20 @@ contains
 
 subroutine SG_Print(iState)
 
-  use Definitions, only: iwp, u6
-  use sguga, only: SGS
-
-  implicit none
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: i, ic, iv
 
   write(u6,*) ' Split-Graph UGA. Graph description:'
   write(u6,*) ' Nr of levels:',SGS%nLev
   write(u6,*) ' Orbital symmetry labels:'
-  write(u6,'(1x,30i2)')(SGS(istate)%ISm(i),i=1,SGS(istate)%nLev)
+  write(u6,'(1x,30i2)') (SGS(istate)%ISm(i),i=1,SGS(istate)%nLev)
   write(u6,*) ' Nr of vertices:',SGS(istate)%nVert
   write(u6,*)
   write(u6,*) ' Vertex    L  N    A  B  C      Downchain table        Upchain table'
   write(u6,*)
   do iv=1,SGS(istate)%nVert
     write(u6,'(1x,i4,5x,2i3,2x,3i3,5x,4i4,5x,4i4)') iv,(SGS(istate)%DRT(iv,i-1),i=1,5),(SGS(istate)%Down(iv,ic),ic=0,3), &
-      (SGS(istate)%Up(iv,ic),ic=0,3)
+                                                    (SGS(istate)%Up(iv,ic),ic=0,3)
   end do
   write(u6,*)
   write(u6,*) ' Mid Level:',SGS(istate)%MidLev
@@ -56,15 +56,12 @@ end subroutine SG_Print
 
 subroutine SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
 
-  use sguga, only: CIS, CSFG_nPack, SGS
   use Symmetry_Info, only: MUL, nIrrep
   use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp, u6
 
-  implicit none
   integer(kind=iwp), intent(in) :: iState, ISYCI, iSpin, lCI, LuVecDet
-  logical(kind=iwp), intent(in) :: KeyPRSD
   real(kind=wp), intent(in) :: CITHR, CI(lCI)
+  logical(kind=iwp), intent(in) :: KeyPRSD
   integer(kind=iwp) :: IC1, ICDPOS, ICDWN, ICONF, ICUP, ICUPOS, IDW0, IDWN, IDWNSV, IMS, ISY, ISYDWN, ISYUP, IUP, IUW0, K, KNXT, &
                        KOCLAB, KOCSZ, KPAD1, KPAD2, LEV, MV, NCI, NDWN, NNN, NUP
   real(kind=wp) :: COEF
@@ -100,7 +97,7 @@ subroutine SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
       K = K+1
     end if
   end do
-  KOCLAB = len(' Occupation')
+  KOCLAB = len(' Occupation',kind=iwp)
   KOCSZ = max(K,KOCLAB)
   KPAD1 = KOCSZ-KOCLAB-(KOCSZ-KOCLAB)/2
   KPAD2 = KOCSZ-K-(KOCSZ-K)/2
@@ -109,7 +106,7 @@ subroutine SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
   LINE(K+1:K+7) = '   Conf'
   K = K+7
   if (SGINFO) then
-    LINE(K+1:K+15) = '   SGUGA info  '
+    LINE(K+1:K+15) = '   SGUGA info'
     K = K+15
   end if
   LINE(K+KPAD1+1:K+KPAD1+11) = ' Occupation'
@@ -230,7 +227,7 @@ subroutine SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
   ! free memory for determinant expansion
   if (KeyPRSD) call mma_deallocate(LEX)
 
-100 format(6x,a)
+  100 format(6x,a)
 
 end subroutine SG_PRWF
 

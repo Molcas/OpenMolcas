@@ -13,7 +13,7 @@
 subroutine BMtrx(nsAtom,Coor,nIter,mTtAtm,nWndw)
 
 use Index_Functions, only: nTri_Elem
-use Slapaf_Info, only: BMx, BSet, Curvilinear, Cx, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
+use Slapaf_Info, only: BMx, BSet, Curvilinear, Cx, dqInt, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
                        Redundant, Shift, Smmtrc, User_Def
 use Slapaf_procedures, only: Box, Hidden
 use UnixInfo, only: SuperName
@@ -84,6 +84,28 @@ if (mTR > 0) then
 end if
 call Put_dArray('TR',TRnew,3*nsAtom*mTR)
 call mma_deallocate(TRnew)
+
+! A monatomic system has no internal coordinates.
+if (mTtAtm == 1) then
+  call mma_deallocate(qInt,safe='*')
+  call mma_deallocate(dqInt,safe='*')
+  call mma_allocate(qInt,0,MaxItr,Label='qInt')
+  call mma_allocate(dqInt,0,MaxItr,Label='dqInt')
+
+  call mma_deallocate(BMx,safe='*')
+  call mma_allocate(BMx,3*nsAtom,0,Label='BMx')
+
+  call mma_deallocate(KtB,safe='*')
+  if (HSet .and. (.not. lOld)) call mma_allocate(KtB,nDimBC,0,Label='KtB')
+
+  if (BSet) then
+    call mma_deallocate(Shift,safe='*')
+    call mma_allocate(Shift,0,MaxItr,Label='Shift')
+  end if
+
+  call mma_deallocate(TR)
+  return
+end if
 
 #ifdef _DEBUGPRINT_
 call RecPrt('TR',' ',TR,nDimBC,mTR)

@@ -159,7 +159,7 @@ end if
 call CHO_SUM(rc,nSym,nBas,nD,DoExchange,FLT,FSQ)
 
 #ifdef _MOLCAS_MPP_
-if (nProcs > 1) call gadgop(FLT(1)%A0,size(FLT(1)%A0),'+')
+if (nProcs > 1) call gadgop(FLT(1)%A0,size(FLT(1)%A0,kind=iwp),'+')
 #endif
 
 if (rc /= 0) call Error(rc)

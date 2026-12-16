@@ -52,8 +52,8 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
+use CI_Lib_Core, only: CI_Lib_Close, CI_Lib_File_To_Basis
 use CI_Lib, only: CI_Timer
-use CI_Lib, only: CI_Lib_Close
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
@@ -64,7 +64,7 @@ use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
 use fortran_strings, only: str
 use spin_correlation, only: orb_range_p, orb_range_q, spin_correlation_driver
-use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
+use CC_CI_mod, only: CC_CI_solver_t
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
@@ -77,59 +77,55 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
-                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
-                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
-                         NACPR2, NALTER, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, &
-                         Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, Do_CC_CI, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
+                         iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, &
+                         iRoot, iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, &
+                         MaxIt, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, &
+                         QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
-use rasscf_global, only: NCONF
+use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3, STSYM
 use DWSol, only: DWSol_final, DWSol_init
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
-use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
+use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_Coupled_Check, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
 use SO_WMK_Step, only: Create_WMK_Step
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
 use RAS_CI_Dens, only: RAS_T1DM
-use CI_Lib_Core, only: CI_Lib_File_To_Basis
-use rasscf_global, only: lRoots
-use CI_Input, only: STSYM
 #ifdef _HDF5_
 use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use EnergyExp, only: Calculate_Exp_Hamil
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
-                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
-                     RC_RAS
+                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, jDisk, jRoot, kau, kDisk, kRoot, LuOne, LuvvVec, &
+                     mRoots, NoScr1, nTav, RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
+logical(kind=iwp) :: Act_Lost, Approximate, Do_ESPF, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
-character(len=8) :: Label
+character(len=8) :: Label, Label_CI
 character :: CTHRE, CTHRSX, CTHRTE
+real(kind=wp), allocatable :: CMON(:), Dens(:), DStmp(:), Dtmp(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), &
+                              PUVX(:), QMat(:), Scr1(:), Scr2(:), SMat(:), Tmp(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:), &
+                              VecL(:), VecR(:), XTmp(:)
 class(CI_solver_t), allocatable :: CI_solver
-real(kind=wp), allocatable :: CMON(:), Dens(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), PUVX(:), QMat(:), &
-                              Scr1(:), Scr2(:), SMat(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:)
-integer(kind=iwp) :: jDisk, jRoot, kDisk
-real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Tmp(:), VecL(:), VecR(:), XTmp(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: iDX
 #endif
@@ -137,8 +133,6 @@ integer(kind=iwp) :: iDX
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
 real(kind=wp), external :: EmbPotEneMODensities
 #endif
-logical(kind=iwp) :: Approximate, Do_ESPF
-character(len=8) :: Label_CI
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
@@ -282,7 +276,6 @@ end if
 if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
   ! Allocate various matrices
-
   call mma_allocate(FI,NTOT1,Label='FI')
   call mma_allocate(FA,NTOT1,Label='FA')
   call mma_allocate(D1I,NTOT2,Label='D1I')
@@ -338,7 +331,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       end do
     else
       ! Read in the embedding potential one-electron integrals
-      Label = 'embpot  '
+      Label = 'embpot'
       iRC = -1
       iOpt = 0
       iComp = 1
@@ -411,7 +404,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'SCF iterations: Energy and convergence statistics'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+49)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+49)
         else
           write(u6,'(41X,A)') 'RASSCF iterations: Energy and convergence statistics'
           write(u6,'(41X,A)') repeat('-',52)
@@ -421,7 +414,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'CI only, no orbital optimization will be done.'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+46)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+46)
         else
           write(u6,'(41X,A)') 'CASCI only, no orbital optimization will be done.'
           write(u6,'(41X,A)') repeat('-',49)
@@ -525,8 +518,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     call DecideOnESPF(Do_ESPF)
     ! A solver whose wave function cannot follow the orbitals (DMRG, ...)
     ! skips the first CI with CIONLY: the final one gives the same.
-    if ((ITER == 1) .and. ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. &
-                           Do_ESPF)) then
+    if ((ITER == 1) .and. &
+        ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. Do_ESPF)) then
       !*****************************************************************
       !     ^   First iteration
       !*****************************************************************
@@ -938,7 +931,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
-        write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+        if (.not. Calculate_Exp_Hamil) write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
       end if
 
       call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
@@ -1083,6 +1076,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Coupled_Check(CMO,DMAT,PMAT,FI)
     call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take
@@ -1192,7 +1186,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
       ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
       if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
-        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
+        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI,kind=iwp))//':',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
       else
         write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
@@ -1238,7 +1232,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
       DIFFETol = Solver_Energy_Tolerance()
       Approximate = (DIFFETol >= 1.0e-6_wp)
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION')))) then
+      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. &
+          (.not. (Approximate .and. Key('CION'))) .and. &
+          (.not. Calculate_Exp_Hamil)) then
         write(u6,'(6X,A)') repeat('=',120)
         if (Label_CI == 'CI') then
           call WarningMessage(2,'Rasscf and CI energies differ.')
@@ -1247,9 +1243,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         else
           call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
           write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
+          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI,kind=iwp)),ECAS
         end if
-        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
+        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI,kind=iwp)),EAV
         write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
         if (Approximate) then
           write(u6,*) 'About this difference:'
@@ -1323,6 +1319,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(DE) > THRE) cycle outer
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
+      ! the orbital step went back to earlier orbitals (second-order guard):
+      ! DE, CBLBM and ROTMAX belong to the rejected step, not to these orbitals
+      if (Orbital_Step%restored()) cycle outer
       if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
       if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
       if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'

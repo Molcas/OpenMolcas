@@ -21,6 +21,7 @@ subroutine EXCH(ISYP,ISYI,ISYQ,ISYJ,II,IJ,ERI,SCR)
 
 use Index_Functions, only: iTri, nTri_Elem
 use Intgrl, only: IAD2M, LUINTMZ, NORBZ, NOSHZ, NSYMZ
+use Exch_Hook_Mod, only: Exch_Hook
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -32,6 +33,11 @@ integer(kind=iwp) :: I, I3, I4, IDISK, IREC, IS12, IS34, ISY1, ISY2, ISY3, ISY4,
 logical(kind=iwp) :: TRANSP
 
 ! Buffer size:
+if (associated(Exch_Hook)) then
+  call Exch_Hook(ISYP,ISYI,ISYQ,ISYJ,II,IJ,ERI,SCR)
+  return
+end if
+
 NO1 = NORBZ(ISYP)
 NO2 = NORBZ(ISYQ)
 NBUF = NO1*NO2

@@ -45,8 +45,8 @@ use Definitions, only: iwp, u6
 implicit none
 private
 
-logical(kind=iwp) :: Verify_Parsed = .false., Verify_Yes = .false., Verify_Epq = .false., Verify_Sigma = .false., &
-                     Verify_Faro = .false., Verify_HDiag = .false., Verify_SGEx = .false.
+logical(kind=iwp) :: Verify_Epq = .false., Verify_Faro = .false., Verify_HDiag = .false., Verify_Parsed = .false., &
+                     Verify_SGEx = .false., Verify_Sigma = .false., Verify_Yes = .false.
 
 public :: CI_Verify
 
@@ -55,22 +55,22 @@ contains
 !> Is the verification option Opt (YES, EPQ, SIGMA, FARO, HDIAG, SGEX or ANY) active?
 function CI_Verify(Opt) result(Active)
 
-  character(len=*), intent(in) :: Opt
   logical(kind=iwp) :: Active
+  character(len=*), intent(in) :: Opt
+  integer(kind=iwp) :: iComma, iPos
   character(len=128) :: Env
   character(len=16) :: Tok
-  integer(kind=iwp) :: iPos, iComma
 
   if (.not. Verify_Parsed) then
-    Env = ' '
+    Env = ''
     call get_environment_variable('MOLCAS_CI_VERIFY',Env)
     call UpCase(Env)
     iPos = 1
-    do while (iPos <= len_trim(Env))
-      iComma = index(Env(iPos:),',')
+    do while (iPos <= len_trim(Env,kind=iwp))
+      iComma = index(Env(iPos:),',',kind=iwp)
       if (iComma == 0) then
         Tok = adjustl(Env(iPos:))
-        iPos = len_trim(Env)+1
+        iPos = len_trim(Env,kind=iwp)+1
       else
         Tok = adjustl(Env(iPos:iPos+iComma-2))
         iPos = iPos+iComma

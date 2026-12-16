@@ -42,6 +42,4 @@ call IWRTMA(NVEC,1,NCLASS,1,NCLASS)
 call IWRTMA(IVEC,1,NCLASS,1,NCLASS)
 #endif
 
-return
-
 end subroutine ZBASE

@@ -21,8 +21,8 @@ subroutine Nr_Shells(nSkal)
 !***********************************************************************
 
 use Basis_Info, only: dbsc, nCnttp, Shells
-use BasisMode, only: All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, lCnttp, Valence_Mode, &
-                     With_Auxiliary_Mode, With_Fragment_Mode
+use BasisMode, only: ABS_Mode, All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, lCnttp, Valence_Mode, &
+                     With_ABS_Mode, With_Auxiliary_Mode, With_Fragment_Mode
 use Definitions, only: iwp
 
 implicit none
@@ -36,7 +36,8 @@ integer(kind=iwp) :: iAng, iCnt, iCnttp, iShll, nBasisi, nExpi, nTest
 
 nSkal = 0
 if ((Basis_Mode /= Valence_Mode) .and. (Basis_Mode /= Auxiliary_Mode) .and. (Basis_Mode /= Fragment_Mode) .and. &
-    (Basis_Mode /= With_Auxiliary_Mode) .and. (Basis_Mode /= With_Fragment_Mode) .and. (Basis_Mode /= All_Mode)) then
+    (Basis_Mode /= With_Auxiliary_Mode) .and. (Basis_Mode /= With_Fragment_Mode) .and. (Basis_Mode /= All_Mode) .and. &
+    (Basis_Mode /= ABS_Mode) .and. (Basis_Mode /= With_ABS_Mode)) then
   call WarningMessage(2,'Nr_Shells: illegal Basis_Mode')
   call Abend()
 end if
@@ -63,11 +64,13 @@ if (.not. Atomic) then
         nBasisi = Shells(iShll)%nBasis
         if (nBasisi == 0) cycle
 
-        if ((Basis_Mode == Valence_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag)) cycle
+        if ((Basis_Mode == Valence_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag .or. Shells(iShll)%ABS)) cycle
         if ((Basis_Mode == Auxiliary_Mode) .and. (.not. Shells(iShll)%Aux)) cycle
         if ((Basis_Mode == Fragment_Mode) .and. (.not. Shells(iShll)%Frag)) cycle
-        if ((Basis_Mode == With_Auxiliary_Mode) .and. Shells(iShll)%Frag) cycle
-        if ((Basis_Mode == With_Fragment_Mode) .and. Shells(iShll)%Aux) cycle
+        if ((Basis_Mode == With_Auxiliary_Mode) .and. (Shells(iShll)%Frag .or. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == With_Fragment_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == ABS_Mode) .and. (.not. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == With_ABS_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag)) cycle
         nSkal = nSkal+1
       end do  ! iAng
     end do    ! iCnt

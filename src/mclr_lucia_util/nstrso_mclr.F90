@@ -23,7 +23,7 @@ integer(kind=iwp), intent(in) :: NEL, NORB1, NORB2, NORB3, NELMN1, NELMX1, NELMN
 integer(kind=iwp), intent(out) :: IOC(NEL), NSTASO(NOCTYP,NSM)
 integer(kind=iwp) :: i, IEL1, IEL2, IEL3, IFRST1, IFRST2, IFRST3, IORB1F, IORB1L, IORB2F, IORB2L, IORB3F, IORB3L, ISYM, ITYP, &
                      NONEW1, NONEW2, NONEW3, NSTRIN
-integer(kind=iwp), external :: ISYMST_MCLR, IOCTP2_MCLR
+integer(kind=iwp), external :: IOCTP2_MCLR, ISYMST_MCLR
 
 NSTASO(:,:) = 0
 NSTRIN = 0

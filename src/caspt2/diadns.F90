@@ -32,6 +32,7 @@ subroutine DIADNS(ISYM,ICASE,NROW,NCOL,VEC1,VEC2,COL1,COL2,DPT2,nDPT2,LIST,mList
 
 use Symmetry_Info, only: Mul
 use caspt2_global, only: do_grad
+use Case_Pairs, only: Cpl_K_Run
 use EQSOLV, only: LLIST, NLIST
 use Sigma_data, only: IFTEST, INCX1, INCX2, INCX3, INCY1, INCY2, LEN1, NLST1, VAL1
 use Orbital_Spaces, only: NASH
@@ -46,10 +47,13 @@ integer(kind=iwp), intent(in) :: ISYM, ICASE, NROW, NCOL, nDPT2, mList, LIST(mLi
 real(kind=wp), intent(in) :: VEC1(NROW*NISUP(ISYM,ICASE)), VEC2(NROW*NISUP(ISYM,ICASE)), COL1(NINDEP(ISYM,ICASE)*NCOL), &
                              COL2(NINDEP(ISYM,ICASE)*NCOL)
 real(kind=wp), intent(inout) :: DPT2(nDPT2)
-integer(kind=iwp) :: IA, IDAB, IDII, IDIJ, IDTU, III, IOFDAB(8), IOFDIJ(8), IPAIR, IS, ISYMA, ISYMC, ISYMCA, ISYMI, ISYMK, ISYMKI, &
-                     IY, IYOFF, LLST1, NA, NAKI, NC, NCA, NCAY, NI, NICA, NIN, NIS, NK, NKI, NKIY, NO, NOA, NOI, NS, NX
+integer(kind=iwp) :: IA, IDAB, IDII, IDIJ, IDTU, III, IJ, ILST, IOFDAB(8), IOFDIJ(8), IPAIR, IS, ISYMA, ISYMC, ISYMCA, ISYMI, &
+                     ISYMK, ISYMKI, IX, IY, IYOFF, JEND, JSTA, LLST1, LLSTK, NA, NAKI, NB, NC, NCA, NCAMX, NCAY, NI, NICA, NIN, &
+                     NIS, NK, NKI, NKIY, NLST, NO, NOA, NOI, NS, NX
 real(kind=wp) :: OVL
 real(kind=wp), allocatable :: X1(:), X2(:)
+! Largest unfolded array of the virtual part of case H (reals); the result does not depend on it
+integer(kind=iwp), parameter :: MxUnfold = 2**23
 real(kind=wp), parameter :: SQR2 = sqrt(Two)
 
 NIN = NINDEP(ISYM,ICASE)
@@ -73,7 +77,7 @@ end do
 
 ! Core contribution:
 if (.not. do_grad) then
-  OVL = DDOT_(size(VEC1),VEC1,1,VEC2,1)
+  OVL = DDOT_(size(VEC1,kind=iwp),VEC1,1,VEC2,1)
   do IS=1,NSYM
     NI = NISH(IS)
     NO = NORB(IS)
@@ -131,8 +135,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
       IDIJ = 1+IOFDIJ(ISYMI)
       NO = NORB(ISYMI)
@@ -208,8 +212,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NA
         LEN1 = NROW*NA
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(I,J) := Add contraction -X2(MU,A,K,I)*X1(MU,A,K,J):
         IDIJ = 1+IOFDIJ(ISYMI)
         NOI = NORB(ISYMI)
@@ -259,8 +263,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(A,B) := Add contraction  X1(MU,C,A)*X2(MU,C,B):
       IDAB = 1+IOFDAB(ISYMA)
       NOA = NORB(ISYMA)
@@ -312,8 +316,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NI
         LEN1 = NROW*NI
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(A,B) := Add contraction +X1(MU,I,C,A)*X2(MU,I,C,B):
         IDAB = 1+IOFDAB(ISYMA)
         NOA = NORB(ISYMA)
@@ -333,49 +337,65 @@ select case (ICASE)
   case (12,13)
     ! Case HP
     ! Case HM
-    ! Unfold VEC1 and VEC2 into X1(MU,K,I), X2(MU,K,I):
+    ! The unfolded arrays are kept small (not 2 x NROW x NIMX**2 and 2 x NCOL x NSMX**2, each about twice a whole block):
+    ! the inactive part unfolds one inactive index K at a time, the virtual part a batch of columns at a time. The
+    ! contractions are done per K and per column (IJ) in a fixed order, so the result does not depend on the batch size.
     if (NROW > 0) then
-      NX = NROW*NIMX**2
+      ! Unfold VEC1 and VEC2 into X1(MU,I), X2(MU,I) for one K at a time (= X(MU,K,I) of the full unfold):
+      NX = NROW*NIMX
       call mma_allocate(X1,NX,LABEL='X1')
       call mma_allocate(X2,NX,LABEL='X2')
       do ISYMK=1,NSYM
         ISYMI = Mul(ISYMK,ISYM)
         NK = NISH(ISYMK)
         NI = NISH(ISYMI)
-        NKI = NK*NI
-        if (NKI == 0) cycle
-        X1(1:NROW*NKI) = Zero
-        X2(1:NROW*NKI) = Zero
+        if (NK*NI == 0) cycle
         if (ICASE == 12) then
           LLST1 = LLIST(ISYMK,ISYM,14)
-          NLST1 = NLIST(ISYMK,ISYM,14)
+          NLST = NLIST(ISYMK,ISYM,14)
           VAL1(1) = One
           VAL1(2) = SQR2
-        else if (ICASE == 13) then
+        else
           LLST1 = LLIST(ISYMK,ISYM,15)
-          NLST1 = NLIST(ISYMK,ISYM,15)
+          NLST = NLIST(ISYMK,ISYM,15)
           VAL1(1) = One
           VAL1(2) = -One
         end if
-        if (NLST1 == 0) cycle
+        if (NLST == 0) cycle
         INCX1 = 1
-        INCX2 = NROW
-        INCX3 = NROW*NK
+        INCX2 = 0
+        INCX3 = NROW
         INCY1 = 1
         INCY2 = NROW
         LEN1 = NROW
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
-        ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
         IDIJ = 1+IOFDIJ(ISYMI)
-        NOI = NORB(ISYMI)
-        call DGEMM_('T','N',NI,NI,NROW*NK,-One,X2,NROW*NK,X1,NROW*NK,One,DPT2(IDIJ),NOI)
+        NO = NORB(ISYMI)
+        ! The list entries (K,I,KI) come ordered by K: take those of one K at a time
+        ILST = 1
+        do while (ILST <= NLST)
+          NLST1 = Cpl_K_Run(LIST,LLST1,NLST,ILST)
+          X1(1:NROW*NI) = Zero
+          X2(1:NROW*NI) = Zero
+          LLSTK = LLST1+4*(ILST-1)
+          call MLTUNF(LIST(LLSTK),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+          call MLTUNF(LIST(LLSTK),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
+          ! D(I,J) := Add contraction -X2(MU,I)*X1(MU,J) for this K:
+          call DGEMM_('T','N',NI,NI,NROW,-One,X2,NROW,X1,NROW,One,DPT2(IDIJ),NO)
+          ILST = ILST+NLST1
+        end do
       end do
       call mma_deallocate(X1)
       call mma_deallocate(X2)
     end if
     if (NCOL > 0) then
-      NX = NCOL*NSMX**2
+      ! Unfold COL1 and COL2 into X1(A,C,IJ), X2(A,C,IJ) for a batch of columns IJ at a time:
+      NCAMX = 0
+      do ISYMC=1,NSYM
+        NCAMX = max(NCAMX,NSSH(ISYMC)*NSSH(Mul(ISYMC,ISYM)))
+      end do
+      ! Batch size: each array at most MxUnfold reals and at most half a block (and at least one column)
+      NB = max(1,min(NCOL,min(MxUnfold,(NIN*NCOL)/2)/max(1,NCAMX)))
+      NX = NCAMX*NB
       call mma_allocate(X1,NX,LABEL='X1')
       call mma_allocate(X2,NX,LABEL='X2')
       do ISYMC=1,NSYM
@@ -384,14 +404,12 @@ select case (ICASE)
         NA = NSSH(ISYMA)
         NCA = NC*NA
         if (NCA == 0) cycle
-        X1(1:NCOL*NCA) = Zero
-        X2(1:NCOL*NCA) = Zero
         if (ICASE == 12) then
           LLST1 = LLIST(ISYMA,ISYM,16)
           NLST1 = NLIST(ISYMA,ISYM,16)
           VAL1(1) = One
           VAL1(2) = SQR2
-        else if (ICASE == 13) then
+        else
           LLST1 = LLIST(ISYMA,ISYM,17)
           NLST1 = NLIST(ISYMA,ISYM,17)
           VAL1(1) = One
@@ -403,13 +421,22 @@ select case (ICASE)
         INCX3 = NA
         INCY1 = NIN
         INCY2 = 1
-        LEN1 = NCOL
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,COL1,size(COL1))
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,COL2,size(COL2))
-        ! D(A,B) := Add contraction  X1(A,C,IJ)*X2(B,C,IJ):
         IDAB = 1+IOFDAB(ISYMA)
         NOA = NORB(ISYMA)
-        call DGEMM_('N','T',NA,NA,NCOL*NC,+One,X1,NA,X2,NA,One,DPT2(IDAB),NOA)
+        do JSTA=1,NCOL,NB
+          JEND = min(JSTA+NB-1,NCOL)
+          LEN1 = JEND-JSTA+1
+          X1(1:NCA*LEN1) = Zero
+          X2(1:NCA*LEN1) = Zero
+          IY = 1+NIN*(JSTA-1)
+          call MLTUNF(LIST(LLST1),NLST1,X1,nX,COL1(IY:),size(COL1(IY:),kind=iwp))
+          call MLTUNF(LIST(LLST1),NLST1,X2,nX,COL2(IY:),size(COL2(IY:),kind=iwp))
+          ! D(A,B) := Add contraction X1(A,C,IJ)*X2(B,C,IJ), one column IJ at a time:
+          do IJ=1,LEN1
+            IX = 1+NCA*(IJ-1)
+            call DGEMM_('N','T',NA,NA,NC,One,X1(IX),NA,X2(IX),NA,One,DPT2(IDAB),NOA)
+          end do
+        end do
       end do
       call mma_deallocate(X1)
       call mma_deallocate(X2)

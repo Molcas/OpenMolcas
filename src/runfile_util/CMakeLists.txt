@@ -86,7 +86,7 @@ set (sources
      qpg_iscalar.F90
      qpg_zarray.F90
      rdtoc.F90
-     run2h5.F90
+     run2h5_molinfo.F90
      runfile_data.F90
      runfile_procedures.F90
      store_energies.F90

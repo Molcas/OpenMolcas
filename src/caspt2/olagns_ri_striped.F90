@@ -205,10 +205,10 @@ do JSYM=1,NSYM
   call mma_allocate(ChoAA,max(NPIT(tAA,JSYM)*NVGRP,1),Label='ChoAA')
   call mma_allocate(ChoAV,max(NPIT(tAV,JSYM)*NVGRP,1),Label='ChoAV')
   call mma_allocate(ChoIV,max(NPIT(tIV,JSYM)*NVGRP,1),Label='ChoIV')
-  call mma_allocate(ChoDIA,size(ChoIA),Label='ChoDIA')
-  call mma_allocate(ChoDAA,size(ChoAA),Label='ChoDAA')
-  call mma_allocate(ChoDAV,size(ChoAV),Label='ChoDAV')
-  call mma_allocate(ChoDIV,size(ChoIV),Label='ChoDIV')
+  call mma_allocate(ChoDIA,size(ChoIA,kind=iwp),Label='ChoDIA')
+  call mma_allocate(ChoDAA,size(ChoAA,kind=iwp),Label='ChoDAA')
+  call mma_allocate(ChoDAV,size(ChoAV,kind=iwp),Label='ChoDAV')
+  call mma_allocate(ChoDIV,size(ChoIV,kind=iwp),Label='ChoDIV')
   NLOC = max(NPIGAT*NVLOCMX,1)
   call mma_allocate(ChoDLoc,NLOC,Label='ChoDLoc')
   call mma_MaxDBLE(NWRK)
@@ -230,14 +230,14 @@ do JSYM=1,NSYM
     !*******************************************************************
     !                                                                  *
     ! Gather Cho of the four types once
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA),nCho,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA),nCho,NVLOC,NV)
-    call Get_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA),nCho,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA),nCho,NVLOC,NV)
-    call Get_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV),nCho,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV),nCho,NVLOC,NV)
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV),nCho,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV),nCho,NVLOC,NV)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA,kind=iwp),nCho,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA,kind=iwp),nCho,NVLOC,NV)
+    call Get_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA,kind=iwp),nCho,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA,kind=iwp),nCho,NVLOC,NV)
+    call Get_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV,kind=iwp),nCho,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV,kind=iwp),nCho,NVLOC,NV)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV,kind=iwp),nCho,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV,kind=iwp),nCho,NVLOC,NV)
     ChoDIA(1:nChoT(tIA)) = Zero
     ChoDAA(1:nChoT(tAA)) = Zero
     ChoDAV(1:nChoT(tAV)) = Zero
@@ -253,28 +253,28 @@ do JSYM=1,NSYM
     call OLagNS_RI2(Active,Virtual,Inactive,Virtual,'G ',nChoT(tAV),nChoT(tIV),ChoAV,ChoIV,ChoDAV,ChoDIV,0,NV)
 
     ! We have finished the IV contributions
-    call Scatter_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoDIV,size(ChoDIV),ChoDLoc,size(ChoDLoc),nCho,NVLOC,NV)
-    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,ChoDLoc,size(ChoDLoc),nCho,IBSTA,IBEND)
+    call Scatter_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoDIV,size(ChoDIV,kind=iwp),ChoDLoc,size(ChoDLoc,kind=iwp),nCho,NVLOC,NV)
+    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,ChoDLoc,size(ChoDLoc,kind=iwp),nCho,IBSTA,IBEND)
     if (NVLOC > 0) call Cnst_A_PT2(tIV,ChoIV,IBGRP,IBGRP)
 
     call OLagNS_RI2(Active,Virtual,Active,Virtual,'F ',nChoT(tAV),nChoT(tAV),ChoAV,ChoAV,ChoDAV,ChoDAV,0,NV)
     call OLagNS_RI2(Active,Virtual,Active,Active,'C ',nChoT(tAV),nChoT(tAA),ChoAV,ChoAA,ChoDAV,ChoDAA,0,NV)
 
     ! We have finished the AA contributions
-    call Scatter_Cholesky_Vectors(Active,Active,JSYM,ChoDAA,size(ChoDAA),ChoDLoc,size(ChoDLoc),nCho,NVLOC,NV)
-    call Put_Cholesky_VectorsD(Active,Active,JSYM,ChoDLoc,size(ChoDLoc),nCho,IBSTA,IBEND)
+    call Scatter_Cholesky_Vectors(Active,Active,JSYM,ChoDAA,size(ChoDAA,kind=iwp),ChoDLoc,size(ChoDLoc,kind=iwp),nCho,NVLOC,NV)
+    call Put_Cholesky_VectorsD(Active,Active,JSYM,ChoDLoc,size(ChoDLoc,kind=iwp),nCho,IBSTA,IBEND)
     if (NVLOC > 0) call Cnst_A_PT2(tAA,ChoAA,IBGRP,IBGRP)
 
     call OLagNS_RI2(Active,Virtual,Inactive,Active,'D2',nChoT(tAV),nChoT(tIA),ChoAV,ChoIA,ChoDAV,ChoDIA,0,NV)
 
     ! We have finished the AV contributions
-    call Scatter_Cholesky_Vectors(Active,Virtual,JSYM,ChoDAV,size(ChoDAV),ChoDLoc,size(ChoDLoc),nCho,NVLOC,NV)
-    call Put_Cholesky_VectorsD(Active,Virtual,JSYM,ChoDLoc,size(ChoDLoc),nCho,IBSTA,IBEND)
+    call Scatter_Cholesky_Vectors(Active,Virtual,JSYM,ChoDAV,size(ChoDAV,kind=iwp),ChoDLoc,size(ChoDLoc,kind=iwp),nCho,NVLOC,NV)
+    call Put_Cholesky_VectorsD(Active,Virtual,JSYM,ChoDLoc,size(ChoDLoc,kind=iwp),nCho,IBSTA,IBEND)
     if (NVLOC > 0) call Cnst_A_PT2(tAV,ChoAV,IBGRP,IBGRP)
 
     ! We have finished the IA contributions
-    call Scatter_Cholesky_Vectors(Inactive,Active,JSYM,ChoDIA,size(ChoDIA),ChoDLoc,size(ChoDLoc),nCho,NVLOC,NV)
-    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,ChoDLoc,size(ChoDLoc),nCho,IBSTA,IBEND)
+    call Scatter_Cholesky_Vectors(Inactive,Active,JSYM,ChoDIA,size(ChoDIA,kind=iwp),ChoDLoc,size(ChoDLoc,kind=iwp),nCho,NVLOC,NV)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,ChoDLoc,size(ChoDLoc,kind=iwp),nCho,IBSTA,IBEND)
     if (NVLOC > 0) call Cnst_A_PT2(tIA,ChoIA,IBGRP,IBGRP)
 
   end do
@@ -285,14 +285,14 @@ do JSYM=1,NSYM
       IBEND = BGRP(2,IBGRP)
       NVLOC = NVRank(MyRank,IBGRP)
       NV = sum(NVRank(:,IBGRP))
-      call Get_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA),nCho,IBSTA,IBEND)
-      call Gather_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA),nCho,NVLOC,NV)
-      call Get_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA),nCho,IBSTA,IBEND)
-      call Gather_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA),nCho,NVLOC,NV)
-      call Get_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV),nCho,IBSTA,IBEND)
-      call Gather_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV),nCho,NVLOC,NV)
-      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV),nCho,IBSTA,IBEND)
-      call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV),nCho,NVLOC,NV)
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA,kind=iwp),nCho,IBSTA,IBEND)
+      call Gather_Cholesky_Vectors(Inactive,Active,JSYM,ChoIA,size(ChoIA,kind=iwp),nCho,NVLOC,NV)
+      call Get_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA,kind=iwp),nCho,IBSTA,IBEND)
+      call Gather_Cholesky_Vectors(Active,Active,JSYM,ChoAA,size(ChoAA,kind=iwp),nCho,NVLOC,NV)
+      call Get_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV,kind=iwp),nCho,IBSTA,IBEND)
+      call Gather_Cholesky_Vectors(Active,Virtual,JSYM,ChoAV,size(ChoAV,kind=iwp),nCho,NVLOC,NV)
+      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV,kind=iwp),nCho,IBSTA,IBEND)
+      call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,ChoIV,size(ChoIV,kind=iwp),nCho,NVLOC,NV)
       do JBGRP=1,NBGRP
         if ((JBGRP == IBGRP) .or. (NVRank(MyRank,JBGRP) == 0)) cycle
         call Cnst_A_PT2(tIA,ChoIA,JBGRP,IBGRP)
@@ -354,7 +354,7 @@ subroutine Cnst_A_PT2(iType,ChoT,iGrpD,iGrpL)
   ! A_PT2(I,J) = ChoD(I)*Cho(J)
 
   if (iGrpD /= iGrpL) &
-    call Get_Cholesky_VectorsD(ITYK(iType),ITYQ(iType),JSYM,ChoDLoc,size(ChoDLoc),iDum,BGRP(1,iGrpD),BGRP(2,iGrpD))
+    call Get_Cholesky_VectorsD(ITYK(iType),ITYQ(iType),JSYM,ChoDLoc,size(ChoDLoc,kind=iwp),iDum,BGRP(1,iGrpD),BGRP(2,iGrpD))
   NVL = NVRank(MyRank,iGrpD)
   NVT = sum(NVRank(:,iGrpL))
   LG = 1
@@ -714,8 +714,8 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(ICP)
     call mma_deallocate(ICM)
   end if
-  if (allocated(TBP)) call mma_deallocate(TBP)
-  if (allocated(TBM)) call mma_deallocate(TBM)
+  call mma_deallocate(TBP,safe='*')
+  call mma_deallocate(TBM,safe='*')
 
 end subroutine OLagNS_RI_B
 
@@ -1032,8 +1032,8 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(JBASP)
     call mma_deallocate(JBASM)
   end if
-  if (allocated(TEP)) call mma_deallocate(TEP)
-  if (allocated(TEM)) call mma_deallocate(TEM)
+  call mma_deallocate(TEP,safe='*')
+  call mma_deallocate(TEM,safe='*')
 
 end subroutine OLagNS_RI_E
 
@@ -1135,8 +1135,8 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     end do
     nullify(AUCX)
   end if
-  if (allocated(TFP)) call mma_deallocate(TFP)
-  if (allocated(TFM)) call mma_deallocate(TFM)
+  call mma_deallocate(TFP,safe='*')
+  call mma_deallocate(TFM,safe='*')
 
 end subroutine OLagNS_RI_F
 
@@ -1241,8 +1241,8 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     end do
     nullify(AUCL)
   end if
-  if (allocated(TGP)) call mma_deallocate(TGP)
-  if (allocated(TGM)) call mma_deallocate(TGM)
+  call mma_deallocate(TGP,safe='*')
+  call mma_deallocate(TGM,safe='*')
 
 end subroutine OLagNS_RI_G
 
@@ -1355,8 +1355,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(ICP)
     call mma_deallocate(ICM)
   end if
-  if (allocated(THP)) call mma_deallocate(THP)
-  if (allocated(THM)) call mma_deallocate(THM)
+  call mma_deallocate(THP,safe='*')
+  call mma_deallocate(THM,safe='*')
 
 end subroutine OLagNS_RI_H
 

@@ -31,7 +31,7 @@ subroutine fmm_insertion_sort(arr,xyz)
   integer(kind=iwp), intent(in) :: xyz
   integer(kind=iwp) :: i, j, tmp(3)
 
-  iloop: do i=1,size(arr,2)
+  iloop: do i=1,size(arr,2,kind=iwp)
     tmp(:) = arr(:,i)
     do j=(i-1),1,-1
       if (arr(xyz,j) > tmp(xyz)) then

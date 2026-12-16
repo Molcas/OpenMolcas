@@ -29,7 +29,7 @@ character(len=16) :: mstate1, mstate2, StdIn
 character(len=8) :: Method
 real(kind=wp), allocatable :: Grad(:)
 integer(kind=iwp), external :: iPrintLevel, isFreeUnit
-logical(kind=iwp), external :: Reduce_Prt
+logical(kind=iwp), external :: F12_On, Reduce_Prt
 
 #include "warnings.h"
 
@@ -49,6 +49,11 @@ if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 LuSpool = 37
 call SpoolInp(LuSpool)
 call Chk_Numerical(LuSpool,Numerical)
+! F12 corrections (GATEWAY keywords F12/ABSB) have no analytic gradients
+if ((.not. Numerical) .and. F12_On()) then
+  Numerical = .true.
+  if (iPL >= 2) write(u6,'(/,a)') ' Alaska: F12 corrections requested, numerical gradients will be computed'
+end if
 
 ! Call the numerical procedure if numerical option is available.
 ! Otherwise hope that the analytic code know how to handle the
@@ -209,7 +214,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   if (DefRoot) then
     if (mstate2(1:1) == '+') then
       mstate1 = mstate2
-      if (index(mstate2,',') /= 0) then
+      if (index(mstate2,',',kind=iwp) /= 0) then
         read(mstate2,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
         ForceNAC = .true.
       else
@@ -356,7 +361,7 @@ else if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
   if (DefRoot) then
     if (mstate2(1:1) == '+') then
       mstate1 = mstate2
-      if (index(mstate2,',') /= 0) then
+      if (index(mstate2,',',kind=iwp) /= 0) then
         read(mstate2,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
         ForceNAC = .true.
       else

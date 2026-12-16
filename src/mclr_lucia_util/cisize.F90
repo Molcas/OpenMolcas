@@ -100,7 +100,7 @@ outer: do NOP=MINOP,MAXOP,2
         IPRORB = IICL(IPLACE)
         IIOC(IPRORB) = 0
         NEWORB = IPRORB+1
-        if (((IPLACE < NCL) .and. (NEWORB < IICL(IPLACE+1))) .or. (IPLACE == NCL) .and. (NEWORB <= NORB)) then
+        if (((IPLACE < NCL) .and. (NEWORB < IICL(IPLACE+1))) .or. ((IPLACE == NCL) .and. (NEWORB <= NORB))) then
           IICL(IPLACE) = NEWORB
           IIOC(NEWORB) = 2
         else if ((IPLACE /= NCL) .or. (NEWORB < NORB)) then
@@ -205,7 +205,7 @@ outer: do NOP=MINOP,MAXOP,2
           end do
           Test = IPLACE < NOP
           if (Test) Test = NEWORB < IIOP(IPLACE+1)
-          if (Test .or. (IPLACE == NOP) .and. (NEWORB <= MXMPTY)) then
+          if (Test .or. ((IPLACE == NOP) .and. (NEWORB <= MXMPTY))) then
             IIOP(IPLACE) = NEWORB
             IIOC(NEWORB) = 1
           else if (IPLACE /= NOP) then

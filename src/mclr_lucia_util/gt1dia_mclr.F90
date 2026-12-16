@@ -14,7 +14,7 @@
 ! type -> symmetry order)
 subroutine GT1DIA_MCLR(H1DIA)
 
-use MCLR_Lucia_Data, only: IREOTS, KAIN1, NACOB, nAsh => L_nAsh, nIsh => L_nIsh, nOrb => L_nOrb, nSym => L_nSym, pInt1
+use MCLR_Lucia_Data, only: IREOTS, KAIN1, L_nAsh, L_nIsh, L_nOrb, L_nSym, NACOB, pInt1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -27,10 +27,10 @@ real(kind=wp), allocatable :: HSym(:)
 
 call mma_allocate(HSym,NACOB,Label='HSym')
 i = 1
-do iS=1,nSym
-  ii = pInt1(iS)+nOrb(iS)*(nIsh(iS)-1)+nIsh(iS)-1
-  do iAsh=1,nAsh(iS)
-    ii = ii+nOrb(iS)+1
+do iS=1,L_nSym
+  ii = pInt1(iS)+L_nOrb(iS)*(L_nIsh(iS)-1)+L_nIsh(iS)-1
+  do iAsh=1,L_nAsh(iS)
+    ii = ii+L_nOrb(iS)+1
     HSym(i) = KAIN1(ii)
     i = i+1
   end do

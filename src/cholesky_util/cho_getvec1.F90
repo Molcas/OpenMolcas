@@ -160,7 +160,7 @@ do IRED=IRED1,IRED2
       ! Set up mapping between reduced sets.
       ! ------------------------------------
 
-      call CHO_RS2RS(ISCR,size(ISCR),2,3,IRED,ISYM)
+      call CHO_RS2RS(ISCR,size(ISCR,kind=iwp),2,3,IRED,ISYM)
 
       ! Start batch loop.
       ! -----------------

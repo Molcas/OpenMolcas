@@ -45,6 +45,4 @@ NUMST3 = NSTRIN
 write(u6,'(/A,I6)') '  Number of strings generated ... ',NSTRIN
 #endif
 
-return
-
 end function NUMST3

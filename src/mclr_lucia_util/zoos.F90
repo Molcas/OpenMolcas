@@ -112,6 +112,4 @@ do IASYM=1,MAXSYM
 end do
 #endif
 
-return
-
 end subroutine ZOOS

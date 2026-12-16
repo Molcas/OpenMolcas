@@ -101,7 +101,7 @@ subroutine RysRtsWgh(TValues,nT,Roots,Weights,Order)
   real(kind=wp), allocatable :: a(:), b(:)
   real(kind=wp), parameter :: eps = 1.0e-16_wp
 
-  if (Order > size(TAsymp)) then
+  if (Order > size(TAsymp,kind=iwp)) then
     ! Rough fit for asymptotic T
     TA = 50.0_wp+Five*Order
   else
@@ -113,7 +113,7 @@ subroutine RysRtsWgh(TValues,nT,Roots,Weights,Order)
       Roots(:,i) = HerR2(iHerR2(Order):iHerR2(Order)+Order-1)/TValues(i)
       Weights(:,i) = HerW2(iHerW2(Order):iHerW2(Order)+Order-1)/sqrt(TValues(i))
     else
-      iquad = WhichQuad(min(Order,size(WhichQuad)))
+      iquad = WhichQuad(min(Order,size(WhichQuad,kind=iwp)))
       call mma_allocate(a,naux(iquad))
       call mma_allocate(b,naux(iquad))
       a(1:naux(iquad)) = Leg_r(1:naux(iquad),iquad)

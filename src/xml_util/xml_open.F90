@@ -49,7 +49,8 @@ end interface
 myName = TagName
 call Upcase(myName)
 if (myName == 'MODULE') call poke_iScalar('xml opened',1)
-call xml_Openc(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,Content,len(Content))
+call xml_Openc(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,Content, &
+               len(Content,kind=iwp))
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*

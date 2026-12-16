@@ -33,7 +33,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NOPEN, MS2, IFLAG
 integer(kind=iwp), intent(out) :: IWORK(NOPEN+1), NDET
 integer(kind=iwp), intent(inout) :: IABDET(NOPEN,*), IABUPP(NOPEN,*)
-real(kind=wp) :: PSSIGN
+real(kind=wp), intent(in) :: PSSIGN
 integer(kind=iwp) :: ADD, I, IEL, J, lUPPER, MS2L, NALPHA, NUPPER
 
 ! LENGTH OF IWORK MUST BE AT LEAST NOPEN+1

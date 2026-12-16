@@ -274,7 +274,7 @@ call ClsSew()
 ! Epilogue
 
 Lines = 'All data is written to disk, and could be accessed through the MCLR or RASSI program.'
-lLine = len(Lines)
+lLine = len(Lines,kind=iwp)
 call Banner(Lines,1,lLine)
 
 call CWTime(TCpu2,TWall2)

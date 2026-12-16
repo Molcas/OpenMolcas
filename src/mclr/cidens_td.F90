@@ -29,7 +29,6 @@ use Definitions, only: u6
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iCI, iS
 real(kind=wp), intent(_OUT_) :: rP(*), rD(*)
 integer(kind=iwp) :: iSy
@@ -37,6 +36,7 @@ integer(kind=iwp) :: iSy
 integer(kind=iwp) :: i, ijkl, j, k, l
 #endif
 real(kind=wp), allocatable :: De(:), Pe(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! LS = CI
 !
@@ -92,10 +92,10 @@ rD(1:n1Dens) = De(:)
 call ipin(iCI)
 call ipin(ipCI)
 call CI_Lib_Dens(iState,2,0,iS,iSy,ncsf(iS),W(iCI)%A(nconf1+1:nconf1+ncsf(iS)),ncsf(iSy),W(ipCI)%A(1:ncsf(iSy)),n1Dens,De, &
-                   n2Dens,Pe)
+                 n2Dens,Pe)
 rp(1:n2Dens) = rp(1:n2Dens)-Pe(:)
 rD(1:n1Dens) = rD(1:n1Dens)-De(:)
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 do i=1,ntash
   do j=1,ntash
     do k=1,ntash
@@ -106,7 +106,7 @@ do i=1,ntash
     end do
   end do
 end do
-# endif
+#endif
 
 call mma_deallocate(Pe)
 call mma_deallocate(De)

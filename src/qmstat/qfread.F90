@@ -76,7 +76,7 @@ integer(kind=iwp), external :: IsFreeUnit
 ! Print the joblabel. It is obtained in get_input                      *
 !----------------------------------------------------------------------*
 if (ATitle) then
-  lLine = len(Line)
+  lLine = len(Line,kind=iwp)
   do i=1,lLine
     StLine(i:i) = '*'
   end do
@@ -222,13 +222,13 @@ do i=1,nntyp
           end if
           iWoGehenQ(ibas,ix) = indold+nnaa*(ix-1)
         end do
-        if (icont > size(cont,2)) then
-          call mma_allocate(Tmp,size(alfa,1),icont,label='Tmp')
-          Tmp(:,1:size(alfa,2)) = alfa(:,:)
+        if (icont > size(cont,2,kind=iwp)) then
+          call mma_allocate(Tmp,size(alfa,1,kind=iwp),icont,label='Tmp')
+          Tmp(:,1:size(alfa,2,kind=iwp)) = alfa(:,:)
           call mma_deallocate(alfa)
           call move_alloc(Tmp,alfa)
-          call mma_allocate(Tmp,size(cont,1),icont,label='Tmp')
-          Tmp(:,1:size(cont,2)) = cont(:,:)
+          call mma_allocate(Tmp,size(cont,1,kind=iwp),icont,label='Tmp')
+          Tmp(:,1:size(cont,2,kind=iwp)) = cont(:,:)
           call mma_deallocate(cont)
           call move_alloc(Tmp,cont)
         end if
@@ -353,13 +353,13 @@ do i=1,nntypC !Like the corresponding thing above for the QM-region.
           end if
           iWoGehenC(ibas,ix) = indold+nnaa*(ix-1)
         end do
-        if (icont > size(dont,2)) then
-          call mma_allocate(Tmp,size(beta,1),icont,label='Tmp')
-          Tmp(:,1:size(beta,2)) = beta(:,:)
+        if (icont > size(dont,2,kind=iwp)) then
+          call mma_allocate(Tmp,size(beta,1,kind=iwp),icont,label='Tmp')
+          Tmp(:,1:size(beta,2,kind=iwp)) = beta(:,:)
           call mma_deallocate(beta)
           call move_alloc(Tmp,beta)
-          call mma_allocate(Tmp,size(dont,1),icont,label='Tmp')
-          Tmp(:,1:size(dont,2)) = dont(:,:)
+          call mma_allocate(Tmp,size(dont,1,kind=iwp),icont,label='Tmp')
+          Tmp(:,1:size(dont,2,kind=iwp)) = dont(:,:)
           call mma_deallocate(dont)
           call move_alloc(Tmp,dont)
         end if
@@ -370,7 +370,7 @@ do i=1,nntypC !Like the corresponding thing above for the QM-region.
     end do
   end do
 end do
-if (size(TransC) > size(Trans)) then
+if (size(TransC,kind=iwp) > size(Trans,kind=iwp)) then
   call mma_deallocate(Trans)
   call move_alloc(TransC,Trans)
 else

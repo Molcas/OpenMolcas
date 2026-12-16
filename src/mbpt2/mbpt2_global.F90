@@ -18,9 +18,9 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: iPL, iPoVec(9), mAdDel(8), mAdFro(8), mAdOcc(8), mAdVir(8), nBas(8), nDel1(8), nDel2(8), nDsto(8), nFro1(8), &
-                     nFro2(8), nnB, nTit
-real(kind=wp) :: EMP2, Thr_ghs, VECL2
+integer(kind=iwp) :: iPL, iPoVec(9), iTst, mAdDel(8), mAdFro(8), mAdOcc(8), mAdVir(8), nBas(8), nDel1(8), nDel2(8), nDsto(8), &
+                     nFro1(8), nFro2(8), nnB, nTit
+real(kind=wp) :: EMP2, ESCF, Thr_ghs, VECL2
 logical(kind=iwp) :: DelGhost, DoCholesky, DoDF
 character(len=80) :: Title(10)
 type(DSBA_Type) :: Density, DiaA, Mp2Lagr, WDensity
@@ -33,62 +33,11 @@ character(len=LenIn), allocatable :: NamAct(:)
 integer(kind=iwp) :: LuHLF1 = 40, LuHLF2 = 41, LuHLF3 = 42, LuIntA = 43, LuIntM = 44
 character(len=8) :: FnHLF1 = 'LUHLF1', FnHLF2 = 'LUHLF2', FnHLF3 = 'LUHLF3', FnIntA = 'ORDINT', FnIntM = 'MOLINT'
 
-public :: CMO, CMO_Internal, DelGhost, Density, DiaA, DoCholesky, DoDF, EMP2, EOcc, EOrb, EVir, FnHLF1, FnHLF2, FnHLF3, FnIntA, &
-          FnIntM, iDel, iFro, iPL, iPoVec, LuHLF1, LuHLF2, LuHLF3, LuIntA, LuIntM, mAdDel, mAdFro, mAdOcc, mAdVir, &
-          MBPT2_All_Finite, MBPT2_Clean, MP2Lagr, NamAct, nBas, nDel1, nDel2, nDsto, nFro1, nFro2, nnB, nTit, Thr_ghs, Title, &
-          VECL2, WDensity
-
-interface MBPT2_All_Finite
-  module procedure :: MBPT2_All_Finite_Scalar, MBPT2_All_Finite_Vector, MBPT2_All_Finite_Matrix, MBPT2_All_Finite_Tensor
-end interface MBPT2_All_Finite
+public :: CMO, CMO_Internal, DelGhost, Density, DiaA, DoCholesky, DoDF, EMP2, EOcc, EOrb, ESCF, EVir, FnHLF1, FnHLF2, FnHLF3, &
+          FnIntA, FnIntM, iDel, iFro, iPL, iPoVec, iTst, LuHLF1, LuHLF2, LuHLF3, LuIntA, LuIntM, mAdDel, mAdFro, mAdOcc, mAdVir, &
+          MBPT2_Clean, MP2Lagr, NamAct, nBas, nDel1, nDel2, nDsto, nFro1, nFro2, nnB, nTit, Thr_ghs, Title, VECL2, WDensity
 
 contains
-
-! Shared finite-value check for UMP2/ROMP2.  Chk4NaN follows the
-! established OpenMolcas call pattern (n, one-dimensional data, ierr).
-! Explicit range comparisons additionally reject positive/negative infinity,
-! even if the installed Chk4NaN implementation detects only NaNs.
-! Unlike the IEEE intrinsic module, this works with pre-GCC-5 builds.
-function MBPT2_All_Finite_Scalar(X) result(IsFinite)
-  logical(kind=iwp) :: IsFinite
-  real(kind=wp), intent(in) :: X
-  integer(kind=iwp) :: iErr
-  real(kind=wp) :: V(1)
-  V(1) = X
-  call Chk4NaN(1,V,iErr)
-  IsFinite = (iErr == 0)
-  if (IsFinite) IsFinite = (X <= huge(X)) .and. (X >= -huge(X))
-end function MBPT2_All_Finite_Scalar
-
-function MBPT2_All_Finite_Vector(X) result(IsFinite)
-  logical(kind=iwp) :: IsFinite
-  real(kind=wp), intent(in) :: X(:)
-  integer(kind=iwp) :: iErr
-  iErr = 0
-  if (size(X) > 0) call Chk4NaN(size(X),X,iErr)
-  IsFinite = (iErr == 0)
-  if (IsFinite) IsFinite = all((X <= huge(X)) .and. (X >= -huge(X)))
-end function MBPT2_All_Finite_Vector
-
-function MBPT2_All_Finite_Matrix(X) result(IsFinite)
-  logical(kind=iwp) :: IsFinite
-  real(kind=wp), intent(in) :: X(:,:)
-  integer(kind=iwp) :: iErr
-  iErr = 0
-  if (size(X) > 0) call Chk4NaN(size(X),X,iErr)
-  IsFinite = (iErr == 0)
-  if (IsFinite) IsFinite = all((X <= huge(X)) .and. (X >= -huge(X)))
-end function MBPT2_All_Finite_Matrix
-
-function MBPT2_All_Finite_Tensor(X) result(IsFinite)
-  logical(kind=iwp) :: IsFinite
-  real(kind=wp), intent(in) :: X(:,:,:)
-  integer(kind=iwp) :: iErr
-  iErr = 0
-  if (size(X) > 0) call Chk4NaN(size(X),X,iErr)
-  IsFinite = (iErr == 0)
-  if (IsFinite) IsFinite = all((X <= huge(X)) .and. (X >= -huge(X)))
-end function MBPT2_All_Finite_Tensor
 
 subroutine MBPT2_Clean()
   use stdalloc, only: mma_deallocate

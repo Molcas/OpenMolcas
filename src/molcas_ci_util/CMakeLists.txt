@@ -34,7 +34,6 @@ set (sources
      dgmm2.F90
      dihdj_molcas.F90
      dmatdmat.F90
-     dmrginfo.F90
      expcsf.F90
      explh2.F90
      fndmnx.F90
@@ -94,7 +93,6 @@ set (modfile_list
      caspt2_global.F90
      caspt2_module.F90
      csfbas.F90
-     dmrginfo.F90
      output_ras.F90
      rasdim.F90
      rasscf_files.F90

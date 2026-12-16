@@ -80,6 +80,4 @@ do I=1,NSXTP
 end do
 #endif
 
-return
-
 end subroutine SXTYP

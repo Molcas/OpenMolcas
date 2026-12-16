@@ -85,7 +85,7 @@ subroutine parse_input()
 
     if (.not. next_non_comment(lu_input,buffer)) call EOFError(buffer)
 
-    command = buffer(1:min(4,len(buffer)))
+    command = buffer(1:min(4,len(buffer,kind=iwp)))
     call upcase(command)
 
     select case (command)
@@ -367,7 +367,7 @@ subroutine verify_input()
     end if
   end if
 
-  if (len_trim(mcpdft_options%wfn_file) /= 0) then
+  if (len_trim(mcpdft_options%wfn_file,kind=iwp) /= 0) then
     if (.not. mcpdft_options%is_hdf5_wfn) then
       call WarningMessage(2,'FILE requires hdf5 file')
       write(u6,*) ' ************* ERROR **************'

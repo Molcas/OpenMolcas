@@ -37,11 +37,9 @@ integer(kind=iwp), external :: AixRm
 !----------------------------------------------------------------------*
 !     Start                                                            *
 !----------------------------------------------------------------------*
-if (iMethod == 2) then
-  ! (the CSF <-> SD file of MCLR's copy of Lucia is closed by the CI library)
-  !---  close the JOBIPH file -----------------------------------------*
-  call DaClos(LuJob)
-end if
+! (the CSF <-> SD file of MCLR's copy of Lucia is closed by the CI library)
+!---  close the JOBIPH file -------------------------------------------*
+if (iMethod == 2) call DaClos(LuJob)
 call DaClos(LuTemp)
 !---  close the ORDINT file -------------------------------------------*
 call DecideonCholesky(DoCholesky)
@@ -81,6 +79,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine ClsFls_MCLR

@@ -35,7 +35,6 @@ subroutine ExplH_SA(iSym,DIAG)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
-use MCLR_procedures, only: MCLR_CI_PSpace
 use MCLR_Data, only: ExplE, ExplV, FIMO, INT2, iSel, nexp_max, nSel
 use input_mclr, only: nCSF, PotNuc, rIn_Ene
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -62,7 +61,8 @@ if (MXXSEL <= 1) return
 
 call mma_allocate(IdxP,MXXSEL,Label='IdxP')
 call mma_allocate(EXHAM,nTri_Elem(MXXSEL),Label='EXHAM')
-call MCLR_CI_PSpace(iSym,size(FIMO),FIMO,size(INT2),INT2,nCSF(iSym),DIAG,MXXSEL,nSel,IdxP,size(EXHAM),EXHAM)
+call MCLR_CI_PSpace(iSym,size(FIMO,kind=iwp),FIMO,size(INT2,kind=iwp),INT2,nCSF(iSym),DIAG,MXXSEL,nSel,IdxP,size(EXHAM,kind=iwp), &
+                    EXHAM)
 ! (no explicit subspace with some CI libraries: the diagonal alone)
 if (nSel <= 1) then
   nSel = 0

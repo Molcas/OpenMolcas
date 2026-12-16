@@ -122,6 +122,4 @@ do ISTRIN=1,NPR
 end do
 #endif
 
-return
-
 end subroutine ANNSTR

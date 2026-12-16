@@ -27,10 +27,10 @@ function C_F_STRING(CPTR) result(FPTR)
 
   interface ! strlen is a standard C function from <string.h>
     ! int strlen(char *string)
-    function strlen(string) result(len) bind(C,name='strlen')
+    function strlen(string) result(length) bind(C,name='strlen')
       import :: c_size_t, c_ptr
       type(c_ptr), value :: string ! A C pointer
-      integer(kind=c_size_t) :: len
+      integer(kind=c_size_t) :: length
     end function
   end interface
 

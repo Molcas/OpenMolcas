@@ -255,7 +255,7 @@ do while (IVEC1 <= NUMCHO(ISYM))
         end if
 
         if (JRED /= IMAPC) then
-          call CHO_RS2RS(ISCR,size(ISCR),2,3,JRED,ISYM)
+          call CHO_RS2RS(ISCR,size(ISCR,kind=iwp),2,3,JRED,ISYM)
           IMAPC = JRED
         end if
 
@@ -335,7 +335,7 @@ do while (IVEC1 <= NUMCHO(ISYM))
         ! -------------------------------------------------
 
         call DGEMM_('N','T',NNBSTR(ISYM,2),NQUAL(ISYM),NUMV,-One,WRK(KCHO1),NNBSTR(ISYM,2),LQ(ISYM)%A(:,IVEC1_1), &
-                    size(LQ(ISYM)%A,1),One,XINT,NNBSTR(ISYM,2))
+                    size(LQ(ISYM)%A,1,kind=iwp),One,XINT,NNBSTR(ISYM,2))
 
       else
 

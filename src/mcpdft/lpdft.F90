@@ -73,7 +73,7 @@ subroutine lpdft_kernel(CMO,e_mcscf)
   ! Adding the hybrid component, if needed.
   call hybridize_lpdft_ham(e_mcscf)
 
-  call print_lpdft_finalize(e_nuc_lpdft,e_wfn_lpdft,e_ot_lpdft,e_mcscf,size(e_mcscf))
+  call print_lpdft_finalize(e_nuc_lpdft,e_wfn_lpdft,e_ot_lpdft,e_mcscf,size(e_mcscf,kind=iwp))
 
   call release_vars()
 
@@ -762,7 +762,7 @@ subroutine hybridize_lpdft_ham(e_mcscf)
     call get_dScalar('RF Self Energy',e_rf_self)
     call rf_runold_pop(runold)
   end if
-  do iRoot=1,size(e_mcscf)
+  do iRoot=1,size(e_mcscf,kind=iwp)
     heff(iRoot,iRoot) = heff(iRoot,iRoot)+lambda*(e_mcscf(iRoot)-e_rf_self)
   end do
 
@@ -780,7 +780,7 @@ subroutine print_lpdft_initial_info(fileName,nPairs)
   write(u6,*)
   write(Line,'(6X,A)') 'LPDFT INITIAL INFORMATION'
   call CollapseOutput(1,Line)
-  write(u6,'(6X,A)') repeat('-',len_trim(Line)-3)
+  write(u6,'(6X,A)') repeat('-',len_trim(Line,kind=iwp)-3)
   write(u6,*)
   write(u6,'(6X,A,T50,I6)') 'Number of roots',lRoots
   write(u6,'(6X,A,T50,I6)') 'Number of root-pair densities',nPairs

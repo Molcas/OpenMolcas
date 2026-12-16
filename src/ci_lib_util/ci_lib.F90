@@ -21,16 +21,37 @@ module CI_Lib
 
 ! (for the programs: the timers, work-space estimate and conversions of the
 ! checks module, and the verification options)
-use CI_Lib_Checks, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Timer, CI_Work_Need
+use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_Chk_HPsi_Faro, CI_Chk_HPsi_RAS, CI_Chk_HPsi_SG, CI_Chk_IHI_Avg, &
+                         CI_Chk_IHI_Faro_SG, CI_Chk_IHI_SG, CI_Chk_IHJ, CI_Chk_PDM_Faro, CI_Chk_PDM_SG, CI_Chk_Ref_Sigma, &
+                         CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Faro, CI_Faro_CI, &
+                         CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, &
+                         CI_SG_HDiag_G, CI_SG_HPsi, CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, &
+                         CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM, CI_Tim_TraPsi, &
+                         CI_Timer, CI_Work_Need
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_Selected, CI_Lib_SGUGA
 use CI_Verify_Options, only: CI_Verify
-use CI_Lib_Core, Raw_Block => CI_Lib_Block, Raw_Dens => CI_Lib_Dens, Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, &
-                   Raw_Sigma_Det => CI_Lib_Sigma_Det, Raw_Transform => CI_Lib_Transform
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, &
+                       CI_Lib_Cnf_Layout, CI_LIb_Input_State, CI_Lib_Level_Map, CI_Lib_nCnf, CI_Lib_SGEX, CI_Lucia_Block, &
+                       CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Map, Raw_Block => CI_Lib_Block, Raw_Dens => CI_Lib_Dens, &
+                       Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, Raw_Sigma_Det => CI_Lib_Sigma_Det, &
+                       Raw_Transform => CI_Lib_Transform
+use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_Verify_Lucia_Walk
+use CI_Input, only: iDoGAS
+use Lucia_Interface, only: Lucia_Util
+use Lucia_Data, only: DSTmp, DTmp, IREFSM, MINOP, NCNFTP, NCSFTP, NDTFTP, NTYP, PATmp, PTmp, SDREO, Sigma_on_disk
+use sguga, only: CIS, EXS, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Explicit_Block, SG_Select_Explicit, sg_traci, SGCnfList, SGS
+use Index_Functions, only: nTri_Elem
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
-private :: Block_Col_Ref, Block_Columns, Block_Compare, Block_Eigenvalues, Block_Ref, Check_Block, Check_Diag_Faro, &
-           Check_Diag_Faro_SG, Check_Diag_Lucia, Check_Diag_SG, Check_PDMs, Check_Sigma, Check_T1DM, CheckSum, CI_Cnf_Rank, &
-           Diag_To_Lucia, Exact_Diag_Lucia, Lucia_Avg_Diag, Lucia_Sigma_Ref, Raw_Block, Raw_Dens, Raw_Diag, Raw_Sigma, &
-           Raw_Sigma_Det, Raw_Transform, Sel_PHP, Verify_SG_Explicit
+private
+!private :: Block_Col_Ref, Block_Columns, Block_Compare, Block_Eigenvalues, Block_Ref, Check_Block, Check_Diag_Faro, &
+!           Check_Diag_Faro_SG, Check_Diag_Lucia, Check_Diag_SG, Check_PDMs, Check_Sigma, Check_T1DM, CheckSum, CI_Cnf_Rank, &
+!           Diag_To_Lucia, Exact_Diag_Lucia, Lucia_Avg_Diag, Lucia_Sigma_Ref, Raw_Block, Raw_Dens, Raw_Diag, Raw_Sigma, &
+!           Raw_Sigma_Det, Raw_Transform, Sel_PHP, Verify_SG_Explicit
 
 public :: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lib_Block, CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Sigma, CI_Lib_Sigma_Det, &
           CI_Lib_Transform, CI_Timer, CI_Verify, CI_Work_Need
@@ -45,16 +66,12 @@ contains
 !> spin density also with the ASTA triplet operator.
 subroutine CI_Lib_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2,Packed)
 
-  use CI_Lib_Checks, only: CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM
-  use CI_Verify_Options, only: CI_Verify
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
   logical(kind=iwp), intent(in), optional :: Packed
-  logical(kind=iwp) :: Pk
   real(kind=wp) :: TimT(2)
+  logical(kind=iwp) :: Pk
 
   Pk = .false.
   if (present(Packed)) Pk = Packed
@@ -79,19 +96,7 @@ end subroutine CI_Lib_Dens
 !> density for SGUGA and Faroald.
 subroutine Check_PDMs(iState,LSM,nVec,C,I12,n1,Rho1,n2,Rho2)
 
-  use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_Chk_PDM_Faro, CI_Chk_PDM_SG, CI_Chk_SD_ASTA, CI_SG_Avail, &
-                           CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Two_PDM_G
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Input, only: iDoGAS
-  use CI_Lib_Defs, only: CI_Lib_Selected, CI_Lib_Lucia, CI_Lib_SGUGA
-  use Lucia_Interface, only: Lucia_Util
-  use Lucia_Data, only: DSTmp, DTmp, PATmp, PTmp
-  use sguga, only: CIS, EXS, SGS
   use SGUGA_Densities, only: sg_one_pdm
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: iState, LSM, nVec, I12, n1, n2
   real(kind=wp), intent(in) :: C(nVec), Rho1(n1), Rho2(n2)
@@ -106,7 +111,7 @@ subroutine Check_PDMs(iState,LSM,nVec,C,I12,n1,Rho1,n2,Rho2)
   NACPR2 = nTri_Elem(NACPAR)
   call mma_allocate(SD,max(1,NACPAR),Label='SD')
   call mma_allocate(R2,max(1,n2),Label='R2')
-  call Raw_Dens(iState,1,1,LSM,LSM,nVec,C,nVec,C,size(SD),SD,size(R2),R2,Packed=.true.)
+  call Raw_Dens(iState,1,1,LSM,LSM,nVec,C,nVec,C,size(SD,kind=iwp),SD,size(R2,kind=iwp),R2,Packed=.true.)
   call mma_deallocate(R2)
   call mma_allocate(CIL,nVec,Label='CIL')
   if (CI_Lib_Selected /= CI_Lib_Lucia) then
@@ -178,15 +183,6 @@ end subroutine Check_PDMs
 !> T(p+(q-1)*nAct) = <Bra|E_qp|Ket> (Lucia's).
 subroutine Check_T1DM(iState,LSM,nVec,Bra_Vec,Ket_Vec,n1,Rho1,n2)
 
-  use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_SG_Avail, CI_SG_Trans_PDM_G, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Defs, only: CI_Lib_Selected, CI_Lib_Lucia, CI_Lib_SGUGA
-  use Lucia_Interface, only: Lucia_Util
-  use Lucia_Data, only: DSTmp, DTmp
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, LSM, nVec, n1, n2
   real(kind=wp), intent(in) :: Bra_Vec(nVec), Ket_Vec(nVec), Rho1(n1)
   integer(kind=iwp) :: NAC, p, q
@@ -203,7 +199,7 @@ subroutine Check_T1DM(iState,LSM,nVec,Bra_Vec,Ket_Vec,n1,Rho1,n2)
   call mma_allocate(T1SDM,max(1,NAC**2),Label='T1SDM')
   call mma_allocate(R1,max(1,NAC**2),Label='R1')
   call mma_allocate(R2,max(1,n2),Label='R2')
-  call Raw_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+  call Raw_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
   do q=1,NAC
     do p=1,NAC
       T1DM(p+(q-1)*NAC) = Rho1(L2O(q)+(L2O(p)-1)*NAC)
@@ -267,14 +263,6 @@ end subroutine Check_T1DM
 !> SGUGA diagonal.
 subroutine CI_Lib_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag,nPMax)
 
-  use CI_Lib_Checks, only: CI_SG_Avail, CI_Tim_IHI, CI_Tim_Off, CI_Tim_On
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Lib_Selected, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_SGUGA
-  use CI_Verify_Options, only: CI_Verify
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, Mode, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
@@ -312,12 +300,6 @@ end subroutine CI_Lib_Diag
 !> diagonal)
 subroutine Lucia_Avg_Diag(iState,n,nTU,TU,nTUVX,TUVX,DL)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Lucia_Interface, only: Lucia_Util
-  use lucia_data, only: NCNFTP, NCSFTP, NDTFTP, NTYP, SDREO
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   real(kind=wp), intent(out) :: DL(n)
@@ -339,11 +321,6 @@ end subroutine Lucia_Avg_Diag
 !> without the CSF phases (CI_SG_ReOrd of the index vector: Idx(ICSF) = +-ISG).
 subroutine Diag_To_Lucia(iState,n,DSG,DL)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, n
   real(kind=wp), intent(in) :: DSG(n)
   real(kind=wp), intent(out) :: DL(n)
@@ -357,7 +334,7 @@ subroutine Diag_To_Lucia(iState,n,DSG,DL)
   end do
   call CI_SG_ReOrd(iState,CI_Lib_Space(iState)%STSym,1,n,Map,Idx)
   do j=1,n
-    DL(j) = DSG(nint(abs(Idx(j))))
+    DL(j) = DSG(nint(abs(Idx(j)),kind=iwp))
   end do
   call mma_deallocate(Idx)
   call mma_deallocate(Map)
@@ -366,11 +343,6 @@ end subroutine Diag_To_Lucia
 
 !> The exact diagonal <I|H|I> (sg_hdiag_fast) in the Lucia CSF order.
 subroutine Exact_Diag_Lucia(iState,n,nTU,TU,nTUVX,TUVX,DL)
-
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Checks, only: CI_SG_HDiag_G
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
@@ -391,21 +363,13 @@ end subroutine Exact_Diag_Lucia
 !> Lucia and the exact diagonal against sg_hdiag_ref (small spaces).
 subroutine Check_Diag_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Checks, only: CI_Chk_IHI_Avg, CI_Chk_IHI_SG, CI_SG_HDiag_G
-  use CI_Lib_Defs, only: CI_Diag_Exact
-  use CI_Verify_Options, only: CI_Verify
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(inout) :: Diag(n)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
-  integer(kind=iwp), parameter :: MxRef = 500
-  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
   real(kind=wp) :: MaxDev
   real(kind=wp), allocatable :: DAvgL(:), DEx(:), DL(:), DRef(:)
+  integer(kind=iwp), parameter :: MxRef = 500
+  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
   if (CI_Verify('SIGMA')) then
     ! Lucia's configuration-average diagonal, in the Lucia basis
@@ -458,22 +422,16 @@ end subroutine Check_Diag_SG
 !> SGUGA.
 subroutine Check_Diag_Faro(iState,n,Diag,nTU,TU,nTUVX,TUVX)
 
-  use CI_Lib_Checks, only: CI_Basis_To_Lucia, CI_Chk_IHI_Avg, CI_SG_Avail
-  use CI_Lib_Info, only: CI_Lib_Space
   use Faroald, only: Faro_conf_dets, Faro_HDet, Faro_nOrb
-  use CI_Lib_Core, only: CI_Faro_G, CI_Faro_H
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
-  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
   integer(kind=iwp) :: i, k, k1, nc, nd
   real(kind=wp) :: E, MaxDev
-  logical(kind=iwp), allocatable :: Kept(:)
   integer(kind=iwp), allocatable :: da(:), db(:)
   real(kind=wp), allocatable :: cf(:,:), DL(:), Idx(:), Map(:)
+  logical(kind=iwp), allocatable :: Kept(:)
+  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
   if (.not. CI_Chk_IHI_Avg) then
     ! the average of the determinant energies, as reference (the removed
@@ -482,7 +440,7 @@ subroutine Check_Diag_Faro(iState,n,Diag,nTU,TU,nTUVX,TUVX)
     call mma_allocate(Kept,n,Label='Kept')
     Kept(:) = .true.
     if (allocated(CI_HEXS_Keep)) then
-      if (size(CI_HEXS_Keep) == n) Kept(:) = CI_HEXS_Keep(:)
+      if (size(CI_HEXS_Keep,kind=iwp) == n) Kept(:) = CI_HEXS_Keep(:)
     end if
     MaxDev = Zero
     k = 1
@@ -516,7 +474,7 @@ subroutine Check_Diag_Faro(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   call CI_Basis_To_Lucia(iState,CI_Lib_Space(iState)%STSym,n,Idx,Map)
   MaxDev = Zero
   do i=1,n
-    MaxDev = max(MaxDev,abs(Diag(nint(abs(Map(i))))-DL(i)))
+    MaxDev = max(MaxDev,abs(Diag(nint(abs(Map(i)),kind=iwp))-DL(i)))
   end do
   if (.not. CI_Chk_IHI_Avg) &
     write(u6,'(1X,A,I0,A,ES10.3)') 'CI_Lib_Diag (Faroald): configuration-average diagonal verified against Lucia, ',n, &
@@ -537,22 +495,15 @@ end subroutine Check_Diag_Faro
 !> SGUGA (SG_Cnf_Avg_Diag, split-graph order of the files).
 subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
 
-  use CI_Lib_Checks, only: CI_Basis_To_File, CI_Chk_IHI_Faro_SG
-  use CI_Lib_Info, only: CI_Lib_Space
-  use sguga, only: SG_Cnf_Avg_Diag, SG_Free_Cnf_List, SG_Mk_Cnf_List, SGCnfList
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
-  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
-  type(SGCnfList) :: Cnf
   integer(kind=iwp) :: i
   real(kind=wp) :: MaxDev
   real(kind=wp), allocatable :: DSG(:), Idx(:), Map(:)
+  type(SGCnfList), pointer :: Cnf
+  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
-  call SG_Mk_Cnf_List(iState,CI_Lib_Space(iState)%STSym,Cnf)
+  Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
   call mma_allocate(DSG,n,Label='DSG')
   call SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,DSG)
   call CI_HEXS_Proj(CI_HEXS_Keep_SG,DSG)
@@ -564,14 +515,13 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   call CI_Basis_To_File(iState,CI_Lib_Space(iState)%STSym,n,Idx,Map)
   MaxDev = Zero
   do i=1,n
-    MaxDev = max(MaxDev,abs(Diag(nint(abs(Map(i))))-DSG(i)))
+    MaxDev = max(MaxDev,abs(Diag(nint(abs(Map(i)),kind=iwp))-DSG(i)))
   end do
   call CI_Chk_Report_Dev('CI_Lib_Diag (FARO): Faroald configuration-average diagonal vs SGUGA',MaxDev, &
-                  ThrDia*max(One,maxval(abs(DSG(:)))),CI_Chk_IHI_Faro_SG)
+                         ThrDia*max(One,maxval(abs(DSG(:)))),CI_Chk_IHI_Faro_SG)
   call mma_deallocate(Map)
   call mma_deallocate(Idx)
   call mma_deallocate(DSG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Check_Diag_Faro_SG
 
@@ -583,24 +533,17 @@ end subroutine Check_Diag_Faro_SG
 !> diagonal (reported, not enforced: the average is an approximation).
 subroutine Check_Diag_Lucia(iState,n,Diag,nTU,TU,nTUVX,TUVX,nPMax)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Checks, only: CI_SG_HDiag_G
-  use lucia_data, only: MINOP, NCNFTP, NCSFTP, NTYP
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, n, nTU, nTUVX
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
   integer(kind=iwp), intent(in), optional :: nPMax
-  integer(kind=iwp), parameter :: MxRef = 500, MxPrt = 10
-  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
   integer(kind=iwp) :: i, iC, iCnf, iRk(3), iRkMax, iRkMin, iTyp, k, LSM, nBoth, nC, nCnf, nPrt, nSD, nSDErr, nSelL, nSelMean, &
                        nSelMin
   real(kind=wp) :: Dev, MaxDev
   integer(kind=iwp), allocatable :: nCSFCnf(:), nOpCnf(:)
   real(kind=wp), allocatable :: DEx(:), DRef(:), DSG(:), KeyL(:), KeyMean(:), KeyMin(:)
   logical(kind=iwp), allocatable :: SelL(:), SelMean(:), SelMin(:)
+  integer(kind=iwp), parameter :: MxPrt = 10, MxRef = 500
+  real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
   LSM = CI_Lib_Space(iState)%STSym
   ! exact diagonal in the SGUGA order
@@ -685,18 +628,18 @@ subroutine Check_Diag_Lucia(iState,n,Diag,nTU,TU,nTUVX,TUVX,nPMax)
     call Sel_PHP(nCnf,KeyL,nCSFCnf,nPMax,SelL)
     call Sel_PHP(nCnf,KeyMin,nCSFCnf,nPMax,SelMin)
     call Sel_PHP(nCnf,KeyMean,nCSFCnf,nPMax,SelMean)
-    nSelL = count(SelL)
-    nSelMin = count(SelMin)
-    nSelMean = count(SelMean)
+    nSelL = count(SelL,kind=iwp)
+    nSelMin = count(SelMin,kind=iwp)
+    nSelMean = count(SelMean,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A)') 'CI_Lib_Diag: explicit subspace (NSEL = ',nPMax,' of ',n,' CSFs, ',nCnf, &
                                            ' configurations) from the CI-solver diagonal: ',nSelL,' configurations'
     if (nPMax >= n) write(u6,'(1X,A)') '        (the whole space, the comparison is trivial)'
-    nBoth = count(SelL .and. SelMin)
+    nBoth = count(SelL .and. SelMin,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A)') '        exact lowest CSF energy per configuration: ',nSelMin,' configurations, ',nBoth, &
-                                      ' in common, ',count(SelL .neqv. SelMin),' differ'
-    nBoth = count(SelL .and. SelMean)
+                                      ' in common, ',count(SelL .neqv. SelMin,kind=iwp),' differ'
+    nBoth = count(SelL .and. SelMean,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A)') '        exact mean CSF energy per configuration:   ',nSelMean,' configurations, ',nBoth, &
-                                      ' in common, ',count(SelL .neqv. SelMean),' differ'
+                                      ' in common, ',count(SelL .neqv. SelMean,kind=iwp),' differ'
     ! The selection stops at the first configuration that does not fit into
     ! nPMax CSFs, so near the cutoff the sizes of the configurations decide;
     ! what matters is whether the differing configurations are ranked near
@@ -737,8 +680,6 @@ end subroutine Check_Diag_Lucia
 !> Position of Key(k) in the order of increasing Key (ties by index).
 function CI_Cnf_Rank(nKey,Key,k) result(iRank)
 
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nKey, k
   real(kind=wp), intent(in) :: Key(nKey)
   integer(kind=iwp) :: iRank, l
@@ -755,10 +696,6 @@ end function CI_Cnf_Rank
 !> them: the lowest first (ties within Acc in the order of the
 !> configurations), until the next one does not fit.
 subroutine Sel_PHP(nKey,Key,nCSFCnf,nPMax,Sel)
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nKey, nCSFCnf(nKey), nPMax
   real(kind=wp), intent(in) :: Key(nKey)
@@ -803,11 +740,6 @@ end subroutine Sel_PHP
 !> sg_h_psi, checked once against sg_h_psi_ras).
 subroutine CI_Lib_Sigma(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_Checks, only: CI_Tim_HPsi, CI_Tim_Off, CI_Tim_On
-  use CI_Verify_Options, only: CI_Verify
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, iOpSpin, iCSym, iSSym, nTU, nTUVX, nC, nS
   logical(kind=iwp), intent(in) :: Square, Have_2_el
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
@@ -830,14 +762,7 @@ end subroutine CI_Lib_Sigma
 !> determinant basis needs one symmetry).
 subroutine CI_Lib_Sigma_Det(iState,iSym,nTU,TU,nTUVX,TUVX,nDet,C,S)
 
-  use CI_Lib_Checks, only: CI_SG_HPsi, CI_Tim_HPsi, CI_Tim_Off, CI_Tim_On
-  use CI_Verify_Options, only: CI_Verify
-  use CI_Lib_Info, only: CI_Lib_Space
   use CI_SD_CSF_Codec, only: CSF_to_SD, SD_CSF_Codec, SD_to_CSF
-  use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nDet
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
@@ -885,16 +810,7 @@ end subroutine CI_Lib_Sigma_Det
 !> by SGUGA's (not for SGCI), projected for HEXS/DEXS.
 subroutine Check_Sigma(iState,LSM,n,C,S,nTU,TU,nTUVX,TUVX)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Input, only: iDoGAS
-  use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis, CI_Faro_CI, CI_Chk_HPsi_Faro, CI_Chk_HPsi_RAS, &
-                           CI_Chk_HPsi_SG, CI_Chk_Ref_Sigma, CI_SG_Avail, CI_SG_CI, CI_SG_HPsi
-  use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd
-  use sguga, only: CIS, EXS, SGS
   use SGUGA_Sigma, only: sg_h_psi, sg_h_psi_ras
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iState, LSM, n, nTU, nTUVX
   real(kind=wp), intent(in) :: C(n), TU(nTU), TUVX(nTUVX)
@@ -983,7 +899,7 @@ subroutine Check_Sigma(iState,LSM,n,C,S,nTU,TU,nTUVX,TUVX)
     if (CI_Faro_CI()) then
       SG_Done = CI_Chk_HPsi_Faro
       call CI_Chk_Report_Dev('CI_Lib_Sigma (FARO): Faroald sigma vs SGUGA',maxval(abs(SG_PSI(:)-S(:))), &
-                      1.0e-10_wp*max(One,maxval(abs(S(:)))),SG_Done)
+                             1.0e-10_wp*max(One,maxval(abs(S(:)))),SG_Done)
       CI_Chk_HPsi_Faro = .true.
     end if
     Check_H = CheckSum(SG_PSI,n)
@@ -1009,13 +925,7 @@ end subroutine Check_Sigma
 !> max(n,nDet) elements (CSDTVC).
 subroutine Lucia_Sigma_Ref(iState,LSM,n,Cin,Sout,nTU,TU,nTUVX,TUVX)
 
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Lucia_Interface, only: Lucia_Util
-  use lucia_data, only: IREFSM, Sigma_on_disk
   use cands, only: ICSM, ISSM
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: iState, LSM, n, nTU, nTUVX
   real(kind=wp), intent(in) :: Cin(*), TU(nTU), TUVX(nTUVX)
@@ -1048,9 +958,6 @@ end subroutine Lucia_Sigma_Ref
 !> A weighted checksum of A (the order matters)
 function CheckSum(A,n) result(Chk)
 
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: A(n)
   real(kind=wp) :: Chk
@@ -1071,15 +978,6 @@ end function CheckSum
 !> input only. Lib (optional): the library, as in the core; with it the
 !> caller checks the result itself (RASSI).
 subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
-
-  use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_File_To_Basis, CI_Lucia_To_Basis, CI_Faro_CI, CI_SG_Avail, &
-                           CI_SG_CI, CI_Tim_Off, CI_Tim_On, CI_Tim_TraPsi, CI_Chk_TraPsi_Faro, CI_Chk_TraPsi
-  use CI_Verify_Options, only: CI_Verify
-  use Lucia_Interface, only: Lucia_Util
-  use sguga, only: sg_traci
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
@@ -1124,7 +1022,7 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
     call mma_allocate(ctemp,n,Label='ctemp')
     call CI_File_To_Basis(iState,iSym,n,CI_SGUGA,ctemp)
     call CI_Chk_Report_Dev('CI_Lib_Transform: SGUGA CI transformation vs the CI library',maxval(abs(CI(:)-ctemp(:))), &
-                    1.0e-10_wp*max(One,maxval(abs(CI(:)))),CI_Chk_TraPsi)
+                           1.0e-10_wp*max(One,maxval(abs(CI(:)))),CI_Chk_TraPsi)
     call mma_deallocate(ctemp)
     call mma_deallocate(CI_SGUGA)
   end if
@@ -1143,28 +1041,22 @@ end subroutine CI_Lib_Transform
 !> library is reported.
 subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,nHP,HP)
 
-  use CI_Lib_Checks, only: CI_Faro_CI, CI_Chk_IHJ, CI_SG_Avail, CI_SG_CI, CI_Tim_IHJ, CI_Tim_Off, CI_Tim_On
-  use CI_Verify_Options, only: CI_Verify
-  use CI_SG_Lucia_Bridge, only: CI_SG_Verify_Lucia_Walk
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nPMax, nHP
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   real(kind=wp) :: T0, T1, TimT(2), W
-  logical(kind=iwp) :: Verify
+  logical(kind=iwp) :: Verify_
 
   call CI_Tim_On(TimT)
-  Verify = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (.not. CI_Chk_IHJ)
+  Verify_ = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (.not. CI_Chk_IHJ)
   ! the walks of the Lucia CSFs, once per run
-  if (Verify .and. (.not. CI_SG_CI()) .and. CI_SG_Avail() .and. (.not. CI_Faro_CI())) &
+  if (Verify_ .and. (.not. CI_SG_CI()) .and. CI_SG_Avail() .and. (.not. CI_Faro_CI())) &
     call CI_SG_Verify_Lucia_Walk(iState,iSym,CI_Lib_Space(iState)%nCSF(iSym))
   call CWTime(T0,W)
   call Raw_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,nHP,HP)
   call CWTime(T1,W)
-  if (Verify) then
+  if (Verify_) then
     CI_Chk_IHJ = .true.
     call Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,HP,T1-T0)
   end if
@@ -1177,19 +1069,13 @@ end subroutine CI_Lib_Block
 !> (Verify_SG_Explicit) and columns of the sigma vector (Block_Columns).
 subroutine Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,HP,TBlk)
 
-  use CI_Lib_Checks, only: CI_Faro_CI, CI_SG_Avail, CI_SG_CI
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nPMax, nP, IdxP(nP)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP)), TBlk
   integer(kind=iwp) :: k, nCnf
-  integer(kind=iwp), allocatable :: iCSFCnf(:), nCSFCnf(:), nSelCnf(:)
-  real(kind=wp), allocatable :: HRef(:)
   logical(kind=iwp) :: SG_OK, UseSG
   character(len=8) :: Lab
+  integer(kind=iwp), allocatable :: iCSFCnf(:), nCSFCnf(:), nSelCnf(:)
+  real(kind=wp), allocatable :: HRef(:)
 
   ! SGCI: the block of SGUGA, checked against columns of the sigma vector
   ! (itself compared with Lucia there)
@@ -1215,7 +1101,7 @@ subroutine Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP
   nCnf = CI_Lib_nCnf(iState,iSym)
   call mma_allocate(nCSFCnf,max(1,nCnf),Label='nCSFCnf')
   call mma_allocate(iCSFCnf,max(1,CI_Lib_Space(iState)%nCSF(iSym)),Label='iCSFCnf')
-  call CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,size(iCSFCnf),iCSFCnf)
+  call CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,size(iCSFCnf,kind=iwp),iCSFCnf)
   call mma_allocate(nSelCnf,max(1,nPC),Label='nSelCnf')
   do k=1,nPC
     nSelCnf(k) = nCSFCnf(IPC(k))
@@ -1227,7 +1113,7 @@ subroutine Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP
   ! (with FARO the block is in the basis of Faroald: the references of
   ! Lucia and SGUGA are their columns H e_J in that basis, CI_Chk_Ref_Sigma)
   if (UseSG .and. (.not. CI_Faro_CI())) call Block_Ref('Lucia',Lab,iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nSelCnf,nP,IdxP, &
-    HP,HRef)
+                                                       HP,HRef)
   if (CI_Faro_CI()) then
     call Block_Ref('Faroald H e_J',Lab,iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nSelCnf,nP,IdxP,HP,HRef)
     call Block_Ref('Lucia H e_J',Lab,iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nSelCnf,nP,IdxP,HP,HRef)
@@ -1250,9 +1136,6 @@ end subroutine Check_Block
 !> CI development (SIGMA): the reference block HRef of LabRef, compared with
 !> the block HP of the library in use (Lab).
 subroutine Block_Ref(LabRef,Lab,iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nSelCnf,nP,IdxP,HP,HRef)
-
-  use Index_Functions, only: nTri_Elem
-  use Definitions, only: wp, iwp, u6
 
   character(len=*), intent(in) :: LabRef, Lab
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nSelCnf(nPC), nP, IdxP(nP)
@@ -1285,13 +1168,6 @@ end subroutine Block_Ref
 !> IdxP of the block: Faroald (the core sigma vector of the library in use,
 !> with FARO), Lucia or SGUGA (CI_Chk_Ref_Sigma, in the basis of the library).
 subroutine Block_Col_Ref(LabRef,iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nP,IdxP,H)
-
-  use CI_Lib_Checks, only: CI_Chk_Ref_Sigma
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp
 
   character(len=*), intent(in) :: LabRef
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nP, IdxP(nP)
@@ -1326,16 +1202,12 @@ end subroutine Block_Col_Ref
 !> block HRef (LabRef), elementwise.
 subroutine Block_Compare(Lab,LabRef,nP,IdxP,HP,HRef)
 
-  use Index_Functions, only: nTri_Elem
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, u6
-
   character(len=*), intent(in) :: Lab, LabRef
   integer(kind=iwp), intent(in) :: nP, IdxP(nP)
   real(kind=wp), intent(in) :: HP(nTri_Elem(nP)), HRef(nTri_Elem(nP))
-  real(kind=wp), parameter :: Thr = 1.0e-10_wp
   integer(kind=iwp) :: I, IJ, J
   real(kind=wp) :: ErrMax
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   ErrMax = Zero
   do I=1,nP
@@ -1360,21 +1232,14 @@ end subroutine Block_Compare
 !> block, evenly spaced.
 subroutine Block_Columns(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nP,IdxP,HP)
 
-  use Lucia_data, only: Sigma_on_disk
-  use CI_Lib_Info, only: CI_Lib_Space
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nP, IdxP(nP)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP))
-  integer(kind=iwp), parameter :: mxCol = 32
-  real(kind=wp), parameter :: Thr = 1.0e-10_wp
   integer(kind=iwp) :: I, J, JJ, n, nCol
   real(kind=wp) :: Err, ErrMax, Ref
   logical(kind=iwp) :: Sigma_Save
   real(kind=wp), allocatable :: EJ(:), HEJ(:)
+  integer(kind=iwp), parameter :: mxCol = 32
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   n = CI_Lib_Space(iState)%nCSF(iSym)
   call mma_allocate(EJ,n,Label='EJ')
@@ -1409,7 +1274,7 @@ subroutine Block_Columns(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nP,IdxP,HP)
 end subroutine Block_Columns
 
 !> CI development (SIGMA): SGUGA's own configuration list and explicit
-!> subspace (SG_Mk_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
+!> subspace (SG_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
 !> the library in use: (1) each configuration of the library is exactly one
 !> SGUGA configuration (same CSFs), (2) the two selections are compared (the
 !> keys differ: the configuration average of the library, the mean exact CSF
@@ -1417,26 +1282,18 @@ end subroutine Block_Columns
 !> library has the eigenvalues of the block in use, HP (nP CSFs).
 subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,HP)
 
-  use CI_Lib_Checks, only: CI_Basis_To_File
-  use CI_Lib_Info, only: CI_Lib_Space
-  use sguga, only: SGCnfList, SG_Cnf_Avg_Diag, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, SG_Select_Explicit
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nPMax, nP
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP))
-  real(kind=wp), parameter :: Thr = 1.0e-10_wp
-  type(SGCnfList) :: Cnf
   integer(kind=iwp) :: I, iOffL, k, kG, nBoth, nConf, nGCSF, nGSel, nLSel
-  integer(kind=iwp), allocatable :: CnfOfG(:), GCSF(:), GSel(:), GtoL(:), LtoG(:), LtoGCnf(:), nCSFL(:)
-  logical(kind=iwp), allocatable :: SelG(:), SelL(:)
   real(kind=wp) :: Dev
+  integer(kind=iwp), allocatable :: CnfOfG(:), GCSF(:), GSel(:), GtoL(:), LtoG(:), LtoGCnf(:), nCSFL(:)
   real(kind=wp), allocatable :: DSG(:), EG(:), EL(:), HG(:), Idx(:), Map(:)
+  logical(kind=iwp), allocatable :: SelG(:), SelL(:)
+  type(SGCnfList), pointer :: Cnf
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   nConf = CI_Lib_Space(iState)%nCSF(iSym)
-  call SG_Mk_Cnf_List(iState,iSym,Cnf)
+  Cnf => SG_Cnf_List(iState,iSym)
   ! library CSF -> split-graph CSF, and the SGUGA configuration of each
   call mma_allocate(Idx,nConf,Label='Idx')
   call mma_allocate(Map,nConf,Label='Map')
@@ -1446,7 +1303,7 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   call CI_Basis_To_File(iState,iSym,nConf,Idx,Map)
   call mma_allocate(LtoG,nConf,Label='LtoG')
   do I=1,nConf
-    LtoG(nint(abs(Map(I)))) = I
+    LtoG(nint(abs(Map(I)),kind=iwp)) = I
   end do
   call mma_deallocate(Map)
   call mma_deallocate(Idx)
@@ -1457,17 +1314,17 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   ! (1) configurations of the library -> SGUGA configurations, a bijection
   call mma_allocate(nCSFL,CI_Lib_nCnf(iState,iSym),Label='nCSFL')
   call mma_allocate(GtoL,nConf,Label='GtoL')
-  call CI_Lib_Cnf_Layout(iState,iSym,size(nCSFL),nCSFL,nConf,GtoL)
+  call CI_Lib_Cnf_Layout(iState,iSym,size(nCSFL,kind=iwp),nCSFL,nConf,GtoL)
   call mma_deallocate(GtoL)
-  if (size(nCSFL) /= Cnf%nCnf) then
-    write(u6,*) 'CI_Lib_Block: number of configurations, CI back end and SGUGA:',size(nCSFL),Cnf%nCnf
+  if (size(nCSFL,kind=iwp) /= Cnf%nCnf) then
+    write(u6,*) 'CI_Lib_Block: number of configurations, CI back end and SGUGA:',size(nCSFL,kind=iwp),Cnf%nCnf
     call Abend()
   end if
-  call mma_allocate(LtoGCnf,size(nCSFL),Label='LtoGCnf')
+  call mma_allocate(LtoGCnf,size(nCSFL,kind=iwp),Label='LtoGCnf')
   call mma_allocate(SelG,Cnf%nCnf,Label='SelG')
   SelG(:) = .false.
   iOffL = 0
-  do k=1,size(nCSFL)
+  do k=1,size(nCSFL,kind=iwp)
     kG = CnfOfG(LtoG(iOffL+1))
     if (any(CnfOfG(LtoG(iOffL+1:iOffL+nCSFL(k))) /= kG) .or. (nCSFL(k) /= Cnf%iOff(kG+1)-Cnf%iOff(kG)) .or. SelG(kG)) then
       write(u6,*) 'CI_Lib_Block: configuration',k,' of the CI back end is not one SGUGA configuration'
@@ -1492,11 +1349,11 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   SelL(:) = .false.
   SelG(GSel(1:nGSel)) = .true.
   SelL(LtoGCnf(IPC(1:nPC))) = .true.
-  nBoth = count(SelG .and. SelL)
-  nLSel = count(SelL)
+  nBoth = count(SelG .and. SelL,kind=iwp)
+  nLSel = count(SelL,kind=iwp)
   write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A,I0,A)') 'CI_Lib_Block: SGUGA selection (configuration average): ',nGSel,' configurations, ', &
                                               nGCSF,' CSFs; CI back end: ',nLSel,' configurations; ',nBoth,' in common, ', &
-                                              count(SelG .neqv. SelL),' differ'
+                                              count(SelG .neqv. SelL,kind=iwp),' differ'
   ! (3) SGUGA block over the configurations selected by the library (for GAS
   ! the matrix elements in the relaxed space)
   call mma_allocate(GtoL,max(1,nPC),Label='GtoL')
@@ -1505,7 +1362,7 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   if (CI_Lib_Space(iState)%iRel > 0) then
     call CI_SG_Rel_Map(iState,Cnf%LSM)
     call SG_Explicit_Block(iState,Cnf,nPC,GtoL,ECore,TU,nTU,TUVX,nTUVX,HG,iRel=CI_Lib_Space(iState)%iRel, &
-      RelMap=CI_Rel_Map(Cnf%LSM)%M)
+                           RelMap=CI_Rel_Map(Cnf%LSM)%M)
   else
     call SG_Explicit_Block(iState,Cnf,nPC,GtoL,ECore,TU,nTU,TUVX,nTUVX,HG)
   end if
@@ -1533,18 +1390,12 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   call mma_deallocate(nCSFL)
   call mma_deallocate(CnfOfG)
   call mma_deallocate(LtoG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Verify_SG_Explicit
 
 !> Eigenvalues E (increasing) of the lower-triangle packed symmetric matrix
 !> A, which is overwritten.
 subroutine Block_Eigenvalues(A,n,E)
-
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(inout) :: A(nTri_Elem(n))

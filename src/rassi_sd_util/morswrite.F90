@@ -23,12 +23,12 @@ if (IMORS < 0) then
   call ABEND()
 end if
 IB = IMORS
-do I=1,len(STRING)
+do I=1,len(STRING,kind=iwp)
   STRING(I:I) = '0'
   IBIT = mod(IB,2)
   IB = IB/2
   if (IBIT == 1) STRING(I:I) = '1'
 end do
-if (IB > 0) STRING = repeat('*',len(STRING))
+if (IB > 0) STRING = repeat('*',len(STRING,kind=iwp))
 
 end subroutine MorsWrite

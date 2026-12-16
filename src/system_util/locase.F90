@@ -38,13 +38,13 @@ if (ifset == 0) then
     itab(i) = i
   end do
   do ii=1,26
-    i = ichar(up(ii:ii))
-    itab(i) = ichar(lw(ii:ii))
+    i = ichar(up(ii:ii),kind=iwp)
+    itab(i) = ichar(lw(ii:ii),kind=iwp)
   end do
 end if
 
-do ii=1,len(string)
-  i = ichar(string(ii:ii))
+do ii=1,len(string,kind=iwp)
+  i = ichar(string(ii:ii),kind=iwp)
   string(ii:ii) = char(itab(i))
 end do
 

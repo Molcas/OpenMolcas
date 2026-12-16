@@ -23,8 +23,8 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: dsym
-integer(kind=iwp) :: i, i1, iExt0, iExt1, iExt2, iExt3, iExt4, iInt0, iInt1, iInt2, iInt3, iInt4, ijS, ip, ipP, iS, jS, klS, &
-                     kS, lS, mATAB, nDensLT
+integer(kind=iwp) :: i, i1, iExt0, iExt1, iExt2, iExt3, iExt4, iInt0, iInt1, iInt2, iInt3, iInt4, ijS, ip, ipP, iS, jS, klS, kS, &
+                     lS, mATAB, nDensLT
 integer(kind=iwp), external :: iPntSO
 
 !                                                                      *

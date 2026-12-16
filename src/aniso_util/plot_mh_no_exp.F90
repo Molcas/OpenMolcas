@@ -285,7 +285,7 @@ if (gnuplot_version < Five) then
   do iTempMagn=1,nTempMagn
     ik = iTempMagn+1
     r = Random_Molcas(iSeed)
-    ic = floor(size(color)*r,kind=iwp)+lbound(color,1)
+    ic = floor(size(color,kind=iwp)*r,kind=iwp)+lbound(color,1,kind=iwp)
     if ((iTempMagn == 1) .and. (nTempMagn > 1)) then
       write(LuPlt,'(A,i0,A,F7.3,A)') 'plot "'//trim(realname_dat)//'" using 1:',ik,' with lines lt 1  lw  8 lc rgb "'//color(ic)// &
                                      '"  title "Calc. M at T=',TempMagn(iTempMagn),'K.", \'
@@ -331,7 +331,7 @@ else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   do iTempMagn=1,nTempMagn
     ik = iTempMagn+1
     r = Random_Molcas(iSeed)
-    ic = floor(size(color)*r,kind=iwp)+lbound(color,1)
+    ic = floor(size(color,kind=iwp)*r,kind=iwp)+lbound(color,1,kind=iwp)
     if ((iTempMagn == 1) .and. (nTempMagn > 1)) then
       write(LuPlt,'(A,i0,A,F7.3,A)') 'plot "'//trim(realname_dat)//'" using 1:',ik,' with lines lt 1  lw  8 lc rgb "'//color(ic)// &
                                      '"  title "Calc. M at T=',TempMagn(iTempMagn),'K.", \'

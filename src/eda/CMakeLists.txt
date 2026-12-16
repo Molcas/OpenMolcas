@@ -16,7 +16,7 @@ set (sources
      eda.F90
      eda_data.F90
      eda_energy.F90
-     eda_input.F90
+     eda_read_input.F90
      eda_read_oneelectron.F90
      eda_reference.F90
      eda_sync_error.F90

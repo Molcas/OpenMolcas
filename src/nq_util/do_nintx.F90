@@ -33,13 +33,13 @@ real(kind=wp), parameter :: Thr = 1.0e-14_wp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-mGrid = size(TabAO,2)
-nBfn = size(iBfn_Index,2)
-nD = size(Grid_AO,4)
+mGrid = size(TabAO,2,kind=iwp)
+nBfn = size(iBfn_Index,2,kind=iwp)
+nD = size(Grid_AO,4,kind=iwp)
 
 #ifdef _ANALYSIS_
-mAO = size(TabAO,1)
-nFn = size(Grid_AO,1)
+mAO = size(TabAO,1,kind=iwp)
+nFn = size(Grid_AO,1,kind=iwp)
 write(u6,*)
 write(u6,*) ' Analysing Grid_AO'
 do iD=1,nD

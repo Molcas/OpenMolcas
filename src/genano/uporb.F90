@@ -35,14 +35,14 @@ real(kind=wp) :: add
 indx(:) = 0
 do iBas=1,n
   !write(u6,'(a,i5)') '     iBas:',iBas
-  if (Lab(iBas)(1:len(Center)) == Center) then
+  if (Lab(iBas)(1:len(Center,kind=iwp)) == Center) then
     iBlk = 0
     do i=1,(MxLqn+1)**2
-      if (symlab(i) == Lab(iBas)(len(Center)+1:)) iBlk = i
+      if (symlab(i) == Lab(iBas)(len(Center,kind=iwp)+1:)) iBlk = i
     end do
     !write(u6,'(a,i5)') '       iBlk:',iBlk
     if (iBlk == 0) then
-      write(u6,*) 'Unknown basis function: ',Lab(iBas)(len(Center)+1:)
+      write(u6,*) 'Unknown basis function: ',Lab(iBas)(len(Center,kind=iwp)+1:)
       call Quit_OnUserError()
     end if
     indx(iBlk) = indx(iBlk)+1
@@ -50,8 +50,8 @@ do iBas=1,n
     jndx = 0
     do jBas=1,iBas
       !write(u6,'(a,i5)') '       jBas:',jBas
-      if (Lab(jBas)(1:len(Center)) == Center) then
-        if (Lab(iBas)(len(Center)+1:) == Lab(jBas)(len(Center)+1:)) then
+      if (Lab(jBas)(1:len(Center,kind=iwp)) == Center) then
+        if (Lab(iBas)(len(Center,kind=iwp)+1:) == Lab(jBas)(len(Center,kind=iwp)+1:)) then
           jndx = jndx+1
           !write(u6,'(a,i5)') '     jndx:',jndx
           ind = jndx+nTri_Elem(indx(iBlk)-1)+iSymBk(iBlk)-1

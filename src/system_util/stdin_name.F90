@@ -28,7 +28,7 @@ character(len=16), intent(out) :: FName
 integer(kind=iwp) :: i, ib, ie, Iter, nName
 character(len=132) :: Line
 
-nName = len(FName)
+nName = len(FName,kind=iwp)
 if (nName /= 16) then
   write(u6,*) 'StdIn_Name: Wrong length of character FName'
   call Abend()
@@ -55,7 +55,7 @@ Line = ''
 call get_environment_variable('EMIL_InLoop',Line)
 ib = -1
 ie = -1
-do i=1,len(Line)
+do i=1,len(Line,kind=iwp)
   if ((Line(i:i) /= ' ') .and. (ib == -1)) then
     ib = i
   else if ((Line(i:i) == ' ') .and. (ib > 0)) then
@@ -63,7 +63,7 @@ do i=1,len(Line)
     exit
   end if
 end do
-FName(index(FName,' '):) = '.'//Line(ib:ie)
+FName(index(FName,' ',kind=iwp):) = '.'//Line(ib:ie)
 !write(u6,*) '>',Line,'<',ib,ie
 !write(u6,*) 'StdIn=',FName
 

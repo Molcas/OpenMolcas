@@ -42,7 +42,7 @@ real(kind=wp), allocatable :: SVal(:), SVir(:,:), U(:,:), VT(:,:), X(:,:)
 real(kind=wp), parameter :: Tol = 1.0e-6_wp
 character(len=*), parameter :: SecNam = 'Get_VVOs'
 
-nIAO = size(IAO_Proj,1)
+nIAO = size(IAO_Proj,1,kind=iwp)
 nVVO = nIAO-nOcc
 if (nVVO > nVir) call SysAbendMsg(SecNam,'Fewer virtual orbitals than valence virtual orbitals',' ')
 if (nVVO < 1) then
@@ -70,7 +70,7 @@ write(u6,'(1X,A,I6)') 'Number of IAOs                 :',nIAO
 write(u6,'(1X,A,I6)') 'Number of virtual orbitals     :',nVir
 write(u6,'(1X,A,I6)') 'Number of VVOs                 :',nVVO
 SNext = Zero
-if (nVVO < size(SVal)) SNext = SVal(nVVO+1)
+if (nVVO < size(SVal,kind=iwp)) SNext = SVal(nVVO+1)
 write(u6,'(1X,A,2ES12.4)') 'Smallest VVO / largest non-VVO singular value:',SVal(nVVO),SNext
 DevMax = max(One-SVal(nVVO),SNext)
 if (DevMax > Tol) write(u6,'(1X,A)') 'WARNING: the valence virtual space is not cleanly separated from the remaining virtuals.'

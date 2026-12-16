@@ -38,7 +38,8 @@ subroutine PHPCSF(PHP,IPCSF,MXPDIM,IREFSM,ECORE,NPCSF,DIAG,TU,nTU,TUVX,nTUVX,NTE
 ! adapted to DETRAS by M.P. Fuelscher, October 1989
 ! made generic with respect to the CI library, R. Lindh, 2026
 
-use CI_Lib, only: CI_Lib_Block, CI_Lib_Cnf_Layout, CI_Lib_nCnf, CI_Lib_PSel
+use CI_Lib_Core, only: CI_Lib_Cnf_Layout, CI_Lib_nCnf, CI_Lib_PSel
+use CI_Lib, only: CI_Lib_Block
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -62,7 +63,7 @@ integer(kind=iwp), parameter :: iState = 1
 NCONF = CI_Lib_nCnf(iState,IREFSM)
 call mma_allocate(nCSFCnf,NCONF,Label='nCSFCnf')
 call mma_allocate(iCSFCnf,CI_Lib_Space(iState)%nCSF(IREFSM),Label='iCSFCnf')
-call CI_Lib_Cnf_Layout(iState,IREFSM,NCONF,nCSFCnf,size(iCSFCnf),iCSFCnf)
+call CI_Lib_Cnf_Layout(iState,IREFSM,NCONF,nCSFCnf,size(iCSFCnf,kind=iwp),iCSFCnf)
 call mma_allocate(iCSF1,NCONF,Label='iCSF1')
 call mma_allocate(IPCNF,NCONF,Label='IPCNF')
 IICSF = 1
@@ -74,7 +75,7 @@ end do
 ! find the elements of the subspace: whole configurations, by the one rule
 ! of the CI interface (CI_Lib_PSel: increasing key, a degenerate group at
 ! the boundary whole or not at all)
-call CI_Lib_PSel(iState,IREFSM,size(iCSFCnf),DIAG,MXPDIM,NCONF,NPCNF,IPCNF,NPCSF)
+call CI_Lib_PSel(iState,IREFSM,size(iCSFCnf,kind=iwp),DIAG,MXPDIM,NCONF,NPCNF,IPCNF,NPCSF)
 NCSFMN = 0
 IICSF = 0
 do ICNF=1,NPCNF

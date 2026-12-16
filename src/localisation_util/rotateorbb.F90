@@ -74,8 +74,9 @@ do iMO1=1,nOrb2Loc-1
 
     Alpha1 = acos(cos4alpha)*Quart
     Alpha2 = asin(sin4alpha)*Quart
-    if (Alpha2 < Zero) Alpha1 = Alpha2+Pi
-    Alpha = Alpha1
+    ! 4*Alpha is the polar angle of (cos4alpha,sin4alpha); atan2 gives the right quadrant in all four cases
+    ! (acos/asin alone chose a wrong, near-zero angle when cos4alpha < 0 and sin4alpha < 0)
+    Alpha = atan2(sin4alpha,cos4alpha)*Quart
     if (.not. Maximisation) then
       Gamma_rot = Alpha-Pi*Quart
     else

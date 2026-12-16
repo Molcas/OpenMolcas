@@ -59,12 +59,12 @@ iOCC = 0
 iEne = 0
 iInd = 0
 iBeta = 0
-if (index(Label,'C') /= 0) iCMO = 1
-if (index(Label,'O') /= 0) iOcc = 1
-if (index(Label,'E') /= 0) iEne = 1
-if (index(Label,'I') /= 0) iInd = 1
-if (index(Label,'A') /= 0) iBeta = -1
-if (index(Label,'B') /= 0) iBeta = 1
+if (index(Label,'C',kind=iwp) /= 0) iCMO = 1
+if (index(Label,'O',kind=iwp) /= 0) iOcc = 1
+if (index(Label,'E',kind=iwp) /= 0) iEne = 1
+if (index(Label,'I',kind=iwp) /= 0) iInd = 1
+if (index(Label,'A',kind=iwp) /= 0) iBeta = -1
+if (index(Label,'B',kind=iwp) /= 0) iBeta = 1
 !----------------------------------------------------------------------*
 ! Open file Name                                                       *
 !----------------------------------------------------------------------*
@@ -83,7 +83,7 @@ read(LU,'(A256)',iostat=istatus) Line
 if (istatus /= 0) call Error()
 iVer = 0
 do jVer=1,mxVer
-  if (Magic(jVer) == Line(1:len(Magic(jVer)))) iVer = jVer
+  if (Magic(jVer) == Line(1:len(Magic(jVer),kind=iwp))) iVer = jVer
 end do
 
 if (iVer == 0) then
@@ -360,7 +360,7 @@ if (iInd == 1) then
         return
       end if
       do i=1,nDiv
-        IND = index(Crypt,Buff(i:i))+index(CryptUp,Buff(i:i))
+        IND = index(Crypt,Buff(i:i),kind=iwp)+index(CryptUp,Buff(i:i),kind=iwp)
         if (Buff(i:i) /= ' ') then
           if (IND == 0) then
             write(u6,*) '* ERROR IN RDVEC WHILE READING TypeIndex'

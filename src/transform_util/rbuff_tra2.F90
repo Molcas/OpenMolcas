@@ -43,7 +43,7 @@ IADX = (KKTU-1)*IADXS
 IST = 1
 
 do I=1,NPASS-1
-  call dDAFILE(LUHLFX,2,BUF,size(BUF),IADX)
+  call dDAFILE(LUHLFX,2,BUF,size(BUF,kind=iwp),IADX)
 
   do J=1,NBLCK
     call dcopy_(LBuf,BUF(:,J),1,W(IST),1)

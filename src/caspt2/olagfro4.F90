@@ -141,14 +141,14 @@ do JRED=JRED1,JRED2
     JREDC = JRED
     NVRD = 0
     do while (NVRD < JNUM)
-      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+min(NVRD+NVSUB,JNUM)-1,iSym,NUMV,JREDC,MUSED)
+      call CHO_VECRD(ChoRed,size(ChoRed,kind=iwp),JV1+NVRD,JV1+min(NVRD+NVSUB,JNUM)-1,iSym,NUMV,JREDC,MUSED)
       j = 1
       do i=1,nSym
         ipChoV(i) = j
         j = j+NBAS(i)*NBAS(Mul(iSym,i))*NUMV
       end do
       CHSPC(1:j-1) = Zero
-      call Cho_ReOrdr(IRC,ChoRed,size(ChoRed),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
+      call Cho_ReOrdr(IRC,ChoRed,size(ChoRed,kind=iwp),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
 
       ! ----- Fock-like transformations -----
 
@@ -191,7 +191,7 @@ if (.not. MOtrf) then
 end if
 
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) call GADGOP(FAO,size(FAO),'+')
+if (Is_Real_Par()) call GADGOP(FAO,size(FAO,kind=iwp),'+')
 #endif
 
 !! AO -> MO transformation

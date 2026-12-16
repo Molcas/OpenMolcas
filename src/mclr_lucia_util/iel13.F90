@@ -61,6 +61,4 @@ write(u6,*) ' IEL123 matrix'
 call IWRTMA(IEL123,3,NOCTYP,3,NOCTYP)
 #endif
 
-return
-
 end subroutine IEL13

@@ -14,6 +14,8 @@
 *           explicitly, so that the reference does not depend on the defaults.
 *           CDThreshold 1.0d-8 (default 1.0d-4) tightens the reference
 *           tolerance from 1e-4 to 1e-8 (it scales with the RI threshold).
+*           The first section also reads a ChoInput section with the
+*           default settings, ended by EndChoinput (input parsing only).
 *-------------------------------------------------------------------------------
 
  &GATEWAY
@@ -43,6 +45,10 @@ CIRoot   = 2 2 1
 IPEA = 0.0
 Conv = 1.0d-10
 Schur
+ChoInput
+IALGorithm
+1
+EndChoinput
 
 * Same with case H in memory only
  &CASPT2

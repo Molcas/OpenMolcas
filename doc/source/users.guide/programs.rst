@@ -58,7 +58,6 @@ Programs
    programs/rasscf
    programs/rassi
    programs/rhodyn
-   programs/rpa
    programs/scf
    programs/seward
    programs/single_aniso

@@ -378,14 +378,14 @@ do iCnttp=1,mCnttp
     BSLbl = BSLbl(1:2)//'.ANO-RCC.....'
   end if
 
-  Last = len_trim(BSLbl)
-  Indx = index(BSLbl,'/')
+  Last = len_trim(BSLbl,kind=iwp)
+  Indx = index(BSLbl,'/',kind=iwp)
 
   Bsl_ = ''
   if (Indx == 0) then
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
-      ib = index(Basis_lib,' ')-1
+      ib = index(Basis_lib,' ',kind=iwp)-1
       if (ib < 1) call SysAbendMsg('Read_ANO_RCC','Too long PATH to MOLCAS',' ')
       Fname = Basis_lib(1:ib)//'/basis_library'
     else

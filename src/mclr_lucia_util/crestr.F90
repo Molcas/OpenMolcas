@@ -180,6 +180,4 @@ else
 end if
 #endif
 
-return
-
 end subroutine CRESTR

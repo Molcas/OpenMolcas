@@ -22,7 +22,7 @@ integer(kind=iwp) :: l, lMax
 real(kind=wp) :: dlMax
 character(len=2) :: Unt
 
-l = len(Location)
+l = len(Location,kind=iwp)
 if (l < 1) then
   write(Lupri,'(/,A)') 'Largest memory block available @<UNKNOWN>:'
 else

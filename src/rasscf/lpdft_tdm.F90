@@ -31,14 +31,13 @@ use input_ras, only: Key
 use Index_Functions, only: nTri_Elem
 use RAS_CI_Dens, only: RAS_PDMs
 use CI_Lib_Core, only: CI_Lib_File_To_Basis
-use rasscf_global, only: IADR15, lRoots, NAC, NACPAR, NACPR2
+use rasscf_global, only: IADR15, lRoots, NAC, NACPAR, NACPR2, NCONF
 use CI_Input, only: iDoGAS, NELEC3, NHOLE1, STSYM
-use rasscf_global, only: NCONF
 use rasscf_files, only: JOBIPH
 use CI_Lib_Info, only: CI_Lib_Space
+use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_int, mh5_create_dset_real, mh5_create_file, mh5_put_dset
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Half
-use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_int, mh5_create_dset_real, mh5_create_file, mh5_put_dset
 use Definitions, only: wp, iwp, u6
 #endif
 
@@ -47,9 +46,9 @@ implicit none
 integer(kind=iwp) :: dDisk, fileId, iDisk, iPair, jRoot, kDisk, kRoot, lFileName, nPairs, oneTdmId, rootPairsId, twoTdmId
 character(len=1024) :: fileName
 integer(kind=iwp), allocatable :: rootPairs(:,:)
+real(kind=wp), allocatable :: Dstate(:,:), DStmp(:), Dtmp(:), Pstate(:,:), Ptmp(:), Tdm1(:), Tmp(:), VecL(:), VecR(:), VecSum(:)
 ! the CI state of RASSCF (CI_Lib_Space)
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), allocatable :: Dstate(:,:), DStmp(:), Dtmp(:), Pstate(:,:), Ptmp(:), Tdm1(:), Tmp(:), VecL(:), VecR(:), VecSum(:)
 character(len=*), parameter :: LPDFTDM = 'LPDFTDM'
 #endif
 
@@ -73,7 +72,7 @@ call PrgmTranslate(LPDFTDM,fileName,lFileName)
 
 write(u6,*)
 write(u6,'(6X,A)') '-----------------------------------------'
-write(u6,'(6X,A)') '     Multi-State PDFT Intermediate       '
+write(u6,'(6X,A)') '     Multi-State PDFT Intermediate'
 write(u6,'(6X,A)') '-----------------------------------------'
 write(u6,'(6X,A)') 'Computing and storing active 1-TDM and 2-PDM matrices in '//fileName(:lFileName)
 

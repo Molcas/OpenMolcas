@@ -51,7 +51,7 @@ character, allocatable :: typestring(:)
 !     Read information from Runfile 1                                  *
 !----------------------------------------------------------------------*
 FName = 'RUNFIL1'
-iLen = len_trim(FName)
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),Exist_1)
 if (.not. Exist_1) then
   write(u6,*) 'Error finding file '//FName(:iLen)
@@ -72,7 +72,7 @@ call Get_cArray('Unique Basis Names',Bas1,(Lenin+8)*nDim1)
 !     Read information from Runfile 2                                  *
 !----------------------------------------------------------------------*
 FName = 'RUNFIL2'
-iLen = len_trim(FName)
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),Exist_2)
 if (.not. Exist_2) then
   write(u6,*) 'Error finding file '//FName(:iLen)
@@ -101,8 +101,8 @@ call mma_allocate(Eorb2,nDim2,label='Eorb2')
 call mma_allocate(Occ2,nDim2,label='Occ2')
 call mma_allocate(indt2,nDim2,label='indt2')
 FName = EB_FileOrb
-if (len_trim(FName) == 0) FName = 'INPORB'
-iLen = len_trim(FName)
+if (len_trim(FName,kind=iwp) == 0) FName = 'INPORB'
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),okay)
 isHDF5 = .false.
 #ifdef _HDF5_

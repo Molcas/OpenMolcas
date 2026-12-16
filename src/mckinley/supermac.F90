@@ -163,7 +163,7 @@ write(LUInput,'(A)') 'THERmochemistry'
 call Get_iScalar('Rotational Symmetry Number',iSigma)
 write(LUInput,'(I3)') iSigma
 write(LUInput,'(A)') '1.0'
-do i=1,size(DefTemp)
+do i=1,size(DefTemp,kind=iwp)
   write(LUInput,'(F7.2)') DefTemp(i)
 end do
 write(LUInput,'(A)') 'End of PT'

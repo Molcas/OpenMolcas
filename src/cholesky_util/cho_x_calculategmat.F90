@@ -82,7 +82,7 @@ iLoc = 3 ! do NOT change (used implicitly by reading routine)
 ! ----------------------------------------------------------------
 
 call mma_allocate(NVT,nSym,Label='NVT')
-call Cho_CGM_InfVec(InfVcT,NVT,size(NVT))
+call Cho_CGM_InfVec(InfVcT,NVT,size(NVT,kind=iwp))
 
 ! Copy rs1 to location 2.
 ! -----------------------
@@ -124,7 +124,7 @@ do iSym=1,nSym
   do while (KK1 <= NumCho(iSym))
     nVRead = 0
     mUsed = 0
-    call Cho_X_VecRd(Wrk,size(Wrk),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
+    call Cho_X_VecRd(Wrk,size(Wrk,kind=iwp),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
     if (nVRead < 1) then
       irc = 2
       ! exit after deallocation
@@ -146,7 +146,7 @@ do iSym=1,nSym
         iRedC = iRed
       end if
       if (idRS2RS /= iRedC) then
-        call Cho_RS2RS(iRS2RS,size(iRS2RS),2,iLoc,iRedC,iSym)
+        call Cho_RS2RS(iRS2RS,size(iRS2RS,kind=iwp),2,iLoc,iRedC,iSym)
         idRS2RS = iRedC
       end if
       K = InfVec(KK,5,iSym)
@@ -163,12 +163,12 @@ do iSym=1,nSym
     end do
     KK1 = KK1+nVRead
   end do
-  call Cho_GADGOP(G,size(G),'+')
+  call Cho_GADGOP(G,size(G,kind=iwp),'+')
   iOpt = 1
-  call DDAFile(lUnit,iOpt,G,size(G),iDisk)
+  call DDAFile(lUnit,iOpt,G,size(G,kind=iwp),iDisk)
 # ifdef _DEBUGPRINT_
   call TriPrt('G-matix',' ',G,NVT(iSym))
-  write(u6,'(A,I2,A,ES16.7)') 'G matrix, sym.',iSym,': Norm = ',sqrt(dDot_(size(G),G,1,G,1))
+  write(u6,'(A,I2,A,ES16.7)') 'G matrix, sym.',iSym,': Norm = ',sqrt(dDot_(size(G,kind=iwp),G,1,G,1))
 # endif
   call mma_deallocate(Wrk)
   call mma_deallocate(G)

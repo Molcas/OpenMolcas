@@ -38,7 +38,7 @@ integer(kind=iwp), intent(_OUT_) :: ICTSDT(*), ICONF(*)
 integer(kind=iwp), intent(in) :: iRefSM, nOrb, IPRODT(*), NCNFTP(*), IGENSG, ISGNA(*), ISGNB(*), IAGRP, IBGRP, IOOS(*), NORB1, &
                                  NORB2, NORB3, NEL1MN, NEL3MX, NAEL, NBEL, MINOP, MAXOP
 integer(kind=iwp), intent(inout) :: NEL
-real(kind=wp) :: PSSIGN
+real(kind=wp), intent(in) :: PSSIGN
 
 ! NOTE : NCNFTP IS COLUMN FOR SYMMETRY GIVEN, NOT COMPLETE MATRIX.
 ! Dim of IWORK : MAX(3*NORB,(MXDT+2)*NEL),

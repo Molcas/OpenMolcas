@@ -84,7 +84,7 @@ do ISYM=1,NSYM
   JSCR(1) = NUMCHO(ISYM)
   call IDAFILE(LURST,IOPT,JSCR,NWR,IADR)
   if (NUMCHO(ISYM) > 0) then
-    do J=1,size(INFVEC,2)
+    do J=1,size(INFVEC,2,kind=iwp)
       IOPT = 1
       NTOT = NUMCHO(ISYM)
       call IDAFILE(LURST,IOPT,InfVec(:,J,ISYM),NTOT,IADR)
@@ -98,7 +98,7 @@ end do
 IOPT = 1
 NDIM = 0
 if (allocated(IntMap)) then
-  NDIM = size(IntMap)
+  NDIM = size(IntMap,kind=iwp)
   JADR = 0
   call IDAFILE(LUMAP,IOPT,INTMAP,NDIM,JADR)
 end if

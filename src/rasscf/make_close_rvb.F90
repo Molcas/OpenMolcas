@@ -11,6 +11,7 @@
 
 subroutine make_close_rvb()
 
+use casvb_global, only: is_set
 use Definitions, only: iwp
 
 implicit none
@@ -34,5 +35,8 @@ do i=1,il
   n = find_lu(vec(i))
   if (n > 0) call daclos(n)
 end do
+! The files are closed: the next CASVB start in this process (e.g. the next point of a numerical
+! gradient) must set up its file bookkeeping again
+is_set = 0
 
 end subroutine make_close_rvb

@@ -16,8 +16,7 @@ subroutine CSDTVC_MCLR_2(CSFVEC,DETVEC,DTOCMT,ICTSDT,IREFSM,ICOPY)
 !              so input becomes output while
 !              output remains output
 
-use MCLR_Lucia_Data, only: NCSASM, NDPCNT, NDTASM
-use MCLR_Lucia_Data, only: NCNFTP, NCSFTP, NTYP
+use MCLR_Lucia_Data, only: NCNFTP, NCSASM, NCSFTP, NDPCNT, NDTASM, NTYP
 use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

@@ -43,7 +43,7 @@ if (istatus /= 0) then
 end if
 iVer = 0
 do jVer=1,mxVer
-  if (Magic(jVer) == Line(1:len(Magic(jVer)))) iVer = jVer
+  if (Magic(jVer) == Line(1:len(Magic(jVer),kind=iwp))) iVer = jVer
 end do
 iRc = _RC_IO_ERROR_READ_
 if (iVer == 0) return

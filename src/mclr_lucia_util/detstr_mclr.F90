@@ -60,11 +60,4 @@ call IWRTMA(IBSTR,1,NBEL,1,NBEL)
 write(u6,*) ' ISGN FOR SWITCH ',ISGN
 #endif
 
-!if (doDMRG .and. doMCLR) then ! yma
-!  do I=1,NEL
-!    write(117,'(1X,I5)',advance='no') IDET(I)
-!  end do
-!  write(117,'(A,1X,I2)',advance='no') ' SIGN',ISGN
-!end if
-
 end subroutine DETSTR_MCLR

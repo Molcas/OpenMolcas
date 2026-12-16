@@ -106,7 +106,7 @@ if (ierr /= 0) then
 end if
 call EDA_Free_Reference(Super)
 if (allocated(Frag)) then
-  do iFrag=1,size(Frag)
+  do iFrag=1,size(Frag,kind=iwp)
     call EDA_Free_Reference(Frag(iFrag))
   end do
   call Free_EDA_Reference_Array(Frag)

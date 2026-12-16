@@ -48,7 +48,7 @@ if (WriteBookmarks) then
   BkmDim(2) = nRow_BkmVec
   BkmDim(3) = nCol_BkmThr
   BkmDim(4) = nRow_BkmThr
-  call Put_iArray('Cholesky BkmDim',BkmDim,size(BkmDim))
+  call Put_iArray('Cholesky BkmDim',BkmDim,size(BkmDim,kind=iwp))
   call mma_deallocate(BkmDim)
   if ((nRow_BkmVec > 0) .and. (nCol_BkmVec > 0) .and. (nRow_BkmThr > 0) .and. (nCol_BkmThr > 0)) then
     l = nRow_BkmVec*nCol_BkmVec

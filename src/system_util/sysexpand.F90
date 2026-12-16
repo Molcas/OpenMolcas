@@ -74,8 +74,8 @@ if (ifset == 0) then
     itab(i) = -1
   end do
   do ii=1,26
-    i = ichar(up(ii:ii))
-    j = ichar(lw(ii:ii))
+    i = ichar(up(ii:ii),kind=iwp)
+    j = ichar(lw(ii:ii),kind=iwp)
     itab(j) = i
     itab(i) = i
   end do
@@ -90,9 +90,9 @@ end if
 sstrin = strin
 ! no action if it's an ordinary message
 if (sstrin(1:4) /= 'MSG:') then
-  do ii=1,len(sstrin)
+  do ii=1,len(sstrin,kind=iwp)
     c = sstrin(ii:ii)
-    ip = index(up,c)+index(lw,c)+index(printable,c)
+    ip = index(up,c,kind=iwp)+index(lw,c,kind=iwp)+index(printable,c,kind=iwp)
     !write(u6,*) 'ii',ii
     if (ip == 0) sstrin(ii:ii) = ' '
   end do
@@ -101,8 +101,8 @@ if (sstrin(1:4) /= 'MSG:') then
 end if
 ! uppercase with removing noncharacters.
 ik = 0
-do ii=5,len(sstrin)
-  i = ichar(sstrin(ii:ii))
+do ii=5,len(sstrin,kind=iwp)
+  i = ichar(sstrin(ii:ii),kind=iwp)
   j = itab(i)
   if (j >= 0) then
     ik = ik+1

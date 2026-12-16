@@ -91,7 +91,7 @@ end do
 
 nQQ = nDimBC-mTR
 if (allocated(qInt)) then
-  if (size(qInt,1) /= nQQ) then
+  if (size(qInt,1,kind=iwp) /= nQQ) then
     call mma_deallocate(qInt)
     call mma_deallocate(dqInt)
   end if
@@ -103,7 +103,7 @@ if (.not. allocated(qInt)) then
   dqInt(:,:) = Zero
 end if
 if (allocated(dqInt_Aux)) then
-  if (size(dqInt_Aux,1) /= nQQ) call mma_deallocate(dqInt_Aux)
+  if (size(dqInt_Aux,1,kind=iwp) /= nQQ) call mma_deallocate(dqInt_Aux)
 end if
 if ((.not. allocated(dqInt_Aux)) .and. (nSet > 1)) then
   call mma_allocate(dqInt_Aux,nQQ,MaxItr,nSet-1,Label='dqInt_Aux')
@@ -408,7 +408,7 @@ do jIter=iSt,iEnd,-1
     end do
   end do
 # ifdef _DEBUGPRINT_
-  call RecPrt(' The BM matrix',' ',BM(:),1,size(BM))
+  call RecPrt(' The BM matrix',' ',BM(:),1,size(BM,kind=iwp))
   call RecPrt(' The K matrix',' ',K,nq,nQQ)
   call RecPrt(' The K(t)B matrix',' ',KtBu,nQQ,nDimBC)
 # endif
@@ -543,7 +543,7 @@ end if
 ! Deallocate memory
 
 call mma_deallocate(KtM)
-call mma_deallocate(GxR,safe='*')
+call mma_deallocate(GxR)
 call mma_deallocate(KtBu)
 call mma_deallocate(K)
 call mma_deallocate(GRef)

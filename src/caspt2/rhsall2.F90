@@ -141,7 +141,7 @@ do JSYM=1,NSYM
     if (DoR) then
       ! Read kets (Cholesky vectors) in the form L(VX), all symmetries:
 
-      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -189,7 +189,7 @@ do JSYM=1,NSYM
       !                                                                  *
       ! Read bra (Cholesky vectors) in the form L(TJ): All symmetries
 
-      call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -211,7 +211,7 @@ do JSYM=1,NSYM
     ! Read bra (Cholesky vectors) in the form L(AJ), form <D1|0>
     ! We still have L(VX) vectors in core, at KET.
 
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -232,7 +232,7 @@ do JSYM=1,NSYM
     if (DoR) then
       ! Read Bra (Cholesky vectors)= L(AU)
 
-      call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -252,7 +252,7 @@ do JSYM=1,NSYM
       !                                                                  *
       ! Read kets (Cholesky vectors) in the form L(VL), all symmetries:
 
-      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -265,7 +265,7 @@ do JSYM=1,NSYM
       !                                                                  *
       ! Read kets (Cholesky vectors) in the form L(CL), all symmetries:
 
-      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -278,13 +278,13 @@ do JSYM=1,NSYM
       !                                                                  *
       ! Read bra vectors AJ
 
-      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
       ! Read kets in the form L(VL)
 
-      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
       !                                                                  *
       !*******************************************************************
       !                                                                  *
@@ -326,7 +326,7 @@ end do
 !      the case, symmetry, and rhs vector respectively.
 
 ! The RHS elements of Cases A, C, D1  need a correction:
-if (DoR) call MODRHS(IVEC,FIMO,size(FIMO))
+if (DoR) call MODRHS(IVEC,FIMO,size(FIMO,kind=iwp))
 
 #ifdef _DEBUGPRINT_
 ! compute and print RHS fingerprints

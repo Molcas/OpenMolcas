@@ -43,7 +43,7 @@ if (IPRLEV >= USUAL) then
   write(Line(left-2:),'(A)') 'MC-PDFT run print out'
   write(u6,'(6X,80A)')
   call CollapseOutput(1,Line)
-  write(u6,Fmt2//'A)') repeat('-',len_trim(Line)-3)
+  write(u6,Fmt2//'A)') repeat('-',len_trim(Line,kind=iwp)-3)
   write(u6,'(6X,80A)')
 
   write(u6,'(6X,A25,45X,F10.3)') 'Integrated total density:',Dens_I

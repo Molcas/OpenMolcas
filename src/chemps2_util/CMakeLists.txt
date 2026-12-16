@@ -9,19 +9,11 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-# Module CheMPS2_Interface: the real routines when CHEMPS2 is enabled, stand-ins that
-# stop with a message otherwise (same module name), so that callers never
-# need the preprocessor to know whether it is available
-
-if (CHEMPS2)
-  set (iface chemps2_interface.F90)
-else ()
-  set (iface chemps2_stubs.F90)
-endif ()
 set (sources
-     ${iface}
      chemps2_data.F90
+     chemps2_interface.F90
      chemps2_solver.F90
+     chemps2_stubs.F90
 )
 
 # Source files defining modules that should be available to other *_util directories

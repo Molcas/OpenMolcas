@@ -60,8 +60,8 @@ subroutine ReadVC(CMO,OCC,D,DS,P,PA,scheme)
 !***********************************************************************
 
 use Active_Space_Check, only: Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF
-use rasscf_global, only: CleanMask, iAdr15, iAlphaBeta, iCIrst, INVEC, iOverwr, iPhName, iRoot, iSUPSM, iXsym, lRoots, nAcPar, &
-                         nAcpr2, nOrbT, nRoots, purify, Weight, INVEC
+use rasscf_global, only: CleanMask, iAdr15, iAlphaBeta, iCIrst, INVEC, INVEC, iOverwr, iPhName, iRoot, iSUPSM, iXsym, lRoots, &
+                         nAcPar, nAcpr2, nOrbT, nRoots, purify, Weight
 use rasscf_files, only: JobIph, JobOld, LuStartOrb, StartOrbFile
 use Orbital_Spaces, only: nBas, nDel, nOrb, nSSH, nSym, nTot, nTot2
 use casvb_global, only: ifvb
@@ -82,9 +82,11 @@ implicit none
 real(kind=wp), intent(out) :: CMO(nTot2)
 real(kind=wp), intent(inout) :: OCC(nTot), D(nAcPar), DS(nAcPar), P(nAcpr2), PA(nAcpr2)
 type(t_ON_scheme), intent(in) :: scheme
-integer(kind=iwp) :: i, iAD15, IAD19, IADR19(30), iDisk, iDummy(1), iErr, iJOB, iPrlev, iSym, jRoot, kRoot, lll, nData, NNwOrd, &
+integer(kind=iwp) :: i, iAD15, IAD19, IADR19(30), iDisk, iDummy(1), iErr, iJOB, iPrlev, iSym, Job_iRoot(mxRoot), Job_iSpin, &
+                     Job_LSym, Job_nActEl, Job_nAsh(mxSym), Job_nBas(mxSym), Job_nDel(mxSym), Job_nFro(mxSym), Job_nIsh(mxSym), &
+                     Job_nRoots, Job_nRS1(mxSym), Job_nRS2(mxSym), Job_nRS3(mxSym), Job_nSym, jRoot, kRoot, lll, nData, NNwOrd, &
                      nTmp(8)
-real(kind=wp) :: Dummy(1), Scal
+real(kind=wp) :: Dummy(1), Job_Weight(mxRoot), Scal
 logical(kind=iwp) :: changed, found
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=2*72) :: lJobH2
@@ -92,17 +94,13 @@ character(len=80) :: VecTit
 character(len=72) :: JobTit(mxTit)
 character(len=4) :: Label
 integer(kind=iwp), allocatable :: JobH(:), NewOrd(:), TIND(:), TmpXSym(:)
-! the wave function of JOBOLD/HDF5 for the active-space check
-integer(kind=iwp) :: Job_iRoot(mxRoot), Job_iSpin, Job_LSym, Job_nActEl, Job_nAsh(mxSym), Job_nBas(mxSym), Job_nDel(mxSym), &
-                     Job_nFro(mxSym), Job_nIsh(mxSym), Job_nRoots, Job_nRS1(mxSym), Job_nRS2(mxSym), Job_nRS3(mxSym), Job_nSym
-real(kind=wp) :: Job_Weight(mxRoot)
 real(kind=wp), allocatable :: CMO_copy(:), Ene(:), JobR(:), Scr(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: mh5id
-character(len=:), allocatable :: typestring
+logical(kind=iwp) :: H5Restart
 character(len=80) :: OccTit
 character(len=16) :: H5Module
-logical(kind=iwp) :: H5Restart
+character(len=:), allocatable :: typestring
 #endif
 integer(kind=iwp), external :: isfreeunit
 #include "warnings.h"
@@ -153,7 +151,7 @@ if (InVec == 2) then
   ! Note: Inside RDVEC, the file StartOrbFile is opened, but uses blindly
   ! the unit number provided here. So that should better be a usable
   ! number, or else!
-  Label = 'CO  '
+  Label = 'CO'
   if (iAlphaBeta == 1) Label(3:3) = 'A'
   if (iAlphaBeta == -1) Label(3:3) = 'B'
   if (iOverwr == 1) then
@@ -205,8 +203,8 @@ if (InVec == 2) then
     write(u6,'(6X,A,A)') 'Title:',VecTit(2:80)
   end if
   ! (titles written by SCF: '* SCF orbitals', '* UHF orbitals', '* RKS-DFT orbitals', ...)
-  if ((index(VecTit,'SCF orbitals') > 0) .or. (index(VecTit,'UHF orbitals') > 0) .or. &
-      (index(VecTit,'KS-DFT orbitals') > 0)) call Act_Warn_SCF()
+  if ((index(VecTit,'SCF orbitals',kind=iwp) > 0) .or. (index(VecTit,'UHF orbitals',kind=iwp) > 0) .or. &
+      (index(VecTit,'KS-DFT orbitals',kind=iwp) > 0)) call Act_Warn_SCF()
 
 else if (InVec == 3) then
   ! read from unit JOBOLD (binary file)
@@ -323,19 +321,19 @@ else if (InVec == 4) then
   typestring(1:maxbfn) = ''
   select case (iAlphaBeta)
     case (1)
-      Label = 'CA  '
+      Label = 'CA'
       VecTit = 'MO_ALPHA_TYPEINDICES'
     case (-1)
-      Label = 'CB  '
+      Label = 'CB'
       VecTit = 'MO_BETA_TYPEINDICES'
     case default
-      Label = 'C   '
+      Label = 'C'
       VecTit = 'MO_TYPEINDICES'
   end select
   call RdVec_HDF5(mh5id,Label,NSYM,NBAS,CMO,Dummy,Dummy,iDummy)
   if (mh5_exists_dset(mh5id,trim(VecTit))) call mh5_fetch_dset(mh5id,trim(VecTit),typestring)
   ! the occupation numbers, if the file has them (occupation check)
-  OccTit = 'MO_'//VecTit(4:index(VecTit,'TYPEINDICES')-1)//'OCCUPATIONS'
+  OccTit = 'MO_'//VecTit(4:index(VecTit,'TYPEINDICES',kind=iwp)-1)//'OCCUPATIONS'
   if (mh5_exists_dset(mh5id,trim(OccTit))) call mh5_fetch_dset(mh5id,trim(OccTit),OCC)
   ! a restart (active-space check) if the file is a RASSCF wave function, or
   ! orbitals projected by MORT that define active orbitals
@@ -360,7 +358,7 @@ else if (InVec == 4) then
     end if
   else
     ! orbitals projected to another basis by MORT, with active orbitals
-    H5Restart = mh5_exists_attr(mh5id,'MORT_version') .and. (scan(typestring,'123') > 0)
+    H5Restart = mh5_exists_attr(mh5id,'MORT_version') .and. (scan(typestring,'123',kind=iwp) > 0)
   end if
   call Act_Set_Restart(H5Restart)
   if (H5Module == 'SCF') call Act_Warn_SCF()
@@ -509,7 +507,5 @@ call DDAFILE(JOBIPH,1,CMO,NTOT2,IAD15)
 call DDAFILE(JOBIPH,1,OCC,NTOT,IAD15)
 
 ! exit
-
-return
 
 end subroutine ReadVC

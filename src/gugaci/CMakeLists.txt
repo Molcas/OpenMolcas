@@ -44,7 +44,7 @@ set (sources
      ar_td_ext_ar.F90
      ar_td_ext_rest.F90
      arbl_act_c_link_ext_ab.F90
-     arrangeorb.F90
+     arrange_orbital.F90
      basis_2.F90
      c_time.F90
      calprop.F90
@@ -54,7 +54,7 @@ set (sources
      ci_density_label_sm.F90
      cidenmat.F90
      cidiagonalize.F90
-     cigrad.F90
+     trans_ijkl_intpos.F90
      cipro.F90
      cloop_in_act.F90
      cloop_in_act_g.F90

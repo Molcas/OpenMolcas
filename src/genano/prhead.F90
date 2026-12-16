@@ -30,7 +30,7 @@ integer(kind=iwp) :: i, k, n
 character(len=72) :: line
 character :: fill
 
-n = len(str)
+n = len(str,kind=iwp)
 line(1:1) = '*'
 line(72:72) = '*'
 fill = ' '

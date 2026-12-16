@@ -103,7 +103,7 @@ nSum = nAtoms*4
 call Get_dArray('Unique Coordinates',Coor,nAtoms*3)
 ! Runfile update
 !call Get_AtomLabel(Labe,nAtoms)
-call Get_cArray('Unique Atom Names',Labe,nAtoms*len(Labe))
+call Get_cArray('Unique Atom Names',Labe,nAtoms*len(Labe,kind=iwp))
 ! Runfile update
 !call Get_Charge(Atype,nAtoms)
 call Get_dArray('Nuclear charge',Atype,nAtoms)
@@ -350,7 +350,7 @@ if (LLumOrb) then
   else
     call RdVec(FName,Lu_,'COE',nSym,nBas,nBas,Vec,Occ,Ene,iDum,VTitle,iWarn,iErr)
   end if
-  if (index(VTitle,'IVO') /= 0) then
+  if (index(VTitle,'IVO',kind=iwp) /= 0) then
     write(u6,*) ' MpProp not implemented for IVO orbitals!'
     call Abend()
   end if
@@ -410,11 +410,11 @@ if (LLumOrb) then
   end if
 
   call mma_allocate(D_p,nTri_Elem(nPrim(1)),label='D_p')
-  nSum = nSum+size(D_p)
+  nSum = nSum+size(D_p,kind=iwp)
   call Gen_Prim_Density_Matrix(nBas(1),nPrim(1),D_p,nOcOb,Occ,Ocof)
   if (Method == 'UHF-SCF') then
     call mma_allocate(D_p_b,nTri_Elem(nPrim(1)),label='D_p_b')
-    nSum = nSum+size(D_p_b)
+    nSum = nSum+size(D_p_b,kind=iwp)
     call Gen_Prim_Density_Matrix(nBas(1),nPrim(1),D_p_b,nOcOb_b,Occ(:,2),Ocof_b)
   end if
 else
@@ -437,7 +437,7 @@ else
   write(u6,*) 'No polarizability will be calculated'
   iPol = 0
   call mma_allocate(D_p,nTri_Elem(nPrim(1)),label='D_p')
-  nSum = nSum+size(D_p)
+  nSum = nSum+size(D_p,kind=iwp)
   call Get_Prim_Density_Matrix(D,nBas(1),D_p,nPrim(1),TM)
   call mma_deallocate(D)
 end if

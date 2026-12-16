@@ -35,15 +35,14 @@ set (sources
      cgs_pre.F90
      cgs_x.F90
      check_caspt2.F90
-     cho_fock_mclr.F90
-     cho_prec_mclr.F90
+     cho_mclr_fock.F90
+     cho_prec_mclr_mod.F90
      ci_ci.F90
      cidens.F90
      cidens_sa.F90
      cidens_td.F90
      cidia_mclr.F90
      ci_kap.F90
-     ci_reconstruct.F90
      cmsrdmat.F90
      cmsrhsgdmat.F90
      compress2.F90
@@ -133,7 +132,6 @@ set (sources
      read22_2.F90
      read2_2.F90
      read2_ns.F90
-     read_dmrg_parameter_for_mclr.F90
      rhs_cms.F90
      rhs_cms_nac.F90
      rhs.F90

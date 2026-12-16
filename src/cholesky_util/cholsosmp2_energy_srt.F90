@@ -149,9 +149,9 @@ do q=1,N
           l_Tot = Nai*nEnrVec(iSym)
           iAddr = 1
 #         ifdef _DEBUGPRINT_
-          if (l_Tot > size(V)) then
+          if (l_Tot > size(V,kind=iwp)) then
             call WarningMessage(2,SecNam//': insufficient V allocation')
-            write(u6,'(A,2(1X,I10))') 'l_Tot,SIZE(V)=',l_Tot,size(V)
+            write(u6,'(A,2(1X,I10))') 'l_Tot,SIZE(V)=',l_Tot,size(V,kind=iwp)
             call Abend()
           end if
 #         endif

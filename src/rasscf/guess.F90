@@ -61,7 +61,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 call RdOne(iRc,iOpt,Label,iComp,Tmp1,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) ' RASSCF tried to construct start orbitals from'

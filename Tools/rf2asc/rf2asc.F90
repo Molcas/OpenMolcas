@@ -59,7 +59,7 @@ call cDaFile(Lu,2,Toc(:)%Lab,lw*nToc,iDisk)
 iDisk = RunHdr%DaPtr
 call iDaFile(Lu,2,Toc(:)%Ptr,nToc,iDisk)
 iDisk = RunHdr%DaLen
-call iDaFile(Lu,2,Toc(:)%Len,nToc,iDisk)
+call iDaFile(Lu,2,Toc(:)%Length,nToc,iDisk)
 iDisk = RunHdr%DaTyp
 call iDaFile(Lu,2,Toc(:)%Typ,nToc,iDisk)
 !----------------------------------------------------------------------*
@@ -85,25 +85,25 @@ write(RUNASCII,'(a,i15)') '# Address to ToC types    ',RunHdr%DaTyp
 do i=1,nToc
   if (Toc(i)%Ptr == NulPtr) cycle
   write(RUNASCII,'(3a)') '<',Toc(i)%Lab,'>'
-  write(RUNASCII,*) Toc(i)%Len,Toc(i)%Typ
+  write(RUNASCII,*) Toc(i)%Length,Toc(i)%Typ
   select case (Toc(i)%Typ)
     case (TypDbl)
       iDisk = Toc(i)%Ptr
-      call mma_allocate(dBuf,Toc(i)%Len,Label='dBuf')
-      call dDaFile(Lu,2,dBuf,Toc(i)%Len,iDisk)
-      write(RUNASCII,'(4d26.18)') dBuf(1:Toc(i)%Len)
+      call mma_allocate(dBuf,Toc(i)%Length,Label='dBuf')
+      call dDaFile(Lu,2,dBuf,Toc(i)%Length,iDisk)
+      write(RUNASCII,'(4d26.18)') dBuf(1:Toc(i)%Length)
       call mma_deallocate(dBuf)
     case (TypInt)
       iDisk = Toc(i)%Ptr
-      call mma_allocate(iBuf,Toc(i)%Len,Label='iBuf')
-      call iDaFile(Lu,2,iBuf,Toc(i)%Len,iDisk)
-      write(RUNASCII,*) iBuf(1:Toc(i)%Len)
+      call mma_allocate(iBuf,Toc(i)%Length,Label='iBuf')
+      call iDaFile(Lu,2,iBuf,Toc(i)%Length,iDisk)
+      write(RUNASCII,*) iBuf(1:Toc(i)%Length)
       call mma_deallocate(iBuf)
     case (TypStr)
       iDisk = Toc(i)%Ptr
-      call mma_allocate(cBuf,Toc(i)%Len,Label='cBuf')
-      call cDaFile(Lu,2,cBuf,Toc(i)%Len,iDisk)
-      write(RUNASCII,'(64a1)') cBuf(1:Toc(i)%Len)
+      call mma_allocate(cBuf,Toc(i)%Length,Label='cBuf')
+      call cDaFile(Lu,2,cBuf,Toc(i)%Length,iDisk)
+      write(RUNASCII,'(64a1)') cBuf(1:Toc(i)%Length)
       call mma_deallocate(cBuf)
     case (TypLgl)
       write(u6,*) 'Cannot handle type logical'

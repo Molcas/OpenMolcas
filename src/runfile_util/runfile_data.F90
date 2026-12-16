@@ -46,7 +46,7 @@ end type RunHdr_type
 
 type Toc_item
   character(len=lw) :: Lab = 'Empty'
-  integer(kind=iwp) :: Ptr = NulPtr, Len = 0, MaxLen = 0, Typ = TypUnk
+  integer(kind=iwp) :: Ptr = NulPtr, Length = 0, MaxLen = 0, Typ = TypUnk
 end type Toc_item
 
 integer(kind=iwp) :: i_run_CA_used(nTocCA), i_run_DA_used(nTocDA), i_run_DS_used(nTocDS), i_run_IA_used(nTocIA), &
@@ -104,7 +104,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``DLMO``'
 !> - '``Effective nuclear charge``' Effective nuclear charge for each unique atom.
 !> - '``FockO_ab``'
-!> - '``FockOcc``'                  Generalized Fock matrix, AO basis.
+!> - '``FoekOcc``'                  Generalized Fock matrix, AO basis.
 !> - '``GeoNew``'                   Next guess for Cartesian coordinates for the unique atoms.
 !> - '``GeoNewPC``'                 Next guess for Cartesian coordinates for the unique point charges.
 !> - '``GRAD``'                     Gradient with respect to nuclear displacements, for all unique atoms.
@@ -267,7 +267,7 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'Timestep        ','MD_Etot         ','Max error       ','Total Charge    ', & ! 29-32
                                 'DFT exch coeff  ','DFT corr coeff  ','Value_l         ','R_WF_HMC        ', & ! 33-36
                                 'RF Pot Energy   ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ', & ! 37-40
-                                'FDET energy     ','                ','                ','                ', & ! 41-44
+                                'FDET energy     ','F12 Gamma       ','                ','                ', & ! 41-44
                                 '                ','                ','                ','                ', & ! 45-48
                                 '                ','                ','                ','                ', & ! 49-52
                                 '                ','                ','                ','                ', & ! 53-56
@@ -391,7 +391,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'nEFP_Coor       ','Relax Original r','Unique centers  ','nXF             ', & !  69- 72
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
-                                'Slapaf NumDiff  ','FDET SC flag    ','                ','                ', & !  81- 84
+                                'Slapaf NumDiff  ','FDET SC flag    ','F12 NGauss      ','F12 Exact       ', & !  81- 84
                                 '                ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96

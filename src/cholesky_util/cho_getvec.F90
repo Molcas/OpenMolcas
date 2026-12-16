@@ -72,9 +72,9 @@ if (LOCDBG) then
     end if
   end if
   if ((CHO_IOVEC == 1) .or. (CHO_IOVEC == 2) .or. (CHO_IOVEC == 3) .or. (CHO_IOVEC == 4)) then
-    if (size(ISCR) < NNBSTR(ISYM,2)) then
+    if (size(ISCR,kind=iwp) < NNBSTR(ISYM,2)) then
       write(LUPRI,*) SECNAM,': insufficient iscratch:'
-      write(LUPRI,*) SECNAM,': SIZE(ISCR) = ',size(ISCR)
+      write(LUPRI,*) SECNAM,': SIZE(ISCR) = ',size(ISCR,kind=iwp)
       IFAIL = IFAIL+1
     end if
   end if

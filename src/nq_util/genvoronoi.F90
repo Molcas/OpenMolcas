@@ -121,7 +121,7 @@ select case (Quadrature)
 
     Alpha(1) = -One
     iANr = NQ_Data(iNQ)%Atom_Nr
-    if ((iANr < lbound(TA_R,1)) .or. (iANr > ubound(TA_R,1))) then
+    if ((iANr < lbound(TA_R,1,kind=iwp)) .or. (iANr > ubound(TA_R,1,kind=iwp))) then
       call WarningMessage(2,'TA grid not defined')
       write(u6,*) ' TA grid not defined for atom number:',iANR
       call Abend()

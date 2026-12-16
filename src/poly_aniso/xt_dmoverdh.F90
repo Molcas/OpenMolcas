@@ -169,9 +169,9 @@ mem_local = 0
 call mma_allocate(WEX0,nM,'WEX0')
 call mma_allocate(WEX1,nM,'WEX1')
 call mma_allocate(WEX2,nM,'WEX2')
-mem_local = mem_local+size(WEX0)*RtoB
-mem_local = mem_local+size(WEX1)*RtoB
-mem_local = mem_local+size(WEX2)*RtoB
+mem_local = mem_local+size(WEX0,kind=iwp)*RtoB
+mem_local = mem_local+size(WEX1,kind=iwp)*RtoB
+mem_local = mem_local+size(WEX2,kind=iwp)*RtoB
 
 call mma_allocate(WL0,nLoc,nneq,'WL0')
 call mma_allocate(WL1,nLoc,nneq,'WL1')
@@ -179,12 +179,12 @@ call mma_allocate(WL2,nLoc,nneq,'WL2')
 call mma_allocate(WR0,nLoc,nneq,'WR0')
 call mma_allocate(WR1,nLoc,nneq,'WR1')
 call mma_allocate(WR2,nLoc,nneq,'WR2')
-mem_local = mem_local+size(WL0)*RtoB
-mem_local = mem_local+size(WL1)*RtoB
-mem_local = mem_local+size(WL2)*RtoB
-mem_local = mem_local+size(WR0)*RtoB
-mem_local = mem_local+size(WR1)*RtoB
-mem_local = mem_local+size(WR2)*RtoB
+mem_local = mem_local+size(WL0,kind=iwp)*RtoB
+mem_local = mem_local+size(WL1,kind=iwp)*RtoB
+mem_local = mem_local+size(WL2,kind=iwp)*RtoB
+mem_local = mem_local+size(WR0,kind=iwp)*RtoB
+mem_local = mem_local+size(WR1,kind=iwp)*RtoB
+mem_local = mem_local+size(WR2,kind=iwp)*RtoB
 
 call mma_allocate(ZL0,nTempTotal,nneq,'ZL0')
 call mma_allocate(ZR0,nTempTotal,nneq,'ZR0')
@@ -192,12 +192,12 @@ call mma_allocate(ZL1,nTempTotal,nneq,'ZL1')
 call mma_allocate(ZR1,nTempTotal,nneq,'ZR1')
 call mma_allocate(ZL2,nTempTotal,nneq,'ZL2')
 call mma_allocate(ZR2,nTempTotal,nneq,'ZR2')
-mem_local = mem_local+size(ZL0)*RtoB
-mem_local = mem_local+size(ZR0)*RtoB
-mem_local = mem_local+size(ZL1)*RtoB
-mem_local = mem_local+size(ZR1)*RtoB
-mem_local = mem_local+size(ZL2)*RtoB
-mem_local = mem_local+size(ZR2)*RtoB
+mem_local = mem_local+size(ZL0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZR0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZL1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZR1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZL2,kind=iwp)*RtoB
+mem_local = mem_local+size(ZR2,kind=iwp)*RtoB
 
 call mma_allocate(SL0,3,nTempTotal,nneq,'SL0')
 call mma_allocate(SR0,3,nTempTotal,nneq,'SR0')
@@ -211,25 +211,25 @@ call mma_allocate(ML1,3,nTempTotal,nneq,'ML1')
 call mma_allocate(MR1,3,nTempTotal,nneq,'MR1')
 call mma_allocate(ML2,3,nTempTotal,nneq,'ML2')
 call mma_allocate(MR2,3,nTempTotal,nneq,'MR2')
-mem_local = mem_local+size(SL0)*RtoB
-mem_local = mem_local+size(SR0)*RtoB
-mem_local = mem_local+size(SL1)*RtoB
-mem_local = mem_local+size(SR1)*RtoB
-mem_local = mem_local+size(SL2)*RtoB
-mem_local = mem_local+size(SR2)*RtoB
-mem_local = mem_local+size(ML0)*RtoB
-mem_local = mem_local+size(MR0)*RtoB
-mem_local = mem_local+size(ML1)*RtoB
-mem_local = mem_local+size(MR1)*RtoB
-mem_local = mem_local+size(ML2)*RtoB
-mem_local = mem_local+size(MR2)*RtoB
+mem_local = mem_local+size(SL0,kind=iwp)*RtoB
+mem_local = mem_local+size(SR0,kind=iwp)*RtoB
+mem_local = mem_local+size(SL1,kind=iwp)*RtoB
+mem_local = mem_local+size(SR1,kind=iwp)*RtoB
+mem_local = mem_local+size(SL2,kind=iwp)*RtoB
+mem_local = mem_local+size(SR2,kind=iwp)*RtoB
+mem_local = mem_local+size(ML0,kind=iwp)*RtoB
+mem_local = mem_local+size(MR0,kind=iwp)*RtoB
+mem_local = mem_local+size(ML1,kind=iwp)*RtoB
+mem_local = mem_local+size(MR1,kind=iwp)*RtoB
+mem_local = mem_local+size(ML2,kind=iwp)*RtoB
+mem_local = mem_local+size(MR2,kind=iwp)*RtoB
 
 call mma_allocate(ZEX0,nTempTotal,'ZEX0')
 call mma_allocate(ZEX1,nTempTotal,'ZEX1')
 call mma_allocate(ZEX2,nTempTotal,'ZEX2')
-mem_local = mem_local+size(ZEX0)*RtoB
-mem_local = mem_local+size(ZEX1)*RtoB
-mem_local = mem_local+size(ZEX2)*RtoB
+mem_local = mem_local+size(ZEX0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZEX1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZEX2,kind=iwp)*RtoB
 
 call mma_allocate(ZT0,nTempTotal,'ZT0')
 call mma_allocate(ZT1,nTempTotal,'ZT1')
@@ -237,9 +237,9 @@ call mma_allocate(ZT2,nTempTotal,'ZT2')
 ZT0(:) = Zero
 ZT1(:) = Zero
 ZT2(:) = Zero
-mem_local = mem_local+size(ZT0)*RtoB
-mem_local = mem_local+size(ZT1)*RtoB
-mem_local = mem_local+size(ZT2)*RtoB
+mem_local = mem_local+size(ZT0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT2,kind=iwp)*RtoB
 
 call mma_allocate(SEX0,3,nTempTotal,'SEX0')
 call mma_allocate(SEX1,3,nTempTotal,'SEX1')
@@ -247,12 +247,12 @@ call mma_allocate(SEX2,3,nTempTotal,'SEX2')
 call mma_allocate(MEX0,3,nTempTotal,'MEX0')
 call mma_allocate(MEX1,3,nTempTotal,'MEX1')
 call mma_allocate(MEX2,3,nTempTotal,'MEX2')
-mem_local = mem_local+size(SEX0)*RtoB
-mem_local = mem_local+size(SEX1)*RtoB
-mem_local = mem_local+size(SEX2)*RtoB
-mem_local = mem_local+size(MEX0)*RtoB
-mem_local = mem_local+size(MEX1)*RtoB
-mem_local = mem_local+size(MEX2)*RtoB
+mem_local = mem_local+size(SEX0,kind=iwp)*RtoB
+mem_local = mem_local+size(SEX1,kind=iwp)*RtoB
+mem_local = mem_local+size(SEX2,kind=iwp)*RtoB
+mem_local = mem_local+size(MEX0,kind=iwp)*RtoB
+mem_local = mem_local+size(MEX1,kind=iwp)*RtoB
+mem_local = mem_local+size(MEX2,kind=iwp)*RtoB
 
 call mma_allocate(ST0,3,nTempTotal,'ST0')
 call mma_allocate(ST1,3,nTempTotal,'ST1')
@@ -266,21 +266,21 @@ ST2(:,:) = Zero
 MT0(:,:) = Zero
 MT1(:,:) = Zero
 ST2(:,:) = Zero
-mem_local = mem_local+size(ST0)*RtoB
-mem_local = mem_local+size(ST1)*RtoB
-mem_local = mem_local+size(ST2)*RtoB
-mem_local = mem_local+size(MT0)*RtoB
-mem_local = mem_local+size(MT1)*RtoB
-mem_local = mem_local+size(MT2)*RtoB
+mem_local = mem_local+size(ST0,kind=iwp)*RtoB
+mem_local = mem_local+size(ST1,kind=iwp)*RtoB
+mem_local = mem_local+size(ST2,kind=iwp)*RtoB
+mem_local = mem_local+size(MT0,kind=iwp)*RtoB
+mem_local = mem_local+size(MT1,kind=iwp)*RtoB
+mem_local = mem_local+size(MT2,kind=iwp)*RtoB
 
 call mma_allocate(XTM_MH,nTempTotal,'XTM_MH')
 call mma_allocate(XTM_dMdH,nTempTotal,'XTM_dMdH')
 call mma_allocate(XTtens_MH,3,3,nTempTotal,'XTtens_MH')
 call mma_allocate(XTtens_dMdH,3,3,nTempTotal,'XTtens_dMdH')
-mem_local = mem_local+size(XTM_MH)*RtoB
-mem_local = mem_local+size(XTM_dMdH)*RtoB
-mem_local = mem_local+size(XTtens_MH)*RtoB
-mem_local = mem_local+size(XTtens_dMdH)*RtoB
+mem_local = mem_local+size(XTM_MH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTM_dMdH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTtens_MH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTtens_dMdH,kind=iwp)*RtoB
 
 call mma_allocate(ZRT0,nCenter,nTempTotal,'ZRT0')
 call mma_allocate(ZLT0,nCenter,nTempTotal,'ZLT0')
@@ -288,12 +288,12 @@ call mma_allocate(ZRT1,nCenter,nTempTotal,'ZRT1')
 call mma_allocate(ZLT1,nCenter,nTempTotal,'ZLT1')
 call mma_allocate(ZRT2,nCenter,nTempTotal,'ZRT2')
 call mma_allocate(ZLT2,nCenter,nTempTotal,'ZLT2')
-mem_local = mem_local+size(ZRT0)*RtoB
-mem_local = mem_local+size(ZLT0)*RtoB
-mem_local = mem_local+size(ZRT1)*RtoB
-mem_local = mem_local+size(ZLT1)*RtoB
-mem_local = mem_local+size(ZRT2)*RtoB
-mem_local = mem_local+size(ZLT2)*RtoB
+mem_local = mem_local+size(ZRT0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZLT0,kind=iwp)*RtoB
+mem_local = mem_local+size(ZRT1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZLT1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZRT2,kind=iwp)*RtoB
+mem_local = mem_local+size(ZLT2,kind=iwp)*RtoB
 
 call mma_allocate(MRT0,nCenter,3,nTempTotal,'MRT0')
 call mma_allocate(MLT0,nCenter,3,nTempTotal,'MLT0')
@@ -307,18 +307,18 @@ call mma_allocate(MRT2,nCenter,3,nTempTotal,'MRT2')
 call mma_allocate(MLT2,nCenter,3,nTempTotal,'MLT2')
 call mma_allocate(SRT2,nCenter,3,nTempTotal,'SRT2')
 call mma_allocate(SLT2,nCenter,3,nTempTotal,'SLT2')
-mem_local = mem_local+size(MRT0)*RtoB
-mem_local = mem_local+size(MLT0)*RtoB
-mem_local = mem_local+size(SRT0)*RtoB
-mem_local = mem_local+size(SLT0)*RtoB
-mem_local = mem_local+size(MRT1)*RtoB
-mem_local = mem_local+size(MLT1)*RtoB
-mem_local = mem_local+size(SRT1)*RtoB
-mem_local = mem_local+size(SLT1)*RtoB
-mem_local = mem_local+size(MRT2)*RtoB
-mem_local = mem_local+size(MLT2)*RtoB
-mem_local = mem_local+size(SRT2)*RtoB
-mem_local = mem_local+size(SLT2)*RtoB
+mem_local = mem_local+size(MRT0,kind=iwp)*RtoB
+mem_local = mem_local+size(MLT0,kind=iwp)*RtoB
+mem_local = mem_local+size(SRT0,kind=iwp)*RtoB
+mem_local = mem_local+size(SLT0,kind=iwp)*RtoB
+mem_local = mem_local+size(MRT1,kind=iwp)*RtoB
+mem_local = mem_local+size(MLT1,kind=iwp)*RtoB
+mem_local = mem_local+size(SRT1,kind=iwp)*RtoB
+mem_local = mem_local+size(SLT1,kind=iwp)*RtoB
+mem_local = mem_local+size(MRT2,kind=iwp)*RtoB
+mem_local = mem_local+size(MLT2,kind=iwp)*RtoB
+mem_local = mem_local+size(SRT2,kind=iwp)*RtoB
+mem_local = mem_local+size(SLT2,kind=iwp)*RtoB
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'XT_MH:  memory allocated (local):'

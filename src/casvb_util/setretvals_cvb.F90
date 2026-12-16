@@ -16,6 +16,7 @@ subroutine setretvals_cvb(esym,n_iter)
 
 use rasscf_global, only: Emy, Ener, Iter, iterci, lRoots, NAC
 use CI_Input, only: STSYM
+use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp
 
 implicit none
@@ -28,5 +29,8 @@ else
   ener(1:lroots,iter) = esym(stsym)
 end if
 iterci = n_iter
+! rank 0's values on every process (see sigmadet_cvb)
+call Rank0_Bcast(ener(:,iter))
+call Rank0_Bcast(iterci)
 
 end subroutine setretvals_cvb

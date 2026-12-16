@@ -371,7 +371,7 @@ if (nD == 1) then
   call mma_deallocate(typestring)
   call mh5_put_dset(wfn_mocoef,CMO(1,1))
   call mh5_put_dset(wfn_occnum,OccNo(1,1))
-  call mh5_put_dset(wfn_orbene,EOrb(1,1))
+  call mh5_put_dset(wfn_orbene,E_Or(1,1))
 # endif
 else
   OrbName = 'UHFORB'
@@ -394,10 +394,10 @@ else
   call mh5_put_dset(wfn_tpidx_b,typestring)
   call mh5_put_dset(wfn_mocoef_a,CMO(1,1))
   call mh5_put_dset(wfn_occnum_a,OccNo(1,1))
-  call mh5_put_dset(wfn_orbene_a,EOrb(1,1))
+  call mh5_put_dset(wfn_orbene_a,E_Or(1,1))
   call mh5_put_dset(wfn_mocoef_b,CMO(1,2))
   call mh5_put_dset(wfn_occnum_b,OccNo(1,2))
-  call mh5_put_dset(wfn_orbene_b,EOrb(1,2))
+  call mh5_put_dset(wfn_orbene_b,E_Or(1,2))
 # endif
   iBas = 0
   IndType(1,1:nSym) = nFro(1:nSym)

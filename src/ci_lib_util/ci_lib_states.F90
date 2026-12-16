@@ -19,7 +19,8 @@
 
 module CI_Lib_States
 
-use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Init, SG_Init_Light, SG_New_Tag, SG_No_Reuse, SGS, StepVec
+use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Free_Group, SG_In_Group, SG_Init, SG_Init_Group, SG_Init_Light, &
+                 SG_New_Tag, SG_No_Reuse, SGS, StepVec
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
 use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
@@ -29,13 +30,13 @@ use CI_Space_Def, only: CI_Space, Space_Free, Space_From_GAS, Space_Pack, Space_
 use CI_Verify_Options, only: CI_Verify
 use CSF_Graph, only: CSFG_Walk_Next
 use Molcas, only: MxLev, MxSym
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, CI_Setup_SG, &
-          CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
+public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_Group, CI_Setup_RAS, &
+          CI_Setup_SG, CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
 public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
           CI_Space_To_Rec
 
@@ -53,15 +54,17 @@ contains
 !> orbitals per symmetry, at most nHole1 holes in RAS1 and nElec3 electrons
 !> in RAS3) in the form of CI_Setup_SG: nPrt partitions with nRas(iSym,k)
 !> orbitals and at least nRasEl(k) electrons in the partitions 1..k. With
-!> holes or electrons restricted, or All_Parts, the three partitions;
-!> otherwise (CAS) RAS2 as the only partition.
+!> RAS1 or RAS3 orbitals, holes or electrons restricted, or All_Parts, the
+!> three partitions; otherwise (CAS: RAS2 is the whole active space) RAS2 as
+!> the only partition. RAS1 and RAS3 orbitals are kept even with no holes in
+!> RAS1 or no electrons in RAS3: they are active orbitals of the program.
 subroutine RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPrt,nRas,nRasEl)
   integer(kind=iwp), intent(in) :: nSym, nActEl, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nElec3
   logical(kind=iwp), intent(in) :: All_Parts
   integer(kind=iwp), intent(out) :: nPrt, nRas(MxSym,3), nRasEl(3)
   nRas(:,:) = 0
   nRasEl(:) = 0
-  if (All_Parts .or. (nHole1+nElec3 /= 0)) then
+  if (All_Parts .or. (nHole1+nElec3 /= 0) .or. any(nRs1(1:nSym) /= 0) .or. any(nRs3(1:nSym) /= 0)) then
     nPrt = 3
     nRas(1:nSym,1) = nRs1(1:nSym)
     nRas(1:nSym,2) = nRs2(1:nSym)
@@ -133,7 +136,7 @@ subroutine CI_Setup_RAS(iState,nSym,nActEl,iSpin,LSym,nRs1,nRs2,nRs3,nHole1,nEle
   logical(kind=iwp), intent(in) :: All_Parts
   character(len=*), intent(in) :: Mode
   integer(kind=iwp), intent(in), optional :: LSM_Single
-  integer(kind=iwp) :: nPrt, nRas(MxSym,3), nRasEl(3), LevelX(MxLev), L2ActX(MxLev), NSMX(MxLev), iq
+  integer(kind=iwp) :: iq, L2ActX(MxLev), LevelX(MxLev), nPrt, nRas(MxSym,3), nRasEl(3), NSMX(MxLev)
   call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPrt,nRas,nRasEl)
   LevelX(:) = [(iq,iq=1,MxLev)]
   L2ActX(:) = [(iq,iq=1,MxLev)]
@@ -185,6 +188,34 @@ subroutine CI_Setup_SG(iState,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2
   CI_Lib_Space(iState)%STSym = LSym
 end subroutine CI_Setup_SG
 
+!> Set up the CI state iState as a member of the group iGroup (SG_Init_Group:
+!> the states of a group are walks of one graph with one head per (nActEl,
+!> iSpin), e.g. states with N and N-1 electrons for the Dyson amplitudes);
+!> the arguments as for CI_Setup_SG with Mode 'GRAPH' (graph and walks;
+!> with Full = .true. also the tables of the E_pq operators, CI_Epq_Psi).
+!> All states of a group have the same partitions and bounds; the top
+!> bound nRasEl(nRsPrt) is that of the head with the fewest electrons. The
+!> other states of the group keep their CSF order. MidLev: the midlevel of
+!> the group, used by its first state (0: its own). Freed by CI_Free_State.
+subroutine CI_Setup_Group(iState,iGroup,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2Act,nLev,NSM,nRasMx,MidLev,Full)
+  integer(kind=iwp), intent(in) :: iState, iGroup, nSym, nActEl, iSpin, LSym, nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt), &
+                                   Level(MxLev), L2Act(MxLev), nLev, NSM(MxLev), nRasMx(nRsPrt), MidLev
+  logical(kind=iwp), intent(in), optional :: Full
+  integer(kind=iwp) :: jState
+  logical(kind=iwp) :: Tables
+
+  SG_Checks = CI_Verify('ANY')
+  Tables = .false.
+  if (present(Full)) Tables = Full
+  call SG_Init_Group(iState,iGroup,Tables,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,nLev,NSM,xLevel=Level,xL2Act=L2Act, &
+                     xnRasMx=nRasMx,xMidLev=MidLev)
+  ! the graphs of the other states of the group were rebuilt
+  do jState=1,size(CI_Lib_Space,kind=iwp)
+    if (SG_In_Group(jState)) call Fill_Info(jState)
+  end do
+  CI_Lib_Space(iState)%STSym = LSym
+end subroutine CI_Setup_Group
+
 !> The copy of the state information for the programs.
 subroutine Fill_Info(iState)
   integer(kind=iwp), intent(in) :: iState
@@ -199,7 +230,7 @@ subroutine Fill_Info(iState)
   CI_Lib_Space(iState)%nRsPrt = SGS(iState)%nRsPrt
   CI_Lib_Space(iState)%nCSF(:) = 0
   if (allocated(CIS(iState)%NCSF)) then
-    n = min(size(CIS(iState)%NCSF),MxSym)
+    n = min(size(CIS(iState)%NCSF,kind=iwp),MxSym)
     CI_Lib_Space(iState)%nCSF(1:n) = CIS(iState)%NCSF(1:n)
   end if
   CI_Lib_Space(iState)%Level(:) = SGS(iState)%Level(:)
@@ -211,7 +242,16 @@ end subroutine Fill_Info
 !> Free the CI environment of state iState and its information.
 subroutine CI_Free_State(iState)
   integer(kind=iwp), intent(in) :: iState
-  call SG_Free(iState)
+  integer(kind=iwp) :: jState
+  if (SG_In_Group(iState)) then
+    ! the other states of its group are rebuilt
+    call SG_Free_Group(iState)
+    do jState=1,size(CI_Lib_Space,kind=iwp)
+      if (SG_In_Group(jState)) call Fill_Info(jState)
+    end do
+  else
+    call SG_Free(iState)
+  end if
   CI_Lib_Space(iState)%Active = .false.
   CI_Lib_Space(iState)%nCSF(:) = 0
   CI_Lib_Space(iState)%STSym = 0
@@ -258,8 +298,8 @@ end subroutine CI_Occ_Diag
 !> Print the CI vector CI of symmetry ISYCI of state iState (SG_PRWF).
 subroutine CI_PrWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
   integer(kind=iwp), intent(in) :: iState, ISYCI, iSpin, lCI, LuVecDet
-  logical(kind=iwp), intent(in) :: KeyPRSD
   real(kind=wp), intent(in) :: CITHR, CI(lCI)
+  logical(kind=iwp), intent(in) :: KeyPRSD
   call SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
 end subroutine CI_PrWF
 
@@ -288,7 +328,7 @@ end subroutine CI_ReOrd_Orig
 !> The walk (step vector) of a configuration with the closed shells ICL,
 !> open shells IOP and their spin coupling ISPIN (STEPVEC).
 subroutine CI_StepVec(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
-  integer(kind=iwp), intent(in) :: NCL, NOP, NORB, ICL(NCL), IOP(NOP), ISPIN(NOP)
+  integer(kind=iwp), intent(in) :: NCL, ICL(NCL), NOP, IOP(NOP), ISPIN(NOP), NORB
   integer(kind=iwp), intent(out) :: IWALK(NORB)
   call STEPVEC(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
 end subroutine CI_StepVec
@@ -388,7 +428,6 @@ end subroutine CI_Space_Free
 
 !> Stop a program that cannot yet treat a GAS reference wave function.
 subroutine CI_No_GAS(ProgName)
-  use Definitions, only: u6
   character(len=*), intent(in) :: ProgName
   character(len=len(ProgName)) :: Name
   Name = ProgName

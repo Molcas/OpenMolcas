@@ -26,9 +26,9 @@ use Definitions, only: u6
 implicit none
 real(kind=wp), intent(_OUT_) :: XINT(*)
 integer(kind=iwp), intent(in) :: ITP, ISM, JTP, JSM, KTP, KSM, LTP, LSM, IKSM, JLSM, ICTL, ieaw
-integer(kind=iwp) :: iXChng, iCoul
+integer(kind=iwp) :: iCoul, iXChng
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: nI, nK, nIK, nJ, nL, nJL, nIJ, nKL
+integer(kind=iwp) :: nI, nIJ, nIK, nJ, nJL, nK, nKL, nL
 #endif
 
 !write(u6,*) 'square in getint_td',square

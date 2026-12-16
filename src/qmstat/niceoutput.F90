@@ -27,18 +27,18 @@ character(len=40) :: Word1, Word2, Word3
 
 ! Make sure that the string is of correct length.
 
-if (len_trim(EelP) /= 3) then
+if (len_trim(EelP,kind=iwp) /= 3) then
   write(u6,*) 'Illegal call to NiceOutPut'
   call Quit(_RC_INTERNAL_ERROR_)
 end if
 
 ! Check what type of output that is requested.
 
-Eq = index(EelP,'E') /= 0
-Pr = index(EelP,'P') /= 0
-It = index(EelP,'I') /= 0
-Cl = index(EelP,'C') /= 0
-Qu = index(EelP,'Q') /= 0
+Eq = index(EelP,'E',kind=iwp) /= 0
+Pr = index(EelP,'P',kind=iwp) /= 0
+It = index(EelP,'I',kind=iwp) /= 0
+Cl = index(EelP,'C',kind=iwp) /= 0
+Qu = index(EelP,'Q',kind=iwp) /= 0
 
 ! Start printing!
 

@@ -21,7 +21,7 @@ subroutine STRINF()
 ! /STRINP/,/STINF/,/STRBAS/ and string information in STIN
 
 use Str_Info, only: ISTAC, IUNIQMP, IUNIQTP, MNRS1, MNRS3, MXRS1, MXRS3, NELEC, NOCTYP, NSTFTP, NSTTYP, STR
-use MCLR_Lucia_Data, only: NACOB, NORB1, NORB2, NORB3, nSym => L_nSym
+use MCLR_Lucia_Data, only: L_nSym, NACOB, NORB1, NORB2, NORB3
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxINT
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
@@ -62,11 +62,11 @@ end do
 do ITYP=1,NSTTYP
   if (IUNIQTP(ITYP) == ITYP) then
     call NSTRSO_MCLR(NELEC(ITYP),NORB1,NORB2,NORB3,MNRS1(ITYP),MXRS1(ITYP),MNRS3(ITYP),MXRS3(ITYP),KFREEL,Str(ITYP)%NSTSO, &
-                     NOCTYP(ITYP),nSym,ITYP)
+                     NOCTYP(ITYP),L_nSym,ITYP)
     ! Corresponding offset array
-    call ZBASE(Str(ITYP)%NSTSO,Str(ITYP)%ISTSO,nSym*NOCTYP(ITYP))
+    call ZBASE(Str(ITYP)%NSTSO,Str(ITYP)%ISTSO,L_nSym*NOCTYP(ITYP))
     ! Symmetry and class index for each string
-    call ZSMCL(nSym,NOCTYP(ITYP),Str(ITYP)%NSTSO,Str(ITYP)%STSM,Str(ITYP)%STCL)
+    call ZSMCL(L_nSym,NOCTYP(ITYP),Str(ITYP)%NSTSO,Str(ITYP)%STSM,Str(ITYP)%STCL)
   end if
 end do
 
@@ -74,8 +74,8 @@ end do
 
 do ITYP=1,NSTTYP
   if (IUNIQTP(ITYP) == ITYP) &
-    call GENSTR_MCLR(NELEC(ITYP),MNRS1(ITYP),MXRS1(ITYP),MNRS3(ITYP),MXRS3(ITYP),Str(ITYP)%ISTSO,NOCTYP(ITYP),nSym,Str(ITYP)%Z, &
-                     KFREEL,Str(ITYP)%STREO,Str(ITYP)%OCSTR,KFREEL(1+NOCTYP(ITYP)*nSym),ITYP)
+    call GENSTR_MCLR(NELEC(ITYP),MNRS1(ITYP),MXRS1(ITYP),MNRS3(ITYP),MXRS3(ITYP),Str(ITYP)%ISTSO,NOCTYP(ITYP),L_nSym,Str(ITYP)%Z, &
+                     KFREEL,Str(ITYP)%STREO,Str(ITYP)%OCSTR,KFREEL(1+NOCTYP(ITYP)*L_nSym),ITYP)
 end do
 
 ! 8 Internal annihilation arrays between types of strings
@@ -125,7 +125,5 @@ do ITYP=1,NSTTYP
   end if
 end do
 call mma_deallocate(KFREEL)
-
-return
 
 end subroutine STRINF

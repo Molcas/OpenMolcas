@@ -528,13 +528,13 @@ character _NO_INTENT_ :: cmach
 dlamch = lb_dlamch(cmach)
 end function dlamch
 
-subroutine dlamrg(n1,n2,a,dtrd1,dtrd2,index)
+subroutine dlamrg(n1,n2,a,dtrd1,dtrd2,index_)
 use link_blas, only: lb_dlamrg
 use Definitions, only: BLASInt, BLASR8
 implicit none
-integer(kind=BLASInt) _NO_INTENT_ :: n1, n2, dtrd1, dtrd2, index(*)
+integer(kind=BLASInt) _NO_INTENT_ :: n1, n2, dtrd1, dtrd2, index_(*)
 real(kind=BLASR8) _NO_INTENT_ :: a(*)
-call lb_dlamrg(n1,n2,a,dtrd1,dtrd2,index)
+call lb_dlamrg(n1,n2,a,dtrd1,dtrd2,index_)
 end subroutine dlamrg
 
 function dlaneg(n,d,lld,sigma,pivmin,r)

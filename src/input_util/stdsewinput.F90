@@ -75,13 +75,13 @@ do
   Key = STDINP(iSTDINP)
   BSLbl = Key(1:80)
   !call UpCase(BSLbl)
-  LenBSL = len(BSLbl)
+  LenBSL = len(BSLbl,kind=iwp)
   Last = iCLast(BSLbl,LenBSL)
-  Indx = index(BSLbl,'/')
+  Indx = index(BSLbl,'/',kind=iwp)
   if (Indx == 0) then
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
-      ib = index(Basis_lib,' ')-1
+      ib = index(Basis_lib,' ',kind=iwp)-1
       if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS',' ')
       Fname = Basis_lib(1:ib)//'/basis_library'
     else
@@ -99,14 +99,14 @@ do
     dbsc(nCnttp)%Bsl = BSLbl(1:Indx-1)
   end if
 
-  n = index(dbsc(nCnttp)%Bsl,' ')
+  n = index(dbsc(nCnttp)%Bsl,' ',kind=iwp)
   dbsc(nCnttp)%Bsl(n:n+5) = '.....'
 
   if (Show .and. (nPrint(2) >= 6)) then
     write(LuWr,*)
     write(LuWr,*)
     write(LuWr,'(1X,A,I5,A,A)') 'Basis Set ',nCnttp,' Label: ',BSLbl(1:Indx-1)
-    write(LuWr,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' '))
+    write(LuWr,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' ',kind=iwp))
   end if
 
   jShll = iShll
@@ -158,7 +158,7 @@ do
   KWord = ''
   KWord(1:Indx-1) = BSLbl(1:Indx-1)
   call UpCase(KWord)
-  if (index(KWord,'6-31G') /= 0) then
+  if (index(KWord,'6-31G',kind=iwp) /= 0) then
     iSh = jShll+3
     if (iSh <= iShll) then
       Shells(iSh)%Transf = .false.
@@ -195,7 +195,7 @@ do
       write(LuWr,*) '        MxAtom=',MxAtom
       call Quit_OnUserError()
     end if
-    iend = index(KWord,' ')
+    iend = index(KWord,' ',kind=iwp)
     if (iEnd > LENIN+1) write(u6,*) 'Warning: the label ',KWord(1:iEnd),' will be truncated to ',LENIN,' characters!'
     dc(mdc+nCnt)%LblCnt = KWord(1:min(LENIN,iend-1))
     dbas = trim(dc(mdc+nCnt)%LblCnt(1:LENIN))
@@ -209,7 +209,7 @@ do
     !write(u6,*) line
     read(Line,*)
     read(Line(6:),*) (Buffer(iOff+i),i=0,2) ! CGGn
-    if (index(KWord,'ANGSTROM') /= 0) then
+    if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
       do i=0,2
         Buffer(iOff+i) = Buffer(iOff+i)/Angstrom
       end do

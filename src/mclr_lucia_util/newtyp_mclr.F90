@@ -81,6 +81,4 @@ call GTSTTP_1(OUTCLS,IEL1,IEL3,OUTTP)
 write(u6,*) ' NEWTYP, OUTCLS, OUTTP ',OUTCLS,OUTTP
 #endif
 
-return
-
 end subroutine NEWTYP_MCLR

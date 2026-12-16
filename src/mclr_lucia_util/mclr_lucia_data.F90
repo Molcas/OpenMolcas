@@ -48,8 +48,6 @@ integer(kind=iwp) :: i1, I12, IACTI(MXPICI), iAllo = 0, iAnders, IASTFI(MXPICI),
                      MXSB, MXSOOB, NACOB, NAELCI(MXPICI), NBELCI(MXPICI), NCNASM(MXPCSM), NCNFTP(MXPCTP,MXPCSM), NCPCNT(MXPCTP), &
                      NCSASM(MXPCSM), NCSFTP(MXPCTP), NDPCNT(MXPCTP), NDTASM(MXPCSM), NELCI(MXPICI), NICISP, NOBPT(MXPR4T+6), &
                      NOBPTS(MXPR4T+6,MXPOBS), NOCOB, NOCSF, NOPART, NORB1, NORB2, NORB3, NTOOB, NTSOB(3,MXPOBS), NTYP
-real(kind=wp) :: PSSIGN, XISPSM(MXPCSM,MXPICI) = Zero
-logical(kind=iwp) :: square = .false.
 ! The CI space, the copies of the arguments of MCLR_Lucia_Init (the copy
 ! of Lucia uses no data of the programs): symmetries, orbitals, inactive
 ! and active orbitals and RAS spaces per symmetry, holes in RAS1 and
@@ -57,12 +55,14 @@ logical(kind=iwp) :: square = .false.
 ! state, CSFs per symmetry
 integer(kind=iwp) :: L_iSpin = 0, L_nActEl = 0, L_nAsh(8) = 0, L_nCSF(8) = 0, L_nElec3 = 0, L_nHole1 = 0, L_nIsh(8) = 0, &
                      L_nOrb(8) = 0, L_nRs1(8) = 0, L_nRs2(8) = 0, L_nRs3(8) = 0, L_nSym = 0, L_STSym = 0
+real(kind=wp) :: PSSIGN, XISPSM(MXPCSM,MXPICI) = Zero
+logical(kind=iwp) :: square = .false.
 character(len=8) :: FNCSF2SD = 'REORD'
 integer(kind=iwp), allocatable :: pINT1(:)
 real(kind=wp), pointer :: KAIN1(:), KINT2(:), KINT2A(:)
 
-public :: FNCSF2SD, i1, I12, IACTI, iAllo, iAnders, IASTFI, IBSO, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, IREFSM, IREOTS, ISMFTO, &
-          IST, ITSOB, KAIN1, KINT2, KINT2A, lconf, lldet, LUCSF2SD, MAXI, MAXK, MAXOP, MINOP, MNR1IC, MNR3IC, MS2, MS2P, MULTSP, &
+public :: FNCSF2SD, i1, I12, IACTI, iAllo, iAnders, IASTFI, IBSO, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, IREFSM, IREOTS, ISMFTO, IST, &
+          ITSOB, KAIN1, KINT2, KINT2A, lconf, lldet, LUCSF2SD, MAXI, MAXK, MAXOP, MINOP, MNR1IC, MNR3IC, MS2, MS2P, MULTSP, &
           MXINKA, MXPCSM, MXPNGAS, MXR1IC, MXR3IC, MXSB, MXSOOB, NACOB, NAELCI, NBELCI, NCNASM, NCNFTP, NCPCNT, NCSASM, NCSFTP, &
           NDPCNT, NDTASM, NELCI, NICISP, NOBPT, NOBPTS, NOCOB, NOCSF, NOPART, NORB1, NORB2, NORB3, NTOOB, NTSOB, NTYP, pINT1, &
           PSSIGN, square, XISPSM

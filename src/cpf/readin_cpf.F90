@@ -74,7 +74,7 @@ NVALT = 0
 NVIRT = 0
 NORBT = 0
 NBAST = 0
-do I=1,size(IROW)
+do I=1,size(IROW,kind=iwp)
   IROW(I) = nTri_Elem(I-1)
 end do
 nTit = 0
@@ -99,7 +99,7 @@ do
     call UpCase(Command)
     if (Command(1:1) == '*') cycle
     jCmd = 0
-    do iCmd=1,size(Cmd)
+    do iCmd=1,size(Cmd,kind=iwp)
       if (Command == Cmd(iCmd)) jCmd = iCmd
     end do
   end if
@@ -119,7 +119,7 @@ do
         call UpCase(Command)
         if (Command(1:1) == '*') cycle
         jCmd = 0
-        do iCmd=1,size(Cmd)
+        do iCmd=1,size(Cmd,kind=iwp)
           if (Command == Cmd(iCmd)) jCmd = iCmd
         end do
         if (jCmd /= 0) exit

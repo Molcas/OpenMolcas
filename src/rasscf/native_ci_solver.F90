@@ -33,7 +33,18 @@
 module Native_CI_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Problem_t, AS_Solver_t
-use Definitions, only: wp, iwp
+use rasscf_global, only: CMSStartMat, ENER, IADR15, ICIONLY, ICMSP, iRotPsi, ITER, ITERCI, IXMSP, lRoots, NAC, NACPR2, NCONF, PrwThr
+use rasscf_files, only: JOBIPH
+use output_ras, only: IPRLOC
+use CI_Input, only: iDoGAS, ISPIN, NACTEL, STSYM
+use wadr, only: CMO, FA, FI, FMO, TUVX
+use PrintLevel, only: DEBUG, USUAL
+use CI_Lib, only: CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Sigma
+use Para_Info, only: nProcs
+use BLAS_wrappers, only: ddot_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -59,6 +70,13 @@ contains
   procedure :: save_state => Native_Save_State
   procedure :: restore_state => Native_Restore_State
   procedure :: finalize => Native_Finalize
+  procedure :: ci_length => Native_CI_Length
+  procedure :: ci_no_access => Native_CI_No_Access
+  procedure :: get_ci_vector => Native_Get_CI_Vector
+  procedure :: put_ci_vector => Native_Put_CI_Vector
+  procedure :: ci_sigma => Native_CI_Sigma
+  procedure :: ci_hdiag => Native_CI_HDiag
+  procedure :: ci_transition_rdms => Native_CI_Transition_RDMs
 end type Native_CI_solver_t
 
 !> The CI space of the CI library (RASSCF has one)
@@ -69,13 +87,12 @@ public :: Native_CI_solver_t
 contains
 
 subroutine Native_Setup(this,Problem,Options,iRc)
-  use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   character(len=*), intent(in) :: Options(:)
   integer(kind=iwp), intent(out) :: iRc
   iRc = 0
-  if (size(Options) > 0) then
+  if (size(Options,kind=iwp) > 0) then
     write(u6,'(1X,A)') 'The CI of RASSCF takes no RGINput options'
     iRc = 1
   end if
@@ -85,9 +102,6 @@ end subroutine Native_Setup
 
 subroutine Native_Solve(this,Problem,Energy,Info)
   use CMS, only: CMSGiveOpt, iCMSOpt
-  use wadr, only: CMO, FA, FI, TUVX
-  use rasscf_global, only: CMSStartMat, ENER, ICMSP, iRotPsi, ITER, ITERCI, IXMSP, lRoots
-  use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -96,7 +110,7 @@ subroutine Native_Solve(this,Problem,Energy,Info)
 
   ! Davidson diagonalization (energies in ENER, iterations in ITERCI)
   ! with the integrals of the problem (h1: FMO, g2: TUVX layout)
-  call DavCtl(size(Problem%h1),Problem%h1,size(Problem%g2),Problem%g2,Problem%Stage)
+  call DavCtl(size(Problem%h1,kind=iwp),Problem%h1,size(Problem%g2,kind=iwp),Problem%g2,Problem%Stage)
 
   ! At the final stage: rotate the states if requested
   if (Problem%Stage == 2) then
@@ -132,14 +146,7 @@ end subroutine Native_Solve
 subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
   use RAS_CI_Dens, only: RAS_PDMs
   use sxci, only: IDXSX
-  use CI_Input, only: iDoGAS, NACTEL
   use CI_Lib_Info, only: CI_Lib_Space
-  use rasscf_global, only: IADR15, NAC, NACPR2, NCONF
-  use rasscf_files, only: JOBIPH
-  use PrintLevel, only: DEBUG
-  use output_ras, only: IPRLOC
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -163,7 +170,18 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
     this%iState_Next = this%iState_Next+1
   end if
   if (IPRLOC(3) >= DEBUG) call DVcPrt('CI-Vec in CI step',' ',CIVEC,nConf)
-  if (NAC >= 1) call RAS_PDMs(CIVEC,size(CIVEC),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+  if (NAC >= 1) then
+    if (NACTEL == 0) then
+      ! the empty active space: no density (NACTEL is the number of active
+      ! electrons of the state, CI_Lib_Space(iSpace)%nActEl, which DAVCTL tests)
+      D(1:NAC**2) = Zero
+      DS(1:NAC**2) = Zero
+      P(1:NACPR2) = Zero
+      PA(1:NACPR2) = Zero
+    else
+      call RAS_PDMs(CIVEC,size(CIVEC,kind=iwp),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+    end if
+  end if
   if ((CI_Lib_Space(iSpace)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
   call mma_deallocate(CIVEC)
 end subroutine Native_State_RDMs
@@ -178,9 +196,6 @@ end function Yes
 !> The reference is the CI vector of the RF root of an earlier iteration
 !> (or calculation), kept on the runfile
 function Native_Has_Reference(this) result(Has)
-  use rasscf_global, only: NCONF
-  use BLAS_wrappers, only: ddot_
-  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Has
   integer(kind=iwp) :: mConf
@@ -195,10 +210,6 @@ function Native_Has_Reference(this) result(Has)
 end function Native_Has_Reference
 
 function Native_Reference_Overlap(this,iState) result(q)
-  use rasscf_global, only: IADR15, NCONF
-  use rasscf_files, only: JOBIPH
-  use BLAS_wrappers, only: ddot_
-  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp) :: q
@@ -216,9 +227,6 @@ function Native_Reference_Overlap(this,iState) result(q)
 end function Native_Reference_Overlap
 
 subroutine Native_Store_Reference(this,iState)
-  use rasscf_global, only: IADR15, NCONF
-  use rasscf_files, only: JOBIPH
-  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: i, jDisk
@@ -236,9 +244,6 @@ end subroutine Native_Store_Reference
 !> Keep a copy of the CI vectors of all roots (JOBIPH, IADR15(4)): the next
 !> CI step starts from them (DavCtl reads its start vectors there)
 function Native_Save_State(this) result(Done)
-  use rasscf_global, only: IADR15, lRoots, NCONF
-  use rasscf_files, only: JOBIPH
-  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Done
   integer(kind=iwp) :: i, jDisk
@@ -253,14 +258,12 @@ end function Native_Save_State
 
 !> Write the saved CI vectors back to JOBIPH (the copy is kept)
 function Native_Restore_State(this) result(Done)
-  use rasscf_global, only: IADR15, lRoots, NCONF
-  use rasscf_files, only: JOBIPH
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Done
   integer(kind=iwp) :: i, jDisk
   Done = allocated(this%Saved_CI)
   if (.not. Done) return
-  Done = (size(this%Saved_CI,1) == nConf) .and. (size(this%Saved_CI,2) == lRoots)
+  Done = (size(this%Saved_CI,1,kind=iwp) == nConf) .and. (size(this%Saved_CI,2,kind=iwp) == lRoots)
   if (.not. Done) return
   jDisk = IADR15(4)
   do i=1,lRoots
@@ -270,7 +273,6 @@ end function Native_Restore_State
 
 !> At the end of the calculation: free the saved state
 subroutine Native_Finalize(this,Problem)
-  use stdalloc, only: mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   call mma_deallocate(this%Saved_CI,safe='*')
@@ -278,29 +280,125 @@ subroutine Native_Finalize(this,Problem)
   unused_var(Problem)
 end subroutine Native_Finalize
 
+!> CI operations (AS_Solver): the CSF vectors of the lRoots roots on JOBIPH
+!> (IADR15(4), one after the other), in the basis of the CI library; one
+!> process only (each process keeps its own JOBIPH copy: not covered yet),
+!> else 0 = no access
+function Native_CI_Length(this) result(n)
+  class(Native_CI_solver_t), intent(in) :: this
+  integer(kind=iwp) :: n
+  n = 0
+  if (nProcs == 1) n = NCONF
+  unused_var(this)
+end function Native_CI_Length
+
+!> Why there is no access (ci_length = 0)
+function Native_CI_No_Access(this) result(Why)
+  class(Native_CI_solver_t), intent(in) :: this
+  character(len=80) :: Why
+  Why = ''
+  if (nProcs > 1) Why = 'the CI operations of the native CI solver are not available in parallel runs'
+  unused_var(this)
+end function Native_CI_No_Access
+
+!> The CI vector of root iState from JOBIPH
+function Native_Get_CI_Vector(this,iState,c) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(out) :: c(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: jDisk
+  Done = Native_CI_Access(this,iState,size(c,kind=iwp),jDisk)
+  if (Done) call DDafile(JOBIPH,2,c,NCONF,jDisk)
+end function Native_Get_CI_Vector
+
+!> c becomes the CI vector of root iState on JOBIPH (the start vector of the next CI)
+function Native_Put_CI_Vector(this,iState,c) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(in) :: c(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: jDisk
+  real(kind=wp), allocatable :: Buf(:)
+  Done = Native_CI_Access(this,iState,size(c,kind=iwp),jDisk)
+  if (.not. Done) return
+  ! DDafile takes an intent(inout) buffer: a copy keeps c intent(in)
+  call mma_allocate(Buf,NCONF,Label='PutCI_Buf')
+  Buf(:) = c(:)
+  call DDafile(JOBIPH,1,Buf,NCONF,jDisk)
+  call mma_deallocate(Buf)
+end function Native_Put_CI_Vector
+
+!> Access check for root iState with a vector of length n, and the disk
+!> address of that root on JOBIPH (the roots before it skipped)
+function Native_CI_Access(this,iState,n,jDisk) result(Ok)
+  class(Native_CI_solver_t), intent(in) :: this
+  integer(kind=iwp), intent(in) :: iState, n
+  integer(kind=iwp), intent(out) :: jDisk
+  logical(kind=iwp) :: Ok
+  integer(kind=iwp) :: i
+  real(kind=wp) :: Dum(1)
+  jDisk = IADR15(4)
+  Ok = (this%ci_length() > 0) .and. (n == NCONF) .and. (iState >= 1) .and. (iState <= lRoots)
+  if (.not. Ok) return
+  do i=1,iState-1
+    call DDafile(JOBIPH,0,Dum,NCONF,jDisk)
+  end do
+end function Native_CI_Access
+
+!> s = H c with the operator (h1, g2) in the layout of Problem%h1/g2: the
+!> sigma vector of the CI library (CI_Lib_Sigma, as David5 computes it)
+function Native_CI_Sigma(this,h1,g2,c,s) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:), c(:)
+  real(kind=wp), intent(out) :: s(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(c,kind=iwp) == NCONF) .and. (size(s,kind=iwp) == NCONF)
+  if (.not. Done) return
+  call CI_Lib_Sigma(iCI,0,STSYM,STSYM,.false.,.true.,size(h1,kind=iwp),h1,size(g2,kind=iwp),g2,NCONF,c,NCONF,s)
+end function Native_CI_Sigma
+
+!> The diagonal of the operator (h1, g2): the configuration average DavCtl
+!> preconditions with (CI_Lib_Diag)
+function Native_CI_HDiag(this,h1,g2,d) result(Done)
+  use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: h1(:), g2(:)
+  real(kind=wp), intent(out) :: d(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(d,kind=iwp) == NCONF)
+  if (.not. Done) return
+  call CI_Lib_Diag(iCI,CI_Diag_Cnf_Avg,STSYM,size(h1,kind=iwp),h1,size(g2,kind=iwp),g2,Zero,NCONF,d)
+end function Native_CI_HDiag
+
+!> Transition densities <L|E_tu|R> and <L|E_tu E_vx - delta_uv E_tx|R> (CI_Lib_Dens, square layout)
+function Native_CI_Transition_RDMs(this,L,R,D,P) result(Done)
+  class(Native_CI_solver_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: L(:), R(:)
+  real(kind=wp), intent(out) :: D(:), P(:)
+  logical(kind=iwp) :: Done
+  integer(kind=iwp), parameter :: iCI = 1
+  Done = (this%ci_length() > 0) .and. (size(L,kind=iwp) == NCONF) .and. (size(R,kind=iwp) == NCONF) .and. &
+         (size(D,kind=iwp) >= NAC**2) .and. (size(P,kind=iwp) >= ((NAC**2)*(NAC**2+1))/2)
+  if (.not. Done) return
+  call CI_Lib_Dens(iCI,2,0,STSYM,STSYM,NCONF,L,NCONF,R,size(D,kind=iwp),D,size(P,kind=iwp),P)
+end function Native_CI_Transition_RDMs
+
 !> At the final stage reorder the CI vectors to the split-graph GUGA
 !> conventions, save and print them.
 subroutine Native_Finish_Iteration(this,Problem)
   use input_ras, only: Key
-  use rasscf_global, only: ENER, IADR15, ICIONLY, ITER, lRoots, NAC, NCONF, PrwThr
   use Orbital_Spaces, only: NISH
-  use CI_Input, only: ISPIN, STSYM
   use CI_Lib_States, only: CI_PrWF
   use CI_Lib_Core, only: CI_Lib_Basis_To_File
-  use rasscf_files, only: JOBIPH
-  use PrintLevel, only: DEBUG, USUAL
-  use output_ras, only: IPRLOC
 # ifdef _HDF5_
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_cicoef
 # endif
-  use wadr, only: CMO, FMO, TUVX
   use Shannon_Monitor, only: CISha, EntBrief, EntNO, ShanMode, USha
   use Orbital_Entropy_Mod, only: Orbital_Entropy
-  use Shannon_Optimize_Mod, only: Shannon_Optimize
-  use Shannon_Trunc_Mod, only: Shannon_Trunc, Shannon_Trunc_Rot
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   integer(kind=iwp) :: i, iDisk, iPrLev, jDisk, LuVecDet
@@ -333,9 +431,10 @@ subroutine Native_Finish_Iteration(this,Problem)
     ! or the input orbitals for CIONLY), in the basis of the CI library
     if (Key('CITR') .and. (lRoots == 1)) then
       if (ICIONLY /= 0) then
-        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'input orbitals (CIONLY)')
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX,'input orbitals (CIONLY)')
       else
-        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'natural orbitals of the final CI')
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX, &
+                           'natural orbitals of the final CI')
       end if
     end if
     ! to the split-graph order of the files
@@ -376,7 +475,7 @@ subroutine Native_Finish_Iteration(this,Problem)
       if (lRoots == 1) then
         call Shannon_Optimize(iSpace,STSYM,CIV,nConf,CMO)
         if (Key('CITR') .and. allocated(CISha)) then
-          call Shannon_Trunc_Rot(iSpace,STSYM,nConf,CISha,NAC,USha,size(FMO),FMO,size(TUVX),TUVX)
+          call Shannon_Trunc_Rot(iSpace,STSYM,nConf,CISha,NAC,USha,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX)
           call mma_deallocate(CISha)
           call mma_deallocate(USha)
         end if

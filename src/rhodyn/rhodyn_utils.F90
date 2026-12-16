@@ -75,9 +75,9 @@ subroutine removeLineAndColumnZ(a,remLCarray)
   logical(kind=iwp), allocatable :: mask(:,:)
 
   ! sizes
-  n = size(a,1)
-  m = size(a,2)
-  k = size(remLCarray)
+  n = size(a,1,kind=iwp)
+  m = size(a,2,kind=iwp)
+  k = size(remLCarray,kind=iwp)
   call mma_allocate(mask,n,m,label='mask')
   ! mask creation
   l = 0
@@ -113,9 +113,9 @@ subroutine removeLineAndColumnR(a,remLCarray)
   logical(kind=iwp), allocatable :: mask(:,:)
 
   ! sizes
-  n = size(a,1)
-  m = size(a,2)
-  k = size(remLCarray)
+  n = size(a,1,kind=iwp)
+  m = size(a,2,kind=iwp)
+  k = size(remLCarray,kind=iwp)
   call mma_allocate(mask,n,m,label='a')
   ! mask creation
   l = 0
@@ -151,9 +151,9 @@ subroutine removeColumnZ(a,remCarray)
   logical(kind=iwp), allocatable :: mask(:,:)
 
   ! sizes
-  n = size(a,1)
-  m = size(a,2)
-  k = size(remCarray)
+  n = size(a,1,kind=iwp)
+  m = size(a,2,kind=iwp)
+  k = size(remCarray,kind=iwp)
   call mma_allocate(mask,n,m,label='mask')
   ! mask creation
   l = 0
@@ -187,9 +187,9 @@ subroutine removeColumnR(a,remCarray)
   logical(kind=iwp), allocatable :: mask(:,:)
 
   ! sizes
-  n = size(a,1)
-  m = size(a,2)
-  k = size(remCarray)
+  n = size(a,1,kind=iwp)
+  m = size(a,2,kind=iwp)
+  k = size(remCarray,kind=iwp)
   call mma_allocate(mask,n,m,label='mask')
   ! mask creation
   l = 0
@@ -229,15 +229,15 @@ subroutine transformZ(a,u,b,order)
   else
     order_ = .true.
   end if
-  m = size(u,1)
-  n = size(u,2)
+  m = size(u,1,kind=iwp)
+  n = size(u,2,kind=iwp)
   if (order_) then
-    ASSERT(m == size(a,1))
+    ASSERT(m == size(a,1,kind=iwp))
     call mma_allocate(temp,n,m,label='temp')
     call mult(u,a,temp,.true.,.false.)
     call mult(temp,u,b,.false.,.false.)
   else
-    ASSERT(n == size(a,1))
+    ASSERT(n == size(a,1,kind=iwp))
     call mma_allocate(temp,m,n,label='temp')
     call mult(u,a,temp,.false.,.false.)
     call mult(temp,u,b,.false.,.true.)
@@ -263,15 +263,15 @@ subroutine transformR(a,u,b,order)
   else
     order_ = .true.
   end if
-  m = size(u,1)
-  n = size(u,2)
+  m = size(u,1,kind=iwp)
+  n = size(u,2,kind=iwp)
   if (order_) then
-    ASSERT(m == size(a,1))
+    ASSERT(m == size(a,1,kind=iwp))
     call mma_allocate(temp,n,m,label='temp')
     call mult(u,a,temp,.true.,.false.)
     call mult(temp,u,b,.false.,.false.)
   else
-    ASSERT(n == size(a,1))
+    ASSERT(n == size(a,1,kind=iwp))
     call mma_allocate(temp,m,n,label='temp')
     call mult(u,a,temp,.false.,.false.)
     call mult(temp,u,b,.false.,.true.)

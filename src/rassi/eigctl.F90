@@ -1529,7 +1529,7 @@ end if
 
 ! Add it to the total
 
-I2TOT = count(SECORD(:) == 1)
+I2TOT = count(SECORD(:) == 1,kind=iwp)
 if (I2TOT >= 1) then
   if (SECORD(1) == 0) write(u6,*) 'Magnetic-dipole - magnetic-dipole not included'
   if (SECORD(2) == 0) write(u6,*) 'Electric-quadrupole - electric-quadrupole not included'
@@ -1955,6 +1955,12 @@ if (DYSO) then
   end do ! I
   call CollapseOutput(0,'Dyson amplitudes Biorth. corrected (spin-free states):')
   write(u6,*)
+  ! for the checkfile: the Dyson intensities of all pairs of input states
+  do J=2,NSTATE
+    do I=1,J-1
+      call Add_Info('DYSON_SF',[DYSAMPS2(I,J)**2],1,6)
+    end do
+  end do
   call mma_deallocate(DYSAMPS2)
 end if
 ! +++ J. Norell

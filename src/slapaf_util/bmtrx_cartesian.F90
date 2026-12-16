@@ -37,7 +37,7 @@ real(kind=wp), allocatable :: Degen2(:), EVec(:), Hi(:,:), iHi(:)
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
 call RecPrt('BMtrx_Cartesian: TRVec',' ',TRVec,nDimBC,mTR)
-call RecPrt('BMtrx_Cartesian: Degen',' ',Degen,3,size(Degen,2))
+call RecPrt('BMtrx_Cartesian: Degen',' ',Degen,3,size(Degen,2,kind=iwp))
 call RecPrt('BMtrx_Cartesian: Hss_x',' ',Hss_x,3*mTtAtm,3*mTtAtm)
 #endif
 
@@ -51,7 +51,7 @@ call RecPrt('BMtrx_Cartesian: Hss_x',' ',Hss_x,3*mTtAtm,3*mTtAtm)
 if (Redundant) then
   nQQ = nDimBC
   if (allocated(qInt)) then
-    if (size(qInt,1) /= nQQ) then
+    if (size(qInt,1,kind=iwp) /= nQQ) then
       call mma_deallocate(qInt)
       call mma_deallocate(dqInt)
     end if
@@ -63,7 +63,7 @@ if (Redundant) then
     dqInt(:,:) = Zero
   end if
   if (allocated(dqInt_Aux)) then
-    if (size(dqInt_Aux,1) /= nQQ) call mma_deallocate(dqInt_Aux)
+    if (size(dqInt_Aux,1,kind=iwp) /= nQQ) call mma_deallocate(dqInt_Aux)
   end if
   if ((.not. allocated(dqInt_Aux)) .and. (nSet > 1)) then
     call mma_allocate(dqInt_Aux,nQQ,MaxItr,nSet-1,Label='dqInt_Aux')
@@ -214,7 +214,7 @@ else
 
   nQQ = nDimBC-mTR
   if (allocated(qInt)) then
-    if (size(qInt,1) /= nQQ) then
+    if (size(qInt,1,kind=iwp) /= nQQ) then
       call mma_deallocate(qInt)
       call mma_deallocate(dqInt)
     end if
@@ -226,7 +226,7 @@ else
     dqInt(:,:) = Zero
   end if
   if (allocated(dqInt_Aux)) then
-    if (size(dqInt_Aux,1) /= nQQ) call mma_deallocate(dqInt_Aux)
+    if (size(dqInt_Aux,1,kind=iwp) /= nQQ) call mma_deallocate(dqInt_Aux)
   end if
   if ((.not. allocated(dqInt_Aux)) .and. (nSet > 1)) then
     call mma_allocate(dqInt_Aux,nQQ,MaxItr,nSet-1,Label='dqInt_Aux')

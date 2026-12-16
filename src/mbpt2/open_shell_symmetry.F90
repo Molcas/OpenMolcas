@@ -17,15 +17,15 @@ module Open_Shell_Symmetry
 ! Conventional metrics and transformed vectors are replicated: computation
 ! is distributed. This is an in-core implementation, with memory checks.
 
-use MBPT2_RdInp, only: RdInp
-use MBPT2_Global, only: MBPT2_All_Finite
+use UMP2_Global, only: nSym, OpenShell_Print_Banner, OpenShell_Publish_Energy, OpenShell_Read_OneHam, OpenShell_SyncError, &
+                       SymFrozen, SymOcc, UMP2_Clean
 use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-use Constants, only: Zero, One, Three, Four, Five, Eleven, Half
-use Definitions, only: wp, iwp, u6, RtoB
+use Constants, only: Zero, One, Three, Four, Five, Ten, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -35,7 +35,7 @@ real(kind=wp) :: eref, singles(2)
 logical(kind=iwp) :: cho, restricted
 character(len=256) :: message
 integer(kind=iwp), allocatable :: pairindex(:,:), qindex(:,:,:), symorb(:)
-real(kind=wp), allocatable :: coeff(:,:,:), density(:,:,:), eps(:,:), fock(:,:,:), hcore(:,:), overlap(:,:)
+real(kind=wp), allocatable :: coeff(:,:,:), density(:,:,:), eps(:,:), fock(:,:,:), hcore(:,:)
 ! Pair ordering matches ORDINT: high-irrep AO outer, low-irrep AO inner.
 type Pair_Block
   integer(kind=iwp) :: np = 0, nq = 0, nlocal = 0, nglobal = 0, voff = 0
@@ -51,9 +51,10 @@ contains
 subroutine Open_Shell_Symmetry_Driver(method,ireturn)
   character(len=*), intent(in) :: method
   integer(kind=iwp), intent(out) :: ireturn
-  integer(kind=iwp) :: first, g, ierr, iOnce, last, MPIFlag, n, rc, s, spin
+  integer(kind=iwp) :: first, g, ierr, iOnce, last, n, rc, s, spin
   real(kind=wp) :: corr, e(3), total
-  logical(kind=iwp) :: cho_open
+  logical(kind=iwp) :: cho_open, doPrint
+  character(len=40) :: integralTreatment
   real(kind=wp), allocatable :: c(:,:), en(:), f(:,:)
   integer(kind=iwp), external :: iPrintLevel
   logical(kind=iwp), external :: Reduce_Prt
@@ -66,34 +67,24 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
   restricted = (method(1:6) == 'CASSCF') .or. (method(1:6) == 'RASSCF')
   workers = 1
   rankid = 0
-  if (((nProcs > 1) .and. Is_Real_Par())) then
+  if ((nProcs > 1) .and. Is_Real_Par()) then
     workers = nProcs
     rankid = MyRank
   end if
   calculation: do iOnce=1,1
     call ReadReference(ierr)
-    MPIFlag = 0
-    if (ierr /= 0) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) then
-      if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-      ierr = 1
-      message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-    end if
+    call OpenShell_SyncError(ierr,message)
     if (ierr /= 0) exit calculation
     ! RUNFILE records are logically global, but make rank zero authoritative
     ! for all real reference data used by distributed contractions.  This
     ! avoids rank-local RUNFILE state from changing the MPI result.
     call SynchronizeReference()
-    call RdInp(OpenErr=ierr,OpenMessage=message,SymFrozen=frozen(1:ns),SymOcc=occ(1:ns,:))
-    MPIFlag = 0
-    if (ierr /= 0) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) then
-      if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-      ierr = 1
-      message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-    end if
+    call UMP2_Clean()
+    nSym = ns
+    SymOcc(1:ns,:) = occ(1:ns,:)
+    call RdInp(.true.,ierr,message)
+    if (ierr == 0) frozen(1:ns) = SymFrozen(1:ns)
+    call OpenShell_SyncError(ierr,message)
     if (ierr /= 0) exit calculation
     ! Likewise use the root input parse as the single frozen-space definition.
     call SynchronizeFrozen()
@@ -112,16 +103,16 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
       ! Each irrep and spin is diagonalized independently. Occupied and
       ! virtual subspaces never mix, including in degenerate spectra.
       ierr = 0
-      if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
+      if ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) then
         do spin=1,2
           do s=1,ns
             n = bs(s)
             if (n == 0) cycle
             first = off(s)+1
             last = off(s)+n
-            call mma_allocate(c,n,n,label='symmetry semi coefficients')
-            call mma_allocate(f,n,n,label='symmetry semi Fock')
-            call mma_allocate(en,n,label='symmetry semi energies')
+            call mma_allocate(c,n,n,Label='symmetry semi coefficients')
+            call mma_allocate(f,n,n,Label='symmetry semi Fock')
+            call mma_allocate(en,n,Label='symmetry semi energies')
             c(:,:) = coeff(first:last,first:last,spin)
             f(:,:) = fock(first:last,first:last,spin)
             call ROMP2_Semicanonical(c,f,n,occ(s,spin),frozen(s),en,corr,rc)
@@ -135,29 +126,21 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
           end do
         end do
       end if
-      message = 'Symmetry-block semicanonicalization or singles failed.'
-      MPIFlag = 0
-      if (ierr /= 0) MPIFlag = 1
-      if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-      if (MPIFlag /= 0) then
-        if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-        ierr = 1
-        message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-      end if
+      if (ierr /= 0) message = 'Symmetry-block semicanonicalization or singles failed.'
+      call OpenShell_SyncError(ierr,message)
       if (ierr /= 0) exit calculation
-      if (((nProcs > 1) .and. Is_Real_Par())) then
-        if (.not. ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
+      if ((nProcs > 1) .and. Is_Real_Par()) then
+        if (MyRank /= 0) then
           coeff(:,:,:) = Zero
           eps(:,:) = Zero
           singles(:) = Zero
         end if
-        call GADGOp(coeff(1,1,1),size(coeff),'+')
-        call GADGOp(eps(1,1),size(eps),'+')
+        call GADGOp(coeff(1,1,1),size(coeff,kind=iwp),'+')
+        call GADGOp(eps(1,1),size(eps,kind=iwp),'+')
         call GADGOp(singles(1),2,'+')
       end if
     end if
     call mma_deallocate(hcore,safe='*')
-    call mma_deallocate(overlap,safe='*')
     call mma_deallocate(density,safe='*')
     call mma_deallocate(fock,safe='*')
     call TransformPairs(ierr)
@@ -166,42 +149,25 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
     if (ierr /= 0) exit calculation
     corr = sum(e)+sum(singles)
     total = eref+corr
-    MPIFlag = 0
-    if (.not. MBPT2_All_Finite(total)) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) then
-      message = 'Nonfinite symmetry MP2 total energy.'
-      exit calculation
-    end if
+    call Chk4NAN(1,[total],ierr)
+    if (ierr /= 0) message = 'NaN encountered in symmetry MP2 energy.'
+    call OpenShell_SyncError(ierr,message)
+    if (ierr /= 0) exit calculation
     if (cho_open) then
       call Cho_X_Final(ierr)
       cho_open = .false.
-      message = 'Symmetry Cholesky finalization failed.'
-      MPIFlag = 0
-      if (ierr /= 0) MPIFlag = 1
-      if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-      if (MPIFlag /= 0) then
-        if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-        ierr = 1
-        message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-      end if
+      if (ierr /= 0) message = 'Symmetry Cholesky finalization failed.'
+      call OpenShell_SyncError(ierr,message)
       if (ierr /= 0) exit calculation
     end if
-    if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) .and. (iPL >= 2)) then
-      write(u6,'(/,6X,A)') repeat('*',104)
-      write(u6,'(6X,A)') '*                                               Results                                                *'
-      write(u6,'(6X,A/)') repeat('*',104)
-
-      if (restricted) then
-        write(u6,'(6X,A,T48,A)') 'Method','= Semicanonical ROHF-MBPT(2)'
-      else
-        write(u6,'(6X,A,T48,A)') 'Method','= Canonical UMP2'
-      end if
+    doPrint = ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) .and. (iPL >= 2)
+    if (doPrint) then
       if (cho) then
-        write(u6,'(6X,A,T48,A)') 'Integral treatment','= Symmetry-blocked Cholesky'
+        integralTreatment = 'Symmetry-blocked Cholesky'
       else
-        write(u6,'(6X,A,T48,A)') 'Integral treatment','= Symmetry-blocked conventional'
+        integralTreatment = 'Symmetry-blocked conventional'
       end if
+      call OpenShell_Print_Banner(restricted,trim(integralTreatment))
       if (iPL >= 3) then
         write(u6,'(6X,A,T48,A,8I6)') 'Basis functions per irrep','=',bs(1:ns)
         write(u6,'(6X,A,T48,A,8I6)') 'Alpha occupied per irrep','=',occ(1:ns,1)
@@ -211,27 +177,11 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
         write(u6,'(6X,A,T48,A,8I8)') 'OV pairs per product irrep','=',blocks(1:ns)%nq
         write(u6,'(6X,A)') 'Frozen-core convention: lowest occupied energies within each irrep and spin'
       end if
-
-      if (restricted) then
-        write(u6,'(//6X,A,T48,A,F20.10,A)') 'ROHF reference energy','=',eref,' a.u.'
-        write(u6,'(6X,A,T48,A,F20.10,A)') 'Second-order correlation energy','=',corr,' a.u.'
-        write(u6,'(6X,A,T48,A,F20.10,A)') 'Total ROMP2 energy','=',total,' a.u.'
-      else
-        write(u6,'(//6X,A,T48,A,F20.10,A)') 'UHF reference energy','=',eref,' a.u.'
-        write(u6,'(6X,A,T48,A,F20.10,A)') 'Second-order correlation energy','=',corr,' a.u.'
-        write(u6,'(6X,A,T48,A,F20.10,A)') 'Total UMP2 energy','=',total,' a.u.'
-      end if
-      write(u6,*)
-      call PrintResult(u6,'(6X,A,T50,F19.10)','Total MBPT2 energy',0,'',[total],1)
-      write(u6,*)
     end if
-    call Store_Energies(1,[total],1)
-    call Put_iScalar('mp2prpt',0)
+    call OpenShell_Publish_Energy(restricted,doPrint,eref,corr,total)
     if (restricted) then
-      call Put_cArray('Relax Method','ROMP2   ',8)
       call Add_Info('E_ROMP2',[total],1,8)
     else
-      call Put_cArray('Relax Method','UMP2    ',8)
       call Add_Info('E_MP2',[total],1,8)
     end if
     ireturn = _RC_ALL_IS_WELL_
@@ -261,7 +211,6 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
   call mma_deallocate(pairindex,safe='*')
   call mma_deallocate(qindex,safe='*')
   call mma_deallocate(hcore,safe='*')
-  call mma_deallocate(overlap,safe='*')
   call mma_deallocate(density,safe='*')
   call mma_deallocate(fock,safe='*')
 end subroutine Open_Shell_Symmetry_Driver
@@ -269,61 +218,40 @@ end subroutine Open_Shell_Symmetry_Driver
 function MemoryOK(elements)
   logical(kind=iwp) :: MemoryOK
   real(kind=wp), intent(in) :: elements
-  integer(kind=iwp) :: available, element_limit, MPIFlag
+  integer(kind=iwp) :: available, MPIFlag
   call mma_maxDBLE(available)
-  element_limit = huge(available)
-  element_limit = element_limit/RtoB
   MPIFlag = 0
-  if ((elements > 0.65_wp*real(available,kind=wp)) .or. (elements > real(element_limit,kind=wp))) MPIFlag = 1
+  if (elements > 0.65_wp*real(available,kind=wp)) MPIFlag = 1
   if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
   MemoryOK = (MPIFlag == 0)
-  if (.not. MemoryOK) message = 'Insufficient memory or integer range for in-core symmetry MP2.'
+  if (.not. MemoryOK) message = 'Insufficient memory for in-core symmetry MP2.'
 end function MemoryOK
-
-subroutine ReadCounts(label,values,ierr)
-  character(len=*), intent(in) :: label
-  integer(kind=iwp), intent(out) :: values(8), ierr
-  integer(kind=iwp) :: n
-  logical(kind=iwp) :: found
-  ierr = 1
-  values(:) = 0
-  call Qpg_iArray(label,found,n)
-  if (.not. found) return
-  if ((n < ns) .or. (n > 8)) return
-  call Get_iArray(label,values,n)
-  if (any(values(1:ns) < 0)) return
-  ierr = 0
-end subroutine ReadCounts
 
 subroutine ReadReference(ierr)
   integer(kind=iwp), intent(out) :: ierr
-  integer(kind=iwp) :: active(8), i, j, k, l, mult, n, ndel(8), nel, nf(8), norb(8), s, spin
-  logical(kind=iwp) :: df, found
+  integer(kind=iwp) :: active(8), i, j, k, mult, n, ndel(8), nel, nf(8), norb(8), s, spin
+  logical(kind=iwp) :: df
   character(len=20) :: label
   real(kind=wp), allocatable :: buffer(:)
   ierr = 1
   call Get_iScalar('nSym',ns)
-  if ((ns /= 2) .and. (ns /= 4) .and. (ns /= 8)) return
   call DecideOnCholesky(cho)
   call DecideOnDF(df)
   message = 'Density fitting is not implemented in symmetry open-shell MP2.'
   if (df) return
-  message = 'Missing or invalid symmetry reference counts.'
-  call ReadCounts('nBas',bs,ierr)
-  if (ierr /= 0) return
-  call ReadCounts('nIsh',occ(:,1),ierr)
-  if (ierr /= 0) return
-  call ReadCounts('nFro',nf,ierr)
-  if (ierr /= 0) return
-  ierr = 1
+  bs(:) = 0
+  occ(:,:) = 0
+  nf(:) = 0
+  call Get_iArray('nBas',bs,ns)
+  call Get_iArray('nIsh',occ(:,1),ns)
+  call Get_iArray('nFro',nf,ns)
   message = 'Reference-frozen orbitals are unsupported: freeze only in MBPT2.'
   if (any(nf(1:ns) /= 0)) return
   if (restricted) then
-    call ReadCounts('nAsh',active,ierr)
-    if (ierr /= 0) return
-    call ReadCounts('nDel',ndel,ierr)
-    if (ierr /= 0) return
-    ierr = 1
+    active(:) = 0
+    ndel(:) = 0
+    call Get_iArray('nAsh',active,ns)
+    call Get_iArray('nDel',ndel,ns)
     message = 'ROMP2 symmetry requires full orbital spaces and a maximum-spin CAS(n,n) determinant.'
     if (any(ndel(1:ns) /= 0)) return
     call Get_iScalar('Multiplicity',mult)
@@ -333,18 +261,13 @@ subroutine ReadReference(ierr)
     occ(:,1) = occ(:,1)+active(:)
     call Get_dScalar('Last energy',eref)
   else
-    call ReadCounts('nIsh_ab',occ(:,2),ierr)
-    if (ierr /= 0) return
-    call ReadCounts('nOrb',norb,ierr)
-    if (ierr /= 0) return
-    ierr = 1
+    norb(:) = 0
+    call Get_iArray('nIsh_ab',occ(:,2),ns)
+    call Get_iArray('nOrb',norb,ns)
     message = 'Symmetry UMP2 currently requires no deleted or linearly dependent basis directions.'
     if (any(norb(1:ns) /= bs(1:ns))) return
     call Get_dScalar('SCF energy',eref)
   end if
-  ierr = 1
-  if (.not. MBPT2_All_Finite(eref)) return
-  if (any(occ(1:ns,1) > bs(1:ns)) .or. any(occ(1:ns,2) > bs(1:ns))) return
   nb = sum(bs(1:ns))
   if (nb <= 0) return
   if (.not. MemoryOK(Five*real(nb,kind=wp)**2+Three*real(nb,kind=wp))) return
@@ -352,28 +275,21 @@ subroutine ReadReference(ierr)
   do s=2,ns
     off(s) = off(s-1)+bs(s-1)
   end do
-  call mma_allocate(coeff,nb,nb,2,label='symmetry MO coefficients')
-  call mma_allocate(eps,nb,2,label='symmetry MO energies')
-  call mma_allocate(symorb,nb,label='orbital irreps')
+  call mma_allocate(coeff,nb,nb,2,Label='symmetry MO coefficients')
+  call mma_allocate(eps,nb,2,Label='symmetry MO energies')
+  call mma_allocate(symorb,nb,Label='orbital irreps')
   coeff(:,:,:) = Zero
   eps(:,:) = Zero
   do s=1,ns
     symorb(off(s)+1:off(s)+bs(s)) = s
   end do
+  n = sum(bs(1:ns)**2)
+  call mma_allocate(buffer,n,Label='symmetry coefficient input')
   do spin=1,2
     label = 'SCF orbitals'
     if (spin == 2) label = 'SCF orbitals_ab'
     if (restricted) label = 'RASSCF orbitals'
-    call Qpg_dArray(trim(label),found,n)
-    message = 'Missing or inconsistent symmetry MO record.'
-    if (.not. found) return
-    if (n /= sum(bs(1:ns)**2)) return
-    call mma_allocate(buffer,n,label='symmetry coefficient input')
     call Get_dArray(trim(label),buffer,n)
-    if (.not. MBPT2_All_Finite(buffer)) then
-      call mma_deallocate(buffer)
-      return
-    end if
     k = 0
     do s=1,ns
       do j=1,bs(s)
@@ -383,16 +299,12 @@ subroutine ReadReference(ierr)
         end do
       end do
     end do
-    call mma_deallocate(buffer)
     if (restricted) cycle
     label = 'OrbE'
     if (spin == 2) label = 'OrbE_ab'
-    call Qpg_dArray(trim(label),found,l)
-    if (.not. found) return
-    if (l /= nb) return
     call Get_dArray(trim(label),eps(:,spin),nb)
-    if (.not. MBPT2_All_Finite(eps(:,spin))) return
   end do
+  call mma_deallocate(buffer)
   ierr = 0
 end subroutine ReadReference
 
@@ -403,14 +315,14 @@ subroutine SynchronizeReference()
   real(kind=wp) :: scalar(1)
   if (.not. ((nProcs > 1) .and. Is_Real_Par())) return
   scalar(1) = Zero
-  if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
+  if (MyRank == 0) then
     scalar(1) = eref
   else
     coeff(:,:,:) = Zero
     eps(:,:) = Zero
   end if
-  call GADGOp(coeff(1,1,1),size(coeff),'+')
-  call GADGOp(eps(1,1),size(eps),'+')
+  call GADGOp(coeff(1,1,1),size(coeff,kind=iwp),'+')
+  call GADGOp(eps(1,1),size(eps,kind=iwp),'+')
   call GADGOp(scalar(1),1,'+')
   eref = scalar(1)
 end subroutine SynchronizeReference
@@ -419,7 +331,7 @@ subroutine SynchronizeFrozen()
   ! The shared open-shell input reader parses MBPT2 input on every rank: make
   ! rank zero's accepted counts authoritative for all subsequent maps.
   if (.not. ((nProcs > 1) .and. Is_Real_Par())) return
-  if (.not. ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) frozen(1:ns) = 0
+  if (MyRank /= 0) frozen(1:ns) = 0
   call gaIgOP(frozen(1),ns,'+')
 end subroutine SynchronizeFrozen
 
@@ -428,8 +340,8 @@ subroutine MakePairs(ierr)
   integer(kind=iwp) :: a, g, i, j, mu, nu, p, s, spin, t
   ierr = 1
   if (.not. MemoryOK(Five*real(nb,kind=wp)**2)) return
-  call mma_allocate(pairindex,nb,nb,label='AO pair map')
-  call mma_allocate(qindex,nb,nb,2,label='OV pair map')
+  call mma_allocate(pairindex,nb,nb,Label='AO pair map')
+  call mma_allocate(qindex,nb,nb,2,Label='OV pair map')
   pairindex(:,:) = 0
   qindex(:,:,:) = 0
   do g=1,ns
@@ -444,8 +356,8 @@ subroutine MakePairs(ierr)
       end if
     end do
     blocks(g)%np = p
-    call mma_allocate(blocks(g)%mu,p,label='pair first AO')
-    call mma_allocate(blocks(g)%nu,p,label='pair second AO')
+    call mma_allocate(blocks(g)%mu,p,Label='pair first AO')
+    call mma_allocate(blocks(g)%nu,p,Label='pair second AO')
     p = 0
     do s=1,ns
       t = Mul(g,s)
@@ -471,9 +383,9 @@ subroutine MakePairs(ierr)
       end do
     end do
     blocks(g)%nq = p
-    call mma_allocate(blocks(g)%qi,p,label='pair occupied MO')
-    call mma_allocate(blocks(g)%qa,p,label='pair virtual MO')
-    call mma_allocate(blocks(g)%spin,p,label='pair spin')
+    call mma_allocate(blocks(g)%qi,p,Label='pair occupied MO')
+    call mma_allocate(blocks(g)%qa,p,Label='pair virtual MO')
+    call mma_allocate(blocks(g)%spin,p,Label='pair spin')
     p = 0
     do spin=1,2
       do s=1,ns
@@ -494,9 +406,8 @@ subroutine MakePairs(ierr)
 end subroutine MakePairs
 
 subroutine ReadConventional(ierr)
-  use TwoDat, only: AuxTwo
   integer(kind=iwp), intent(out) :: ierr
-  integer(kind=iwp) :: fb(8), fs, g, iOnce, lu, MPIFlag, nmat, np, nq, opt, p, p0, q0, rc, rc2, s, skip(8), t, u, v
+  integer(kind=iwp) :: fb(8), fs, g, iOnce, lu, MPIFlag, nmat, np, nq, opt, p, p0, q0, rc, rc2, ReadErr, s, skip(8), t, u, v
   real(kind=wp) :: needed
   logical(kind=iwp) :: exists, opnd, square
   real(kind=wp), allocatable :: buffer(:)
@@ -508,10 +419,10 @@ subroutine ReadConventional(ierr)
   end do
   if (.not. MemoryOK(needed+real(nb,kind=wp)**2+Four)) return
   do g=1,ns
-    call mma_allocate(blocks(g)%metric,blocks(g)%np,blocks(g)%np,label='symmetry AO pair metric')
+    call mma_allocate(blocks(g)%metric,blocks(g)%np,blocks(g)%np,Label='symmetry AO pair metric')
     blocks(g)%metric(:,:) = Zero
   end do
-  call mma_allocate(buffer,nb*nb+1,label='ORDINT symmetry row')
+  call mma_allocate(buffer,nb**2+1,Label='ORDINT symmetry row')
 
   ! In a real MPI calculation ORDINT is distributed over the ranks.
   ! Therefore every rank must open and read its local ORDINT contribution.
@@ -520,7 +431,7 @@ subroutine ReadConventional(ierr)
   read_integrals: do iOnce=1,1
     rc = 0
     call f_Inquire('ORDINT',exists)
-    if ((.not. exists) .or. AuxTwo%Opn) rc = 1
+    if (.not. exists) rc = 1
     MPIFlag = 0
     if (rc /= 0) MPIFlag = 1
     if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
@@ -543,6 +454,7 @@ subroutine ReadConventional(ierr)
     if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
     if (MPIFlag /= 0) exit read_integrals
 
+    ReadErr = 0
     do g=1,ns
       do s=1,ns
         t = Mul(g,s)
@@ -561,19 +473,15 @@ subroutine ReadConventional(ierr)
           opt = 1
           do p=1,np
             buffer(:) = Zero
-            rc = 0
-            call RdOrd_(rc,opt,s,t,u,v,buffer,nq+1,nmat)
-            opt = 2
-            if (rc == 0) then
-              if (nmat /= 1) rc = 1
-              if (.not. MBPT2_All_Finite(buffer(1:nq))) rc = 1
+            if (ReadErr == 0) then
+              call RdOrd_(rc,opt,s,t,u,v,buffer,nq+1,nmat)
+              opt = 2
+              if ((rc /= 0) .or. (nmat /= 1)) then
+                ReadErr = 1
+                buffer(:) = Zero
+              end if
             end if
-            MPIFlag = 0
-            if (rc /= 0) MPIFlag = 1
-            if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-            if (MPIFlag /= 0) exit read_integrals
-
-            if (((nProcs > 1) .and. Is_Real_Par())) call GADGOp(buffer(1),nq,'+')
+            if ((nProcs > 1) .and. Is_Real_Par()) call GADGOp(buffer(1),nq,'+')
 
             blocks(g)%metric(p0+p,q0+1:q0+nq) = buffer(1:nq)
             if (.not. square) blocks(g)%metric(q0+1:q0+nq,p0+p) = buffer(1:nq)
@@ -581,7 +489,7 @@ subroutine ReadConventional(ierr)
         end do
       end do
     end do
-
+    if (ReadErr /= 0) rc = 1
   end do read_integrals
   rc2 = 0
   if (opnd) then
@@ -591,26 +499,19 @@ subroutine ReadConventional(ierr)
   if ((rc == 0) .and. (rc2 /= 0)) rc = rc2
 
   call mma_deallocate(buffer)
-  message = 'Symmetry ORDINT read failed or dimensions disagree with the reference.'
-  MPIFlag = 0
-  if (rc /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (rc /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-    rc = 1
-    message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  if (rc /= 0) message = 'Symmetry ORDINT read failed or dimensions disagree with the reference.'
+  call OpenShell_SyncError(rc,message)
   if (rc /= 0) return
 
   ierr = 0
 end subroutine ReadConventional
 
 subroutine ReadCholesky(ierr,initialized)
-  use Cholesky, only: nBas, nDimRS, nSym, NumCho
+  use Cholesky, only: nDimRS, NumCho
   use Data_Structures, only: Allocate_DT, Deallocate_DT, SBA_Type
   integer(kind=iwp), intent(out) :: ierr
   logical(kind=iwp), intent(out) :: initialized
-  integer(kind=iwp) :: g, iswap, j, MPIFlag, mu, nread, nu, p, pos, rc, redset, s, skip(8), t, total_count
+  integer(kind=iwp) :: g, iswap, j, MPIFlag, mu, nread, nu, p, pos, rc, redset, s, skip(8), t
   real(kind=wp) :: needed
   type(SBA_Type), target :: ao
   integer(kind=iwp), allocatable :: counts(:,:)
@@ -629,33 +530,10 @@ subroutine ReadCholesky(ierr,initialized)
   end if
   initialized = .true.
   ierr = 1
-  message = 'Cholesky symmetry dimensions do not match the reference.'
-  MPIFlag = 0
-  if (nSym /= ns) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) return
-  MPIFlag = 0
-  if (any(nBas(1:ns) /= bs(1:ns))) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) return
-  call mma_allocate(counts,ns,workers,label='symmetry Cholesky ownership')
+  call mma_allocate(counts,ns,workers,Label='symmetry Cholesky ownership')
   counts(:,:) = 0
   counts(:,rankid+1) = NumCho(1:ns)
-  if (((nProcs > 1) .and. Is_Real_Par())) call gaIgOP(counts(1,1),size(counts),'+')
-  if (any(counts < 0)) then
-    call mma_deallocate(counts)
-    return
-  end if
-  total_count = 0
-  do s=1,ns
-    do j=1,workers
-      if (counts(s,j) > huge(total_count)-1-total_count) then
-        call mma_deallocate(counts)
-        return
-      end if
-      total_count = total_count+counts(s,j)
-    end do
-  end do
+  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP(counts(1,1),size(counts,kind=iwp),'+')
   needed = Zero
   do g=1,ns
     blocks(g)%nlocal = counts(g,rankid+1)
@@ -666,16 +544,12 @@ subroutine ReadCholesky(ierr,initialized)
   call mma_deallocate(counts)
   message = 'No Cholesky vectors found in any symmetry sector.'
   if (sum(blocks(1:ns)%nglobal) <= 0) return
-  MPIFlag = 0
-  if (.not. allocated(nDimRS)) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) return
   nread = max(1,maxval(nDimRS))
   if (.not. MemoryOK(needed+real(nread,kind=wp)+real(nb,kind=wp)**2)) return
-  call mma_allocate(red,nread,label='symmetry reduced vector')
+  call mma_allocate(red,nread,Label='symmetry reduced vector')
   skip(:) = 1
   do g=1,ns
-    call mma_allocate(blocks(g)%vectors,blocks(g)%np,blocks(g)%nlocal,label='local symmetry AO vectors')
+    call mma_allocate(blocks(g)%vectors,blocks(g)%np,blocks(g)%nlocal,Label='local symmetry AO vectors')
     call Allocate_DT(ao,bs(1:ns),bs(1:ns),1,g,ns,0,Label='symmetry full vector')
     ! Allocate_DT with iCase=0 lays out every symmetry block SB(s)
     ! consecutively in A0, including both orientations for g > 1.
@@ -703,100 +577,17 @@ subroutine ReadCholesky(ierr,initialized)
         t = symorb(nu)
         blocks(g)%vectors(p,j) = ao%SB(s)%A3(mu-off(s),nu-off(t),1)
       end do
-      if (.not. MBPT2_All_Finite(blocks(g)%vectors(:,j))) then
-        rc = 1
-        exit
-      end if
     end do
     call Deallocate_DT(ao)
-    message = 'Symmetry Cholesky vector read failed.'
+    if (rc /= 0) message = 'Symmetry Cholesky vector read failed.'
     ! Rank-local vector loops have unequal lengths: synchronize afterwards.
-    MPIFlag = 0
-    if (rc /= 0) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) then
-      if (rc /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-      rc = 1
-      message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-    end if
+    call OpenShell_SyncError(rc,message)
     if (rc /= 0) exit
   end do
   call mma_deallocate(red)
   if (rc /= 0) return
   ierr = 0
 end subroutine ReadCholesky
-
-subroutine ReadOne(ierr)
-  use OneDat, only: AuxOne, sNoNuc, sNoOri
-  integer(kind=iwp), intent(out) :: ierr
-  integer(kind=iwp) :: comp, i, iOnce, ipass, j, k, MPIFlag, np, opt, rc, rc2, s, sy
-  logical(kind=iwp) :: opnd
-  character(len=8) :: label
-  real(kind=wp), allocatable :: buffer(:)
-  np = sum(nTri_Elem(bs(1:ns)))
-  call mma_allocate(buffer,np+4,label='symmetry ONEINT buffer')
-  hcore(:,:) = Zero
-  overlap(:,:) = Zero
-  rc = 0
-  opnd = .false.
-  if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
-    read_one_root: do iOnce=1,1
-      if (.not. AuxOne%Opn) then
-        call OpnOne(rc,0,'ONEINT',41)
-        opnd = .true.
-        if (rc /= 0) exit read_one_root
-      end if
-      do ipass=1,2
-        opt = ibset(ibset(0,sNoOri),sNoNuc)
-        comp = 1
-        sy = 1
-        label = 'OneHam'
-        if (ipass == 2) label = 'Mltpl  0'
-        call RdOne(rc,opt,label,comp,buffer,sy)
-        if (rc /= 0) exit
-        if (.not. MBPT2_All_Finite(buffer(1:np))) then
-          rc = 1
-          exit
-        end if
-        k = 0
-        do s=1,ns
-          do i=1,bs(s)
-            do j=1,i
-              k = k+1
-              if (ipass == 1) then
-                hcore(off(s)+i,off(s)+j) = buffer(k)
-                hcore(off(s)+j,off(s)+i) = buffer(k)
-              else
-                overlap(off(s)+i,off(s)+j) = buffer(k)
-                overlap(off(s)+j,off(s)+i) = buffer(k)
-              end if
-            end do
-          end do
-        end do
-      end do
-    end do read_one_root
-    if (opnd) then
-      call ClsOne(rc2,0)
-      if (rc2 /= 0) rc = rc2
-    end if
-  end if
-  call mma_deallocate(buffer)
-  message = 'Symmetry ONEINT read failed.'
-  MPIFlag = 0
-  if (rc /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (rc /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-    rc = 1
-    message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
-  ierr = rc
-  if (rc /= 0) return
-  if (((nProcs > 1) .and. Is_Real_Par())) then
-    call GADGOp(hcore(1,1),size(hcore),'+')
-    call GADGOp(overlap(1,1),size(overlap),'+')
-  end if
-end subroutine ReadOne
 
 function AOIntegral(i,j,k,l)
   real(kind=wp) :: AOIntegral
@@ -814,45 +605,30 @@ subroutine ReferenceFock(ierr)
   real(kind=wp) :: charge, check, enuc, grad, oi, oj
   real(kind=wp), allocatable :: exchange(:,:), mat(:,:), vec(:,:), work(:,:)
   ierr = 1
-  if (.not. MemoryOK(Eleven*real(nb,kind=wp)**2+Four)) return
-  call mma_allocate(hcore,nb,nb,label='symmetry core Hamiltonian')
-  call mma_allocate(overlap,nb,nb,label='symmetry overlap')
-  call mma_allocate(density,nb,nb,2,label='symmetry spin densities')
-  call mma_allocate(fock,nb,nb,2,label='symmetry spin Fock')
-  call mma_allocate(work,nb,nb,label='symmetry Fock work')
-  call mma_allocate(mat,nb,nb,label='symmetry MO Fock')
-  call mma_allocate(vec,nb,nb,label='symmetry AO vector')
-  call mma_allocate(exchange,nb,nb,label='symmetry exchange')
+  if (.not. MemoryOK(Ten*real(nb,kind=wp)**2+Four)) return
+  call mma_allocate(hcore,nb,nb,Label='symmetry core Hamiltonian')
+  call mma_allocate(density,nb,nb,2,Label='symmetry spin densities')
+  call mma_allocate(fock,nb,nb,2,Label='symmetry spin Fock')
+  call mma_allocate(work,nb,nb,Label='symmetry Fock work')
+  call mma_allocate(mat,nb,nb,Label='symmetry MO Fock')
+  call mma_allocate(vec,nb,nb,Label='symmetry AO vector')
+  call mma_allocate(exchange,nb,nb,Label='symmetry exchange')
   build_fock: do iOnce=1,1
-    call ReadOne(ierr)
+    call OpenShell_Read_OneHam(ns,bs(1:ns),hcore,ierr,message)
     if (ierr /= 0) exit build_fock
     ierr = 1
     density(:,:,:) = Zero
-    ! Overlap validation and densities are independently symmetry-blocked.
-    grad = Zero
     do s=1,ns
       n = bs(s)
       if (n == 0) cycle
       first = off(s)+1
-      last = off(s)+n
-      call DGEMM_('N','N',n,n,n,One,overlap(first,first),nb,coeff(first,first,1),nb,Zero,work,nb)
-      call DGEMM_('T','N',n,n,n,One,coeff(first,first,1),nb,work,nb,Zero,mat,nb)
-      do i=1,n
-        mat(i,i) = mat(i,i)-One
-      end do
-      grad = max(grad,maxval(abs(mat(1:n,1:n))))
       do spin=1,2
         call DGEMM_('N','T',n,n,occ(s,spin),One,coeff(first,first,spin),nb,coeff(first,first,spin),nb,Zero, &
                     density(first,first,spin),nb)
       end do
     end do
-    message = 'Symmetry ROHF orbitals are not orthonormal.'
-    MPIFlag = 0
-    if ((.not. MBPT2_All_Finite(grad)) .or. (grad > 1.0e-7_wp)) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) exit build_fock
     fock(:,:,:) = Zero
-    if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
+    if ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) then
       fock(:,:,1) = hcore(:,:)
       fock(:,:,2) = hcore(:,:)
     end if
@@ -887,42 +663,34 @@ subroutine ReferenceFock(ierr)
           end do
         end do
       end do
-    else
+    else if ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) then
       ! The conventional AO metric is replicated.  Build the small reference
       ! Fock deterministically on rank zero, exactly as in the serial path,
       ! then distribute it below.  MPI work-sharing remains in TransformPairs
       ! and Doubles, where it materially reduces the MP2 cost.
-      if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
-        do i=1,nb
-          s = symorb(i)
-          do j=off(s)+1,off(s)+bs(s)
-            do k=1,nb
-              t = symorb(k)
-              do l=off(t)+1,off(t)+bs(t)
-                charge = (density(k,l,1)+density(k,l,2))*AOIntegral(i,j,k,l)
-                fock(i,j,1) = fock(i,j,1)+charge-density(k,l,1)*AOIntegral(i,k,j,l)
-                fock(i,j,2) = fock(i,j,2)+charge-density(k,l,2)*AOIntegral(i,k,j,l)
-              end do
+      do i=1,nb
+        s = symorb(i)
+        do j=off(s)+1,off(s)+bs(s)
+          do k=1,nb
+            t = symorb(k)
+            do l=off(t)+1,off(t)+bs(t)
+              charge = (density(k,l,1)+density(k,l,2))*AOIntegral(i,j,k,l)
+              fock(i,j,1) = fock(i,j,1)+charge-density(k,l,1)*AOIntegral(i,k,j,l)
+              fock(i,j,2) = fock(i,j,2)+charge-density(k,l,2)*AOIntegral(i,k,j,l)
             end do
           end do
         end do
-      end if
+      end do
     end if
-    if (((nProcs > 1) .and. Is_Real_Par())) call GADGOp(fock(1,1,1),size(fock),'+')
-    message = 'Nonfinite symmetry reference Fock matrix.'
-    MPIFlag = 0
-    if (.not. MBPT2_All_Finite(fock)) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) exit build_fock
+    if ((nProcs > 1) .and. Is_Real_Par()) call GADGOp(fock(1,1,1),size(fock,kind=iwp),'+')
     call Get_dScalar('PotNuc',enuc)
     check = enuc+Half*(sum(density(:,:,1)*(hcore+fock(:,:,1)))+sum(density(:,:,2)*(hcore+fock(:,:,2))))
     message = 'Reconstructed symmetry ROHF energy differs from RASSCF.'
     MPIFlag = 0
-    if ((.not. MBPT2_All_Finite(check)) .or. (abs(check-eref) > 1.0e-7_wp)) MPIFlag = 1
+    if (abs(check-eref) > 1.0e-7_wp) MPIFlag = 1
     if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
     if (MPIFlag /= 0) exit build_fock
     ! Stationarity test in the shared spatial ROHF basis, before rotation.
-    grad = Zero
     vec(:,:) = Zero
     do s=1,ns
       n = bs(s)
@@ -945,7 +713,7 @@ subroutine ReferenceFock(ierr)
     grad = maxval(abs(vec))
     message = 'ROHF symmetry stationarity check failed: tighten RASSCF convergence.'
     MPIFlag = 0
-    if ((.not. MBPT2_All_Finite(grad)) .or. (grad > 1.0e-5_wp)) MPIFlag = 1
+    if (grad > 1.0e-5_wp) MPIFlag = 1
     if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
     if (MPIFlag /= 0) exit build_fock
     ierr = 0
@@ -974,7 +742,7 @@ subroutine TransformPairs(ierr)
       required = required+real(nq,kind=wp)**2
     end if
     if (.not. MemoryOK(required)) return
-    call mma_allocate(projection,np,nq,label='symmetry AO to OV projection')
+    call mma_allocate(projection,np,nq,Label='symmetry AO to OV projection')
     projection(:,:) = Zero
     do q=1,nq
       i = blocks(g)%qi(q)
@@ -991,17 +759,17 @@ subroutine TransformPairs(ierr)
       end do
     end do
     if (cho) then
-      call mma_allocate(blocks(g)%projected,nq,nglobal,label='global symmetry OV vectors')
+      call mma_allocate(blocks(g)%projected,nq,nglobal,Label='global symmetry OV vectors')
       blocks(g)%projected(:,:) = Zero
       start = blocks(g)%voff+1
       if ((np > 0) .and. (nq > 0) .and. (nlocal > 0)) &
         call DGEMM_('T','N',nq,nlocal,np,One,projection,np,blocks(g)%vectors,np,Zero,blocks(g)%projected(1,start),nq)
-      if (((nProcs > 1) .and. Is_Real_Par()) .and. (nq*nglobal > 0)) &
-        call GADGOp(blocks(g)%projected(1,1),size(blocks(g)%projected),'+')
+      if ((nProcs > 1) .and. Is_Real_Par() .and. (nq*nglobal > 0)) &
+        call GADGOp(blocks(g)%projected(1,1),size(blocks(g)%projected,kind=iwp),'+')
       call mma_deallocate(blocks(g)%vectors)
     else
-      call mma_allocate(blocks(g)%kernel,nq,nq,label='symmetry OV integral kernel')
-      call mma_allocate(work,np,1,label='symmetry metric projection')
+      call mma_allocate(blocks(g)%kernel,nq,nq,Label='symmetry OV integral kernel')
+      call mma_allocate(work,np,1,Label='symmetry metric projection')
       blocks(g)%kernel(:,:) = Zero
       if ((np > 0) .and. (nq > 0)) then
         do q=1,nq
@@ -1010,7 +778,7 @@ subroutine TransformPairs(ierr)
           call DGEMM_('T','N',nq,1,np,One,projection,np,work,np,Zero,blocks(g)%kernel(1,q),nq)
         end do
       end if
-      if (((nProcs > 1) .and. Is_Real_Par()) .and. (nq > 0)) call GADGOp(blocks(g)%kernel(1,1),size(blocks(g)%kernel),'+')
+      if ((nProcs > 1) .and. Is_Real_Par() .and. (nq > 0)) call GADGOp(blocks(g)%kernel(1,1),size(blocks(g)%kernel,kind=iwp),'+')
       call mma_deallocate(work)
       call mma_deallocate(blocks(g)%metric)
     end if
@@ -1053,7 +821,7 @@ end function MOIntegral
 subroutine Doubles(energy,ierr)
   real(kind=wp), intent(out) :: energy(3)
   integer(kind=iwp), intent(out) :: ierr
-  integer(kind=iwp) :: a, b, component, i, j, MPIFlag, other, paircount, spin
+  integer(kind=iwp) :: a, b, component, i, j, other, paircount, spin
   real(kind=wp) :: den, val
   energy(:) = Zero
   ierr = 0
@@ -1081,7 +849,7 @@ subroutine Doubles(energy,ierr)
             if ((spin == other) .and. (b >= a)) cycle
             if (Mul(symorb(i),symorb(a)) /= Mul(symorb(j),symorb(b))) cycle
             den = eps(i,spin)+eps(j,other)-eps(a,spin)-eps(b,other)
-            if ((.not. MBPT2_All_Finite(den)) .or. (abs(den) <= 1.0e-12_wp)) then
+            if (abs(den) <= 1.0e-12_wp) then
               ierr = 1
               cycle
             end if
@@ -1093,18 +861,10 @@ subroutine Doubles(energy,ierr)
       end do
     end do
   end do
-  if (.not. MBPT2_All_Finite(energy)) ierr = 1
-  message = 'Invalid denominator or nonfinite symmetry doubles energy.'
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(message)
-    ierr = 1
-    message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  if (ierr /= 0) message = 'Near-zero orbital-energy denominator in symmetry doubles.'
+  call OpenShell_SyncError(ierr,message)
   if (ierr /= 0) return
-  if (((nProcs > 1) .and. Is_Real_Par())) call GADGOp(energy(1),3,'+')
+  if ((nProcs > 1) .and. Is_Real_Par()) call GADGOp(energy(1),3,'+')
 end subroutine Doubles
 
 end module Open_Shell_Symmetry

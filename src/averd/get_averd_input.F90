@@ -83,7 +83,7 @@ do
       !-- Title
 
       Key = Get_Ln(LuRd)
-      Title = Key(1:len(Title))
+      Title = Key(1:len(Title,kind=iwp))
 
     case ('ORBI')
 
@@ -106,7 +106,7 @@ do
 
       !-- ...and what happens if something else is encountered.
 
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,*)
       write(u6,'(1x,a,a)') Kword(1:Last),' is not a valid keyword!'

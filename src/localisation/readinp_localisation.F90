@@ -480,7 +480,7 @@ do
       do i=1,nActa
         if (Line == '') call Error()
         Line = adjustl(Line)
-        j = index(Line,' ')
+        j = index(Line,' ',kind=iwp)
         NamAct(i) = Line(1:j-1)
         Line(1:j-1) = ''
       end do

@@ -11,9 +11,8 @@
 
 subroutine DetCtl()
 
-use MCLR_Lucia_Data, only: FnCSF2SD, i12, ICISTR, idc, IDIAG, iST, L_iSpin, L_nActEl, L_STSym, LuCSF2SD, MS2, nElec3 => L_nElec3, &
-                           nHole1 => L_nHole1, NOCSF, NOPART, nRs1 => L_nRs1, nRs2 => L_nRs2, nRs3 => L_nRs3, nSym => L_nSym, &
-                           pINT1, PSSIGN
+use MCLR_Lucia_Data, only: FnCSF2SD, i12, ICISTR, idc, IDIAG, iST, L_iSpin, L_nActEl, L_nElec3, L_nHole1, L_nRs1, L_nRs2, L_nRs3, &
+                           L_nSym, L_STSym, LuCSF2SD, MS2, NOCSF, NOPART, pINT1, PSSIGN
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, One
 use Definitions, only: iwp
@@ -21,7 +20,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp) :: iTmp, MNRS10, MXR4TP, MXRS30, nTRas1, nTRas3
 
-call mma_Allocate(pINT1,nSym,Label='pInt1')
+call mma_Allocate(pINT1,L_nSym,Label='pInt1')
 pInt1(:) = 0
 
 NOCSF = 0
@@ -41,12 +40,12 @@ else
   idc = 2
 end if
 
-ntRas1 = sum(nRs1(1:nSym))
-ntRas3 = sum(nRs3(1:nSym))
-MNRS10 = max(0,2*ntRas1-nHole1)
-MXRS30 = max(0,min(2*ntRas3,nElec3))
+ntRas1 = sum(L_nRs1(1:L_nSym))
+ntRas3 = sum(L_nRs3(1:L_nSym))
+MNRS10 = max(0,2*ntRas1-L_nHole1)
+MXRS30 = max(0,min(2*ntRas3,L_nElec3))
 ! From shells to orbitals
-call ORBINF_MCLR(nSym,nRs1,nRs2,nRs3,mxr4tp) ! OK
+call ORBINF_MCLR(L_nSym,L_nRs1,L_nRs2,L_nRs3,mxr4tp) ! OK
 ! Number of string types
 call STRTYP(ms2,L_nActEl,MNRS10,MXRS30)  ! looks alright
 ! Internal string information
@@ -56,6 +55,6 @@ call ICISPC(MNRS10,MXRS30)  ! looks alright
 call ICISPS()  ! looks alright
 ! CSF information
 call DANAME(LUCSF2SD,FNCSF2SD)
-call CSFINF(L_STSym,L_iSpin,1,nsym)
+call CSFINF(L_STSym,L_iSpin,1,L_nsym)
 
 end subroutine DetCtl

@@ -39,6 +39,16 @@ real(kind=wp), allocatable :: A(:,:), Btmp(:,:), Work(:)
 !                                                                      *
 ! Solve the equation Ax=b
 
+! The minimum-norm solution of an empty least-squares problem is zero.
+if ((M == 0) .or. (N == 0) .or. (NRHS == 0)) then
+  if (Mode == 'T') then
+    DFC(1:M*NRHS) = Zero
+  else
+    DFC(1:N*NRHS) = Zero
+  end if
+  return
+end if
+
 LDA = M
 LDB = max(1,M,N)
 if (Mode == 'T') then

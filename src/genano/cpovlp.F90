@@ -40,16 +40,16 @@ do iBlk=1,(MxLqn+1)**2
   do iSym=1,nSym
     do iBas=1,nBas(iSym)
       iBasX = iBasX+1
-      oki = BasName(iBasX)(1:len(Center)) == Center
-      oki = oki .and. (BasName(iBasX)(len(Center)+1:) == symlab(iBlk))
+      oki = BasName(iBasX)(1:len(Center,kind=iwp)) == Center
+      oki = oki .and. (BasName(iBasX)(len(Center,kind=iwp)+1:) == symlab(iBlk))
       if (oki) indx = indx+1
       jndx = 0
       jBasX = iBasX-iBas
       do jBas=1,iBas
         jBasX = jBasX+1
         ijBas = ijBas+1
-        okj = BasName(jBasX)(1:len(Center)) == Center
-        okj = okj .and. (BasName(jBasX)(len(Center)+1:) == symlab(iBlk))
+        okj = BasName(jBasX)(1:len(Center,kind=iwp)) == Center
+        okj = okj .and. (BasName(jBasX)(len(Center,kind=iwp)+1:) == symlab(iBlk))
         if (okj) jndx = jndx+1
         if (oki .and. okj) then
           ind = jndx+nTri_Elem(indx-1)+iSymBk(iBlk)-1

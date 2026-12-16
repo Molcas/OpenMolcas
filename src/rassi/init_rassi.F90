@@ -15,15 +15,15 @@ use symmetry_Info, only: symmetry_info_get
 use rassi_aux, only: ipglob
 use rasscf_global, only: doDMRG
 use DMRG_Backends, only: QCMaquis_Available
-use Cntrl, only: AutoSel_GFac, BINA, CIH5, CILib, CILib_Kw, CITHR, DCHO, DCHS, DEGEN_ETHR, DIPR, Do_Pol, Do_SK, DO_TMOM, DoCD, &
-                 DYSEXPORT, DYSO, E_HFC_Req, EPRThr, FnEig, FnTOM, FORCE_NON_AO_TDM, GNuc_set, HAVE_DIAG, HAVE_HEFF, HOP, &
-                 HypF_rms_Req, IFArgU, IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, IFGTSHSA, IFHAM, IFHCOM, IFHDIA, IFHEFF, IFHEXT, &
-                 IFMCAL, IFNTO, IFSHFT, IFSO, IFTDM, IFTRD1, IFTRD2, IFXCAL, JBNAME, L_Eff, LHAMI, LOOPDIVIDE, LOOPMAX, LPRPR, &
-                 LuEig, LuExc, LuIph, LuMck, LuOne, LuOrd, LuTOM, MINAME, NATens_Calc, NATO, NBINA, NCOUP, NJOB, NMass_set, NOHAM, &
-                 NOSO, NPROP, NrNATO, NSOPR, NSOThr_Prt, NSpin_set, NSTATE, OCAN, ONLY_OVERLAPS, OSThr_DipR, OSThr_QIPR, PNAME, &
-                 PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, PTYPE, QIALL, &
-                 QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, SONTOSTATES, SOPRNM, SOPRTP, SOThr_Prt, &
-                 TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK
+use Cntrl, only: AutoSel_GFac, BINA, CIH5, CILib, CILib_Kw, CITHR, DCHO, DCHS, DEGEN_ETHR, DIAG_MISSING, DIPR, Do_Pol, Do_SK, &
+                 DO_TMOM, DoCD, DYSEXPORT, DYSO, E_HFC_Req, EPRThr, FnEig, FnTOM, FORCE_NON_AO_TDM, GNuc_set, HAVE_DIAG, &
+                 HAVE_HEFF, HEFF_MISSING, HOP, HypF_rms_Req, IFArgU, IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, IFGTSHSA, IFHAM, &
+                 IFHCOM, IFHDIA, IFHEFF, IFHEXT, IFMCAL, IFNTO, IFSHFT, IFSO, IFTDM, IFTRD1, IFTRD2, IFXCAL, JBNAME, L_Eff, LHAMI, &
+                 LOOPDIVIDE, LOOPMAX, LPRPR, LuEig, LuExc, LuIph, LuMck, LuOne, LuOrd, LuTOM, MINAME, NATens_Calc, NATO, NBINA, &
+                 NCOUP, NJOB, NMass_set, NOHAM, NOSO, NPROP, NrNATO, NSOPR, NSOThr_Prt, NSpin_set, NSTATE, OCAN, ONLY_OVERLAPS, &
+                 OSThr_DipR, OSThr_QIPR, PNAME, PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, &
+                 PRXVR, PRXVS, PTYPE, QIALL, QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, SONTOSTATES, &
+                 SOPRNM, SOPRTP, SOThr_Prt, TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK, WriteSOWeights
 use rassi_data, only: WFTYPE
 use hfc_logical, only: MagX2C_Avail
 use Constants, only: Zero, One
@@ -51,7 +51,7 @@ FnToM = 'TOFILE'
 LuEig = 27
 FnEig = 'EIGV'
 JBNAME(:) = 'UNDEFINE'
-do I=1,size(JBNAME)
+do I=1,size(JBNAME,kind=iwp)
   write(MINAME(I),"('MCK',I3.3)") I
 end do
 
@@ -99,14 +99,14 @@ PRTRA = .false.
 PRCI = .false.
 CIH5 = .false.
 ! the CI library (keyword CILIbrary); for comparisons the default can be
-! set with the environment variable RASSI_CILIB
+! set with the environment variable MOLCAS_RASSI_CILIB
 EnvLib = ''
-call get_environment_variable('RASSI_CILIB',EnvLib)
+call get_environment_variable('MOLCAS_RASSI_CILIB',EnvLib)
 call UpCase(EnvLib)
 CILib = 'SGUGA'
 if (EnvLib == 'FAROALD') CILib = 'FAROALD'
 if ((EnvLib /= '') .and. (EnvLib /= 'SGUGA') .and. (EnvLib /= 'FAROALD')) &
-  call WarningMessage(1,'RASSI_CILIB: unknown CI library '//trim(EnvLib)//', SGUGA is used')
+  call WarningMessage(1,'MOLCAS_RASSI_CILIB: unknown CI library '//trim(EnvLib)//', SGUGA is used')
 CILib_Kw = .false.
 IFHAM = .false.
 IFEJOB = .false.
@@ -117,6 +117,8 @@ IFHEFF = .false.
 IFHCOM = .false.
 HAVE_HEFF = .false.
 HAVE_DIAG = .false.
+DIAG_MISSING = .false.
+HEFF_MISSING = .false.
 NOHAM = .false.
 IFSO = .false.
 IFNTO = .false.
@@ -208,6 +210,10 @@ SONTOSTATES = 0
 
 IFCURD = .false.
 IFARGU = .false.
+
+! full SO in SF basis
+
+WriteSOWeights = .false.
 
 ! Nr of states for which natural orbitals will be computed:
 NRNATO = 0

@@ -117,13 +117,13 @@ do iCnttp=1,mCnttp
 
       ! Get the basis set directory
 
-      LenBSL = len(sBasis)
+      LenBSL = len(sBasis,kind=iwp)
       Last = iCLast(sBasis,LenBSL)
-      Indx = index(sBasis,'/')
+      Indx = index(sBasis,'/',kind=iwp)
       if (Indx == 0) then
         call WhichMolcas(Basis_lib)
         if (Basis_lib(1:1) /= ' ') then
-          ib = index(Basis_lib,' ')-1
+          ib = index(Basis_lib,' ',kind=iwp)-1
           if (ib < 1) call SysAbendMsg('fragexpand','Too long PATH to MOLCAS',' ')
           Fname = Basis_lib(1:ib)//'/basis_library'
         else
@@ -163,7 +163,7 @@ do iCnttp=1,mCnttp
       do iSh=jShll+1,iShll
         Shells(iSh)%Frag = .true.
       end do
-      if (index(sBasis(1:Indx-1),'6-31G') /= 0) then
+      if (index(sBasis(1:Indx-1),'6-31G',kind=iwp) /= 0) then
         iSh = jShll+3
         if (iSh <= iShll) then
           Shells(iSh)%Prjct = .false.
@@ -202,7 +202,7 @@ do iCnttp=1,mCnttp
       ! store the Mulliken charge
       dbsc(nCnttp)%FragCharge = dbsc(iCnttp)%FragCoor(5,iAtom)
       ! create custom (hopefully) unique label
-      LenLbl = index(sBasis,'.')-1
+      LenLbl = index(sBasis,'.',kind=iwp)-1
       label = sBasis(1:LenLbl)
       do ii=LenLbl+1,4
         label(ii:ii) = '_'

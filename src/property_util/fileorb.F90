@@ -19,7 +19,7 @@ character(len=*), intent(out) :: fileout
 logical(kind=iwp) :: Exists
 character(len=256) :: tmp
 
-if (index(filein,'/') /= 0) then
+if (index(filein,'/',kind=iwp) /= 0) then
   fileout = filein
 else
   Exists = .false.
