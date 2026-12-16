@@ -13,9 +13,9 @@
 
 module Scf_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
-use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_EspfFiles, Grp_GeoData, Grp_MoldenFiles, Grp_Orbitals, &
-                            Grp_RysFiles, Grp_ScfFiles, Grp_WfnFiles
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry
+use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_EspfFiles, Grp_GeoData, Grp_MoldenFiles, Grp_Orbitals, Grp_RysFiles, &
+                            Grp_ScfFiles, Grp_WfnFiles
 
 implicit none
 private

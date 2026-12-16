@@ -13,12 +13,12 @@
 
 module Seward_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
-use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoFiles, Grp_ChoInts, Grp_ChoTmpFiles, Grp_DkhFiles, &
-                            Grp_MoldenFiles, Grp_Orbitals, Grp_RysFiles, Grp_SewInts, Grp_WfnFiles
-# ifdef _HAVE_EXTRA_
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry
+use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoFiles, Grp_ChoInts, Grp_ChoTmpFiles, Grp_DkhFiles, Grp_MoldenFiles, Grp_Orbitals, &
+                            Grp_RysFiles, Grp_SewInts, Grp_WfnFiles
+#ifdef _HAVE_EXTRA_
 use Prgm_File_Groups, only: Grp_FindSym
-# endif
+#endif
 
 implicit none
 private
@@ -31,17 +31,17 @@ type(FileEntry), parameter :: SewardFileEntries(6+size(Grp_AOInts)+size(Grp_ChoI
                                                 +size(Grp_RysFiles)+size(Grp_MoldenFiles)+size(Grp_WfnFiles) &
                                                 +size(Grp_Orbitals)+size(Grp_ChoFiles)+size(Grp_ChoTmpFiles) &
                                                 +size(Grp_DkhFiles) &
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
                                                 +size(Grp_FindSym) &
-# endif
-                                                ) = &
+#endif
+                                               ) = &
                               [FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
                                Grp_AOInts,Grp_ChoInts,Grp_SewInts,Grp_RysFiles,Grp_MoldenFiles,Grp_WfnFiles, &
                                Grp_Orbitals,Grp_ChoFiles,Grp_ChoTmpFiles,Grp_DkhFiles, &
                                FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
                                Grp_FindSym, &
-# endif
+#endif
                                FileEntry('UDC.Saddle','$Project.Udc.saddle',BASE_WORKDIR), &
                                FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR), &
                                FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR), &

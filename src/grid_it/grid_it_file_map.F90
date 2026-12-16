@@ -11,9 +11,9 @@
 ! Copyright (C) 2026, Vladislav Kochetov                               *
 !***********************************************************************
 
-module GridIt_File_Map
+module Grid_It_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_Orbitals
 
 implicit none
@@ -35,4 +35,4 @@ type(FileEntry), parameter :: GridItFileEntries(9+size(Grp_Orbitals)) = &
                                FileEntry('CHARGEFILE','$Project.Charge',BASE_WORKDIR), &
                                Grp_Orbitals]
 
-end module GridIt_File_Map
+end module Grid_It_File_Map

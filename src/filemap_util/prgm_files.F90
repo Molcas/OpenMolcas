@@ -19,10 +19,8 @@
 
 module Prgm_Files
 
-use Prgm_File_Types, only: FileEntry, FoldEntries, BASE_TEMPLATE, BASE_WORKDIR, &
-                           BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
+use Prgm_File_Types, only: BASE_CURRDIR, BASE_GEODIR, BASE_MOLCAS, BASE_TEMPLATE, BASE_WORKDIR, FileEntry, FoldEntries
 use Prgm_File_Groups, only: Grp_Global, Grp_Orbitals
-use Definitions, only: iwp
 use Alaska_File_Map, only: AlaskaFileEntries
 use Averd_File_Map, only: AverdFileEntries
 use Caspt2_File_Map, only: Caspt2FileEntries
@@ -40,12 +38,12 @@ use Extf_File_Map, only: ExtfFileEntries
 use False_File_Map, only: FalseFileEntries
 use Ffpt_File_Map, only: FfptFileEntries
 use Gateway_File_Map, only: GatewayFileEntries
-use GridIt_File_Map, only: GridItFileEntries
+use Grid_It_File_Map, only: GridItFileEntries
 use Guessorb_File_Map, only: GuessorbFileEntries
 use Guga_File_Map, only: GugaFileEntries
 use Gugaci_File_Map, only: GugaciFileEntries
 use Gugadrt_File_Map, only: GugadrtFileEntries
-use LastEnergy_File_Map, only: LastEnergyFileEntries
+use Last_Energy_File_Map, only: LastEnergyFileEntries
 use Localisation_File_Map, only: LocalisationFileEntries
 use Loprop_File_Map, only: LopropFileEntries
 use Mbpt2_File_Map, only: Mbpt2FileEntries
@@ -58,8 +56,8 @@ use Mpssi_File_Map, only: MpssiFileEntries
 use Mrci_File_Map, only: MrciFileEntries
 use Mula_File_Map, only: MulaFileEntries
 use Nevpt2_File_Map, only: Nevpt2FileEntries
-use NumericalGradient_File_Map, only: NumericalGradientFileEntries
-use PolyAniso_File_Map, only: PolyAnisoFileEntries
+use Numerical_Gradient_File_Map, only: NumericalGradientFileEntries
+use Poly_Aniso_File_Map, only: PolyAnisoFileEntries
 use Qmstat_File_Map, only: QmstatFileEntries
 use Quater_File_Map, only: QuaterFileEntries
 use Rasscf_File_Map, only: RasscfFileEntries
@@ -67,7 +65,7 @@ use Rassi_File_Map, only: RassiFileEntries
 use Rhodyn_File_Map, only: RhodynFileEntries
 use Scf_File_Map, only: ScfFileEntries
 use Seward_File_Map, only: SewardFileEntries
-use SingleAniso_File_Map, only: SingleAnisoFileEntries
+use Single_Aniso_File_Map, only: SingleAnisoFileEntries
 use Slapaf_File_Map, only: SlapafFileEntries
 use Surfacehop_File_Map, only: SurfacehopFileEntries
 use Symmetrize_File_Map, only: SymmetrizeFileEntries
@@ -75,12 +73,13 @@ use Vibrot_File_Map, only: VibrotFileEntries
 use Wfa_File_Map, only: WfaFileEntries
 use Genano_File_Map, only: GenanoFileEntries
 use Level_File_Map, only: LevelFileEntries
+use Definitions, only: iwp
 
 implicit none
 private
 
 public :: FileEntry, InitDefaultFileTable
-public :: BASE_TEMPLATE, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
+public :: BASE_CURRDIR, BASE_GEODIR, BASE_MOLCAS, BASE_TEMPLATE, BASE_WORKDIR
 
 type(FileEntry), parameter :: CheckFileEntries(2) = &
                               [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR), &

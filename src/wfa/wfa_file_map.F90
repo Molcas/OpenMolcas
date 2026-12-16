@@ -13,7 +13,7 @@
 
 module Wfa_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry
 use Prgm_File_Groups, only: Grp_WfnFiles
 
 implicit none

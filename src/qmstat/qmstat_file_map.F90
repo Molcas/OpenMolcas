@@ -13,7 +13,7 @@
 
 module Qmstat_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_TEMPLATE, BASE_WORKDIR, MULTI_APPEND
+use Prgm_File_Types, only: BASE_TEMPLATE, BASE_WORKDIR, FileEntry, MULTI_APPEND
 
 implicit none
 private

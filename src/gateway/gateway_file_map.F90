@@ -13,11 +13,11 @@
 
 module Gateway_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, BASE_GEODIR, MULTI_APPEND, MULTI_INSERT
+use Prgm_File_Types, only: BASE_GEODIR, BASE_WORKDIR, FileEntry, MULTI_APPEND, MULTI_INSERT
 use Prgm_File_Groups, only: Grp_EspfFiles, Grp_GeoCommon, Grp_GeoData, Grp_RysFiles, Grp_SewInts
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
 use Prgm_File_Groups, only: Grp_FindSym
-# endif
+#endif
 
 implicit none
 private
@@ -28,10 +28,10 @@ public :: GatewayFileEntries
 ! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: GatewayFileEntries(12+size(Grp_SewInts)+size(Grp_RysFiles)+size(Grp_GeoCommon) &
                                                  +size(Grp_GeoData)+size(Grp_EspfFiles) &
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
                                                  +size(Grp_FindSym) &
-# endif
-                                                 ) = &
+#endif
+                                                ) = &
                               [FileEntry('GATEWINP','$Project.Gateway.Input',BASE_WORKDIR), &
                                FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
                                FileEntry('RICDLIB','$Project.RICDLib',BASE_WORKDIR,Copy=.true.), &
@@ -42,9 +42,9 @@ type(FileEntry), parameter :: GatewayFileEntries(12+size(Grp_SewInts)+size(Grp_R
                                FileEntry('JOBLST','joblist.txt',BASE_WORKDIR), &
                                FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
                                FileEntry('COORD','coord.inp',BASE_WORKDIR), &
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
                                Grp_FindSym, &
-# endif
+#endif
                                FileEntry('constraints','$Project.cns',BASE_GEODIR), &
                                FileEntry('UDC.Gateway','$Project.Udc.gateway',BASE_WORKDIR), &
                                FileEntry('UDC.NG','$Project.Udc.NG',BASE_WORKDIR), &

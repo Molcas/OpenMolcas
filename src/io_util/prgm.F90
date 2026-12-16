@@ -18,8 +18,8 @@
 
 module prgm
 
-use Prgm_File_Types, only: FileEntry, MaxFileEntries, LenFileName, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, &
-                           MULTI_NONE, MULTI_APPEND, MULTI_INSERT
+use Prgm_File_Types, only: BASE_CURRDIR, BASE_GEODIR, BASE_MOLCAS, BASE_WORKDIR, FileEntry, LenFileName, MaxFileEntries, &
+                           MULTI_APPEND, MULTI_INSERT, MULTI_NONE
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -213,8 +213,8 @@ function ExpandVars(String,WD)
 # define LEV Len_Trim(ExpandVars)
 # endif
   character(len=*), intent(in) :: String, WD
-  character(len=LenFileName) :: Var, Val
-  integer(kind=iwp) :: i, j, Ini, Fin
+  integer(kind=iwp) :: Fin, i, Ini, j
+  character(len=LenFileName) :: Val, Var
   ! start with a copy of the string, this copy will be modified on the fly
   ExpandVars = String
   Ini = 0

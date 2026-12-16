@@ -11,9 +11,9 @@
 ! Copyright (C) 2026, Vladislav Kochetov                               *
 !***********************************************************************
 
-module PolyAniso_File_Map
+module Poly_Aniso_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_AnisoPlots, Grp_WfnFiles
 
 implicit none
@@ -47,4 +47,4 @@ type(FileEntry), parameter :: PolyAnisoFileEntries(21+size(Grp_WfnFiles)+size(Gr
                                FileEntry('SITE20','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
                                Grp_WfnFiles,Grp_AnisoPlots]
 
-end module PolyAniso_File_Map
+end module Poly_Aniso_File_Map

@@ -13,9 +13,8 @@
 
 module Mbpt2_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
-use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_GeoData, Grp_MoldenFiles, Grp_Mp2RiDens, Grp_Orbitals, &
-                            Grp_RysFiles
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry, MULTI_APPEND
+use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_GeoData, Grp_MoldenFiles, Grp_Mp2RiDens, Grp_Orbitals, Grp_RysFiles
 
 implicit none
 private

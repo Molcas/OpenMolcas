@@ -15,8 +15,8 @@
 
 module Prgm_File_Groups
 
-use Prgm_File_Types, only: FileEntry, BASE_TEMPLATE, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, &
-                           MULTI_APPEND, MULTI_INSERT
+use Prgm_File_Types, only: BASE_CURRDIR, BASE_GEODIR, BASE_MOLCAS, BASE_TEMPLATE, BASE_WORKDIR, FileEntry, MULTI_APPEND, &
+                           MULTI_INSERT
 
 implicit none
 private
@@ -39,9 +39,9 @@ public :: Grp_McpdftFiles
 public :: Grp_Mp2RiDens
 public :: Grp_ChemPS2Files
 public :: Grp_SewInts
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
 public :: Grp_FindSym
-# endif
+#endif
 public :: Grp_GeoCommon
 public :: Grp_GeoData
 public :: Grp_Orbitals
@@ -233,13 +233,13 @@ type(FileEntry), parameter :: Grp_SewInts(6) = &
                                FileEntry('AMFI_INP','purge.AMFI_INP',BASE_WORKDIR), &
                                FileEntry('AMFI_INT','purge.AMFI_INT',BASE_WORKDIR)]
 
-# ifdef _HAVE_EXTRA_
+#ifdef _HAVE_EXTRA_
 type(FileEntry), parameter :: Grp_FindSym(4) = &
                               [FileEntry('FS.tmp','findsym.tmp',BASE_WORKDIR,Purge=.true.), &
                                FileEntry('FS.inp','findsym.inp',BASE_WORKDIR), &
                                FileEntry('FS.out','findsym.out',BASE_WORKDIR), &
                                FileEntry('FS.std','findsym.std',BASE_WORKDIR)]
-# endif
+#endif
 
 type(FileEntry), parameter :: Grp_GeoCommon(9) = &
                               [FileEntry('disp.xyz','$Project.disp.xyz',BASE_GEODIR,Multi=MULTI_INSERT), &

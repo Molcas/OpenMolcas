@@ -13,7 +13,7 @@
 
 module Localisation_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_ChoInts, Grp_MoldenFiles, Grp_Orbitals, Grp_WfnFiles
 
 implicit none

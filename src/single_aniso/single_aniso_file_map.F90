@@ -11,9 +11,9 @@
 ! Copyright (C) 2026, Vladislav Kochetov                               *
 !***********************************************************************
 
-module SingleAniso_File_Map
+module Single_Aniso_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry
 use Prgm_File_Groups, only: Grp_AnisoPlots
 
 implicit none
@@ -30,4 +30,4 @@ type(FileEntry), parameter :: SingleAnisoFileEntries(4+size(Grp_AnisoPlots)) = &
                                FileEntry('ANISOINPUT','$Project.old.aniso',BASE_WORKDIR,Copy=.true.), &
                                Grp_AnisoPlots]
 
-end module SingleAniso_File_Map
+end module Single_Aniso_File_Map

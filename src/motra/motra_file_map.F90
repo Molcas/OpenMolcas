@@ -13,7 +13,7 @@
 
 module Motra_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts
 
 implicit none

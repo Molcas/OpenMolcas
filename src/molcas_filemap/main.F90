@@ -18,17 +18,17 @@
 !
 ! Usage: molcas_filemap.exe MODULE
 
-program Molcas_FileMap
+program Main
 
-use Prgm_File_Types, only: FileEntry, MaxFileEntries, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, &
-                           MULTI_APPEND, MULTI_INSERT
+use Prgm_File_Types, only: BASE_CURRDIR, BASE_GEODIR, BASE_MOLCAS, BASE_WORKDIR, FileEntry, MaxFileEntries, MULTI_APPEND, &
+                           MULTI_INSERT
 use Definitions, only: iwp, u0, u6
 
 implicit none
 integer(kind=iwp) :: i, nTable
 logical(kind=iwp) :: IsProgram
-character(len=16) :: Attr, Base
 character(len=64) :: ModName
+character(len=16) :: Attr, Base
 type(FileEntry) :: Table(MaxFileEntries)
 
 if (command_argument_count() /= 1) then
@@ -73,4 +73,4 @@ do i=1,nTable
   write(u6,'(7A)') ' (file) ',trim(Table(i)%Shortname),' ',trim(Base),trim(Table(i)%Filename),' ',trim(Attr)
 end do
 
-end program Molcas_FileMap
+end program Main

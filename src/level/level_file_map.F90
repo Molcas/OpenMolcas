@@ -13,7 +13,7 @@
 
 module Level_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
+use Prgm_File_Types, only: BASE_WORKDIR, FileEntry
 
 implicit none
 private
