@@ -13,7 +13,8 @@ subroutine h1_espf(h1,RepNuc,nh1,First,Do_DFT)
 ! Driver for computing the ESPF one-electron modification
 ! of the core hamiltonian
 
-use espf_global, only: MxExtPotComp, nLebPt, DoQCon
+use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, DynExtPot, &
+                       lMorok, DoCEFld, DoQCon, lESPFDataRead
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: nBas
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
@@ -25,10 +26,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nh1
 real(kind=wp), intent(inout) :: h1(nh1), RepNuc
 logical(kind=iwp), intent(in) :: First, Do_DFT
-integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iMlt, iMode, iPL, IPotFl, iQMchg, iRMax, ITkQMMM, jAt, MltOrd, nAtMM, natom, nAtQM, &
-                     nChg, nGrdPt, nMult, nSym
-real(kind=wp) :: DeltaR, rms2, rms3, rms4, sum1, sum2, sum3, sum4
-logical(kind=iwp) :: DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
+integer(kind=iwp) :: iAt, ibla, ii, iMlt, iMode, iPL, IPotFl, iQMchg, ITkQMMM, jAt, MltOrdRaw, nChg, natom, nSym
+real(kind=wp) :: rms2, rms3, rms4, sum1, sum2, sum3, sum4
+logical(kind=iwp) :: Exists, StandAlone, UpdateVMM
 character(len=180) :: Line
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -43,12 +43,12 @@ character(len=180), external :: Get_Ln
 !                                                                      *
 iPL = iPrintLevel(-1)
 
-! Recover some ESPF data
+! Recover some ESPF data. The run settings are read from ESPF.DATA only
+! once per process and then cached in the espf_global module variables
+! (lESPFDataRead); the MULTIPOLE values change at every SCF iteration
+! and are always re-read
 
 StandAlone = .false.
-DoTinker = .false.
-lMorok = .false.
-DoQCon = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -57,28 +57,30 @@ if (Exists) then
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
     if (ESPFKey == 'MLTORD') then
-      call Get_I1(2,MltOrd)
-      ibla = 0
-      do ii=0,MltOrd
-        ibla = ibla+nTri_Elem1(ii)
-      end do
-      MltOrd = ibla
+      if (.not. lESPFDataRead) then
+        call Get_I1(2,MltOrdRaw)
+        ibla = 0
+        do ii=0,MltOrdRaw
+          ibla = ibla+nTri_Elem1(ii)
+        end do
+        MltOrd = ibla
+      end if
     else if (ESPFKey == 'IRMAX') then
-      call Get_I1(2,iRMax)
+      if (.not. lESPFDataRead) call Get_I1(2,iRMax)
     else if (ESPFKey == 'DELTAR') then
-      call Get_F1(2,DeltaR)
+      if (.not. lESPFDataRead) call Get_F1(2,DeltaR)
     else if (ESPFKey == 'GRIDTYPE') then
-      call Get_I1(2,iGrdTyp)
+      if (.not. lESPFDataRead) call Get_I1(2,iGrdTyp)
     else if (ESPFKey == 'LEBORD') then
-      call Get_I1(2,nLebPt)
+      if (.not. lESPFDataRead) call Get_I1(2,nLebPt)
     else if (ESPFKey == 'TINKER') then
-      DoTinker = .true.
+      if (.not. lESPFDataRead) DoTinker = .true.
     else if (ESPFKey == 'LA_MOROK') then
-      lMorok = .true.
+      if (.not. lESPFDataRead) lMorok = .true.
     else if (ESPFKey == 'CEFLD') then
-      DoCEFld = .true.
+      if (.not. lESPFDataRead) DoCEFld = .true.
     else if (ESPFKey == 'QCON') then
-      DoQCon = .true.
+      if (.not. lESPFDataRead) DoQCon = .true.
     else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
@@ -92,6 +94,7 @@ if (Exists) then
     end if
   end do
   close(IPotFl)
+  lESPFDataRead = .true.
 else
   write(u6,*) 'No ESPF.DATA file. Abort'
   call Quit_OnUserError()
@@ -245,7 +248,7 @@ end if
 
 ! Save data in the ESPF.DATA file
 
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoCEFld)
+call espf_write(Mltp,nMult,IsMM,natom)
 
 ! The end
 

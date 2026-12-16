@@ -9,10 +9,13 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp, &
-                       nAtMM,lMorok,DoCEFld)
+subroutine ReadIn_ESPF(natom,Cord,Ext,IsMM,StandAlone,Mltp)
+! The run settings and flags (MltOrd, iRMax, DeltaR, Forces, Show_espf,
+! iGrdTyp, DoTinker, DynExtPot, nAtMM, lMorok, DoCEFld, DoQCon, nLebPt,
+! nMult) are stored in the espf_global module variables
 
-use espf_global, only: MxExtPotComp, nLebPt, DoQCon
+use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nAtMM, Forces, Show_espf, DoTinker, &
+                       DynExtPot, lMorok, DoCEFld, DoQCon, lESPFDataRead
 use Index_Functions, only: nTri_Elem1
 use external_centers, only: nData_XF, nXF, XF
 use Data_Structures, only: Alloc1DArray_Type
@@ -25,13 +28,10 @@ implicit none
 integer(kind=iwp), intent(in) :: natom, IsMM(natom)
 real(kind=wp), intent(in) :: Cord(3,natom)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
-integer(kind=iwp), intent(out) :: MltOrd, iRMax, iGrdTyp, nAtMM
-real(kind=wp), intent(out) :: DeltaR
-logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DynExtPot, lMorok, DoCEFld
 logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
 integer(kind=iwp) :: iAt, ibla, iChg, iErr, iGrdTyp_old, ii, iMlt, iPL, IPotFl, iQMChg, iRMax_old, iShift, jAt, LuSpool, &
-                     MltOrd_old, nChg, nLebPt_old, nMult, nOrd_ext, nWords
+                     MltOrd_old, nChg, nLebPt_old, nOrd_ext, nWords
 real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC3, rAC5, rAC7, rAtChg
 logical(kind=iwp) :: Convert, DoFirst, DoQCon_old, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
 character(len=180) :: Key, Line, PotFile, UpKey
@@ -591,6 +591,10 @@ do iAt=1,natom
 end do
 close(IPotFl)
 write(u6,*)
+
+! The settings are now cached in the espf_global module variables
+
+lESPFDataRead = .true.
 
 !----------------------------------------------------------------------*
 !     Exit                                                             *

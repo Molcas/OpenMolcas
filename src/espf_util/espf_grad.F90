@@ -12,7 +12,7 @@
 subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
 ! Gradient due to the external potential
 
-use espf_global, only: MxExtPotComp, DoQCon, PhiAv
+use espf_global, only: MxExtPotComp, DoQCon, PhiAv, N_el
 use Data_Structures, only: Alloc4DArray_Type
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
@@ -32,7 +32,7 @@ logical(kind=iwp), intent(in) :: DoTinker
 type(Alloc4DArray_Type), intent(in) :: DGrid
 integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iComp, iCur, idum(1), iIrrep, iNumb, iOpt, iPL, iPnt, iQM, iRc, iStep, iSyLbl, ITkQMMM, iXYZ, &
                      jAtom, jPnt, jXYZ, nAtMM, ncmp, nData, nDiff, nGrad, nInts, nOrdOp, nSym, ntdg
-real(kind=wp) :: FX(4), N_el, opnuc(1)
+real(kind=wp) :: FX(4), opnuc(1)
 logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label

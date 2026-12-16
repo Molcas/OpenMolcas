@@ -9,17 +9,19 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
+subroutine espf_write(Mltp,nMult,IsMM,natom)
+! The run settings and flags (MltOrd, iRMax, DeltaR, iGrdTyp, nLebPt,
+! nGrdPt, DoTinker, lMorok, DoCEFld, DoQCon, Show_espf, Forces) are
+! taken from the espf_global module variables
 
-use espf_global, only: DoQCon
+use espf_global, only: MltOrd, iRMax, DeltaR, iGrdTyp, nLebPt, nGrdPt, DoTinker, lMorok, DoCEFld, DoQCon, Show_espf, Forces
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: MltOrd, iRMax, iGrdTyp, nLebPt, nGrdPt, nMult, natom, IsMM(natom)
-real(kind=wp), intent(in) :: DeltaR, Mltp(nMult)
-logical(kind=iwp), intent(in) :: DoTinker, lMorok, Show_espf, Forces, DoCEFld
+integer(kind=iwp), intent(in) :: nMult, natom, IsMM(natom)
+real(kind=wp), intent(in) :: Mltp(nMult)
 integer(kind=iwp) :: iAt, iMlt, iPL, IPotFl, ITkQMMM
 real(kind=wp) :: EQMMM
 logical(kind=iwp) :: Exists

@@ -11,7 +11,8 @@
 
 subroutine espf(ireturn,StandAlone)
 
-use espf_global, only: MxExtPotComp, nLebPt, DoQCon
+use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, Forces, DoTinker, &
+                       DynExtPot, lMorok, DoCEFld, Show_espf, DoQCon
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
@@ -25,10 +26,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
 logical(kind=iwp), intent(in) :: StandAlone
-integer(kind=iwp) :: iComp, idum(1), iGrdTyp, iOpt, iOption, iPL, iRc, iRMax, iSyLbl, MltOrd, nAtMM, natom, nAtQM, nBas0, nGrdPt, &
-                     nInts, nMult, nSize, nSym
-real(kind=wp) :: DeltaR, RepNuc
-logical(kind=iwp) :: Close_Seward, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
+integer(kind=iwp) :: iComp, idum(1), iOpt, iOption, iPL, iRc, iSyLbl, natom, nBas0, nInts, nSize, nSym
+real(kind=wp) :: RepNuc
+logical(kind=iwp) :: Close_Seward, isNAC_tmp
 character(len=8) :: Label
 type(Alloc1DArray_Type) :: Mltp
 type(Alloc2DArray_Type) :: Grid
@@ -74,8 +74,7 @@ isNAC_tmp = isNAC
 ! Read the input and compute the external potential
 
 call StatusLine('espf: ','Reading input')
-call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp,nAtMM, &
-                 lMorok,DoCEFld)
+call ReadIn_ESPF(natom,Cord,Ext,IsMM,StandAlone,Mltp)
 
 if (DoQCon .and. (iPL >= 2)) write(u6,'(A)') ' Total molecular charge enforcement (QCON) is active'
 
@@ -177,7 +176,7 @@ if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
 end if
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nLebPt,nGrdPt,DoTinker,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
+call espf_write(Mltp%A,nMult,IsMM,natom)
 
 ! Exit
 
