@@ -254,7 +254,7 @@ General keywords
   The reduction on the geometry is not implemented with :kword:`VELVerlet`; use :kword:`VERLet` instead.
   This keyword is ignored if :kword:`OUT` or :kword:`IN` is given.
 
-  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="RED" APPEAR="Reduced dimensionality via external script" KIND="STRINGS" SIZE="3" LEVEL="ADVANCED" EXCLUSIVE="OUT,IN">
+  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="RED" APPEAR="Reduced dimensionality via external script" KIND="STRING" LEVEL="ADVANCED" EXCLUSIVE="OUT,IN">
               %%Keyword: RED <advanced>
               <HELP>
               Enables dynamics in reduced dimensionality through an external Python script (transformer.py).
