@@ -32,7 +32,7 @@ contains
 subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
   real(kind=wp), intent(inout) :: SD(:), CSF(:)
   integer(kind=iwp), intent(in) :: Direction, IRefSm
-  integer(kind=iwp) :: i, iCSF, iOpen, iSD, iSD_REO, MaxOpen, MinOpen, Mult, nCSF, nOC, nSD
+  integer(kind=iwp) :: i, iCSF, iOpen, iSD, iSD_REO, MaxOpen, MinOpen, Mult, nCSF, nMap, nOC, nSD
   real(kind=wp) :: Phase
   real(kind=wp), pointer :: T(:,:)
   real(kind=wp), allocatable :: SD_Work(:)
@@ -55,7 +55,9 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
       write(u6,*) 'SD_CSF_Codec: SDREO List not allocated for IRefSm=',IRefSm
       call Abend()
     end if
-    if (size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp) /= size(SD,kind=iwp)) then
+    ! SDREO covers the determinants with CSFs, for M_S = S all of them
+    nMap = size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp)
+    if ((nMap > size(SD,kind=iwp)) .or. ((SGS(iState)%Det_MS2 == Mult-1) .and. (nMap /= size(SD,kind=iwp)))) then
       write(u6,*) 'SD_CSF_Codec: inconsistent SDREO/SD sizes',size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp),size(SD,kind=iwp)
       call Abend()
     end if
@@ -65,7 +67,7 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
     end if
   end if
 
-  call mma_allocate(SD_Work,size(SD,kind=iwp),Label='SD_Work')
+  call mma_allocate(SD_Work,size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp),Label='SD_Work')
 
   ! SDREO(iRefSm)%A maps a determinant in the CDC/LUCIA ordering used by
   ! the codec to its position in the externally stored, resorted SD vector:
@@ -79,7 +81,7 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
     case (CSF_TO_SD)
       SD_Work(:) = Zero
     case (SD_TO_CSF)
-      do i=1,size(SD,kind=iwp)
+      do i=1,size(SD_Work,kind=iwp)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
         Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
         SD_Work(i) = Phase*SD(iSD_REO)
@@ -145,7 +147,9 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
   end if
 
   if (Direction == CSF_TO_SD) then
-    do i=1,size(SD,kind=iwp)
+    ! (determinants without CSFs, M_S < S, stay zero)
+    SD(:) = Zero
+    do i=1,size(SD_Work,kind=iwp)
       iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
       Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
 
