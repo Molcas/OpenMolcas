@@ -28,7 +28,7 @@ module Schur_Solver
 ! of the reduced system is that of the full system and the convergence threshold keeps its meaning.
 ! S is never formed: S*p costs one sigma operation (Schur_Sigma).
 !
-! Vectors (EQSOLV names; no vectors beyond those of the standard PCG):
+! Vectors (EQSOLV names; no vectors beyond those of the standard PCG, except two with the SGS preconditioner, below):
 !   iVecX   solution; R part from the iterations, H part from the back substitution
 !   iVecR   residual; its H part holds Y_H = D_H^-1 B_H during the iterations and is zero at the end
 !   iVecC   search direction (R part only)
@@ -36,6 +36,11 @@ module Schur_Solver
 !           scratch (Sigma_Passes, Sgm_HCore_*) does not fit in memory
 ! Between Schur_Setup and Schur_Finish the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA and PSGMDIA
 ! are restricted to cases 1-11 (EQSOLV iVecCaseLo, iVecCaseHi), so the iterations never touch case H.
+!
+! SGS preconditioner (keyword SGSPrec, Schur_SGS_Begin): instead of D_R^-1, the symmetric Gauss-Seidel preconditioner
+! in case order M = (D+L) D^-1 (D+L^T) of the reduced system, with Eisenstat's trick, so that one iteration costs
+! about one Schur_Sigma; two more vectors (9, 10 on LURHS). The equations and ThrConv are unchanged; the solver stops
+! on the true residual. Not used (D_R^-1 instead) if the diagonal is not positive.
 !
 ! Direct case H (keyword HDIRect, energies; DirectH, decided by Schur_DirectH_Begin before the RHS is
 ! formed): case H is never stored on disk. Its right-hand side b_H goes from RHSALL2 into the in-core scratch
@@ -142,7 +147,7 @@ use Para_Info, only: Is_Real_Par, nProcs
 use caspt2_global, only: do_csf, do_grad, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nAmp_OLagNS, nStpGrd, real_shift, &
                          sigma_p_epsilon
 use caspt2_module, only: CPUSGM, HZERO, IfChol, IFMSCOUP, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, &
-                         TIOSGM
+                         rNorm, ThrConv, TIOSGM
 use Case_Pairs, only: Cpl_Block, Cpl_N1
 use Fockof, only: FIT_Full
 use Sigma_Passes, only: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Alloc_Chunk, &
@@ -167,7 +172,9 @@ integer(kind=iwp), parameter :: HDot_BB = 5
 ! scratch (lambda_H), zero (the vector was zeroed, RHS_ZERO)
 integer(kind=iwp), parameter, public :: HSrc_None = 0, HSrc_X = 1, HSrc_Lambda = 2, HSrc_Zero = 3
 ! Highest vector number on LURHS
-integer(kind=iwp), parameter :: MxVec = 8
+integer(kind=iwp), parameter :: MxVec = 10
+! Scratch vectors of the SGS preconditioner (keyword SGSPrec, Schur_SGS_Begin; opened by OpnFls_CASPT2 only then)
+integer(kind=iwp), parameter :: iVecSC = 9, iVecSW = 10
 ! HDIRect needs DirectH_MemFactor x |H| reals per in-core copy of case H (two copies: the scratch, and b_H or x_H),
 ! leaving at least half of the memory for the rest (RHS construction, sigma, per-block temporaries)
 integer(kind=iwp), parameter :: DirectH_MemFactor = 2
@@ -192,6 +199,9 @@ integer(kind=iwp) :: iVecTSR = 0
 integer(kind=iwp) :: iVecLC = 0
 ! Case-H source in memory of each vector (HSrc_*), used by Schur_H_Read
 integer(kind=iwp) :: HSrc(MxVec) = HSrc_None
+! SGS preconditioner (Schur_SGS_*): checks of the true residual so far, and the last true residual norm
+integer(kind=iwp) :: nTrueSGS = 0
+real(kind=wp) :: RTrueSGS = Zero
 ! Case-H blocks read or written on disk (IO_Stamp_Mod nHTotal) at Schur_DirectH_Begin
 integer(kind=iwp) :: nHTotal0 = 0
 ! Direct case H in chunks (DirectH_Chunks, see the header; set by Schur_DirectH_Begin): Chunk(1:5,i) = iSym, iCase, jLo,
@@ -234,8 +244,8 @@ logical(kind=iwp), protected :: DirectH = .false., DirectH_Chunks = .false., Dir
 public :: DirectH, DirectH_Chunks, DirectH_Grad, DirectH_Keep, MSComb, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, &
           Schur_Finish, Schur_H_Add_Lambda, Schur_H_Chunk, Schur_H_Chunk_Vec, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Get, &
           Schur_H_Get_Begin, Schur_H_Get_Free, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_nBatch, Schur_H_Read, Schur_H_Scale, &
-          Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen, &
-          Sigder_Acc_Size
+          Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_SGS_Apply, Schur_SGS_Begin, &
+          Schur_SGS_End, Schur_SGS_True, Schur_Sigma, Schur_XH_Regen, Sigder_Acc_Size
 
 contains
 
@@ -1914,6 +1924,228 @@ function Case_Size(iCaseLo,iCaseHi)
   end do
 
 end function Case_Size
+
+subroutine Schur_SGS_Begin(Used)
+  ! Start of the PCG of the reduced system S x_R = b_R (cases 1-11, set up by Schur_Setup) with the symmetric Gauss-Seidel
+  ! preconditioner in case order (keyword SGSPrec; S. C. Eisenstat,
+  ! SIAM J. Sci. Stat. Comput. 2 (1981) 1). With S = D + L + L^T + F (D the diagonal with the shifts, L
+  ! the couplings from a lower to a higher case number, F = -H_RH D_H^-1 H_HR the case-H term), M_L = D+L and M_U = D+L^T,
+  ! PCG_Iterate runs its iterations with the preconditioner D on A' = M_L^-1 S M_U^-1 (CG on D^1/2 A' D^1/2 is the
+  ! SGS-preconditioned CG on S):
+  !   A' v = t + M_L^-1 (v + (F-D) t),  t = M_U^-1 v   (Schur_SGS_Apply: backward sweep, F pass, forward sweep)
+  !   b' = M_L^-1 b, start x^ = D b' (x0 = M^-1 b)    (here)
+  !   x = M_U^-1 x^                                  (Schur_SGS_End)
+  ! and stops only when the true residual r = M_L r^ = D r^ + L r^ is below ThrConv (Schur_SGS_True).
+  ! A sweep is one Sgm_Upper (L) or Sgm_Lower (L^T) pass per case, in ascending or descending case order, so one A' v reads
+  ! the coupling blocks as one Schur_Sigma does. M is positive definite only if D is: if the smallest diagonal element is
+  ! not positive (intruders, shifts), the preconditioner is not used (Used false, one line in the output, CASPT2_SGS 0).
+  ! Scratch vectors 9 and 10 on LURHS (opened by OpnFls_CASPT2 with SGSPrec): iVecSC the sources in the contravariant
+  ! standard representation, iVecSW the covariant accumulator; with case H on disk the F pass uses the case-H part of
+  ! iVecSW as its scratch. The Fock blocks of the passes stay set up until Schur_SGS_End.
+  ! On entry iVecR_R = b_R; on exit with Used iVecR_R = b', iVecX_R = x^.
+  ! Used  out  the SGS preconditioner is used
+
+  logical(kind=iwp), intent(out) :: Used
+  real(kind=wp) :: DMin
+
+  nTrueSGS = 0
+  DMin = SGS_Min_Diag()
+  Used = (DMin > Zero)
+  if (.not. Used) then
+    if (iPrGlb >= TERSE) write(u6,'(1x,a,es12.4,a)') 'SGS preconditioner not used: diagonal not positive (min D =',DMin, &
+                                                     '); the diagonal preconditioner is used'
+    call Add_Info('CASPT2_SGS',[Zero],1,1)
+    return
+  end if
+  call Sgm_Init()
+  call Sgm_Fock_Setup()
+  call SGS_Fwd(iVecR,iVecX,.false.)
+  call SetRange(1,iCaseRL)
+  call PLCVEC(One,Zero,iVecX,iVecR)
+  call PSGMDIA(One,Zero,iVecR,iVecX)
+
+end subroutine Schur_SGS_Begin
+
+subroutine Schur_SGS_Apply(IP,IT)
+  ! IT := A' IP = t + M_L^-1 (IP + (F-D) t), t = M_U^-1 IP (see Schur_SGS_Begin); IP unchanged.
+  ! IP, IT  in  vectors (SR basis)
+
+  integer(kind=iwp), intent(in) :: IP, IT
+
+  call SGS_Bwd(IP,IT)
+  ! F pass: iVecSW := -F t (covariant), F = -H_RH D_H^-1 H_HR, with the sources T t in iVecSC; the case-H passes only.
+  ! In chunks H_Batches as in Schur_Sigma. In core and on disk the three calls below are not shared with Schur_Sigma:
+  ! there the R-R and the case-H passes run in one sweep (cases 1..MxCase), which keeps S*p at the cost of one sigma.
+  call SetRange(1,iCaseRL)
+  call RHS_ZERO(iVecSW)
+  if (DirectH_Chunks) then
+    call H_Batches(iVecSC,iVecSW,-One,.false.)
+  else if (HInCore) then
+    call Sgm_HCore_Zero()
+    call Sgm_Upper(One,iVecSC,iVecSW,iCaseH1,iCaseH2,iVecHCore)
+    call Sgm_HCore_Resdia(-One)
+    call Sgm_Lower(-One,iVecSC,iVecSW,iCaseH1,iCaseH2,iVecHCore)
+  else
+    call Sgm_Upper(One,iVecSC,iVecSW,iCaseH1,iCaseH2,iVecSW,ZEROH=.true.)
+    call Sgm_Lower(-One,iVecSC,iVecSW,iCaseH1,iCaseH2,iVecSW,-One,RESH=.true.)
+  end if
+  call SGS_Fwd(IP,IT,.true.)
+
+end subroutine Schur_SGS_Apply
+
+function Schur_SGS_True(IT)
+  ! The convergence test of the SGS iterations (PCG_Iterate, when the residual r^ of the preconditioned system is below
+  ! ThrConv): IT := the true residual (SGS_True_Res); true if its norm is below ThrConv.
+  ! IT  in  vector (SR basis)
+
+  logical(kind=iwp) :: Schur_SGS_True
+  integer(kind=iwp), intent(in) :: IT
+
+  call SGS_True_Res(IT)
+  Schur_SGS_True = (RTrueSGS < ThrConv)
+
+end function Schur_SGS_True
+
+subroutine Schur_SGS_End(IVECP,IT,TrueInT)
+  ! End of the SGS iterations (see Schur_SGS_Begin): x = M_U^-1 x^ into iVecX, the true residual into iVecR and rNorm.
+  ! IVECP    in  scratch vector
+  ! IT       in  vector with the true residual (if TrueInT), else scratch
+  ! TrueInT  in  IT holds the true residual (the iterations converged)
+
+  integer(kind=iwp), intent(in) :: IVECP, IT
+  logical(kind=iwp), intent(in) :: TrueInT
+
+  if (.not. TrueInT) call SGS_True_Res(IT)
+  call SGS_Bwd(iVecX,IVECP)
+  call SetRange(1,iCaseRL)
+  call PLCVEC(One,Zero,IVECP,iVecX)
+  call PLCVEC(One,Zero,IT,iVecR)
+  rNorm = RTrueSGS
+  call Sgm_Fock_Free()
+  if (iPrGlb >= USUAL) write(u6,'(1X,A,I3,A,ES12.4)') 'SGS preconditioner: ',nTrueSGS,' true-residual checks, final true RNORM', &
+                                                      RTrueSGS
+  call Add_Info('CASPT2_SGS',[One],1,1)
+
+end subroutine Schur_SGS_End
+
+function SGS_Min_Diag()
+  ! The smallest element of the diagonal D of cases 1-11 in the SR basis, with the shifts, as PSGMDIA applies it (SGMDIA
+  ! on a column of ones per column of each block; BD, ID from LUSBT, the same on all processes), reduced over the processes
+
+  real(kind=wp) :: SGS_Min_Diag
+  integer(kind=iwp) :: iCase, iSym, j, JD, NAS, NIN, NIS
+  real(kind=wp), allocatable :: BD(:), Col(:), ID(:)
+
+  SGS_Min_Diag = huge(One)
+  do iCase=1,iCaseRL
+    do iSym=1,nSym
+      NIN = nInDep(iSym,iCase)
+      NIS = nISup(iSym,iCase)
+      if ((NIN == 0) .or. (NIS == 0)) cycle
+      NAS = nASup(iSym,iCase)
+      call mma_allocate(BD,NAS,Label='BD')
+      call mma_allocate(ID,NIS,Label='ID')
+      call mma_allocate(Col,NIN,Label='Col')
+      JD = IDBMAT(iSym,iCase)
+      call DDAFILE(LUSBT,2,BD,NAS,JD)
+      call DDAFILE(LUSBT,2,ID,NIS,JD)
+      do j=1,NIS
+        Col(:) = One
+        call SGMDIA(NIN,1,Col,NIN,BD,ID(j))
+        SGS_Min_Diag = min(SGS_Min_Diag,minval(Col))
+      end do
+      call mma_deallocate(BD)
+      call mma_deallocate(ID)
+      call mma_deallocate(Col)
+    end do
+  end do
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) call GADGOP_SCAL(SGS_Min_Diag,'min')
+# endif
+
+end function SGS_Min_Diag
+
+subroutine SGS_Fwd(IV,IO,WithT)
+  ! Forward sweep of the SGS preconditioner (Schur_SGS_Begin): scatter with Sgm_Upper, one source case at a time,
+  ! cases ascending. In the SR basis, case by case k: y_k = D_k^-1 (v_k - (T^T w)_k), w += L-coupling of T y_k.
+  ! WithT false: IO := M_L^-1 IV (iVecSW is zeroed first).
+  ! WithT true:  on entry IO = t and iVecSW = -F t (covariant); on exit IO = t + M_L^-1 (IV + (F-D) t), formed case by
+  !              case as y = D^-1 (IV - T^T w) - t, IO := t + y, with y the source of the scatter.
+  ! IV, IO  in  vectors (SR basis)
+  ! WithT   in  see above
+
+  integer(kind=iwp), intent(in) :: IV, IO
+  logical(kind=iwp), intent(in) :: WithT
+  integer(kind=iwp) :: k
+  real(kind=wp) :: OVLAPS(0:8,0:MxCase)
+
+  if (.not. WithT) then
+    call SetRange(1,iCaseRL)
+    call RHS_ZERO(iVecSW)
+  end if
+  do k=1,iCaseRL
+    call SetRange(k,k)
+    if (WithT) then
+      call PTRTOSR(0,iVecSW,iVecSC)
+      call PLCVEC(One,-One,IV,iVecSC)
+      call PRESDIA(iVecSC,iVecSC,OVLAPS)
+      call PLCVEC(-One,One,IO,iVecSC)
+      call PLCVEC(One,One,iVecSC,IO)
+      if (k < iCaseRL) call PTRTOC(0,iVecSC,iVecSC)
+    else
+      call PTRTOSR(0,iVecSW,IO)
+      call PLCVEC(One,-One,IV,IO)
+      call PRESDIA(IO,IO,OVLAPS)
+      if (k < iCaseRL) call PTRTOC(0,IO,iVecSC)
+    end if
+    if (k < iCaseRL) call Sgm_Upper(One,iVecSC,iVecSW,1,iCaseRL,iVecSW,IC1LO=k,IC1HI=k)
+  end do
+  call SetRange(1,iCaseRL)
+
+end subroutine SGS_Fwd
+
+subroutine SGS_True_Res(IT)
+  ! IT := r = M_L r^ = D r^ + L r^ = b - S x, the true residual of the SGS iterations (iVecR holds r^), RTrueSGS its norm
+  ! IT  in  vector (SR basis)
+
+  integer(kind=iwp), intent(in) :: IT
+  real(kind=wp) :: OVLAPS(0:8,0:MxCase)
+
+  call SetRange(1,iCaseRL)
+  call RHS_ZERO(iVecSW)
+  call PTRTOC(0,iVecR,iVecSC)
+  call Sgm_Upper(One,iVecSC,iVecSW,1,iCaseRL,iVecSW)
+  call PTRTOSR(0,iVecSW,IT)
+  call PSGMDIA(One,One,iVecR,IT)
+  call POVLVEC(IT,IT,OVLAPS)
+  RTrueSGS = sqrt(OVLAPS(0,0))
+  nTrueSGS = nTrueSGS+1
+  if (iPrGlb >= USUAL) write(u6,'(5X,A,ES14.4)') 'true RNORM',RTrueSGS
+
+end subroutine SGS_True_Res
+
+subroutine SGS_Bwd(IV,IO)
+  ! Backward sweep of the SGS preconditioner (Schur_SGS_Begin): gather with Sgm_Lower, one target case at a time, cases
+  ! descending. IO := M_U^-1 IV; on exit iVecSC = T IO (contravariant, all cases 1-11), the source of the F pass.
+  ! IV, IO  in  vectors (SR basis)
+
+  integer(kind=iwp), intent(in) :: IV, IO
+  integer(kind=iwp) :: k
+  real(kind=wp) :: OVLAPS(0:8,0:MxCase)
+
+  call SetRange(1,iCaseRL)
+  call RHS_ZERO(iVecSW)
+  do k=iCaseRL,1,-1
+    if (k < iCaseRL) call Sgm_Lower(One,iVecSC,iVecSW,1,iCaseRL,IC1LO=k,IC1HI=k)
+    call SetRange(k,k)
+    call PTRTOSR(0,iVecSW,IO)
+    call PLCVEC(One,-One,IV,IO)
+    call PRESDIA(IO,IO,OVLAPS)
+    call PTRTOC(0,IO,iVecSC)
+  end do
+  call SetRange(1,iCaseRL)
+
+end subroutine SGS_Bwd
 
 subroutine SetRange(iLo,iHi)
   ! Restrict the vector utilities to cases iLo..iHi.

@@ -62,6 +62,7 @@ use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Opti
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
 use EnergyExp, only: Calculate_Exp_Hamil
+use Rank0_Sync, only: Rank0_Bcast
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
@@ -899,7 +900,9 @@ else
     if (.not. (Line == 'XMS')) then
       CMSGuessFile = trim(Line)
       CMSStartMat = CMSGuessFile
+      ! rank 0 decides: only rank 0 reads the file (InitRotMat)
       call F_Inquire(trim(CMSStartMat),lExists)
+      call Rank0_Bcast(lExists)
       if (.not. lExists) then
         write(u6,'(6X,A,A)') trim(CMSStartMat),' is not found. Use XMS intermediate states as initial guess.'
         CMSStartMat = 'XMS'

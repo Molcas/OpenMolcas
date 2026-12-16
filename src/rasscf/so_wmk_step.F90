@@ -33,14 +33,17 @@
 
 module SO_WMK_Step
 
-use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
+use MCSCF_Optimizer, only: Orbital_Step_t, SO_COUPLED, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
 use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient, SO_Gradient_T, SO_Hess_Diag, &
                     SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, &
                     SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, Typ, Typ_Act, Typ_Inact
 use rasscf_global, only: CBLBM, ECAS, IADR15, iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, ROTMAX, TMIN, &
                          Weight
-use RAS_Solver, only: Problem, Solver_Has_CI_Vectors, Solver_Restore_State, Solver_Save_State, Solver_Solve, Solver_State_RDMs
+use RAS_Solver, only: Problem, Solver_CI_HDiag, Solver_CI_Length, Solver_Has_CI_Vectors, Solver_Put_CI, Solver_Restore_State, &
+                      Solver_Save_State, Solver_Solve, Solver_State_RDMs
+use SO_OneStep, only: Cv, ESt, nCI, OS_CI_Gradient, OS_Free, OS_HessVec, OS_Project, OS_Setup, OS_Supported, Wt
 use CI_Input, only: NACTEL
+use CI_Lib_Checks, only: CI_Tim_Calls, CI_Tim_HPsi
 use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_, dswap_
 use LAPACK_wrappers, only: dsyev_
@@ -102,6 +105,44 @@ real(kind=wp), parameter :: Bound_Frac = 0.99_wp, Ratio_Bad = 0.25_wp, Ratio_Goo
 !> iteration table of RASSCF and WMK_Print_Settings
 logical(kind=iwp) :: Dbg_Print = .false.
 
+!> Subspace size of the coupled AH step of the one-step method (its subspace
+!> vectors hold the orbital rotations and one CI vector per averaged state)
+integer(kind=iwp), parameter :: MaxSub_OS = 40
+
+!> Context of the Hessian-vector products passed to AH_Core (module
+!> procedures, not internal ones, as actual arguments): Orb_* of the orbital
+!> step (AH_Davidson: the parameters Orb_Lp/Orb_Lq, mixed Hessian with
+!> Orb_IsA or the WMK Hessian at Orb_Uc/Orb_Atc, nQN BFGS pairs, work
+!> arrays), OSc_* of the one-step step (OneStep_Second_Order: nPar orbital
+!> parameters OSc_Pp/OSc_Pq, then the CI updates of the nAv averaged states
+!> OSc_Av, nCI each; work arrays)
+integer(kind=iwp) :: Orb_nQN = 0, OSc_nAv = 0, OSc_nPar = 0
+logical(kind=iwp) :: Orb_Mixed = .false.
+integer(kind=iwp), allocatable :: Orb_Lp(:), Orb_Lq(:), OSc_Av(:), OSc_Pp(:), OSc_Pq(:)
+real(kind=wp), allocatable :: Orb_Atc(:,:), Orb_HR(:,:), Orb_QRW(:), Orb_QRY(:), Orb_QW(:,:), Orb_QY(:,:), Orb_Rv(:,:), &
+                              Orb_Uc(:,:), OSc_dc(:,:), OSc_Hdc(:,:), OSc_HR(:,:), OSc_Rm(:,:)
+logical(kind=iwp), allocatable :: Orb_IsA(:,:)
+
+abstract interface
+  !> s = H b (AH_Core)
+  subroutine AH_HVec_I(b,sv)
+    import :: wp
+    real(kind=wp), intent(in) :: b(:)
+    real(kind=wp), intent(out) :: sv(:)
+  end subroutine AH_HVec_I
+  !> the length of a step that the trust radius limits (AH_Core)
+  function AH_Len_I(x) result(XLen)
+    import :: wp
+    real(kind=wp), intent(in) :: x(:)
+    real(kind=wp) :: XLen
+  end function AH_Len_I
+  !> a constraint applied to the new subspace vectors (AH_Core)
+  subroutine AH_Project_I(v)
+    import :: wp
+    real(kind=wp), intent(inout) :: v(:)
+  end subroutine AH_Project_I
+end interface
+
 type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
   real(kind=wp) :: Trust_Tot = Half         !< largest element of T = U - 1 in a macroiteration
@@ -140,6 +181,10 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp), allocatable :: LB_S(:,:), LB_Y(:,:), LB_XPrev(:), LB_GPrev(:)
   integer(kind=iwp) :: nLB = 0
   logical(kind=iwp) :: Have_LB_Prev = .false.
+  !> one-step method requested but not applicable (OS_Supported) or too
+  !> little memory: SO-SCI steps instead (labels ONESTEP_UNSUPPORTED,
+  !> ONESTEP_MEMLOCK only if so)
+  logical(kind=iwp) :: OS_Unsupported = .false., OS_Mem_Locked = .false.
 contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
@@ -147,7 +192,8 @@ contains
   procedure :: free => WMK_Free
 end type WMK_Step_t
 
-public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
+public :: AH_Core, Create_WMK_Step, Max_Abs_Len, Orb_HVec, OS_Flat_HVec, OS_Flat_Len, OS_Flat_Project, WMK_Print_Settings, &
+          WMK_Step_t
 
 contains
 
@@ -192,6 +238,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     ! the second-order quantities must fit into the memory (MOLCAS_MEM);
     ! if they do not, super-CI steps for the rest of the run
     call mma_maxDBLE(MaxDbl)
+    if (this%Method == SO_COUPLED) call OneStep_Check(this,MaxDbl)
     nNeed = SO_Memory_Need(this%Method == SO_SOSCI)
     if (nNeed > MaxDbl) then
       write(u6,'(6X,A,I0,A,I0,A)') 'Second-order steps need ',nNeed*RtoB/MB,' MB, available ',MaxDbl*RtoB/MB, &
@@ -212,7 +259,9 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%Last_BLB = abs(CBLBM)
   else
-    if (this%Method == SO_SOSCI) then
+    if (this%Method == SO_COUPLED) then
+      call OneStep_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    else if (this%Method == SO_SOSCI) then
       call SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else
       call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -273,6 +322,9 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       ! second-order model (SO_Supported: super-CI steps throughout); the
       ! iteration count alone does not show it (verify skips ITER differences < 5)
       if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
+      ! the one-step method, if requested, could not be used (only if so)
+      if (this%OS_Unsupported) call Add_Info('ONESTEP_UNSUPPORTED',[One],1,8)
+      if (this%OS_Mem_Locked) call Add_Info('ONESTEP_MEMLOCK',[One],1,8)
       call this%free()
     end if
   end if
@@ -761,12 +813,10 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
 end subroutine WMK_Second_Order
 
-!> Davidson solution of the damped AH problem (KKW-I Eq. 33)
-!>   ( 0      lam g^T ) ( v0 )       ( v0 )
-!>   ( lam g  H       ) ( v  ) = mu  ( v  ),   x = v / (lam v0),
-!> i.e. g + (H - mu) x = 0, with lam >= 1 chosen by bisection (in the
-!> subspace) so that max|x| <= Trst; Hessian-vector products only,
-!> diagonal preconditioner (exact Hessian diagonal at U = 1)
+!> Davidson solution of the damped AH problem (KKW-I Eq. 33) for the
+!> orbital rotations (WMK, SO-SCI): AH_Core with the orbital Hessian-vector
+!> product Orb_HVec and the step length max|x|; the diagonal preconditioner
+!> is the exact Hessian diagonal at U = 1
 subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,IsA,nIter)
   !> BFGS correction (SO-SCI with L-BFGS; nQN = 0 otherwise): B v = H v + sum_j
   !> [QY_j (QY_j.v)/QRY_j - QW_j (QW_j.v)/QRW_j] with nQN accepted pairs (QY:
@@ -778,75 +828,193 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
   !> (SO_HessVec_Mixed) at U = 1 is used then (Uc, Atc not referenced)
   logical(kind=iwp), intent(in), optional :: IsA(nOrbT,nOrbT)
   integer(kind=iwp), intent(out), optional :: nIter  !< Davidson iterations used
-  integer(kind=iwp) :: iBis, ii, iIt, jj, nB
-  real(kind=wp) :: Den, Gnrm, Hi, Lam, Lo, Mu, RNrm, Tol, v0
-  real(kind=wp), allocatable :: Bv(:,:), c(:), gv(:), Hd(:), HdE(:), HR(:,:), r(:), Rv(:,:), Sv(:,:), x(:)
+  integer(kind=iwp) :: ii, nB
+  real(kind=wp) :: RNrm
+  real(kind=wp), allocatable :: gv(:), Hd(:), x(:)
   integer(kind=iwp), parameter :: MaxSub = 40
-  call mma_allocate(Bv,nP,MaxSub,Label='Bv')
-  call mma_allocate(Sv,nP,MaxSub,Label='Sv')
   call mma_allocate(gv,nP,Label='gv')
   call mma_allocate(Hd,nP,Label='Hd')
   call mma_allocate(x,nP,Label='x')
-  call mma_allocate(r,nP,Label='r')
-  call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
-  call mma_allocate(Rv,nOrbT,nOrbT,Label='Rv')
-  call mma_allocate(c,MaxSub,Label='c')
   do ii=1,nP
     gv(ii) = Gc(Lp(ii),Lq(ii))
   end do
-  call SO_Hess_Diag(nP,Lp,Lq,Hd)
-  if (present(IsA)) then
-    ! preconditioner: exact diagonal for the active rotations, effective otherwise
-    call mma_allocate(HdE,nP,Label='AH_HdE')
-    call SO_Hess_Diag_Eff(nP,Lp,Lq,HdE)
-    do ii=1,nP
-      if (.not. IsA(Lp(ii),Lq(ii))) Hd(ii) = HdE(ii)
-    end do
-    call mma_deallocate(HdE)
+  ! the context of Orb_HVec
+  Orb_Mixed = present(IsA)
+  call mma_allocate(Orb_Lp,nP,Label='Orb_Lp')
+  call mma_allocate(Orb_Lq,nP,Label='Orb_Lq')
+  call mma_allocate(Orb_IsA,nOrbT,nOrbT,Label='Orb_IsA')
+  call mma_allocate(Orb_Uc,nOrbT,nOrbT,Label='Orb_Uc')
+  call mma_allocate(Orb_Atc,nOrbT,nOrbT,Label='Orb_Atc')
+  call mma_allocate(Orb_QY,nP,max(1,nQN),Label='Orb_QY')
+  call mma_allocate(Orb_QW,nP,max(1,nQN),Label='Orb_QW')
+  call mma_allocate(Orb_QRY,max(1,nQN),Label='Orb_QRY')
+  call mma_allocate(Orb_QRW,max(1,nQN),Label='Orb_QRW')
+  call mma_allocate(Orb_Rv,nOrbT,nOrbT,Label='Orb_Rv')
+  call mma_allocate(Orb_HR,nOrbT,nOrbT,Label='Orb_HR')
+  Orb_Lp(:) = Lp(:)
+  Orb_Lq(:) = Lq(:)
+  if (Orb_Mixed) then
+    Orb_IsA(:,:) = IsA(:,:)
+    call Orb_Precond(nP,Lp,Lq,IsA,Hd)
+  else
+    Orb_Uc(:,:) = Uc(:,:)
+    Orb_Atc(:,:) = Atc(:,:)
+    call SO_Hess_Diag(nP,Lp,Lq,Hd)
   end if
-  if (present(nIter)) nIter = 0
-  Gnrm = sqrt(dot_product(gv,gv))
+  Orb_nQN = nQN
+  if (nQN > 0) then
+    Orb_QY(:,1:nQN) = QY(:,:)
+    Orb_QW(:,1:nQN) = QW(:,:)
+    Orb_QRY(1:nQN) = QRY(:)
+    Orb_QRW(1:nQN) = QRW(:)
+  end if
+  call AH_Core(nP,MaxSub,gv,Hd,Trst,Orb_HVec,Max_Abs_Len,x,nB,RNrm)
   dR(:,:) = Zero
   XMx = Zero
-  if (Gnrm < 1.0e-14_wp) then
-    call mma_deallocate(Bv)
-    call mma_deallocate(Sv)
-    call mma_deallocate(gv)
-    call mma_deallocate(Hd)
-    call mma_deallocate(x)
-    call mma_deallocate(r)
-    call mma_deallocate(HR)
-    call mma_deallocate(Rv)
-    call mma_deallocate(c)
-    return
+  if (nB > 0) then
+    XMx = maxval(abs(x))
+    do ii=1,nP
+      dR(Lp(ii),Lq(ii)) = x(ii)
+      dR(Lq(ii),Lp(ii)) = -x(ii)
+    end do
   end if
+  if (present(nIter)) nIter = nB
+  call mma_deallocate(gv)
+  call mma_deallocate(Hd)
+  call mma_deallocate(x)
+  call mma_deallocate(Orb_Lp)
+  call mma_deallocate(Orb_Lq)
+  call mma_deallocate(Orb_IsA)
+  call mma_deallocate(Orb_Uc)
+  call mma_deallocate(Orb_Atc)
+  call mma_deallocate(Orb_QY)
+  call mma_deallocate(Orb_QW)
+  call mma_deallocate(Orb_QRY)
+  call mma_deallocate(Orb_QRW)
+  call mma_deallocate(Orb_Rv)
+  call mma_deallocate(Orb_HR)
+end subroutine AH_Davidson
+
+!> Preconditioner of the SO-SCI step: the exact Hessian diagonal for the
+!> rotations with an active orbital (IsA), the super-CI model one otherwise
+subroutine Orb_Precond(nP,Lp,Lq,IsA,Hd)
+  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+  logical(kind=iwp), intent(in) :: IsA(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: Hd(nP)
+  integer(kind=iwp) :: ii
+  real(kind=wp), allocatable :: HdE(:)
+  call SO_Hess_Diag(nP,Lp,Lq,Hd)
+  call mma_allocate(HdE,nP,Label='AH_HdE')
+  call SO_Hess_Diag_Eff(nP,Lp,Lq,HdE)
+  do ii=1,nP
+    if (.not. IsA(Lp(ii),Lq(ii))) Hd(ii) = HdE(ii)
+  end do
+  call mma_deallocate(HdE)
+end subroutine Orb_Precond
+
+!> The orbital Hessian (or BFGS model) times b, on the parameter vector of
+!> AH_Davidson (context Orb_*, set there)
+subroutine Orb_HVec(b,sv)
+  real(kind=wp), intent(in) :: b(:)
+  real(kind=wp), intent(out) :: sv(:)
+  integer(kind=iwp) :: m
+  Orb_Rv(:,:) = Zero
+  do m=1,size(b,kind=iwp)
+    Orb_Rv(Orb_Lp(m),Orb_Lq(m)) = b(m)
+    Orb_Rv(Orb_Lq(m),Orb_Lp(m)) = -b(m)
+  end do
+  if (Orb_Mixed) then
+    call SO_HessVec_Mixed(Orb_IsA,Orb_Rv,Orb_HR)
+  else
+    call SO_HessVec_T(Orb_Uc,Orb_Atc,Orb_Rv,Orb_HR)
+  end if
+  do m=1,size(b,kind=iwp)
+    sv(m) = Orb_HR(Orb_Lp(m),Orb_Lq(m))
+  end do
+  do m=1,Orb_nQN
+    sv(:) = sv(:)+Orb_QY(:,m)*(dot_product(Orb_QY(:,m),b)/Orb_QRY(m))-Orb_QW(:,m)*(dot_product(Orb_QW(:,m),b)/Orb_QRW(m))
+  end do
+end subroutine Orb_HVec
+
+!> Step length of the orbital steps: the largest element
+function Max_Abs_Len(x) result(XLen)
+  real(kind=wp), intent(in) :: x(:)
+  real(kind=wp) :: XLen
+  XLen = maxval(abs(x))
+end function Max_Abs_Len
+
+!> Davidson solution of the damped augmented-Hessian problem (KKW-I Eq. 33)
+!>   ( 0      lam g^T ) ( v0 )       ( v0 )
+!>   ( lam g  H       ) ( v  ) = mu  ( v  ),   x = v / (lam v0),
+!> i.e. g + (H - mu) x = 0, with lam >= 1 chosen by bisection (in the
+!> subspace) so that XLen(x) <= Trst, on a parameter vector of length n.
+!> HVec(b,s): s = H b (Hessian-vector product); XLen(x): the step length the
+!> trust radius limits; Project (optional): applied to every new subspace
+!> vector (a constraint on the parameters, e.g. CI updates orthogonal to the
+!> states). Hd: diagonal preconditioner. Up to MaxSub subspace vectors;
+!> converged when |g + (H - mu) x| < max(1e-2 |g|, 1e-10). Out: x, Hx
+!> (optional; = H x in the subspace, no extra product), nB (subspace
+!> vectors used, 0 if |g| < 1e-14: x = 0), RNrm (final residual norm).
+!> The procedures passed are module procedures (no internal procedures as
+!> actual arguments).
+subroutine AH_Core(n,MaxSub,gv,Hd,Trst,HVec,XLen,x,nB,RNrm,Hx,Project)
+  integer(kind=iwp), intent(in) :: n, MaxSub
+  real(kind=wp), intent(in) :: gv(n), Hd(n), Trst
+  procedure(AH_HVec_I) :: HVec
+  procedure(AH_Len_I) :: XLen
+  real(kind=wp), intent(out) :: x(n), RNrm
+  integer(kind=iwp), intent(out) :: nB
+  real(kind=wp), intent(out), optional :: Hx(n)
+  procedure(AH_Project_I), optional :: Project
+  integer(kind=iwp) :: iBis, ii, iIt, jj
+  real(kind=wp) :: Den, Gnrm, Hi, Lam, Lo, Mu, Tol, v0
+  real(kind=wp), allocatable :: BS(:,:), Bv(:,:), c(:), gB(:), r(:), Sv(:,:)
+  x(:) = Zero
+  RNrm = Zero
+  nB = 0
+  if (present(Hx)) Hx(:) = Zero
+  Gnrm = sqrt(dot_product(gv,gv))
+  if (Gnrm < 1.0e-14_wp) return
+  call mma_allocate(Bv,n,MaxSub,Label='Bv')
+  call mma_allocate(Sv,n,MaxSub,Label='Sv')
+  call mma_allocate(r,n,Label='r')
+  call mma_allocate(c,MaxSub,Label='c')
+  ! subspace products gB(a) = g.b_a and BS(a,b) = b_a.(H b_b), each formed once
+  ! when its vector arrives (Sub_Solve runs many times per vector: bisection)
+  call mma_allocate(gB,MaxSub,Label='gB')
+  call mma_allocate(BS,MaxSub,MaxSub,Label='BS')
   Tol = max(1.0e-2_wp*Gnrm,1.0e-10_wp)
   ! first vector: preconditioned gradient
-  do ii=1,nP
+  do ii=1,n
     Bv(ii,1) = -gv(ii)/max(abs(Hd(ii)),1.0e-2_wp)
   end do
+  if (present(Project)) call Project(Bv(:,1))
   Bv(:,1) = Bv(:,1)/sqrt(dot_product(Bv(:,1),Bv(:,1)))
-  nB = 0
   Lam = One
   do iIt=1,MaxSub
     nB = nB+1
     call HVec(Bv(:,nB),Sv(:,nB))
-    ! damping: lam = 1, or bisection so that max|x| = Trst
+    gB(nB) = dot_product(gv,Bv(:,nB))
+    do jj=1,nB
+      BS(jj,nB) = dot_product(Bv(:,jj),Sv(:,nB))
+      BS(nB,jj) = dot_product(Bv(:,nB),Sv(:,jj))
+    end do
+    ! damping: lam = 1, or bisection so that XLen(x) = Trst
     call Sub_Solve(One,x,Mu,c)
     Lam = One
-    if (maxval(abs(x)) > Trst) then
+    if (XLen(x) > Trst) then
       Lo = One
       Hi = Two
       do iBis=1,60
         call Sub_Solve(Hi,x,Mu,c)
-        if (maxval(abs(x)) <= Trst) exit
+        if (XLen(x) <= Trst) exit
         Lo = Hi
         Hi = Two*Hi
       end do
       do iBis=1,50
         Lam = Half*(Lo+Hi)
         call Sub_Solve(Lam,x,Mu,c)
-        if (maxval(abs(x)) > Trst) then
+        if (XLen(x) > Trst) then
           Lo = Lam
         else
           Hi = Lam
@@ -862,13 +1030,14 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
       r(:) = r(:)+(c(jj))*Sv(:,jj)
     end do
     RNrm = sqrt(dot_product(r,r))
-    if ((RNrm < Tol) .or. (nB == min(MaxSub,nP))) exit
+    if ((RNrm < Tol) .or. (nB == min(MaxSub,n))) exit
     ! new vector: preconditioned residual, orthonormalized (twice)
-    do ii=1,nP
+    do ii=1,n
       Den = Hd(ii)-Mu
       if (abs(Den) < 1.0e-2_wp) Den = sign(1.0e-2_wp,Den)
       Bv(ii,nB+1) = -r(ii)/Den
     end do
+    if (present(Project)) call Project(Bv(:,nB+1))
     do jj=1,nB
       Bv(:,nB+1) = Bv(:,nB+1)-dot_product(Bv(:,jj),Bv(:,nB+1))*Bv(:,jj)
     end do
@@ -879,52 +1048,26 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
     if (v0 < 1.0e-10_wp) exit
     Bv(:,nB+1) = Bv(:,nB+1)/v0
   end do
-  XMx = maxval(abs(x))
-  do ii=1,nP
-    dR(Lp(ii),Lq(ii)) = x(ii)
-    dR(Lq(ii),Lp(ii)) = -x(ii)
-  end do
+  if (present(Hx)) then
+    do jj=1,nB
+      Hx(:) = Hx(:)+c(jj)*Sv(:,jj)
+    end do
+  end if
   if (Dbg_Print) write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
-  if (present(nIter)) nIter = nB
   call mma_deallocate(Bv)
   call mma_deallocate(Sv)
-  call mma_deallocate(gv)
-  call mma_deallocate(Hd)
-  call mma_deallocate(x)
   call mma_deallocate(r)
-  call mma_deallocate(HR)
-  call mma_deallocate(Rv)
   call mma_deallocate(c)
+  call mma_deallocate(gB)
+  call mma_deallocate(BS)
 
   contains
-
-  subroutine HVec(b,sv_)
-    real(kind=wp), intent(in) :: b(nP)
-    real(kind=wp), intent(out) :: sv_(nP)
-    integer(kind=iwp) :: m
-    Rv(:,:) = Zero
-    do m=1,nP
-      Rv(Lp(m),Lq(m)) = b(m)
-      Rv(Lq(m),Lp(m)) = -b(m)
-    end do
-    if (present(IsA)) then
-      call SO_HessVec_Mixed(IsA,Rv,HR)
-    else
-      call SO_HessVec_T(Uc,Atc,Rv,HR)
-    end if
-    do m=1,nP
-      sv_(m) = HR(Lp(m),Lq(m))
-    end do
-    do m=1,nQN
-      sv_(:) = sv_(:)+QY(:,m)*(dot_product(QY(:,m),b)/QRY(m))-QW(:,m)*(dot_product(QW(:,m),b)/QRW(m))
-    end do
-  end subroutine HVec
 
   !> lowest eigenvector of the damped AH matrix in the subspace; the
   !> step x (full space), mu, and the subspace coefficients cc of x
   subroutine Sub_Solve(Lm,xx,Mu_,cc)
     real(kind=wp), intent(in) :: Lm
-    real(kind=wp), intent(out) :: xx(nP), Mu_, cc(MaxSub)
+    real(kind=wp), intent(out) :: xx(n), Mu_, cc(MaxSub)
     integer(kind=iwp) :: a, b, info, iSel
     real(kind=wp) :: Big, w0
     real(kind=wp), allocatable :: Ev(:), M(:,:), Wk(:)
@@ -933,10 +1076,10 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
     call mma_allocate(Wk,3*(nB+1),Label='Wk')
     M(:,:) = Zero
     do a=1,nB
-      M(1,a+1) = Lm*dot_product(gv,Bv(:,a))
+      M(1,a+1) = Lm*gB(a)
       M(a+1,1) = M(1,a+1)
       do b=1,nB
-        M(a+1,b+1) = Half*(dot_product(Bv(:,a),Sv(:,b))+dot_product(Bv(:,b),Sv(:,a)))
+        M(a+1,b+1) = Half*(BS(a,b)+BS(b,a))
       end do
     end do
     call DSYEV_('V','U',nB+1,M,nB+1,Ev,Wk,3*(nB+1),info)
@@ -963,7 +1106,7 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
     call mma_deallocate(Wk)
   end subroutine Sub_Solve
 
-end subroutine AH_Davidson
+end subroutine AH_Core
 
 !> One SO-SCI orbital step (KKW-II Sec. II.C, Eqs. 21-29), development
 !> version on the dense quantities of SO_Dense: at the current orbitals an
@@ -984,8 +1127,8 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, j, nIt, nPar, nQ, p_, q_
-  real(kind=wp) :: E0, gx, Ratio, xHx, XMax
+  integer(kind=iwp) :: i, j, nIt, nPar, nQ
+  real(kind=wp) :: E0, gx, xHx, XMax
   integer(kind=iwp), allocatable :: Pp(:), Pq(:)
   real(kind=wp), allocatable :: C0(:), Dp(:), Dum(:,:), FI0(:), G(:,:), gv(:), HR(:,:), Pcur(:), QRW(:), QRY(:), QW(:,:), QY(:,:), &
                                 Rm(:,:), Wm(:,:), xv(:)
@@ -1008,44 +1151,12 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call SO_Orbitals(C0,FI0)
   call SO_Build_Eff()
   ! the non-redundant rotations; the active ones (with an active orbital)
-  nPar = 0
-  do p_=1,nOrbT
-    do q_=1,p_-1
-      if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
-    end do
-  end do
-  call mma_allocate(Pp,nPar,Label='SOSCI_Pp')
-  call mma_allocate(Pq,nPar,Label='SOSCI_Pq')
-  call mma_allocate(IsA,nOrbT,nOrbT,Label='SOSCI_IsA')
-  IsA(:,:) = .false.
-  nPar = 0
-  do p_=1,nOrbT
-    do q_=1,p_-1
-      if (.not. SO_Is_Rotation(p_,q_)) cycle
-      nPar = nPar+1
-      Pp(nPar) = p_
-      Pq(nPar) = q_
-      IsA(p_,q_) = (Typ(p_) == Typ_Act) .or. (Typ(q_) == Typ_Act)
-      IsA(q_,p_) = IsA(p_,q_)
-    end do
-  end do
+  call Rotation_List(nPar,Pp,Pq,IsA)
 
   ! trust radius from the previous step: actual against predicted change
   ! the energy of the current orbitals and CI (the dense SO_Energy needs all integrals)
   E0 = ECAS
-  if (this%Have_Prev) then
-    if (abs(this%E_Pred-this%E_Prev) > Pred_Min) then
-      Ratio = (E0-this%E_Prev)/(this%E_Pred-this%E_Prev)
-    else
-      Ratio = Half
-    end if
-    if (Ratio < Ratio_Bad) then
-      this%Trust = max(Trust_Min,Half*this%Trust)
-    else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
-      this%Trust = min(Trust_Max,Trust_Grow*this%Trust)
-    end if
-    if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'SOSCI: actual/predicted energy change',Ratio,'  trust radius',this%Trust
-  end if
+  call Trust_Update(this,E0,'SOSCI')
 
   ! the AH step and its predicted energy E0 + g.x + 1/2 x.H.x
   call mma_allocate(G,nOrbT,nOrbT,Label='SOSCI_G')
@@ -1181,6 +1292,335 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end subroutine Model_HVec
 
 end subroutine SOSCI_Second_Order
+
+!> At the switch to second-order steps with the one-step method requested:
+!> whether it applies (OS_Supported) and its arrays fit into the memory
+!> (MaxDbl reals: the SO-SCI quantities, the AH subspace of 2 MaxSub_OS
+!> vectors of the orbital rotations and nRoots CI vectors, and the CI arrays
+!> of SO_OneStep); if not, SO-SCI steps instead, with one line
+subroutine OneStep_Check(this,MaxDbl)
+  class(WMK_Step_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: MaxDbl
+  integer(kind=iwp) :: nC, nNeed
+  character(len=80) :: Why
+  integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
+  if (.not. OS_Supported(Why)) then
+    write(u6,'(6X,2A)') 'One-step steps not possible: ',trim(Why)
+    write(u6,'(6X,A)') 'SO-SCI steps instead'
+    this%OS_Unsupported = .true.
+    this%Method = SO_SOSCI
+    return
+  end if
+  nC = Solver_CI_Length()
+  nNeed = SO_Memory_Need(.true.)+2*MaxSub_OS*(nTot2+nRoots*nC)+8*lRoots*nC
+  if (nNeed > MaxDbl) then
+    write(u6,'(6X,A,I0,A,I0,A)') 'One-step steps need ',nNeed*RtoB/MB,' MB, available ',MaxDbl*RtoB/MB, &
+                                 ' MB (MOLCAS_MEM): SO-SCI steps instead'
+    this%OS_Mem_Locked = .true.
+    this%Method = SO_SOSCI
+    return
+  end if
+  write(u6,'(6X,A)') 'One-step (coupled orbital-CI) steps from here: ROT includes the largest CI step |dc_I|,'
+  write(u6,'(6X,A)') 'BLB the largest CI residual |g_CI,I| (2-norms)'
+end subroutine OneStep_Check
+
+!> The non-redundant rotations p > q in a fixed order (Pp, Pq, nPar of them)
+!> and the mask IsA of those with an active orbital (SO-SCI, one-step)
+subroutine Rotation_List(nPar,Pp,Pq,IsA)
+  integer(kind=iwp), intent(out) :: nPar
+  integer(kind=iwp), allocatable, intent(out) :: Pp(:), Pq(:)
+  logical(kind=iwp), allocatable, intent(out) :: IsA(:,:)
+  integer(kind=iwp) :: p_, q_
+  nPar = 0
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
+    end do
+  end do
+  call mma_allocate(Pp,nPar,Label='SO_Pp')
+  call mma_allocate(Pq,nPar,Label='SO_Pq')
+  call mma_allocate(IsA,nOrbT,nOrbT,Label='SO_IsA')
+  IsA(:,:) = .false.
+  nPar = 0
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
+      nPar = nPar+1
+      Pp(nPar) = p_
+      Pq(nPar) = q_
+      IsA(p_,q_) = (Typ(p_) == Typ_Act) .or. (Typ(q_) == Typ_Act)
+      IsA(q_,p_) = IsA(p_,q_)
+    end do
+  end do
+end subroutine Rotation_List
+
+!> Trust radius from the previous step: actual against predicted change of
+!> the energy E0 of this macro iteration (SO-SCI, one-step)
+subroutine Trust_Update(this,E0,Tag)
+  class(WMK_Step_t), intent(inout) :: this
+  real(kind=wp), intent(in) :: E0
+  character(len=*), intent(in) :: Tag
+  real(kind=wp) :: Ratio
+  if (.not. this%Have_Prev) return
+  if (abs(this%E_Pred-this%E_Prev) > Pred_Min) then
+    Ratio = (E0-this%E_Prev)/(this%E_Pred-this%E_Prev)
+  else
+    Ratio = Half
+  end if
+  if (Ratio < Ratio_Bad) then
+    this%Trust = max(Trust_Min,Half*this%Trust)
+  else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
+    this%Trust = min(Trust_Max,Trust_Grow*this%Trust)
+  end if
+  if (Dbg_Print) write(u6,'(1X,2A,F10.4,A,F8.4)') Tag,': actual/predicted energy change',Ratio,'  trust radius',this%Trust
+end subroutine Trust_Update
+
+!> One step of the fully coupled one-step method (Kreplin, Knowles, Werner,
+!> JCP 150, 194106 (2019), Sec. IV; SO_OneStep for the expansion): at the
+!> orbitals and CI vectors of this macro iteration one augmented-Hessian step
+!> (AH_Core) in the orbital rotations R and the CI updates dc_I of the
+!> averaged states together, with the trust radius on max(max|R|, max_I
+!> |dc_I|) (2-norms of the dc_I). Hessian: all blocks exact (OS_HessVec; H_oo
+!> by SO_HessVec_Fock: the compact integrals and two Fock builds per product,
+!> so Cholesky/RI is needed, OS_Supported); no L-BFGS. The mixed H_oo of
+!> SO-SCI is too soft for the inactive-secondary rotations here (one-step
+!> converges linearly and needs more iterations than TWOStep). The step and the
+!> predicted energy use the same Hessian. New orbitals C exp(R); new CI
+!> vectors c_I + dc_I, orthonormalized in root order and stored as the start
+!> vectors of the next CI step (CSF coefficients relative to the new
+!> orbitals: the parametrization exp(R)|c + dc> of SO_OneStep). THMAX
+!> (ROT) and CBLBM (BLB) also cover the CI: max_I |dc_I| and max_I |g_CI,I|.
+!> SXCTL is called first for the bookkeeping and the guard, as in SO-SCI;
+!> the CI vectors are read before (SXCTL rotates them on JOBIPH).
+!> Arguments as for WMK_Second_Order.
+subroutine OneStep_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  class(WMK_Step_t), intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
+  real(kind=wp), intent(out) :: THMAX
+  integer(kind=iwp), intent(in) :: IFINAL
+  integer(kind=iwp) :: i, iOff, jS, k, n, nIt, nPar, nSig0
+  real(kind=wp) :: dcMax, E0, gCI, gx, RNrm, xHx, XLen
+  logical(kind=iwp) :: Ok
+  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
+  real(kind=wp), allocatable :: C0(:), cn(:,:), Dp(:), FI0(:), G(:,:), gc(:,:), gv(:), Hd(:), HdCI(:), Hxv(:), Pcur(:), Rm(:,:), &
+                                Wm(:,:), xv(:)
+  logical(kind=iwp), allocatable :: IsA(:,:)
+
+  nSig0 = CI_Tim_Calls(CI_Tim_HPsi)
+  ! the orbitals, densities and CI vectors of this macro iteration (before
+  ! SXCTL, which reorders P and rotates the CI vectors on JOBIPH)
+  call mma_allocate(C0,nTot2,Label='OS_C0')
+  call mma_allocate(Dp,NACPAR,Label='OS_D')
+  call mma_allocate(Pcur,NACPR2,Label='OS_P')
+  call mma_allocate(FI0,nTot1,Label='OS_FI')
+  C0(:) = CMO(:)
+  Dp(:) = D(:)
+  Pcur(:) = P(:)
+  FI0(:) = FI(:)  ! AO basis (after TRACTL2); SXCTL changes FI
+  call OS_Setup(Problem%h1,Problem%g2,Ok)
+  if (.not. Ok) call SysAbendMsg('OneStep_Second_Order','no CI vectors or sigma vectors','although OS_Supported allowed the step')
+  call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
+  this%CMO_SX(:) = CMO(:)
+
+  call SO_Dense_Setup(Dp,Pcur)
+  call SO_Orbitals(C0,FI0)
+  call SO_Build_Eff()
+  call Rotation_List(nPar,Pp,Pq,IsA)
+
+  ! the energy of this iteration (the averaged one of the c_I) and the trust radius
+  E0 = sum(Wt(:)*ESt(:))
+  call Trust_Update(this,E0,'ONESTEP')
+
+  ! the averaged states and the coupled parameter vector (R, dc_1, ..., dc_nAv)
+  OSc_nAv = count(Wt(:) /= Zero,kind=iwp)
+  OSc_nPar = nPar
+  n = nPar+OSc_nAv*nCI
+  call mma_allocate(OSc_Av,OSc_nAv,Label='OSc_Av')
+  call mma_allocate(OSc_Pp,nPar,Label='OSc_Pp')
+  call mma_allocate(OSc_Pq,nPar,Label='OSc_Pq')
+  call mma_allocate(OSc_Rm,nOrbT,nOrbT,Label='OSc_Rm')
+  call mma_allocate(OSc_HR,nOrbT,nOrbT,Label='OSc_HR')
+  call mma_allocate(OSc_dc,nCI,lRoots,Label='OSc_dc')
+  call mma_allocate(OSc_Hdc,nCI,lRoots,Label='OSc_Hdc')
+  OSc_Pp(:) = Pp(:)
+  OSc_Pq(:) = Pq(:)
+  k = 0
+  do jS=1,lRoots
+    if (Wt(jS) == Zero) cycle
+    k = k+1
+    OSc_Av(k) = jS
+  end do
+
+  ! gradient and preconditioner: the SO-SCI orbital diagonal, 2 w_I (H_kk - E_I)
+  call mma_allocate(G,nOrbT,nOrbT,Label='OS_G')
+  call mma_allocate(gc,nCI,lRoots,Label='OS_gc')
+  call mma_allocate(gv,n,Label='OS_gv')
+  call mma_allocate(Hd,n,Label='OS_Hd')
+  call mma_allocate(xv,n,Label='OS_xv')
+  call mma_allocate(Hxv,n,Label='OS_Hxv')
+  call mma_allocate(HdCI,nCI,Label='OS_HdCI')
+  call SO_Gradient(G)
+  call OS_CI_Gradient(gc)
+  do i=1,nPar
+    gv(i) = G(Pp(i),Pq(i))
+  end do
+  call Orb_Precond(nPar,Pp,Pq,IsA,Hd)
+  if (.not. Solver_CI_HDiag(Problem%h1,Problem%g2,HdCI)) &
+    call SysAbendMsg('OneStep_Second_Order','no CI diagonal','although OS_Supported allowed the step')
+  gCI = Zero
+  do k=1,OSc_nAv
+    jS = OSc_Av(k)
+    iOff = nPar+(k-1)*nCI
+    gv(iOff+1:iOff+nCI) = gc(:,jS)
+    Hd(iOff+1:iOff+nCI) = Two*Wt(jS)*(HdCI(:)-ESt(jS))
+    gCI = max(gCI,sqrt(dot_product(gc(:,jS),gc(:,jS))))
+  end do
+
+  call AH_Core(n,MaxSub_OS,gv,Hd,this%Trust,OS_Flat_HVec,OS_Flat_Len,xv,nIt,RNrm,Hx=Hxv,Project=OS_Flat_Project)
+  gx = dot_product(gv,xv)
+  xHx = dot_product(xv,Hxv)
+  XLen = OS_Flat_Len(xv)
+  this%E_Prev = E0
+  this%E_Pred = E0+gx+Half*xHx
+  this%Have_Prev = .true.
+  this%At_Boundary = (XLen >= Bound_Frac*this%Trust)
+
+  ! new orbitals C0 exp(R)
+  call mma_allocate(Rm,nOrbT,nOrbT,Label='OS_Rm')
+  call mma_allocate(Wm,nOrbT,nOrbT,Label='OS_Wm')
+  Rm(:,:) = Zero
+  do i=1,nPar
+    Rm(Pp(i),Pq(i)) = xv(i)
+    Rm(Pq(i),Pp(i)) = -xv(i)
+  end do
+  call Mat_Expm(nOrbT,Rm,Wm)
+  call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
+  ! new CI vectors c_I + dc_I, orthonormalized in root order (the averaged
+  ! states are the lowest ones), as the start vectors of the next CI step
+  call mma_allocate(cn,nCI,lRoots,Label='OS_cn')
+  cn(:,:) = Cv(:,:)
+  dcMax = Zero
+  do k=1,OSc_nAv
+    jS = OSc_Av(k)
+    iOff = nPar+(k-1)*nCI
+    cn(:,jS) = cn(:,jS)+xv(iOff+1:iOff+nCI)
+    dcMax = max(dcMax,sqrt(dot_product(xv(iOff+1:iOff+nCI),xv(iOff+1:iOff+nCI))))
+  end do
+  do jS=1,lRoots
+    do i=1,jS-1
+      cn(:,jS) = cn(:,jS)-dot_product(cn(:,i),cn(:,jS))*cn(:,i)
+    end do
+    cn(:,jS) = cn(:,jS)/sqrt(dot_product(cn(:,jS),cn(:,jS)))
+    if (.not. Solver_Put_CI(jS,cn(:,jS))) &
+      call SysAbendMsg('OneStep_Second_Order','the CI vectors could not be stored','although OS_Supported allowed the step')
+  end do
+  ! ROT and BLB of the iteration table also cover the CI part
+  if (dcMax > THMAX) then
+    THMAX = dcMax
+    ROTMAX = dcMax
+  end if
+  if (gCI > abs(CBLBM)) CBLBM = gCI
+  if (Dbg_Print) write(u6,'(1X,A,F20.10,A,ES11.3,A,2ES10.2,A,I4,A,I0)') 'ONESTEP: E',E0,'  predicted change',gx+Half*xHx, &
+    '  max|g_CI|, max|dc|',gCI,dcMax,'  AH its',nIt,'  sigma vectors',CI_Tim_Calls(CI_Tim_HPsi)-nSig0
+  ! the iteration table: one-step, AH iterations in the SX column
+  ITERSX = nIt
+  QNSTEP = '1S'
+  QNUPDT = ' NO'
+  TMIN = Zero
+  call OS_Free()
+  call SO_Dense_Free()
+  call mma_deallocate(OSc_Av)
+  call mma_deallocate(OSc_Pp)
+  call mma_deallocate(OSc_Pq)
+  call mma_deallocate(OSc_Rm)
+  call mma_deallocate(OSc_HR)
+  call mma_deallocate(OSc_dc)
+  call mma_deallocate(OSc_Hdc)
+  call mma_deallocate(C0)
+  call mma_deallocate(Dp)
+  call mma_deallocate(Pcur)
+  call mma_deallocate(FI0)
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_deallocate(IsA)
+  call mma_deallocate(G)
+  call mma_deallocate(gc)
+  call mma_deallocate(gv)
+  call mma_deallocate(Hd)
+  call mma_deallocate(xv)
+  call mma_deallocate(Hxv)
+  call mma_deallocate(HdCI)
+  call mma_deallocate(Rm)
+  call mma_deallocate(Wm)
+  call mma_deallocate(cn)
+
+end subroutine OneStep_Second_Order
+
+!> Unpacks the coupled parameter vector of the one-step step into OSc_Rm
+!> (antisymmetric) and OSc_dc (zero for the states that are not averaged)
+subroutine OS_Unpack(v)
+  real(kind=wp), intent(in) :: v(:)
+  integer(kind=iwp) :: iOff, k, m
+  OSc_Rm(:,:) = Zero
+  do m=1,OSc_nPar
+    OSc_Rm(OSc_Pp(m),OSc_Pq(m)) = v(m)
+    OSc_Rm(OSc_Pq(m),OSc_Pp(m)) = -v(m)
+  end do
+  OSc_dc(:,:) = Zero
+  do k=1,OSc_nAv
+    iOff = OSc_nPar+(k-1)*nCI
+    OSc_dc(:,OSc_Av(k)) = v(iOff+1:iOff+nCI)
+  end do
+end subroutine OS_Unpack
+
+!> The coupled Hessian (OS_HessVec, exact H_oo) times b, on the parameter
+!> vector of the one-step step
+subroutine OS_Flat_HVec(b,sv)
+  real(kind=wp), intent(in) :: b(:)
+  real(kind=wp), intent(out) :: sv(:)
+  integer(kind=iwp) :: iOff, k, m
+  call OS_Unpack(b)
+  call OS_HessVec(OSc_Rm,OSc_dc,OSc_HR,OSc_Hdc,Fock=.true.)
+  do m=1,OSc_nPar
+    sv(m) = OSc_HR(OSc_Pp(m),OSc_Pq(m))
+  end do
+  do k=1,OSc_nAv
+    iOff = OSc_nPar+(k-1)*nCI
+    sv(iOff+1:iOff+nCI) = OSc_Hdc(:,OSc_Av(k))
+  end do
+end subroutine OS_Flat_HVec
+
+!> Step length of the one-step step: max(max|R|, max_I |dc_I|) (2-norms)
+function OS_Flat_Len(x) result(XLen)
+  real(kind=wp), intent(in) :: x(:)
+  real(kind=wp) :: XLen
+  integer(kind=iwp) :: iOff, k
+  XLen = Zero
+  if (OSc_nPar > 0) XLen = maxval(abs(x(1:OSc_nPar)))
+  do k=1,OSc_nAv
+    iOff = OSc_nPar+(k-1)*nCI
+    XLen = max(XLen,sqrt(dot_product(x(iOff+1:iOff+nCI),x(iOff+1:iOff+nCI))))
+  end do
+end function OS_Flat_Len
+
+!> The CI parts of a new subspace vector made orthogonal to the averaged
+!> states (OS_Project), the orbital part unchanged
+subroutine OS_Flat_Project(v)
+  real(kind=wp), intent(inout) :: v(:)
+  integer(kind=iwp) :: iOff, k
+  OSc_dc(:,:) = Zero
+  do k=1,OSc_nAv
+    iOff = OSc_nPar+(k-1)*nCI
+    OSc_dc(:,OSc_Av(k)) = v(iOff+1:iOff+nCI)
+  end do
+  call OS_Project(OSc_dc)
+  do k=1,OSc_nAv
+    iOff = OSc_nPar+(k-1)*nCI
+    v(iOff+1:iOff+nCI) = OSc_dc(:,OSc_Av(k))
+  end do
+end subroutine OS_Flat_Project
 
 !> Y = exp(X) for an antisymmetric, irrep-blocked X (n = nOrbT of SO_Dense),
 !> by the Taylor series (nTaylor terms; |X| is limited by the trust radii)

@@ -54,15 +54,17 @@ contains
 !> orbitals per symmetry, at most nHole1 holes in RAS1 and nElec3 electrons
 !> in RAS3) in the form of CI_Setup_SG: nPrt partitions with nRas(iSym,k)
 !> orbitals and at least nRasEl(k) electrons in the partitions 1..k. With
-!> holes or electrons restricted, or All_Parts, the three partitions;
-!> otherwise (CAS) RAS2 as the only partition.
+!> RAS1 or RAS3 orbitals, holes or electrons restricted, or All_Parts, the
+!> three partitions; otherwise (CAS: RAS2 is the whole active space) RAS2 as
+!> the only partition. RAS1 and RAS3 orbitals are kept even with no holes in
+!> RAS1 or no electrons in RAS3: they are active orbitals of the program.
 subroutine RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPrt,nRas,nRasEl)
   integer(kind=iwp), intent(in) :: nSym, nActEl, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nElec3
   logical(kind=iwp), intent(in) :: All_Parts
   integer(kind=iwp), intent(out) :: nPrt, nRas(MxSym,3), nRasEl(3)
   nRas(:,:) = 0
   nRasEl(:) = 0
-  if (All_Parts .or. (nHole1+nElec3 /= 0)) then
+  if (All_Parts .or. (nHole1+nElec3 /= 0) .or. any(nRs1(1:nSym) /= 0) .or. any(nRs3(1:nSym) /= 0)) then
     nPrt = 3
     nRas(1:nSym,1) = nRs1(1:nSym)
     nRas(1:nSym,2) = nRs2(1:nSym)
