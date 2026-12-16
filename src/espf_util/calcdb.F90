@@ -17,9 +17,9 @@ subroutine CalcDB(nMult,nGrdPt,natom,nAtQM,IsMM,TTT,DTTT,ExtPot,DB)
 !   dB' = dTTT * V_ext' + TTT * dV_ext'
 ! with dV_ext'(1,A)/dq_(l,C) = Ext(l+1,A)*delta_AC - Ext(l+1,C)/N_QM
 
-use espf_global, only: MxExtPotComp, DoQCon, PhiAv
+use espf_global, only: MxExtPotComp, DoQCon, PhiAv, DoCEFld
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -27,7 +27,8 @@ integer(kind=iwp), intent(in) :: nMult, nGrdPt, natom, nAtQM, IsMM(natom)
 real(kind=wp), intent(in) :: TTT(nGrdPt,nMult), DTTT(nMult,nGrdPt,3,nAtQM), ExtPot(MxExtPotComp,natom)
 real(kind=wp), intent(out) :: DB(nGrdPt,3,nAtQM)
 integer(kind=iwp) :: iAt, iMlt, iOrd, iPL, iPnt, iQM, jAt, jPnt, jQM, nOrd
-real(kind=wp), allocatable :: ExtQ(:,:), TTTsum(:)
+real(kind=wp) :: MTot, wC
+real(kind=wp), allocatable :: ExtQ(:,:), Mass(:), TTTsum(:)
 integer(kind=iwp), external :: iPL_espf
 
 iPL = iPL_espf()
@@ -38,17 +39,9 @@ nOrd = nMult/nAtQM
 ! Charge enforcement: modified external potential coefficients and
 ! TTTsum(p) = sum_B TTT(p, monopole row of B), used for dPhiAv/dq
 
-if (DoQCon) then
-  call mma_allocate(ExtQ,MxExtPotComp,natom,label='ExtQ')
-  ExtQ(:,:) = ExtPot(:,:)
+if (DoQCon .or. DoCEFld) then
   call mma_allocate(TTTsum,nGrdPt,label='TTTsum')
   TTTsum(:) = Zero
-  jQM = 0
-  do jAt=1,natom
-    if (IsMM(jAt) /= 0) cycle
-    jQM = jQM+1
-    ExtQ(1,jAt) = ExtPot(1,jAt)-PhiAv
-  end do
   do iPnt=1,nGrdPt
     jQM = 0
     do jAt=1,natom
@@ -58,14 +51,37 @@ if (DoQCon) then
     end do
   end do
 end if
+if (DoQCon) then
+  call mma_allocate(ExtQ,MxExtPotComp,natom,label='ExtQ')
+  ExtQ(:,:) = ExtPot(:,:)
+  jQM = 0
+  do jAt=1,natom
+    if (IsMM(jAt) /= 0) cycle
+    jQM = jQM+1
+    ExtQ(1,jAt) = ExtPot(1,jAt)-PhiAv
+  end do
+end if
+! For a constant electric field the external potential is referenced to the
+! center of mass (see espf_cefld), which moves together with the nuclei, so that
+! dExt(1,A)/dq_(l,C) = Ext(l+1,A)*(delta_AC - m_C/M) and
+! dPhiAv/dq_(l,C) = Ext(l+1,C)/N_QM - (m_C/M)*Ext(l+1)
+
+if (DoCEFld) then
+  call mma_allocate(Mass,natom,label='ESPFMass')
+  call Get_Mass(Mass,natom)
+  MTot = sum(Mass(:))
+end if
 
 do iPnt=1,nGrdPt
   iQM = 0
   do iAt=1,natom
     if (IsMM(iAt) /= 0) cycle
     iQM = iQM+1
+    wC = Zero
+    if (DoCEFld) wC = Mass(iAt)/MTot
     DB(iPnt,:,iQM) = TTT(iPnt,nOrd*(iQM-1)+1)*ExtPot(2:4,iAt)
-    if (DoQCon) DB(iPnt,:,iQM) = DB(iPnt,:,iQM)-TTTsum(iPnt)*ExtPot(2:4,iAt)/real(nAtQM,kind=wp)
+    if (DoCEFld) DB(iPnt,:,iQM) = DB(iPnt,:,iQM)-wC*TTTsum(iPnt)*ExtPot(2:4,iAt)
+    if (DoQCon) DB(iPnt,:,iQM) = DB(iPnt,:,iQM)-TTTsum(iPnt)*ExtPot(2:4,iAt)*(One/real(nAtQM,kind=wp)-wC)
     if (nOrd == 4) then
       DB(iPnt,1,iQM) = DB(iPnt,1,iQM)+TTT(iPnt,nOrd*(iQM-1)+2)*ExtPot(5,iAt)+ &
                                       TTT(iPnt,nOrd*(iQM-1)+3)*ExtPot(8,iAt)+ &
@@ -93,10 +109,9 @@ do iPnt=1,nGrdPt
   end do
 end do
 
-if (DoQCon) then
-  call mma_deallocate(TTTsum)
-  call mma_deallocate(ExtQ)
-end if
+if (DoQCon) call mma_deallocate(ExtQ)
+if (DoQCon .or. DoCEFld) call mma_deallocate(TTTsum)
+if (DoCEFld) call mma_deallocate(Mass)
 
 ! Some printing for debug
 

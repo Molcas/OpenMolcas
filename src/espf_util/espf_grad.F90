@@ -12,7 +12,7 @@
 subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
 ! Gradient due to the external potential
 
-use espf_global, only: MxExtPotComp, DoQCon, PhiAv, N_el
+use espf_global, only: MxExtPotComp, DoQCon, PhiAv, N_el, DoCEFld
 use Data_Structures, only: Alloc4DArray_Type
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
@@ -32,12 +32,12 @@ logical(kind=iwp), intent(in) :: DoTinker
 type(Alloc4DArray_Type), intent(in) :: DGrid
 integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iComp, iCur, idum(1), iIrrep, iNumb, iOpt, iPL, iPnt, iQM, iRc, iStep, iSyLbl, ITkQMMM, iXYZ, &
                      jAtom, jPnt, jXYZ, nAtMM, ncmp, nData, nDiff, nGrad, nInts, nOrdOp, nSym, ntdg
-real(kind=wp) :: FX(4), opnuc(1)
+real(kind=wp) :: FX(4), MTot, opnuc(1), wC, XCExt(3)
 logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label
 integer(kind=iwp), allocatable :: lOper(:)
-real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Sovl(:), Temp(:), &
+real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), Sovl(:), Temp(:), &
                               TempS(:), XC(:)
 procedure(grd_kernel) :: OvrGrd
 procedure(grd_mem) :: OvrMmG
@@ -149,6 +149,16 @@ if ((Exists .and. DoTinker) .and. (.not. isNAC)) then
   if (iPL >= 2) call PrGrad(' Molecular gradients, after MM',Grad,lDisp(0))
 end if
 
+! For a constant electric field the external potential is referenced to the
+! center of mass (see espf_cefld), which moves together with the nuclei, so that
+! dExt(1,A)/dq_(l,C) = Ext(l+1,A)*(delta_AC - m_C/M) instead of Ext(l+1,A)*delta_AC
+
+if (DoCEFld) then
+  call mma_allocate(Mass,nAtom,label='ESPFMass')
+  call Get_Mass(Mass,nAtom)
+  MTot = sum(Mass(:))
+end if
+
 ! External field acting on nuclear charges
 
 if (isNac) then
@@ -156,8 +166,13 @@ if (isNac) then
 else
   call mma_allocate(XC,nAtom,label='XCharge')
   call Get_dArray('Effective nuclear Charge',XC,nAtom)
+  XCExt(:) = Zero
+  do jAtom=1,nAtom
+    XCExt(:) = XCExt(:)+XC(jAtom)*Ext(2:4,jAtom)
+  end do
   do iAt=1,nAtom
     Grad(:,iAt) = Grad(:,iAt)+XC(iAt)*Ext(2:4,iAt)
+    if (DoCEFld) Grad(:,iAt) = Grad(:,iAt)-Mass(iAt)/MTot*XCExt(:)
   end do
   call mma_deallocate(XC)
   if (iPL >= 2) call PrGrad(' Molecular gradients, after nuclear-external field',Grad,lDisp(0))
@@ -289,8 +304,10 @@ if (DoQCon) then
   call OneEl_g(OvrGrd,OvrMmG,TempS,nGrad,DiffOp,Coor,D1ao,ntdg,lOper,ncmp,nOrdOp,' ESPF QCON: Tr(P dS/dq)')
   do iAt=1,natom
     if (IsMM(iAt) == 1) cycle
+    wC = Zero
+    if (DoCEFld) wC = Mass(iAt)/MTot
     do iXYZ=1,3
-      Grad(iXYZ,iAt) = Grad(iXYZ,iAt)-PhiAv*TempS(3*(iAt-1)+iXYZ)-Ext(iXYZ+1,iAt)/real(nAtQM,kind=wp)*N_el
+      Grad(iXYZ,iAt) = Grad(iXYZ,iAt)-PhiAv*TempS(3*(iAt-1)+iXYZ)-Ext(iXYZ+1,iAt)*(One/real(nAtQM,kind=wp)-wC)*N_el
     end do
   end do
   call mma_deallocate(TempS)
@@ -299,6 +316,8 @@ if (DoQCon) then
   call mma_deallocate(D1ao)
   if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF charge-conservation S derivatives',Grad,lDisp(0))
 end if
+
+if (DoCEFld) call mma_deallocate(Mass)
 
 ! Apply Morokuma's scheme if needed
 
