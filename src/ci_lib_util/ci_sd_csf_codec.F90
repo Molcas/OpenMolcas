@@ -29,14 +29,21 @@ public :: CSF_TO_SD, SD_CSF_Codec, SD_TO_CSF
 
 contains
 
-subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
+!> The CSFs of symmetry IRefSm of the CAS graph of state iState_In
+!> (default 1), in the configuration order of the codec, and their
+!> determinant expansion SD (Lucia's determinant order and phases, at the
+!> M_S of the tables, see SG_Mk_SDREO): Direction CSF_TO_SD or SD_TO_CSF.
+subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm,iState_In)
   real(kind=wp), intent(inout) :: SD(:), CSF(:)
   integer(kind=iwp), intent(in) :: Direction, IRefSm
-  integer(kind=iwp) :: i, iCSF, iOpen, iSD, iSD_REO, MaxOpen, MinOpen, Mult, nCSF, nMap, nOC, nSD
+  integer(kind=iwp), intent(in), optional :: iState_In
+  integer(kind=iwp) :: i, iCSF, iOpen, iSD, iSD_REO, iState, MaxOpen, MinOpen, Mult, nCSF, nMap, nOC, nSD
   real(kind=wp) :: Phase
   real(kind=wp), pointer :: T(:,:)
   real(kind=wp), allocatable :: SD_Work(:)
-  integer(kind=iwp), parameter :: iState = 1
+
+  iState = 1
+  if (present(iState_In)) iState = iState_In
 
   Mult = SGS(iState)%iSpin
   MinOpen = mult-1

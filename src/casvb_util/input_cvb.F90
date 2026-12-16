@@ -14,6 +14,7 @@
 
 subroutine input_cvb()
 
+use CI_Lib, only: CI_Lib_Dets_VB_Spin
 use Index_Functions, only: nTri_Elem
 use casvb_global, only: absym, confsinp, gsinp, i2s_fr, iciweights, icrit, imethod, initial, inputmode, iorbprm, ipr, iprec, &
                         isaddle, ishstruc, isympr, isymv, ityp, ivbweights, iwidth, kbasis, lfxvb, lzrvb, mnion, mnion_fr, mxaobf, &
@@ -516,6 +517,8 @@ if (inputmode == 2) then
     write(u6,*) ' Error: the WAVE spin S must be at least the CASSCF spin and at most N/2, with N-2S even.'
     call abend_cvb()
   end if
+  ! the first spin block of the sigma vectors above the CASSCF spin
+  call CI_Lib_Dets_VB_Spin(i2s_fr(1,1)+1)
   iconf_add = 0
   do ifrag=1,nfrag
     if (nel_fr(ifrag) == 0) then
