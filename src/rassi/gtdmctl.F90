@@ -34,7 +34,7 @@ use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, ISTAT, LSYM1, &
                  LSYM2, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, &
-                 RASTYP, SAVEDENS, sonatnstate, TDYS
+                 SAVEDENS, sonatnstate, TDYS
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetOcc, wfn_DetOcc_OR
@@ -45,7 +45,7 @@ use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use qcmaquis_interface_utility_routines, only: pretty_print_util
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Half, auToEV
+use Constants, only: Zero, Half, auToEV
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -62,7 +62,6 @@ logical(kind=iwp) :: Chk_CI_Lib, Chk_Out, DCH_Sides, DoNTO, IF00, IF01, IF02, IF
                      mstate_dens, Need_SD, Out_Lib1, Out_Lib2, Out_Own, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, &
                      Use_R2_Lib, Use_Spn_Lib
 character(len=48) :: STLNE2
-character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
 real(kind=wp), pointer :: DET1(:), DET2(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), CRef(:), DCHSA(:), DCHSM(:), DCHSRef(:), &
@@ -86,20 +85,17 @@ MPLET1 = MLTPLT(JOB1)
 LSYM1 = IRREP(JOB1)
 NHOL11 = NHOLE1(JOB1)
 NELE31 = NELE3(JOB1)
-WFTP1 = RASTYP(JOB1)
 NACTE2 = NACTE(JOB2)
 MPLET2 = MLTPLT(JOB2)
 LSYM2 = IRREP(JOB2)
 NHOL12 = NHOLE1(JOB2)
 NELE32 = NELE3(JOB2)
-WFTP2 = RASTYP(JOB2)
 if (IPGLOB >= 4) then
   write(u6,*) ' Entered GTDMCTL.'
   write(u6,'(1X,A,I3,A,I3)') '  JOB1:',JOB1,'        JOB2:',JOB2
   write(u6,'(1X,A,I3,A,I3)') 'NACTE1:',NACTE1,'      NACTE2:',NACTE2
   write(u6,'(1X,A,I3,A,I3)') 'MPLET1:',MPLET1,'      MPLET2:',MPLET2
   write(u6,'(1X,A,I3,A,I3)') ' LSYM1:',LSYM1,'       LSYM2:',LSYM2
-  write(u6,'(1X,A,A8,A,A8)') ' WFTP1:',WFTP1,'       WFTP2:',WFTP2
   write(u6,'(1X,A,I3,A,I3)') ' NPROP:',NPROP
 end if
 
@@ -369,21 +365,15 @@ end do
 !---------------    JOB1 wave functions: ---------------------
 ! Initialize SGUGA tables for JOB1 functions.
 
-if (WFTP1 == 'GENERAL') then
-  if (.not. doDMRG) then
-    call SG_Setup_RASSI(nIrrep,NACTE1,MPLET1,LSYM1,iState1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
-    if (IPGLOB > 4) then
-      write(u6,*) 'Split-graph structure for JOB1=',JOB1
-      call CI_Print_Graph(iState1)
-    end if
-    ! CI sizes, as function of symmetry, are now known.
-    NCONF1 = CI_Lib_Space(iState1)%nCSF(LSYM1)
-  else
-    NCONF1 = 1
+if (.not. doDMRG) then
+  call SG_Setup_RASSI(nIrrep,NACTE1,MPLET1,LSYM1,iState1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
+  if (IPGLOB > 4) then
+    write(u6,*) 'Split-graph structure for JOB1=',JOB1
+    call CI_Print_Graph(iState1)
   end if
+  ! CI sizes, as function of symmetry, are now known.
+  NCONF1 = CI_Lib_Space(iState1)%nCSF(LSYM1)
 else
-  ! Presently, the only other cases are HISPIN, CLOSED or EMPTY.
-  ! Note: the HISPIN case may be buggy and is not used presently.
   NCONF1 = 1
 end if
 call mma_allocate(CI1,NCONF1,Label='CI1')
@@ -403,21 +393,15 @@ end if
 !---------------    JOB2 wave functions: ---------------------
 ! Initialize SGUGA tables for JOB2 functions.
 
-if (WFTP2 == 'GENERAL') then
-  if (.not. doDMRG) then
-    call SG_Setup_RASSI(nIrrep,NACTE2,MPLET2,LSYM2,iState2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL12,NELE32)
-    if (IPGLOB > 4) then
-      write(u6,*) 'Split-graph structure for JOB2=',JOB2
-      call CI_Print_Graph(iState2)
-    end if
-    ! CI sizes, as function of symmetry, are now known.
-    NCONF2 = CI_Lib_Space(iState2)%nCSF(LSYM2)
-  else
-    NCONF2 = 1
+if (.not. doDMRG) then
+  call SG_Setup_RASSI(nIrrep,NACTE2,MPLET2,LSYM2,iState2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL12,NELE32)
+  if (IPGLOB > 4) then
+    write(u6,*) 'Split-graph structure for JOB2=',JOB2
+    call CI_Print_Graph(iState2)
   end if
+  ! CI sizes, as function of symmetry, are now known.
+  NCONF2 = CI_Lib_Space(iState2)%nCSF(LSYM2)
 else
-  ! Presently, the only other cases are HISPIN, CLOSED or EMPTY.
-  ! Note: the HISPIN case may be buggy and is not used presently.
   NCONF2 = 1
 end if
 call mma_allocate(CI2,NCONF2,Label='CI2')
@@ -441,14 +425,14 @@ end if
 ! determinant code. The determinant expansion is needed only for the other
 ! pairs, the check, and the printed or stored determinant coefficients.
 Use_CI_Lib = .not. doDMRG
-if (Use_CI_Lib) Use_CI_Lib = RASSI_CI_Same_Graph(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2)
+if (Use_CI_Lib) Use_CI_Lib = RASSI_CI_Same_Graph(NACTE1,MPLET1,NHOL11,NELE31,NACTE2,MPLET2,NHOL12,NELE32)
 ! The spin pairs (S and S+-1 with the same electrons and RAS
 ! restrictions), at M_S = MSPROJ1/2 = min(S1,S2): their 1-TDMs from the CI
 ! library, SGUGA through the CSF vectors and a graph with both spins as
 ! heads (Use_Spn_Lib), Faroald from a common determinant space
 ! (Use_Det_Lib).
 Use_Det_Lib = (.not. doDMRG) .and. (.not. Use_CI_Lib) .and. IF11
-if (Use_Det_Lib) Use_Det_Lib = RASSI_CI_Spin_Pair(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2) .and. &
+if (Use_Det_Lib) Use_Det_Lib = RASSI_CI_Spin_Pair(NACTE1,MPLET1,NHOL11,NELE31,NACTE2,MPLET2,NHOL12,NELE32) .and. &
                                (MSPROJ1 == MSPROJ2)
 Use_Spn_Lib = .false.
 if (Use_Det_Lib) Use_Spn_Lib = RASSI_CI_Spin_Lib()
@@ -457,13 +441,13 @@ if (Use_Spn_Lib) Use_Det_Lib = .false.
 ! library (both JobIphs at M_S = S; RASSI_CI_Dys_*, CI_Lib_Dyson_*), and
 ! their 2h1p amplitudes (TDYS), with N-1 electrons in either JobIph (IF12,
 ! IF21; the library finds the side with N-1 electrons).
-Use_Dys_Lib = (.not. doDMRG) .and. (IF10 .or. IF01) .and. DYSO .and. (WFTP1 == 'GENERAL') .and. (WFTP2 == 'GENERAL')
+Use_Dys_Lib = (.not. doDMRG) .and. (IF10 .or. IF01) .and. DYSO
 Use_R2_Lib = Use_Dys_Lib .and. (IF12 .or. IF21) .and. TDYS
 ! the pairs with N and N-2 electrons: their pair amplitudes (DCHS) from the
 ! CI library (the same sides as the Dyson orbitals; either JobIph order).
 ! a_alpha a_beta of one orbital is a singlet pair operator: for different
 ! spins they are zero, and the library gets no states (DCH_Sides)
-Use_DCH_Lib = (.not. doDMRG) .and. (IF20 .or. IF02) .and. DCHS .and. (WFTP1 == 'GENERAL') .and. (WFTP2 == 'GENERAL')
+Use_DCH_Lib = (.not. doDMRG) .and. (IF20 .or. IF02) .and. DCHS
 DCH_Sides = Use_DCH_Lib .and. (MPLET1 == MPLET2)
 Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib .or. Use_DCH_Lib) .and. CI_Verify('SIGMA')
 Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_DCH_Lib .or. &
@@ -474,8 +458,8 @@ Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_DCH_Lib 
 ! states of a JobIph need its determinant space at their M_S: that of the
 ! pair if it has one (for the second JobIph of a same-graph pair the one of
 ! the first, iGraph2), else one of their own (Out_Own).
-Out_Lib1 = (.not. doDMRG) .and. (WFTP1 == 'GENERAL') .and. (CIH5 .or. (PRCI .and. (JOB1 /= JOB2)))
-Out_Lib2 = (.not. doDMRG) .and. (WFTP2 == 'GENERAL') .and. (JOB1 /= JOB2) .and. (CIH5 .or. PRCI)
+Out_Lib1 = (.not. doDMRG) .and. (CIH5 .or. (PRCI .and. (JOB1 /= JOB2)))
+Out_Lib2 = (.not. doDMRG) .and. (JOB1 /= JOB2) .and. (CIH5 .or. PRCI)
 Out_Own = .false.
 if (Out_Lib1 .or. Out_Lib2) Out_Own = RASSI_CI_Out_Setup(Use_CI_Lib .or. Use_Det_Lib .or. Use_Dys_Lib .or. DCH_Sides)
 Chk_Out = (Out_Lib1 .or. Out_Lib2) .and. CI_Verify('SIGMA')
@@ -527,14 +511,10 @@ do IST=1,NSTAT(JOB1)
 
   if (.not. doDMRG) then
     ! Read ISTATE wave function
-    if (WFTP1 == 'GENERAL') then
-      call READCI(ISTATE,istate1,NCONF1,CI1)
-    else
-      CI1(1) = One
-    end if
+    call READCI(ISTATE,istate1,NCONF1,CI1)
     DET1(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call RASSI_CI_Transform(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
+    if (TrOrb) call RASSI_CI_Transform(iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
     ! PREPSD fills only the determinants of configurations with CSFs (for
     ! M_S < S not the closed-shell ones): the rest stays blank and zero
@@ -547,7 +527,7 @@ do IST=1,NSTAT(JOB1)
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState1,LSYM1,NCONF1,CI1,nDL1,DLTOT1(:,IST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(1,IST,LSYM1,NCONF1,CI1)
     if (Need_SD .or. (Out_Lib1 .and. Chk_Out)) &
-      call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,NDET1,DET1,detocc(1:NDET1),detcoeff1,TRANS1)
+      call PREPSD(iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,NDET1,DET1,detocc(1:NDET1),detcoeff1,TRANS1)
     if (Out_Lib1) then
       if (Chk_Out) then
         OccRef(1:NDET1) = detocc(1:NDET1)
@@ -601,14 +581,10 @@ do JST=1,NSTAT(JOB2)
   JSTATE = ISTAT(JOB2)-1+JST
   if (.not. doDMRG) then
     ! Read JSTATE wave function
-    if (WFTP2 == 'GENERAL') then
-      call READCI(JSTATE,istate2,NCONF2,CI2)
-    else
-      CI2(1) = One
-    end if
+    call READCI(JSTATE,istate2,NCONF2,CI2)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
+    if (TrOrb) call RASSI_CI_Transform(iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
     ! PREPSD fills only the determinants of configurations with CSFs (for
     ! M_S < S not the closed-shell ones): the rest stays blank and zero
@@ -621,7 +597,7 @@ do JST=1,NSTAT(JOB2)
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState2,LSYM2,NCONF2,CI2,nDL2,DLTOT2(:,JST))
     if (Use_Dys_Lib .or. DCH_Sides) call RASSI_CI_Dys_Add(2,JST,LSYM2,NCONF2,CI2)
     if (Need_SD .or. (Out_Lib2 .and. Chk_Out)) &
-      call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,NDET2,DET2,detocc(1:NDET2),detcoeff2,TRANS2)
+      call PREPSD(iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,NDET2,DET2,detocc(1:NDET2),detcoeff2,TRANS2)
     if (Out_Lib2) then
       if (Chk_Out) then
         OccRef(1:NDET2) = detocc(1:NDET2)
@@ -1091,12 +1067,8 @@ if (mstate_dens) then
   end do
 end if
 
-if (WFTP1 == 'GENERAL') then
-  if (.not. doDMRG) call CI_Free_State(iState1)
-end if
-if (WFTP2 == 'GENERAL') then
-  if (.not. doDMRG) call CI_Free_State(iState2)
-end if
+if (.not. doDMRG) call CI_Free_State(iState1)
+if (.not. doDMRG) call CI_Free_State(iState2)
 
 if (JOB1 /= JOB2) then
   call mma_deallocate(TRA1)
