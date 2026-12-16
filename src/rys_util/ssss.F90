@@ -60,7 +60,7 @@ else
       PQ2 = (P(iZeta,1)-Q(iEta,1))**2+(P(iZeta,2)-Q(iEta,2))**2+(P(iZeta,3)-Q(iEta,3))**2
       T = rho*PQ2
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w = (((((W6(n)*z+W5(n))*z+W4(n))*z+W3(n))*z+W2(n))*z+W1(n))*z+w0(n)
         EFInt(iZeta,iEta) = rKappCD(iEta)*rKappAB(iZeta)*sqrt(ZEInv)*w
@@ -71,7 +71,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine ssss

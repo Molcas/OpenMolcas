@@ -26,6 +26,4 @@ do I=1,N
   B(:,I) = A(I,:)
 end do
 
-return
-
 end subroutine TRNSPS

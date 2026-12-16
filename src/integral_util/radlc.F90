@@ -36,7 +36,7 @@ integer(kind=iwp), parameter :: limit = 200, lenw = 4*limit
 integer(kind=iwp) :: ier2, ir, iScrt(limit), iZeta, Last, nEval
 real(kind=wp) :: AbsEr, reslt, Result2, Scrt(lenw)
 #ifdef _DEBUGPRINT_
-character(len=80) ::Label
+character(len=80) :: Label
 #endif
 procedure(f_interface) :: fradf
 

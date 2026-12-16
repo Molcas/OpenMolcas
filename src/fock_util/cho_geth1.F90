@@ -28,7 +28,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iCmp = 1
 iSyLab = 1
-OneLbl = 'OneHam  '
+OneLbl = 'OneHam'
 
 call RdOne(iRc,iOpt,OneLbl,iCmp,H1,iSyLab)
 
@@ -50,7 +50,5 @@ if (RFpert) then
 
   call mma_deallocate(Tmp)
 end if
-
-return
 
 end subroutine CHO_GETH1

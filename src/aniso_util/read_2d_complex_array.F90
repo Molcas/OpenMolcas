@@ -1,0 +1,65 @@
+!************************************************************************
+!* This file is part of OpenMolcas.                                     *
+!*                                                                      *
+!* OpenMolcas is free software; you can redistribute it and/or modify   *
+!* it under the terms of the GNU Lesser General Public License, v. 2.1. *
+!* OpenMolcas is distributed in the hope that it will be useful, but it *
+!* is provided "as is" and without any express or implied warranties.   *
+!* For more details see the full text of the license in the file        *
+!* LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!************************************************************************
+
+!----------------------------------------------------------------------!
+!           LOW LEVEL READING SUBROUTINE
+!----------------------------------------------------------------------!
+
+subroutine read_2d_complex_array(LU,key,n1,n2,array,dbg)
+
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
+use Definitions, only: wp, iwp, u6
+
+implicit none
+integer(kind=iwp), intent(in) :: LU, n1, n2
+character(len=*), intent(in) :: key
+complex(kind=wp), intent(out) :: array(n1,n2)
+logical(kind=iwp), intent(in) :: dbg
+integer(kind=iwp) :: i, ierr, j
+character(len=500) :: line
+real(kind=wp), allocatable :: ri(:,:), rr(:,:)
+
+ierr = 0
+if ((n1 <= 0) .or. (n2 <= 0)) then
+  call WarningMessage(1,'read_2d_complex_array:: nothing to read. Array size = 0.')
+  if (dbg) then
+    write(u6,*) 'read_2d_complex_array::   n1 =',n1
+    write(u6,*) 'read_2d_complex_array::   n2 =',n2
+  end if
+  return
+end if
+rewind(LU)
+call file_advance_to_string(LU,key,line,ierr,dbg)
+
+read(LU,*,iostat=ierr) i,j
+if (ierr /= 0) call WarningMessage(2,'read_2d_complex_array:: Something went wrong reading key'//trim(key))
+if (dbg) then
+  write(u6,*) 'read_2d_complex_array:: key =',trim(key)
+  write(u6,*) 'read_2d_complex_array::  n1 =',i
+  write(u6,*) 'read_2d_complex_array::  n2 =',j
+end if
+if ((i /= n1) .or. (j /= n2)) call WarningMessage(2,'read_2d_complex_array:: sizes of the array are different from the ones '// &
+                                                  'used to CALL this SUBROUTINE')
+call mma_allocate(rr,n1,n2,label='rr')
+call mma_allocate(ri,n1,n2,label='ri')
+rr(:,:) = Zero
+ri(:,:) = Zero
+do i=1,n1
+  read(LU,*,iostat=ierr) (rr(i,j),ri(i,j),j=1,n2)
+  if (ierr /= 0) call WarningMessage(2,'read_2d_complex_array:: Something went wrong reading the array.')
+  if (dbg) write(u6,*) 'read_2d_complex_array::  i =',i
+end do
+array(:,:) = cmplx(rr(:,:),ri(:,:),kind=wp)
+call mma_deallocate(rr)
+call mma_deallocate(ri)
+
+end subroutine read_2d_complex_array

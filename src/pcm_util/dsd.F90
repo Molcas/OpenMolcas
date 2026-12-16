@@ -103,6 +103,4 @@ do JJ=1,3
 end do
 DERP(:) = (SUMDER(:)*Sphere(4,NSI)/RSUM)-(PT(:)*PROD/(Sphere(4,NSI)*RSUM))
 
-return
-
 end subroutine dSd

@@ -40,7 +40,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nDim, nVec, iVec1, Lunit
 real(kind=wp), intent(out) :: Vec(nDim,nVec)
-integer(kind=iwp) :: iOpt, iAdr, nTot
+integer(kind=iwp) :: iAdr, iOpt, nTot
 
 iOpt = 2
 iAdr = nDim*(iVec1-1)+1

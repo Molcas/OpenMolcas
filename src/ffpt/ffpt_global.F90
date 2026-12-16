@@ -47,12 +47,6 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: nCom = 5, MxSub1 = 6, MxSub2 = 2, MxParm = 10
-character(len=4) :: ComTab(nCom,0:MxSub1,0:MxSub2,0:MxParm)
-integer(kind=iwp) :: ComCtl(nCom,0:MxSub1,0:MxSub2)
-logical(kind=iwp) :: ComStk(nCom,0:MxSub1,0:MxSub2,0:MxParm)
-real(kind=wp) :: ComVal(nCom,0:MxSub1,0:MxSub2,0:MxParm)
-
 !----------------------------------------------------------------------*
 !                                                                      *
 !     Allocate space to store general perturbation labels, components  *
@@ -62,54 +56,43 @@ real(kind=wp) :: ComVal(nCom,0:MxSub1,0:MxSub2,0:MxParm)
 !     gLblC : general label component                                  *
 !                                                                      *
 !----------------------------------------------------------------------*
-
-integer(kind=iwp), parameter :: mxLbl = 20
-character(len=8) :: gLblN(mxLbl)
-integer(kind=iwp) :: gLblC(mxLbl), mLbl
-real(kind=wp) :: gLblW(mxLbl)
-
-!----------------------------------------------------------------------*
 !                                                                      *
 !     Define the length of the recognition area for:                   *
 !     Commands, 1st level - and 2nd level subcommands                  *
+!     lCom, lSub, lParm                                                *
 !                                                                      *
-!----------------------------------------------------------------------*
-
-integer(kind=iwp), parameter :: lCom = 4, lSub = 4, lParm = 3
-
 !----------------------------------------------------------------------*
 !                                                                      *
 !     Allocate space to store the title                                *
+!     Title                                                            *
 !                                                                      *
-!----------------------------------------------------------------------*
-
-integer(kind=iwp), parameter :: MxTitL = 10
-character(len=72) :: Title(MxTitL)
-integer(kind=iwp) :: mTit
-
 !----------------------------------------------------------------------*
 !                                                                      *
 !     Allocate space to store the header of the one-electron           *
 !     integral file.                                                   *
+!     Header                                                           *
 !                                                                      *
 !----------------------------------------------------------------------*
-
-integer(kind=iwp) :: nSym, nBas(MxSym), nAtoms
-real(kind=wp), allocatable :: Coor(:,:)
-character :: Header(144)
-
-!----------------------------------------------------------------------*
 !     An input vector for the SELEctive keyword.                       *
+!     iSelection                                                       *
 !----------------------------------------------------------------------*
 
-real(kind=wp) :: TranCoo(3)
-integer(kind=iwp) :: nSets
-logical(kind=iwp) :: LCumulate
+integer(kind=iwp), parameter :: lCom = 4, lParm = 3, lSub = 4, mxLbl = 20, MxParm = 10, MxSub1 = 6, MxSub2 = 2, MxTitL = 10, &
+                                nCom = 5
+
+integer(kind=iwp) :: ComCtl(nCom,0:MxSub1,0:MxSub2), gLblC(mxLbl), mLbl, mTit, nAtoms, nBas(MxSym), nSets, nSym
+real(kind=wp) :: ComVal(nCom,0:MxSub1,0:MxSub2,0:MxParm), gLblW(mxLbl), TranCoo(3)
+logical(kind=iwp) :: ComStk(nCom,0:MxSub1,0:MxSub2,0:MxParm), LCumulate
+character(len=72) :: Title(MxTitL)
+character(len=8) :: gLblN(mxLbl)
+character(len=4) :: ComTab(nCom,0:MxSub1,0:MxSub2,0:MxParm)
+character :: Header(144)
 integer(kind=iwp), allocatable :: iSelection(:,:)
+real(kind=wp), allocatable :: Coor(:,:)
 logical(kind=iwp), allocatable :: Atoms(:), Bonds(:,:)
 
-public :: Atoms, Bonds, ComCtl, ComStk, ComTab, ComVal, Coor, Header, LCumulate, MxLbl, MxTitL, Title, TranCoo, gLblC, gLblN, &
-          gLblW, iSelection, mLbl, mTit, nAtoms, nBas, nCom, nSets, nSym, Cleanup
+public :: Atoms, Bonds, Cleanup, ComCtl, ComStk, ComTab, ComVal, Coor, gLblC, gLblN, gLblW, Header, iSelection, LCumulate, mLbl, &
+          mTit, MxLbl, MxTitL, nAtoms, nBas, nCom, nSets, nSym, Title, TranCoo
 
 contains
 

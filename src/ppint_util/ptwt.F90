@@ -19,7 +19,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: npi, l, lambu, ltot1, lmahi, lmbhi
+integer(kind=iwp), intent(in) :: npi, l, lambu, ltot1, lmahi, lmbhi
 real(kind=wp), intent(in) :: arc2, dfac(*), alpha, rc, rka, rkb, hpt(*), hwt(*)
 real(kind=wp), intent(inout) :: prd, qsum(ltot1,lambu,lmahi)
 integer(kind=iwp) :: i, idif, lama, lamb, n, npt
@@ -81,7 +81,5 @@ call mma_deallocate(abess)
 call mma_deallocate(bbess)
 call mma_deallocate(ptpow)
 call mma_deallocate(q2)
-
-return
 
 end subroutine ptwt

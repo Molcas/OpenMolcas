@@ -22,6 +22,7 @@ use casvb_global, only: ifvb
 use rasscf_global, only: iADR15, iOrbTyp, NAC, NACPAR, NACPR2
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT, NTOT2
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -133,12 +134,12 @@ if (i_root == 0) then
   end if
 
 else
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! --- FOLLOWING FOR NATURAL *SPIN* ORBITALS ---
-!
-! READ IN DENSITIES
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! --- FOLLOWING FOR NATURAL *SPIN* ORBITALS ---
+  !
+  ! READ IN DENSITIES
 
   iad15 = IADR15(3)
   Dum(1) = Zero
@@ -240,7 +241,5 @@ call mma_deallocate(DA)
 call mma_deallocate(DB)
 call mma_deallocate(C)
 call mma_deallocate(Unity)
-
-return
 
 end subroutine Dens_IF

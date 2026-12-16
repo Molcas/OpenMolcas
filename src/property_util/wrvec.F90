@@ -56,6 +56,4 @@ real(kind=wp) :: vDum(2)
 
 call WrVec_(FName,LU_,LABEL,0,NSYM,NBAS,NORB,CMO,vDum,OCC,vDum,EORB,vDum,INDT,TITLE,0)
 
-return
-
 end subroutine WRVEC

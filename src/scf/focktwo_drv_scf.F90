@@ -82,7 +82,7 @@ if ((.not. DoCholesky) .or. GenInt) then
     call ABEND()
   end if
 
-  call FOCKTWO_scf(nSym,nBas,nAux,Keep,DLT,DSQ,tFLT,nFlt,FSQ,W1,size(W1),W2,size(W2),ExFac,nD,nBSQT)
+  call FOCKTWO_scf(nSym,nBas,nAux,Keep,DLT,DSQ,tFLT,nFlt,FSQ,W1,size(W1,kind=iwp),W2,size(W2,kind=iwp),ExFac,nD,nBSQT)
 
 end if
 
@@ -101,7 +101,7 @@ if ((.not. DoCholesky) .or. GenInt) then
       write(u6,CFmt) '-----------     Conventional SCF     ------------'
     end if
     write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-    write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+    write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
     write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
     write(u6,'(2x,A26,2f10.2)') 'TOTAL                                     ',TOTCPU,TOTWALL
     write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
@@ -134,7 +134,5 @@ if ((.not. DoCholesky) .or. GenInt) then
 end if
 
 call mma_deallocate(FSQ)
-
-return
 
 end subroutine FockTwo_Drv_scf

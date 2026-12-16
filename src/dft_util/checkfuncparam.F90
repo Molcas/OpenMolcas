@@ -19,8 +19,8 @@ subroutine CheckFuncParam(FileExtParam)
 
 use Functionals, only: check_n_ext_params
 use libxc_parameters, only: FuncExtParams, lExtParams, Put_External_Params
-use Constants, only: Zero
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: iwp
 
 implicit none

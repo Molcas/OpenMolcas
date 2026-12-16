@@ -20,10 +20,8 @@ implicit none
 real(kind=wp), intent(in) :: delcpu
 character(len=120) :: line
 
-line = ' '
+line = ''
 call datimx(line)
 write(u6,'(6a,f10.3,a)') ' CASVB completed on ',line(1:10),line(20:24),' at ',line(12:19),' after',delcpu,' CPU seconds'
-
-return
 
 end subroutine date2_cvb

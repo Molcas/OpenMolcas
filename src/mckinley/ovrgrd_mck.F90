@@ -107,7 +107,7 @@ call Assmbl(Array(ipRnxyz),Array(ipAxyz),la+1,Array(ipRxyz),nOrdOp,Array(ipBxyz)
 
 ip = ipAlph
 do iBeta=1,nBeta
-  Array(ip:ip+nAlpha-1) = Alpha
+  Array(ip:ip+nAlpha-1) = Alpha(:)
   ip = ip+nAlpha
 end do
 ip = ipBeta
@@ -127,7 +127,5 @@ call SymAdO_mck(Array(ipScrt),nZeta*nTri_Elem1(la)*nTri_Elem1(lb),rFinal,nrOp,no
 #ifdef _DEBUGPRINT_
 call RecPrt(' Primitive Integrals SO',' ',rFinal,nZeta,nTri_Elem1(la)*nTri_Elem1(lb)*nrOp)
 #endif
-
-return
 
 end subroutine OvrGrd_mck

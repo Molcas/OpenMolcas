@@ -59,9 +59,7 @@ if (nIsh(jSym) > 0) then
       TCVXist(7,jSym,iSym) = .true.
     end if
   end if
-  if (nSsh(iSym) > 0) then
-    TCVXist(3,iSym,jSym) = .true.
-  end if
+  if (nSsh(iSym) > 0) TCVXist(3,iSym,jSym) = .true.
 end if
 
 if ((nAsh(jSym) > 0) .and. DoTCVA) then
@@ -73,24 +71,14 @@ if ((nAsh(jSym) > 0) .and. DoTCVA) then
     TCVXist(4,iSym,jSym) = .true.
     TCVXist(4,jSym,iSym) = .true.  ! Dji = T(Dij) !
   end if
-  if (nSsh(iSym) > 0) then
-    TCVXist(5,iSym,jSym) = .true.
-  end if
+  if (nSsh(iSym) > 0) TCVXist(5,iSym,jSym) = .true.
 end if
 
 if ((nSsh(jSym) > 0) .and. (iSym /= jSym)) then
-  if (nIsh(iSym) > 0) then
-    TCVXist(3,jSym,iSym) = .true.
-  end if
-  if ((nAsh(iSym) > 0) .and. DoTCVA) then
-    TCVXist(5,jSym,iSym) = .true.
-  end if
+  if (nIsh(iSym) > 0) TCVXist(3,jSym,iSym) = .true.
+  if ((nAsh(iSym) > 0) .and. DoTCVA) TCVXist(5,jSym,iSym) = .true.
 end if
 
-if ((nSsh(jSym) > 0) .and. (nSsh(iSym) > 0) .and. DoTCVA) then
-  TCVXist(6,iSym,jSym) = .true.
-end if
-
-return
+if ((nSsh(jSym) > 0) .and. (nSsh(iSym) > 0) .and. DoTCVA) TCVXist(6,iSym,jSym) = .true.
 
 end subroutine Def_TCVx

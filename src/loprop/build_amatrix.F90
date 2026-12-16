@@ -12,7 +12,8 @@
 subroutine Build_AMatrix(nAtoms,iANr,AMatrix,AInvMatrix,EC,nij,Alpha)
 !***********************************************************************
 
-use Constants, only: Zero, Two
+use Index_Functions, only: nTri_Elem
+use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -27,29 +28,27 @@ real(kind=wp), external :: Bragg_Slater
 !***********************************************************************
 !                                                                      *
 do iAtom=1,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   A(:) = EC(:,ii)
   R_BS_i = Bragg_Slater(iANr(iAtom))
   do jAtom=1,iAtom-1
-    jj = jAtom*(jAtom+1)/2
+    jj = nTri_Elem(jAtom)
     B(:) = EC(:,jj)
     R_BS_j = Bragg_Slater(iANr(jAtom))
     rij2 = (A(1)-B(1))**2+(A(2)-B(2))**2+(A(3)-B(3))**2
     rij02 = ((R_BS_i+R_BS_j))**2
-    AMatrix(iAtom,jAtom) = exp(-Alpha*(rij2/rij02))/Two
-    AMatrix(jAtom,iAtom) = exp(-Alpha*(rij2/rij02))/Two
+    AMatrix(iAtom,jAtom) = exp(-Alpha*(rij2/rij02))*Half
+    AMatrix(jAtom,iAtom) = exp(-Alpha*(rij2/rij02))*Half
   end do
 
   temp = zero
   do jAtom=1,nAtoms
-    jj = jAtom*(jAtom+1)/2
+    jj = nTri_Elem(jAtom)
     B(:) = EC(:,jj)
     R_BS_j = Bragg_Slater(iANr(jAtom))
     rij2 = (A(1)-B(1))**2+(A(2)-B(2))**2+(A(3)-B(3))**2
     rij02 = ((R_BS_i+R_BS_j))**2
-    if (jAtom /= iAtom) then
-      temp = temp-exp(-Alpha*(rij2/rij02))/Two
-    end if
+    if (jAtom /= iAtom) temp = temp-exp(-Alpha*(rij2/rij02))*Half
   end do
   AMatrix(iAtom,iAtom) = Temp
 
@@ -76,6 +75,5 @@ call MINV(AMatrix,AInvMatrix,DET,nAtoms)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Build_AMatrix

@@ -234,6 +234,4 @@ end do
 
 call mma_deallocate(TWO)
 
-return
-
 end subroutine esb_ic_1

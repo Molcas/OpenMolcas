@@ -34,6 +34,11 @@ use nq_Info, only: Dens_a1, Dens_a2, Dens_b1, Dens_b2, Dens_I, Dens_t1, Dens_t2,
                    meta_GGA_type1, meta_GGA_type2, mRad, NASHT, ndc, nOrbt, nPot1, NQ_Direct, Off, On, Packing, T_Y, Tau_I
 use Index_Functions, only: nTri_Elem1
 use DFT_Functionals, only: DFT_FUNCTIONAL
+!#define _ANALYSIS_
+#ifdef _ANALYSIS_
+use BLAS_wrappers, only: idamax_
+#endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, RtoB
@@ -44,8 +49,8 @@ integer(kind=iwp), intent(in) :: mGrid, nlist_s, list_s(2,nlist_s), List_Exp(nli
                                  nFckDim, nFckInt, mAO, nD, nP2_ontop, nMOs, nGrad, ndRho_dR, nGrad_Eff, iNQ, nTmpPUVX
 real(kind=wp), intent(inout) :: Func, FckInt(nFckInt,nFckDim), TabMO(mAO,mGrid,nMOs), Grad(nGrad), EG_OT(nTmpPUVX), &
                                 PDFTPot1(nPot1), PDFTFocI(nPot1), PDFTFocA(nPot1)
-real(kind=wp), intent(out) :: TabSO(mAO,mGrid,nMOs)
 logical(kind=iwp), intent(in) :: Do_MO, Do_Grad
+real(kind=wp), intent(out) :: TabSO(mAO,mGrid,nMOs)
 integer(kind=iwp) :: i1, i2, iAdd, iAng, iAO, iBas, iBas_Eff, iBfn, iBfn_e, iBfn_s, iCmp, iCnt, iCnttp, iDrv, iGrid, iList_s, &
                      IndAO1, Indi, ipRadial, iPrim, iPrim_Eff, ipx, ipxyz, ipy, ipz, iR, ish, iShll, iSkal, iSkip, iSO1, jBfn, &
                      jlist_s, kBfn, mData, mdci, mRho, mTabAO, nBfn, nByte, nCMO, nData, nDrv, nForm, nPMO3p, nTerm, nxyz, &
@@ -57,14 +62,13 @@ real(kind=wp), allocatable :: MOs(:,:), MOx(:,:), MOy(:,:), MOz(:,:), P2_ontop_d
                               P2MOCubey(:,:), P2MOCubez(:,:), RhoA(:,:), RhoI(:,:), TabAO_Tmp(:)
 ! MOs,MOx,MOy and MOz are for active MOs.
 ! MOas is for all MOs.
-real(kind=wp), external :: Comp_d, Compute_Rho, Compute_Grad, Compute_Tau
-real(kind=wp), external :: DDot_
+real(kind=wp), external :: Comp_d, Compute_Grad, Compute_Rho, Compute_Tau
 
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 nCMO = 0
-if (allocated(CMO)) nCMO = size(CMO)
+if (allocated(CMO)) nCMO = size(CMO,kind=iwp)
 l_tanhr = .false.
 
 if (l_casdft) then
@@ -115,7 +119,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Use_Old) .and. (.not. Do_Grad) .an
   end if
   nBfn = TabAO_Size(1)
   call mma_Allocate(iBfn_Index,6,nBfn,Label='iBfn_Index')
-  call iDaFile(Lu_Grid,2,iBfn_Index,size(iBfn_Index),iDisk_Grid)
+  call iDaFile(Lu_Grid,2,iBfn_Index,size(iBfn_Index,kind=iwp),iDisk_Grid)
 
   nByte = TabAO_Size(2)
   if (Packing == On) then
@@ -126,7 +130,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Use_Old) .and. (.not. Do_Grad) .an
   call dDaFile(Lu_Grid,2,TabAO,mTabAO,iDisk_Grid)
 
   if (Packing == On) then
-    nData = size(TabAO)
+    nData = size(TabAO,kind=iwp)
     call mma_Allocate(TabAO_Tmp,nData,Label='TabAO_Tmp')
     nByte = TabAO_Size(2)
     call UpkR8(0,nData,nByte,TabAO_Pack,TabAO_Tmp)
@@ -150,7 +154,6 @@ else
   Mem(:) = Zero
   ipxyz = 1
 
-!# define _ANALYSIS_
 # ifdef _ANALYSIS_
   Thr = T_Y
   write(u6,*)
@@ -224,7 +227,7 @@ else
     ! Evaluate AOs at RA
 
     call AOEval(iAng,mGrid,Grid,Mem(ipxyz),RA,Shells(iShll)%Transf,RSph(ipSph(iAng)),nTri_Elem1(iAng),iCmp,Angular,nTerm,nForm, &
-                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Exp,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
+                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Expn,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
                 TabAO(:,:,iBfn_s:),mAO,px,py,pz,ipx,ipy,ipz)
 #   ifdef _ANALYSIS_
     ix = iDAMax_(mAO*mGrid*iBas_Eff*iCmp,TabAO_Pack(iOff),1)
@@ -351,11 +354,11 @@ if (l_casdft) then
   P2_ontop(:,:) = Zero
 
   if (.not. Do_Grad) then !regular MO-based run
-    call Do_PI2(D1MO,size(D1MO),TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,RhoI,RhoA,mRho,P2MOCube,MOs,MOx,MOy,MOz)
+    call Do_PI2(D1MO,size(D1MO,kind=iwp),TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,RhoI,RhoA,mRho,P2MOCube,MOs,MOx,MOy,MOz)
   else !AO-based run for gradients
     P2_ontop_d(:,:,:) = Zero
-    call Do_Pi2grad(mAO,mGrid,P2_ontop,nP2_ontop,nGrad_Eff,list_s,nlist_s,list_bas,D1MO,size(D1MO),TabMO,P2_ontop_d,RhoI,RhoA, &
-                    mRho,nMOs,CMO,nCMO,TabSO,lft,P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MOy,MOz)
+    call Do_Pi2grad(mAO,mGrid,P2_ontop,nP2_ontop,nGrad_Eff,list_s,nlist_s,list_bas,D1MO,size(D1MO,kind=iwp),TabMO,P2_ontop_d,RhoI, &
+                    RhoA,mRho,nMOs,CMO,nCMO,TabSO,lft,P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MOy,MOz)
   end if
 
   call TranslateDens(P2_OnTop,dRho_dr,P2_OnTop_d,Weights,l_tanhr,mGrid,nP2_OnTop,ndRho_dR,nGrad_Eff,Do_Grad)
@@ -381,7 +384,7 @@ end if
 !***********************************************************************
 !                                                                      *
 if (allocated(Sigma)) then
-  if (size(Sigma,1) == 1) then
+  if (size(Sigma,1,kind=iwp) == 1) then
     do iGrid=1,mGrid
       Sigma(1,iGrid) = GradRho(1,iGrid)**2+GradRho(2,iGrid)**2+GradRho(3,iGrid)**2
     end do
@@ -526,7 +529,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Regenerate) .and. (.not. Do_Grad))
   end if
 
   call iDaFile(Lu_Grid,1,TabAO_Size,2,iDisk_Grid)
-  call iDaFile(Lu_Grid,1,iBfn_Index,size(iBfn_Index),iDisk_Grid)
+  call iDaFile(Lu_Grid,1,iBfn_Index,size(iBfn_Index,kind=iwp),iDisk_Grid)
   mTabAO = mData
   call dDaFile(Lu_Grid,1,TabAO,mTabAO,iDisk_Grid)
 
@@ -535,8 +538,6 @@ end if
 !***********************************************************************
 !                                                                      *
 call Terminate()
-
-return
 
 contains
 
@@ -557,7 +558,7 @@ end subroutine Terminate
 subroutine Spectre(SMax)
 
   real(kind=wp), intent(out) :: SMax
-  integer(kind=iwp) :: iGrid, iAO
+  integer(kind=iwp) :: iAO, iGrid
 
   SMax = Zero
   do iGrid=1,mGrid

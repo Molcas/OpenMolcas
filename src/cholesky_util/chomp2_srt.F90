@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Srt(Vec,Srt,nVec,iSym,iBatch)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: copy out subblock of vectors.

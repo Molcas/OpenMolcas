@@ -52,6 +52,4 @@ end do
 call RecPrt('Tvalue',' ',T,nT,1)
 #endif
 
-return
-
 end subroutine TERI1

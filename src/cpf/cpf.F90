@@ -43,7 +43,7 @@ integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: MEMORY
 
 call mma_maxdble(MEMORY)
-MEMORY = int(MEMORY*0.8_wp)
+MEMORY = int(MEMORY*0.8_wp,kind=iwp)
 
 ! Open files
 
@@ -101,7 +101,5 @@ call DACLOS(Lu_30)
 !                                                                      *
 call FASTIO('STATUS')
 IRETURN = 0
-
-return
 
 end subroutine CPF

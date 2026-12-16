@@ -37,6 +37,4 @@ do c=1,dimc
   dc = dc+dimd
 end do
 
-return
-
 end subroutine DefW4badc

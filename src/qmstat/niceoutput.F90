@@ -27,18 +27,18 @@ character(len=40) :: Word1, Word2, Word3
 
 ! Make sure that the string is of correct length.
 
-if (len_trim(EelP) /= 3) then
+if (len_trim(EelP,kind=iwp) /= 3) then
   write(u6,*) 'Illegal call to NiceOutPut'
   call Quit(_RC_INTERNAL_ERROR_)
 end if
 
 ! Check what type of output that is requested.
 
-Eq = index(EelP,'E') /= 0
-Pr = index(EelP,'P') /= 0
-It = index(EelP,'I') /= 0
-Cl = index(EelP,'C') /= 0
-Qu = index(EelP,'Q') /= 0
+Eq = index(EelP,'E',kind=iwp) /= 0
+Pr = index(EelP,'P',kind=iwp) /= 0
+It = index(EelP,'I',kind=iwp) /= 0
+Cl = index(EelP,'C',kind=iwp) /= 0
+Qu = index(EelP,'Q',kind=iwp) /= 0
 
 ! Start printing!
 
@@ -47,7 +47,7 @@ Qu = index(EelP,'Q') /= 0
 write(u6,*)
 write(u6,*)
 write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
-write(u6,*) '  *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *  '
+write(u6,*) '  *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *'
 write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
 write(u6,*)
 if (It) then
@@ -115,7 +115,7 @@ if (It) then
 end if
 write(u6,*)
 write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
-write(u6,*) '  *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *  '
+write(u6,*) '  *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *   *'
 write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
 write(u6,*)
 if (iT) then
@@ -126,8 +126,6 @@ end if
 
 ! Tschuss
 
-return
-
 11 format('               ',A)
 12 format('    ',A)
 13 format('    ',3(F10.4,'        '))
@@ -135,7 +133,7 @@ return
 15 format('    ',A,2(I8,'         '))
 16 format('    ',2(I5,'                '))
 17 format('    ',I5)
-18 format('     ',2(ES11.4,'         '),' ')
+18 format('     ',2(ES11.4,'         '))
 19 format('    ',A,'               ',ES11.4)
 20 format('     ',ES11.4,'           ',A)
 

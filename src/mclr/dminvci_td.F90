@@ -13,6 +13,7 @@ subroutine DMinvCI_td(rin,rout,rome,idsym)
 
 use ipPage, only: ipin, W
 use MCLR_Data, only: ipCI, ipDia, nConf1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Half
 use Definitions, only: wp, iwp
 
@@ -21,7 +22,6 @@ real(kind=wp), intent(in) :: rin(nConf1), rome
 real(kind=wp), intent(out) :: rout(nConf1)
 integer(kind=iwp), intent(in) :: idSym
 real(kind=wp) :: r1, r2
-real(kind=wp), external :: DDot_
 
 !                                  -1           -1
 !                             (H -E) |0><0|(H -E) |Sigma>

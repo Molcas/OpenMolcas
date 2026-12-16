@@ -49,6 +49,4 @@ do izf=nzfMin,nzfMax
   end do
 end do
 
-return
-
 end subroutine RysEFX

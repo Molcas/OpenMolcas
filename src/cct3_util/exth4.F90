@@ -48,6 +48,4 @@ if (p < dimp) then
   end do
 end if
 
-return
-
 end subroutine exth4

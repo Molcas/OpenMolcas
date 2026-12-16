@@ -25,15 +25,16 @@
 !                                                                      *
 !***********************************************************************
 
-subroutine Proj2
+subroutine Proj2()
 
-use Genano_globals, only: MxLqn, nPrim, iSymBk, tDsym, Ssym
+use Index_Functions, only: iTri
+use Genano_globals, only: iSymBk, MxLqn, nPrim, Ssym, tDsym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: err, i, iB, iBlk, ij, iLqn, indS, indT, iO, iShell, j, jB, jk, kB, kl, lB, nB, nO, Lu
+integer(kind=iwp) :: err, i, iB, iBlk, ij, iLqn, indS, indT, iO, iShell, j, jB, jk, kB, kl, lB, Lu, nB, nO
 real(kind=wp) :: cnorm, eval, t
 real(kind=wp), allocatable :: ProjOrb(:), TmpDens(:), TmpOvlp(:)
 integer(kind=iwp), external :: IsFreeUnit
@@ -71,7 +72,7 @@ do iLqn=0,MxLqn
     !--- Copy S and D into square form ---*
     do i=1,nB
       do j=1,nB
-        indT = min(i,j)+max(i,j)*(max(i,j)-1)/2
+        indT = iTri(i,j)
         indS = i+nB*(j-1)
         TmpDens(indS) = tDsym(iSymBk(iBlk)-1+indT)
         TmpOvlp(indS) = Ssym(iSymBk(iBlk)-1+indT)
@@ -119,7 +120,7 @@ do iLqn=0,MxLqn
     !--- Copy back D ---*
     do i=1,nB
       do j=1,nB
-        indT = min(i,j)+max(i,j)*(max(i,j)-1)/2
+        indT = iTri(i,j)
         indS = i+nB*(j-1)
         tDsym(iSymBk(iBlk)-1+indT) = TmpDens(indS)
       end do
@@ -133,7 +134,5 @@ do iLqn=0,MxLqn
 end do
 !--- ---*
 close(Lu)
-
-return
 
 end subroutine Proj2

@@ -21,7 +21,7 @@ use KSDFT_Info, only: CoefR, CoefX, Funcaa, Funcbb, Funccc
 use mcpdft_input, only: mcpdft_options
 use mcpdft_output, only: iprglb
 use PrintLevel, only: USUAL
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -40,7 +40,7 @@ if (iprglb >= USUAL) then
   write(Line(4:),'(A)') 'LPDFT QUADRATURE RESULTS'
   write(u6,*)
   call CollapseOutput(1,Line)
-  write(u6,Fmt2//'A)') repeat('-',len_trim(Line)-3)
+  write(u6,Fmt2//'A)') repeat('-',len_trim(Line,kind=iwp)-3)
   write(u6,*)
 
   if (nStates == 1) then

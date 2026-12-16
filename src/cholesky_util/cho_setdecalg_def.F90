@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetDecAlg_Def()
-!
 ! Set default decomposition algorithm.
 
 use Cholesky, only: Cho_DecAlg_Def

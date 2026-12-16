@@ -36,6 +36,7 @@ subroutine MakeDens(nBas,nOrb,Cff,OrbEn,EnergyWeight,Dens)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 
@@ -43,8 +44,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nBas, nOrb
 real(kind=wp), intent(in) :: Cff(nBas*nOrb), OrbEn(nOrb)
 logical(kind=iwp), intent(in) :: EnergyWeight
-real(kind=wp), intent(out) :: Dens(nBas*(nBas+1)/2)
-integer(kind=iwp) :: i, Ind, ij, iRow, iCol
+real(kind=wp), intent(out) :: Dens(nTri_Elem(nBas))
+integer(kind=iwp) :: i, iCol, ij, Ind, iRow
 real(kind=wp) :: energy, rSum
 logical(kind=iwp) :: DBG
 
@@ -70,7 +71,7 @@ do iRow=1,nBas
     if (EnergyWeight) energy = OrbEn(i)
     rSum = rSum+energy*Cff(iRow+ij*nBas)*Cff(iRow+ij*nBas)
   end do
-  Ind = iRow*(iRow-1)/2
+  Ind = nTri_Elem(iRow-1)
   Dens(Ind+iRow) = Two*rSum
 
   do iCol=1,iRow-1
@@ -86,7 +87,5 @@ do iRow=1,nBas
 end do
 if (DBG) call TriPrt('Dens in MakeDens',' ',Dens,nBas)
 if (DBG) call xFlush(u6)
-
-return
 
 end subroutine MakeDens

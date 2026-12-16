@@ -145,6 +145,4 @@ do ii=1,n
 
 end do
 
-return
-
 end subroutine tred1

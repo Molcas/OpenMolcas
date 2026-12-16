@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_X_Init_Par_DF(irc)
-!
 ! Purpose: setup for parallel DF.
 
 #ifdef _MOLCAS_MPP_

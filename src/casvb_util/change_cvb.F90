@@ -43,11 +43,9 @@ call change7_cvb()
 call chpcmp2_cvb(kbasis,kbasisp)
 if (up2date_cvb('GUESS') .and. (kbasiscvb /= kbasis)) call touch_cvb('TRNSPN')
 call symchk_cvb()
-if (chpcmp_cvb(nint(strtint*Ten))) call touch_cvb('RDINT')
+if (chpcmp_cvb(nint(strtint*Ten,kind=iwp))) call touch_cvb('RDINT')
 
 ! Redo CIVB if definition has changed (from CVB or CIVECP):
 if (chpcmp_cvb(merge(1,0,projcas))) icnt_ci(2:5) = 0
-
-return
 
 end subroutine change_cvb

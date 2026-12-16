@@ -40,8 +40,8 @@ integer(kind=iwp) :: I, IDIR, IDISK, IEMPTY, IGO, IJ, IOFF(8), ISF, ISS, ISY1, I
                      JOB2, KSF, KSS, LSF, LSS, MPLET, MPLETK, MPLETL, MSPROJ, MSPROJK, MSPROJL, NB1, NB1_F, NB1_I, NB2, NB2_F, &
                      NB2_I, NBSTS
 real(kind=wp) :: CG0, CGM, CGP, CGX, CGY, Dummy(1), FACT, S1, S2, SM1, SM2, TDM, UIL, UIR, URL, URR
-integer, allocatable :: MAPST(:), MAPSP(:), MAPMS(:)
-real(kind=wp), allocatable :: SDMXYZR(:,:), SDMXYZI(:,:), SDMXYZR2(:,:), SDMXYZI2(:,:), TMPR(:), TMPI(:), SCR(:), TDMZZ(:)
+integer(kind=iwp), allocatable :: MAPMS(:), MAPSP(:), MAPST(:)
+real(kind=wp), allocatable :: SCR(:), SDMXYZI(:,:), SDMXYZI2(:,:), SDMXYZR(:,:), SDMXYZR2(:,:), TDMZZ(:), TMPI(:), TMPR(:)
 
 nbsts = nbst**2
 

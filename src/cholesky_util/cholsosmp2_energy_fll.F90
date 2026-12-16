@@ -12,13 +12,12 @@
 !***********************************************************************
 
 subroutine ChoLSOSMP2_Energy_Fll(N,w,t,EOcc,EVir,Delete,EMP2,irc)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Compute Laplace-SOS-MP2 energy correction from full Cholesky
 ! vectors (i.e., not batched).
 
-use Cholesky, only: NumCho, nSym
+use Cholesky, only: nSym, NumCho
 use ChoMP2, only: DecoMP2, Laplace_BlockSize, nMP2Vec, nT1am
 use stdalloc, only: mma_maxDBLE
 use Definitions, only: wp, iwp, u6

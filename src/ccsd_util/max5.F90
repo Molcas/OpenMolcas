@@ -130,6 +130,4 @@ else
 
 end if
 
-return
-
 end subroutine max5

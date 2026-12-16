@@ -46,7 +46,7 @@ do isyme=1,nsyme
     do iorb=1,norb
       do jorb=1,norb
         if (abs(abs(owrk(jorb,iorb))-One) < thresh) then
-          ipermzeta(iorb,izeta1) = nint(owrk(jorb,iorb))*jorb
+          ipermzeta(iorb,izeta1) = nint(owrk(jorb,iorb),kind=iwp)*jorb
         else if (abs(owrk(jorb,iorb)) > thresh) then
           write(u6,*) ' Fatal error! Symmetry operation ',tags(isyme),' does not permute the VB orbitals!'
           call mxprint_cvb(owrk,norb,norb,0)
@@ -60,7 +60,5 @@ end do
 call mma_deallocate(orbinv)
 call mma_deallocate(owrk)
 call mma_deallocate(owrk2)
-
-return
 
 end subroutine setipermzeta_cvb

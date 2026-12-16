@@ -14,6 +14,7 @@
 subroutine Trans_K(X,Y,nInter,nIter)
 
 use kriging_mod, only: layer_U
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -26,7 +27,5 @@ real(kind=wp), intent(out) :: Y(nInter,nIter)
 !call RecPrt('X',' ',X,nInter,nIter)
 call DGEMM_('T','N',nInter,nIter,nInter,One,layer_U,nInter,X,nInter,Zero,Y,nInter)
 !call RecPrt('Y',' ',Y,nInter,nIter)
-
-return
 
 end subroutine Trans_K

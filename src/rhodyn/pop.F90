@@ -19,8 +19,8 @@ subroutine pop(time,popcount,j_tfdm,dgl_csf,density_csf)
 
 use rhodyn_data, only: a_einstein, basis, CSF2SO, d, density0, densityt, dgl, dipole_basis, DM_basis, emiss, flag_dipole, &
                        flag_emiss, flag_fdm, lu_csf, lu_dip, lu_sf, lu_so, n_freq, nconftot, Nstate, out_dm_csf, out_dm_sf, &
-                       out_dm_so, out_emiss, out_fmt, out_fmt_csf, out_tout, pulse_vec, SO_CI, tmp, U_CI_compl, out_fdmi, &
-                       out_fdmr, out_tfdm
+                       out_dm_so, out_emiss, out_fdmi, out_fdmr, out_fmt, out_fmt_csf, out_tfdm, out_tout, pulse_vec, SO_CI, tmp, &
+                       U_CI_compl
 use rhodyn_utils, only: transform
 use linalg_mod, only: mult
 use mh5, only: mh5_put_dset
@@ -48,7 +48,7 @@ if (basis == 'CSF') then
 
   if ((DM_basis == 'CSF') .or. (DM_basis == 'CSF_SF') .or. (DM_basis == 'CSF_SO') .or. (DM_basis == 'ALL')) then
     ! the density in CSF basis
-    dgl_csf = [(real(densityt(i,i)),i=1,d)]
+    dgl_csf(:) = [(real(densityt(i,i)),i=1,d)]
     norm = sum(dgl_csf)
     write(lu_csf,out_fmt) time*auToFs,(dgl_csf(i),i=1,d),norm
     call mh5_put_dset(out_dm_csf,dgl_csf,[1,d],[popcount-1,0])
@@ -77,7 +77,7 @@ else if (basis == 'SF') then
   if ((DM_basis == 'CSF') .or. (DM_basis == 'CSF_SF') .or. (DM_basis == 'CSF_SO') .or. (DM_basis == 'ALL')) then
     ! transform the density from SF to CSF states basis
     call transform(densityt,U_CI_compl,density_csf,.false.)
-    dgl_csf = [(real(density_csf(i,i)),i=1,nconftot)]
+    dgl_csf(:) = [(real(density_csf(i,i)),i=1,nconftot)]
     norm = sum(dgl_csf)
     write(lu_csf,out_fmt_csf) time*auToFs,(dgl_csf(i),i=1,nconftot),norm
     call mh5_put_dset(out_dm_csf,dgl_csf,[1,nconftot],[popcount-1,0])
@@ -105,7 +105,7 @@ else if (basis == 'SO') then
   if ((DM_basis == 'CSF') .or. (DM_basis == 'CSF_SF') .or. (DM_basis == 'CSF_SO') .or. (DM_basis == 'ALL')) then
     ! transform the density from SO to CSF states basis
     call transform(densityt,CSF2SO,density_csf,.false.)
-    dgl_csf = [(real(density_csf(i,i)),i=1,nconftot)]
+    dgl_csf(:) = [(real(density_csf(i,i)),i=1,nconftot)]
     norm = sum(dgl_csf)
     write(lu_csf,out_fmt_csf) time*auToFs,(dgl_csf(i),i=1,nconftot),norm
     call mh5_put_dset(out_dm_csf,dgl_csf,[1,nconftot],[popcount-1,0])
@@ -149,7 +149,7 @@ end if
 if (flag_emiss) then
   ! in dgl the SOC populations are left
   l = 1
-  emiss = Zero
+  emiss(:) = Zero
   do j=1,(Nstate-1)
     do i=(j+1),Nstate
       emiss(l) = a_einstein(i,j)*dgl(i)

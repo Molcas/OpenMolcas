@@ -27,6 +27,4 @@ do i=1,no
   T1n(:,i) = T1n(:,i)/(OE(i)-OE(no+1:no+nv))
 end do
 
-return
-
 end subroutine T1_div

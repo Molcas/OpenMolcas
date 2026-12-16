@@ -42,6 +42,4 @@ do p=1,dimp
   b(p,p) = Zero
 end do
 
-return
-
 end subroutine expand0

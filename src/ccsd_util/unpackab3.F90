@@ -27,6 +27,7 @@ subroutine unpackab3(wrk,wrksize,n,r1,ssn,nabnow,posab0,lentotab,key)
 ! !N.B. mylim, ze pri II.3;II.4;III.3;III.4 maju byt posn +--+ a nie ++++
 ! ako su terazky
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, noa, nob, nsym, nva, nvb
 use Definitions, only: wp, iwp
 
@@ -58,7 +59,7 @@ do bb=1,nabnow
       if (key == 1) then
         ir1 = r1%i(symp,1,1)
         posr1 = r1%d(ir1,1)
-        dimef = (dimm(3,symp)*(dimm(3,symp)-1))/2
+        dimef = nTri_Elem(dimm(3,symp)-1)
         if (r1%d(ir1,2) > 0) call unpckhelp8(wrk(posn),wrk(posr1),dimp,dimef,noa(symp),nva(symp),bb,nabnow)
       end if
 
@@ -67,7 +68,7 @@ do bb=1,nabnow
       if (key == 2) then
         ir1 = r1%i(symp,1,1)
         posr1 = r1%d(ir1,1)
-        dimef = (dimm(4,symp)*(dimm(4,symp)-1))/2
+        dimef = nTri_Elem(dimm(4,symp)-1)
         if (r1%d(ir1,2) > 0) call unpckhelp8(wrk(posn),wrk(posr1),dimp,dimef,nob(symp),nvb(symp),bb,nabnow)
       end if
 
@@ -190,7 +191,5 @@ do bb=1,nabnow
 
   end do
 end do
-
-return
 
 end subroutine unpackab3

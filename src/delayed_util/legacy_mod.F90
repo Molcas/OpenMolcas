@@ -25,18 +25,17 @@ public :: dgetf2, dpotf2
 
 contains
 
+#include "intent.fh"
+
 subroutine dgetf2(m,n,a,lda,ipiv,info)
-  implicit none
-  integer(kind=BLASInt) :: info, lda, m, n
-  integer(kind=BLASInt) :: ipiv(*)
-  real(kind=BLASR8) :: a(lda,*)
+  integer(kind=BLASInt) _NO_INTENT_ :: m, n, lda, ipiv(*), info
+  real(kind=BLASR8) _NO_INTENT_ :: a(lda,*)
 end subroutine dgetf2
 
 subroutine dpotf2(uplo,n,a,lda,info)
-  implicit none
-  character :: uplo
-  integer(kind=BLASInt) :: info, lda, n
-  real(kind=BLASR8) :: a(lda,*)
+  character _NO_INTENT_ :: uplo
+  integer(kind=BLASInt) _NO_INTENT_ :: n, lda, info
+  real(kind=BLASR8) _NO_INTENT_ :: a(lda,*)
 end subroutine dpotf2
 
 end module LEGACY_MOD

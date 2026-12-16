@@ -21,6 +21,7 @@ use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use Gateway_global, only: PrPrt
 use Symmetry_Info, only: Mul, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -31,7 +32,6 @@ real(kind=wp), intent(in) :: Matrix(*)
 integer(kind=iwp) :: iComp, iIrrep, ip1, iSmLbl, jIrrep, n2
 real(kind=wp) :: VrfSum
 character(len=80) :: Line
-real(kind=wp), external :: DDot_
 
 call Untested('VrfMtrx')
 do iComp=1,nComp

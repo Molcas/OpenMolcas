@@ -38,6 +38,4 @@ EMin = Two*(E(IDX(NCore+NOcc+1))-E(IDX(NCore+NOcc)))
 EMax = Two*(E(IDX(NVar))-E(IDX(NCore+1)))
 call mma_deallocate(IDX)
 
-return
-
 end subroutine DfMP2E

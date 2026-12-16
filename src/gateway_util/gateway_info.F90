@@ -28,6 +28,7 @@
 
 module Gateway_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three
 use Definitions, only: wp, iwp
 
@@ -81,14 +82,12 @@ logical(kind=iwp) :: Align_Only = .false., &
                      Vlct = .true.
 
 public :: AccMch, Align_Only, cdMax, ChiI2, CoC, CoM, CutInt, Do_Align, Do_FckInt, Do_GuessOrb, DoFMM, E1, E2, EMFR, EtMax, FNMC, &
-          GIAO, kVector, lAMFI, lDOWNONLY, lMXTC, lRel, lRP, lRP_Post, lSchw, lUPONLY, NEMO, PAX, PkAcc, PotNuc, Prin, qNuc, &
-          RadMax, Gateway_Info_Dmp, Gateway_Info_Get, rMI, RPQMin, Rtrnc, SadStep, Shake, ThrInt, Thrs, TMass, UnNorm, Vlct
+          Gateway_Info_Dmp, Gateway_Info_Get, GIAO, kVector, lAMFI, lDOWNONLY, lMXTC, lRel, lRP, lRP_Post, lSchw, lUPONLY, NEMO, &
+          PAX, PkAcc, PotNuc, Prin, qNuc, RadMax, rMI, RPQMin, Rtrnc, SadStep, Shake, ThrInt, Thrs, TMass, UnNorm, Vlct
 
 contains
 
 subroutine Gateway_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: rDmp(:)
@@ -151,8 +150,6 @@ subroutine Gateway_Info_Dmp()
 end subroutine Gateway_Info_Dmp
 
 subroutine Gateway_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: rDmp(:)

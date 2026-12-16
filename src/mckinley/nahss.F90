@@ -79,12 +79,12 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = 0
 iAnga(4) = 0
-Coori(:,1) = A
-Coori(:,2) = RB
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 iuvwx(1) = dc(mdc)%nStab
 iuvwx(2) = dc(ndc)%nStab
@@ -93,7 +93,7 @@ mOp(2) = nOp(2)
 
 ipAOff = ipA
 do iBeta=1,nBeta
-  Array(ipAOff:ipAOff+nAlpha-1) = Alpha
+  Array(ipAOff:ipAOff+nAlpha-1) = Alpha(:)
   ipAOff = ipAOff+nAlpha
 end do
 
@@ -136,9 +136,9 @@ do kCnttp=1,nCnttp
       mOp(3) = NrOpr(iDCRT(lDCRT))
       mOp(4) = mOp(3)
       call OA(iDCRT(lDCRT),C,TC)
-      CoorAC(:,2) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
       if (EQ(A,TC) .and. EQ(A,RB)) cycle
 
       ! Initialize JfGrd, JndGrd, JfHss, and JndHss.
@@ -245,7 +245,5 @@ do kCnttp=1,nCnttp
     end do
   end do
 end do
-
-return
 
 end subroutine NAHss

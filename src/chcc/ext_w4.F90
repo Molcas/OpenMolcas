@@ -21,7 +21,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: V2(*)
 real(kind=wp), intent(_OUT_) :: M1(*)
-integer(kind=iwp) :: nc, dima, dimb, dimab, dimapp, dimbpp, dimabpp, addapp, addbpp, aGrp, bGrp, aSGrp, bSGrp
+integer(kind=iwp), intent(in) :: nc, dima, dimb, dimab, dimapp, dimbpp, dimabpp, addapp, addbpp, aGrp, bGrp, aSGrp, bSGrp
 
 if (aGrp == bGrp) then
   ! case V2(m,a'b')
@@ -36,7 +36,5 @@ else
   ! case M1(m,a",b") <- V2(m,a',b')
   call Ext_W4hlp3(V2,M1,nc,dima,dimb,dimapp,dimbpp,addapp,addbpp)
 end if
-
-return
 
 end subroutine Ext_W4

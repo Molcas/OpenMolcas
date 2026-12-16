@@ -68,6 +68,4 @@ end do !i
 
 call mma_deallocate(HCOV1)
 
-return
-
 end subroutine KE_Covalent

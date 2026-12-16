@@ -22,6 +22,4 @@ call Get_iScalar('System BitSwitch',iOption)
 ! this is a logical variable (logical function)
 DoCholesky = btest(iOption,9)
 
-return
-
 end subroutine DecideonCholesky

@@ -30,6 +30,4 @@ else
   irc = 1
 end if
 
-return
-
 end subroutine Cho_XCV_TmpFiles

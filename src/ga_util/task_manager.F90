@@ -29,7 +29,7 @@
 module Task_Manager
 
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use GA_Wrapper, only: GA_Create, GA_Destroy, GA_Read_Inc, MT_INT
 #endif
 use Definitions, only: iwp
@@ -123,10 +123,6 @@ end function rsv_tsk
 !****************************************************************
 subroutine init_tsk_even(id,n)
 
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: MyRank
-# endif
-
   integer(kind=iwp), intent(out) :: id
   integer(kind=iwp), intent(in) :: n
 
@@ -158,10 +154,6 @@ subroutine free_tsk_even(id)
 end subroutine free_tsk_even
 
 function rsv_tsk_even(id,task)
-
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: nProcs
-# endif
 
   logical(kind=iwp) :: rsv_tsk_even
   integer(kind=iwp), intent(in) :: id

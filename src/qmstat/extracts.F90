@@ -42,6 +42,4 @@ if (lExtr(7)) then
   write(iLu,'(2(F15.8))') ExpCento(:,1)
 end if
 
-return
-
 end subroutine ExtractS

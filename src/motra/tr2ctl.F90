@@ -17,8 +17,10 @@ subroutine TR2CTL(CMO)
 !          The transformation routine TRAMO is called for each
 !          symmetry block of integrals.
 
+use Index_Functions, only: nTri_Elem
+use Symmetry_Info, only: Mul
 use motra_global, only: Debug, FnTwoAO, FnTwoMO, IAD13, iPrint, ISP, ISQ, ISR, ISS, LMOP, LMOQ, LMOR, LMOS, LTUVX, LuTwoAO, &
-                        LuTwoMO, NBP, NBPQ, NBQ, NBR, NBRS, NBS, NOP, NOQ, NOR, NOS, NOVX, nBas, nFro, nOrb, nSym
+                        LuTwoMO, nBas, NBP, NBPQ, NBQ, NBR, NBRS, NBS, nFro, NOP, NOQ, NOR, nOrb, NOS, NOVX, nSym
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6, RtoB
@@ -26,9 +28,9 @@ use Definitions, only: wp, iwp, u6, RtoB
 implicit none
 real(kind=wp), intent(in) :: CMO(*)
 integer(kind=iwp) :: IBATCH, INTBUF, IOPT, IRC, ISTBS, ISTSQ(8), ISYM, KEEP(8), KEEPP, KEEPQ, KEEPR, KEEPS, KEEPT, MEMX, NB1, NB2, &
-                     NBSX(8), NORBP, NSP, NSPQ, NSPQR, NSPQRS, NSYM2, NSQ, NSR, NSS, NSSM, NW1, NW2, NW3, NW4
+                     NBSX(8), NORBP, NSP, NSPQ, NSPQR, NSPQRS, NSQ, NSR, NSS, NSSM, NSYM2, NW1, NW2, NW3, NW4
 real(kind=wp) :: CPE, CPT, TIOE, TIOT
-logical(kind=iwp) :: FoundTwoEls, DoDirect, DoCholesky, ISQUAR
+logical(kind=iwp) :: DoCholesky, DoDirect, FoundTwoEls, ISQUAR
 integer(kind=iwp), allocatable :: iDsk(:,:)
 real(kind=wp), allocatable :: W1(:), W2(:), W3(:), W4(:), W5(:)
 integer(kind=iwp), external :: mma_avmem
@@ -99,14 +101,14 @@ do NSP=1,NSYM
     NOQ = NORB(NSQ)
     KEEPQ = KEEP(NSQ)
     LMOQ = ISTSQ(NSQ)
-    NSPQ = ieor(NSP-1,NSQ-1)+1
+    NSPQ = Mul(NSP,NSQ)
     ISQ = NSQ
     do NSR=1,NSP
       NBR = NBAS(NSR)
       NOR = NORB(NSR)
       KEEPR = KEEP(NSR)
       LMOR = ISTSQ(NSR)
-      NSPQR = ieor(NSPQ-1,NSR-1)+1
+      NSPQR = Mul(NSPQ,NSR)
       ISR = NSR
       NSSM = NSR
       if (NSR == NSP) NSSM = NSQ
@@ -115,7 +117,7 @@ do NSP=1,NSYM
         NOS = NORB(NSS)
         KEEPS = KEEP(NSS)
         LMOS = ISTSQ(NSS)
-        NSPQRS = ieor(NSPQR-1,NSS-1)+1
+        NSPQRS = Mul(NSPQR,NSS)
         if (NSPQRS /= 1) cycle
         IBATCH = IBATCH+1
         ISS = NSS
@@ -135,9 +137,9 @@ do NSP=1,NSYM
         ! Define matrix sizes
 
         if (ISR == ISS) then
-          NBPQ = (NBP+NBP**2)/2
-          NBRS = (NBR+NBR**2)/2
-          NOVX = (NOR+NOR**2)/2
+          NBPQ = nTri_Elem(NBP)
+          NBRS = nTri_Elem(NBR)
+          NOVX = nTri_Elem(NOR)
         else
           NBPQ = NBP*NBQ
           NBRS = NBR*NBS
@@ -163,9 +165,8 @@ do NSP=1,NSYM
         call mma_allocate(iDsk,3,nOVX,label='iDsk')
         MEMX = int(mma_avmem()*0.9_wp,kind=iwp)/RtoB
 
-        if (DoCholesky) then ! save some space for GenInt
-          MEMX = max(MEMX-MEMX/10,0)
-        end if
+        ! save some space for GenInt
+        if (DoCholesky) MEMX = max(MEMX-MEMX/10,0)
 
         call mma_allocate(W5,MEMX,label='VXPQ')
 
@@ -205,9 +206,7 @@ if (iPrint >= 0) write(u6,2200) CPT,TIOT
 
 ! Close LUTWOAO
 
-if (.not. DoCholesky) then
-  call CLSORD(IRC)
-end if
+if (.not. DoCholesky) call CLSORD(IRC)
 
 ! Write address block to LUTWOMO
 
@@ -219,8 +218,6 @@ if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
 end if
 
 call DACLOS(LUTWOMO)
-
-return
 
 2000 format(/7X,'SYMMETRY',2X,'BASIS FUNCTIONS',6X,' ORBITALS',6X,'INTEGRALS   CPU(SEC)  I/O(SEC)')
 2100 format(7X,4I2,1X,4I4,2X,4I4,3X,I9,F11.2,F10.2)

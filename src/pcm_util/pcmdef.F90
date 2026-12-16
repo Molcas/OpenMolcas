@@ -128,6 +128,4 @@ RSlPar(53) = Zero       ! Zeta for dynamically weighted solvation
 
 RSlPar(54:) = Zero
 
-return
-
 end subroutine PCMDef

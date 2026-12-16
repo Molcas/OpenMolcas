@@ -30,7 +30,7 @@ implicit none
 integer(kind=iwp), intent(in) :: lu, nLqn, nOrb(0:nLqn)
 character(len=*), intent(in) :: Title
 real(kind=wp), intent(in) :: Occ(*)
-integer(kind=iwp) :: i, k0, k1, lqn0, lqn1, mxNqn, n, nOff, iOff(0:25)
+integer(kind=iwp) :: i, iOff(0:25), k0, k1, lqn0, lqn1, mxNqn, n, nOff
 real(kind=wp) :: O, Oa, Ob
 character, parameter :: tp(0:5) = ['s','p','d','f','g','h']
 
@@ -38,10 +38,10 @@ write(lu,'(a)') 'HF setfont'
 write(lu,'(a)') '2.25 X -7.0 Y moveto'
 k0 = 0
 k1 = 0
-do i=len(Title),1,-1
+do i=len(Title,kind=iwp),1,-1
   if (Title(i:i) /= ' ') k0 = i
 end do
-do i=1,len(Title)
+do i=1,len(Title,kind=iwp)
   if (Title(i:i) /= ' ') k1 = i
 end do
 write(lu,'(3a)') '(',Title(k0:k1),') CenterLine'
@@ -77,7 +77,5 @@ do n=1,mxNqn
     end if
   end do
 end do
-
-return
 
 end subroutine FigPrt

@@ -62,6 +62,7 @@ use rasscf_global, only: DFTFOCK, ECAS, EMY, ExFac, KSDFT, l_casdft, NAC, NewFoc
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSYM, NTOT1
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -71,8 +72,7 @@ real(kind=wp), intent(in) :: CMO(*), PUVX(*), D(*), D1A(*)
 real(kind=wp), intent(inout) :: FI(*), FA(*)
 integer(kind=iwp) :: i, iBas, iFro, ij, iOff, iOff1, iOff2, iOff3, iOrb, iPrLev, ipTmpFck, ipTmpFckA, ipTmpFckI, iSym, j, jOrb, &
                      nTmpFck
-real(kind=wp), allocatable :: TmpFck(:), Tmp1(:), Tmp2(:), TmpD1A(:)
-real(kind=wp), external :: DDot_
+real(kind=wp), allocatable :: Tmp1(:), Tmp2(:), TmpD1A(:), TmpFck(:)
 
 ! Local print level (if any)
 IPRLEV = IPRLOC(4)

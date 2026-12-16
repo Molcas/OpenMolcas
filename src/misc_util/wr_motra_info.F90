@@ -34,6 +34,4 @@ call iDafile(Lu,iOpt,nFro,MxSym,iDisk)
 call iDafile(Lu,iOpt,nDel,MxSym,iDisk)
 call cDafile(Lu,iOpt,BSLBL,nBSLBL,iDisk)
 
-return
-
 end subroutine WR_MOTRA_Info

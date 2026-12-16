@@ -15,7 +15,7 @@ subroutine kinemat(ndim,evtkin,type1,type2,Energy)
 !bs The c in the second kinematic factor comes from Jan Almloef and
 !bs Odd Gropen in Rev in Comp.Chem. 8(1996)
 
-use Constants, only: Zero, One, Half, speed => c_in_au
+use Constants, only: Zero, One, Half, c_in_au
 use Definitions, only: wp, iwp
 
 implicit none
@@ -23,7 +23,7 @@ integer(kind=iwp), intent(in) :: ndim
 real(kind=wp), intent(in) :: evtkin(ndim)
 real(kind=wp), intent(out) :: type1(ndim), type2(ndim), Energy(ndim)
 integer(kind=iwp) :: irun
-real(kind=wp), parameter :: fine = One/speed, speed2 = speed**2, speed4 = speed2**2
+real(kind=wp), parameter :: fine = One/c_in_au, speed2 = c_in_au**2, speed4 = speed2**2
 
 ! E= sqrt(p**2 c**2 + m**2 c**4)
 ! p**2= 2*m*TKIN
@@ -35,8 +35,6 @@ end do
 ! sqrt((E+mc^2)/(2E)):
 type1(:) = sqrt(Half*(One+speed2/Energy(:)))
 ! c*A/(E+mc^2)
-type2(:) = speed*type1(:)/(Energy(:)+speed2)
-
-return
+type2(:) = c_in_au*type1(:)/(Energy(:)+speed2)
 
 end subroutine kinemat

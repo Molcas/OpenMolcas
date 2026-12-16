@@ -76,8 +76,6 @@ if (length > 0) call ddafile(lun,2,wrk(r%pos0),length,daddr(lun))
 
 call daclos(lun)
 
-return
-
 !99 format(a3,i8,2x,i8,4(2x,i2))
 
 end subroutine cct3_getint

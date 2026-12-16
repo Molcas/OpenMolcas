@@ -34,6 +34,4 @@ end if
 call mma_allocate(span,n,nvecmx,label='span')
 nvtot = 0
 
-return
-
 end subroutine span0_cvb

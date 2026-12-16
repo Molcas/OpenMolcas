@@ -20,6 +20,7 @@ subroutine CMSScaleX(X,R,DeltaR,Qnew,Qold,RCopy,GDCopy,DgCopy,GDstate,GDOrbit,Dg
 
 use CMS, only: NCMSScale
 use rasscf_global, only: CMSThreshold, lRoots
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -56,7 +57,5 @@ do while ((Qold-Qnew) > CMSThreshold)
   call CalcQaa(Qnew,DDg,lRoots,nDDg)
 
 end do
-
-return
 
 end subroutine CMSScaleX

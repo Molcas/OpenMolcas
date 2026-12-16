@@ -51,6 +51,4 @@ if (Exists) then
   close(LuTmp2)
 end if
 
-return
-
 end subroutine cp_SpcInt

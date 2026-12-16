@@ -104,6 +104,4 @@ else  ! do not use BLAS
 
 end if
 
-return
-
 end subroutine FWT_Haar

@@ -64,8 +64,10 @@ subroutine CHO_FOCKTWO_RED(rc,nBas,nDen,DoCoulomb,DoExchange,FactC,FactX,DLT,DSQ
 
 use Cholesky, only: nSym, NumCho, timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
+use Fock_util_interface, only: Cho_Nmax_Occ
 use Data_Structures, only: Deallocate_DT, DSBA_type, Integer_Pointer, SBA_type
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -78,13 +80,14 @@ real(kind=wp), intent(in) :: FactC(nDen), FactX(nDen)
 type(DSBA_Type), intent(in) :: DLT(nDen), DSQ(nDen)
 type(DSBA_Type), intent(inout) :: FLT(nDen), FSQ(nDen)
 type(Integer_Pointer), intent(in) :: pNocc(nDen)
-integer(kind=iwp) :: iBatch, iE, irc, IREDC, iS, iSkip(8), iSwap, iSym, ISYMA, ISYMB, ISYMD, ISYMG, iSymp, iSymq, iSymr, &
-                     iSymr_Occ, iSyms, iVec, jD, jDen, jR, jS, jSR, jSym, JVEC, k, kTOT, l, lScr, LWORK, MaxSym, Naa, nB, nBatch, &
-                     nD, nG, Nmax, np, nq, nr, NumB, NumV, nVec
+integer(kind=iwp) :: iBatch, iE, irc, IREDC, iS, iSkip(8), iSwap, ISYMA, ISYMB, ISYMD, ISYMG, iSymp, iSymq, iSymr, iSymr_Occ, &
+                     iSyms, iVec, jD, jDen, jR, jS, jSR, jSym, JVEC, k, kTOT, l, lScr, LWORK, MaxSym, Naa, nB, nBatch, nD, nG, &
+                     Nmax, np, nq, nr, NumB, NumV, nVec
 real(kind=wp) :: TC1X1, TC1X2, TC2X1, TC2X2, TCC1, TCC2, tcoul(2), TCR1, TCR2, TCREO1, TCREO2, texch(2), TOTCPU, TOTCPU1, TOTCPU2, &
                  TOTWALL, TOTWALL1, TOTWALL2, tread(2), TW1X1, TW1X2, TW2X1, TW2X2, TWC1, TWC2, TWR1, TWR2, TWREO1, TWREO2
 logical(kind=iwp) :: DoSomeC, DoSomeX
 #ifdef _DEBUGPRINT_
+integer(kind=iwp) :: iSym
 logical(kind=iwp) :: Debug
 #endif
 character(len=50) :: CFmt
@@ -131,6 +134,10 @@ else
     return ! we are lazy and won't do anything
   end if
 end if
+
+! Max dimension of an occupied symmetry block (the same value as in CHOSCF_MEM):
+! symmetry block 1 of the jSym=1 vectors also holds X(p,Js) of the diagonal exchange
+Nmax = Cho_Nmax_Occ(nSym,nBas,nDen,pNocc)
 
 ! *************** BIG LOOP OVER VECTORS SYMMETRY *****************
 do jSym=1,MaxSym
@@ -201,14 +208,6 @@ do jSym=1,MaxSym
       end if
     end do
 
-    ! Max dimension of a read symmetry block
-    Nmax = 0
-    do iSym=1,nSym
-      if ((NBAS(iSym) > Nmax) .and. (iSkip(iSym) /= 0)) then
-        Nmax = NBAS(iSym)
-      end if
-    end do
-
     ! Compute the total amount of memory needed to have the
     ! vectors in core (full storage)
     iE = 0
@@ -227,11 +226,11 @@ do jSym=1,MaxSym
         Wab%SB(iSymp)%A2(1:NumB,1:NumV) => Wab%A0(iS:iE)
       else
         if ((iSymp == iSymq) .and. (iSkip(iSymp) /= 0)) then
-          NumB = np*(np+1)/2
+          NumB = nTri_Elem(np)
           ! Special trick for the vector L11 ; used to store X(a,Jb)
           if ((iSymp == 1) .and. (jSym == 1) .and. DoSomeX) then
-            iE = iE+(Nmax**2)*NumV
-            Wab%SB(iSymp)%A1(1:Nmax**2*NumV) => Wab%A0(iS:iE)
+            iE = iE+max(NumB,Nmax**2)*NumV
+            Wab%SB(iSymp)%A1(1:max(NumB,Nmax**2)*NumV) => Wab%A0(iS:iE)
           else
             iE = iE+NumB*NumV
           end if
@@ -292,7 +291,7 @@ do jSym=1,MaxSym
         do iSymr=1,nSym
           if ((nBas(iSymr) /= 0) .and. (pNocc(jDen)%I1(iSymr) /= 0)) then
 
-            Naa = nBas(iSymr)*(nBas(iSymr)+1)/2
+            Naa = nTri_Elem(nBas(iSymr))
 
             call DGEMV_('T',Naa,NumV,ONE,Wab%SB(iSymr)%A2,Naa,DLT(jDen)%SB(ISYMR)%A1,1,ONE,VJ,1)
 
@@ -307,7 +306,7 @@ do jSym=1,MaxSym
         do iSyms=1,nSym
           if (nBas(iSyms) /= 0) then
 
-            Naa = nBas(iSyms)*(nBas(iSyms)+1)/2
+            Naa = nTri_Elem(nBas(iSyms))
 
             call DGEMV_('N',Naa,NumV,FactC(jDen),Wab%SB(iSyms)%A2,Naa,VJ,1,ONE,FLT(jDen)%SB(ISYMS)%A1,1)
 
@@ -519,7 +518,7 @@ if (timings) then
   write(u6,CFmt) '-----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/REORDER VECTORS                      ',tread(1),tread(2)
@@ -538,7 +537,7 @@ end if
 if (Debug) then ! to avoid double printing in SCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM CHO_FOCKTWO_RED.'
-  write(u6,'(6X,A)') '***** EXCHANGE MATRIX ***** '
+  write(u6,'(6X,A)') '***** EXCHANGE MATRIX *****'
   do jDen=1,nDen
     write(u6,'(6X,A,I2)') 'DENSITY TYPE: ',jDen
     write(u6,'(6X,A,I2)') 'DoExchange: ',DoExchange(jDen)
@@ -558,7 +557,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FOCKTWO_RED

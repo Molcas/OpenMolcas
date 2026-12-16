@@ -32,6 +32,4 @@ do app=1,dimapp
   abpp = abpp+app
 end do
 
-return
-
 end subroutine Ext_W4hlp1

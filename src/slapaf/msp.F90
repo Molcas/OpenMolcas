@@ -11,6 +11,7 @@
 
 subroutine MSP(B,rGamma,Delta,nDim)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -24,7 +25,6 @@ real(kind=wp), intent(inout) :: B(nDim,nDim)
 real(kind=wp), intent(in) :: rGamma(nDim), Delta(nDim)
 integer(kind=iwp) :: i
 real(kind=wp) :: dd, gd, gg, phi
-real(kind=wp), external :: DDot_
 
 !                          T       T            ( T)
 !                |(1-phi)/d g phi/d d|        | (g )

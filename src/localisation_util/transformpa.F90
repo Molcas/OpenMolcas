@@ -16,6 +16,7 @@ subroutine transformPA(PA,nOrb2Loc,Umat,forward)
 
 use Localisation_globals, only: BName, Debug, nAtoms, nBas_Start
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -37,22 +38,22 @@ do iAtom=1,nAtoms
     ! transform as U^T*PA*U to reset the step
     call dgemm_('N','N',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
                 One,PA(:,:,iAtom),nOrb2Loc, &
-                    Umat,nOrb2Loc, &
+                Umat,nOrb2Loc, &
                 Zero,QU,nOrb2Loc)
     call dgemm_('T','N',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
                 One,Umat,nOrb2Loc, &
-                    QU,nOrb2Loc, &
+                QU,nOrb2Loc, &
                 Zero,PA(:,:,iAtom),nOrb2Loc)
 
   else
     ! transform as U*PA*U^T
     call dgemm_('N','T',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
                 One,PA(:,:,iAtom),nOrb2Loc, &
-                    Umat,nOrb2Loc, &
+                Umat,nOrb2Loc, &
                 Zero,QU,nOrb2Loc)
     call dgemm_('N','N',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
                 One,Umat,nOrb2Loc, &
-                    QU,nOrb2Loc, &
+                QU,nOrb2Loc, &
                 Zero,PA(:,:,iAtom),nOrb2Loc)
   end if
 end do

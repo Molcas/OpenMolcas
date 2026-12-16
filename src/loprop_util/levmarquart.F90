@@ -11,13 +11,14 @@
 
 subroutine LevMarquart(Potte,nPick,Pick,EPCo,Coo,dMullig,lMax,A,iAtom,jAtom,chP,Thrs1,Thrs2,nThrs,Chi2B,iPrint,AboveMul)
 
+use Index_Functions, only: nTri3_Elem1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Ten, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nPick, Pick(nPick), lMax, iAtom, jAtom, nThrs, iPrint
-real(kind=wp), intent(in) :: Potte(nPick), EPCo(3,*), Coo(3), dMullig((lMax+1)*(lMax+2)*(lMax+3)/6), chP, Thrs1, Thrs2
+real(kind=wp), intent(in) :: Potte(nPick), EPCo(3,*), Coo(3), dMullig(nTri3_Elem1(lMax)), chP, Thrs1, Thrs2
 real(kind=wp), intent(out) :: A(2), Chi2B
 logical(kind=iwp), intent(inout) :: AboveMul(2)
 integer(kind=iwp) :: i, ind, iP, Iter, j, nStep
@@ -156,9 +157,7 @@ do
       end if
     end if
   end do
-  if (iPrint >= 7) then
-    call RecPrt('deltaA',' ',dA,2,1)
-  end if
+  if (iPrint >= 7) call RecPrt('deltaA',' ',dA,2,1)
 
   ! Construct trial parameters and compute the chi2-scalar for
   ! the trial parameters. To keep things within reasonable bounds
@@ -257,8 +256,6 @@ call mma_deallocate(rStore)
 call mma_deallocate(rinvStore)
 
 ! And yes, there is an end here as well.
-
-return
 
 790 format('Levenberg-Marquart optimization. Iteration:',I3)
 794 format('   ',A,'          ',A,'   ',A)

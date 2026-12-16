@@ -31,6 +31,4 @@ call icomb_cvb(norb,nalf,nsa)
 call icomb_cvb(norb,nbet,nsb)
 call mol2vb2_cvb(vecvb,vecmol,isyml,fac,iwr,nsa,nsb)
 
-return
-
 end subroutine mol2vbma_cvb

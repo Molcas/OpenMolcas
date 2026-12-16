@@ -65,8 +65,6 @@ call mma_deallocate(Pot_Point)
 call mma_deallocate(Pot_Fac)
 call mma_deallocate(Diffed)
 
-return
-
 991 format(A,ES12.5)
 992 format(A,I2)
 993 format(2(A,F10.5))

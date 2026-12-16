@@ -32,7 +32,7 @@ unused_var(nInc)
 
 Sizeof8 = 8
 !iActOrb = 0
-LineT = 'GridName= '
+LineT = 'GridName='
 if (isLine) LineT = '#GridName='
 !write(u6,*) 'here',nInc, nBlocks, nCoor
 if (isLuscus) then
@@ -130,8 +130,6 @@ if (isLuscus) then
   LINE = ' <DENSITY>'
   call PRINTLINE(LUVAL,LINE,10,.false.)
 end if
-
-return
 
 1000 format(1X,'GridName= Orbital sym=',i2,' index=',i5,' Energ=',F12.4,' occ=',F4.2,' type=',a1)
 !1010 format(1X,'GridName= VB_orbital iActOrb= ',I4,' occ= ',F4.2)

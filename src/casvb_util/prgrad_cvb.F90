@@ -34,6 +34,4 @@ if (n-nprorb > 0) then
 end if
 call mma_deallocate(tmp)
 
-return
-
 end subroutine prgrad_cvb

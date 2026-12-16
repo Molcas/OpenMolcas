@@ -12,7 +12,7 @@
 subroutine Diff_Numerical(nAt,nB,MP,nij,EC,iANr,Ttot,Ttot_Inv,lMax,TP,dLimmo,Thrs1,Thrs2,nThrs,iPrint,ThrsMul,Pot_Expo,Pot_Point, &
                           Pot_Fac,Diffed)
 
-use Index_Functions, only: nTri3_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1, nTri3_Elem1
 use Diff_Aux, only: Diff_Aux1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Three, Ten, Half
@@ -51,9 +51,10 @@ ThrsMul_Clever = ThrsMul
 
 kauntA = 1
 nAbove = 0
+ij = 0
 do iAtom=1,nAt
   do jAtom=1,iAtom
-    ij = iAtom*(iAtom-1)/2+jAtom
+    ij = ij+1
 
     ! Pick up the nuclei+core charge.
 
@@ -71,7 +72,7 @@ do iAtom=1,nAt
     kaunt = 1
     AboveThr = .false.
     do l=0,lMax
-      kComp = (l+1)*(l+2)/2
+      kComp = nTri_Elem1(l)
       dMag = Zero
       do k=1,kComp
         dM = MP(kauntA,kaunt)
@@ -120,7 +121,7 @@ do iAtom=1,nAt
     kaunt = 1
     Pot_Point(kauntA) = chPoint
     do iDC=1,2
-      nK = iDC*(iDC+1)/2
+      nK = nTri_Elem(iDC)
       do iK=1,nK
         Pot_Fac(4*(kauntA-1)+kaunt) = dMullig(kaunt)
         kaunt = kaunt+1
@@ -153,7 +154,5 @@ call mma_deallocate(EPCo)
 call mma_deallocate(dMullig)
 irc = -1
 call ClsOne(irc,0)
-
-return
 
 end subroutine Diff_Numerical

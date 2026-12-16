@@ -22,13 +22,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nAtoms, jBas, nBas
+integer(kind=iwp), intent(in) :: jBas, nBas, nAtoms
 integer(kind=iwp), intent(out) :: nBas_per_Atom(nAtoms), nBas_Start(nAtoms)
 character(len=LenIn+8), intent(in) :: BName(nBas)
 logical(kind=iwp), intent(in) :: DoPrint
 integer(kind=iwp) :: iAt, iCount, jCount, kBas
 character(len=LenIn) :: Lbl
-character(len=80) :: Txt, Formt
+character(len=80) :: Formt, Txt
 character(len=LenIn), allocatable :: AtName(:)
 character(len=*), parameter :: SecNam = 'BasFun_Atom_Sym'
 

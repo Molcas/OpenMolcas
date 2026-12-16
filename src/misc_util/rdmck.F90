@@ -49,9 +49,9 @@ subroutine RdMCK(rc,Option,InLab,iComp,iData,iSymLab)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use MckDat, only: AuxMck, LenOp, MxOp, NaN, nBuf, nTitle, oAddr, oComp, oLabel, oSymLb, pASh, pBas, pChdisp, pdegdisp, pldisp, &
-                  pndisp, pnrdisp, pOp, pPert, pSym, pSymOp, ptdisp, pTitle, rcMck, sLength, sDbg, sOpSiz, sRdCur, sRdFst, sRdNxt, &
+                  pndisp, pnrdisp, pOp, pPert, pSym, pSymOp, ptdisp, pTitle, rcMck, sDbg, sLength, sOpSiz, sRdCur, sRdFst, sRdNxt, &
                   TmpBuf, TocMck
-use Definitions, only: iwp, u6, RtoI, ItoB
+use Definitions, only: iwp, u6, ItoB, RtoI
 
 #include "intent.fh"
 
@@ -63,8 +63,8 @@ integer(kind=iwp), intent(_OUT_) :: iData(*)
 integer(kind=iwp) :: CmpTmp, Comp, CurrOp = 1, i, iBas, icpi, iDisk, idx, iIrr, ij, ijS, iLen, IndDta, iS, iSym, iTmp, j, jBas, &
                      jS, k, Len_, Length, LuMck, na, SymLab, tBuf, TmpCmp
 logical(kind=iwp) :: Debug, NoGo, NoOpSiz
+character(len=8) :: Label, TmpLab
 character(len=*), parameter :: TheName = 'RdMck'
-character(len=8) :: TmpLab, Label
 
 !----------------------------------------------------------------------*
 ! Start procedure:                                                     *
@@ -85,7 +85,7 @@ if (.not. AuxMck%Opn) call SysFileMsg(TheName,'MSG: open',LuMck,' ')
 Label = InLab
 call UpCase(Label)
 TmpLab = Label
-iLen = len(TmpLab)/ItoB
+iLen = len(TmpLab,kind=iwp)/ItoB
 Comp = icomp
 Symlab = isymlab
 if ((label == 'STATHESS') .or. (label == 'RESPHESS') .or. (label == 'CONNHESS') .or. (label == 'HESS') .or. &
@@ -222,14 +222,14 @@ else if ((Label == 'SYMOP') .and. NoGo) then
     iData(1) = TocMck(pSym)
     if (debug) write(u6,'(a,z8)') ' Reading symmetry operators:',iData(1)
   end if
-else if (label == 'DEGDISP ') then
+else if (label == 'DEGDISP') then
   if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
   Length = TocMck(pndisp)
   iData(1:Length) = TocMck(pdegdisp:pdegdisp+Length-1)
 else
-!----------------------------------------------------------------------*
-! Read operators from integral records                                 *
-!----------------------------------------------------------------------*
+  !--------------------------------------------------------------------*
+  ! Read operators from integral records                               *
+  !--------------------------------------------------------------------*
   if (btest(option,sRdNxt)) then
     if (debug) write(u6,'(a)') ' Reading next item'
     CurrOp = CurrOp+1
@@ -432,6 +432,5 @@ end if
 !----------------------------------------------------------------------*
 ! Terminate procedure                                                  *
 !----------------------------------------------------------------------*
-return
 
 end subroutine RdMCK

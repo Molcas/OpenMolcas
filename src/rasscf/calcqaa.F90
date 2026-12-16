@@ -35,6 +35,4 @@ do iState=1,lRoots
 end do
 Qaa = Qaa*Half
 
-return
-
-end subroutine
+end subroutine CalcQaa

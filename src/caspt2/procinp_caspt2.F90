@@ -14,7 +14,7 @@ subroutine procinp_caspt2()
 ! initialize global common-block variables appropriately.
 
 use inputData, only: input
-use PrintLevel, only: TERSE
+use PrintLevel, only: TERSE, VERBOSE
 use UnixInfo, only: SuperName
 use Molcas, only: MxRoot, MxSym
 use caspt2_global, only: cmpThr, cntThr, CompressMPS, dnmThr, do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, &
@@ -26,33 +26,32 @@ use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCum
                          nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
-use PrintLevel, only: VERBOSE
 use stdalloc, only: mma_allocate
-#endif
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
-#if 0
-! NOT TESTED
+use CASPT2_F12_Dress, only: F12Opt
 use OFembed, only: Do_OFemb
-#endif
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iSym, J, nCore(mxSym), nDiff, NFI, NSD
-logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set
+integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iRlxRootIn, iSym, J, nCore(mxSym), nDiff, NFI, NSD
+logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RlxAbsent, RootOK
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
-logical(kind=iwp), external :: RF_On
+logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
+! iRlxRootIn: relaxation root as a root number (RASSCF numbering); iRlxRoot is the CASPT2 state of that root
+! RlxAbsent: the relaxation root is not one of the CASPT2 states
+! RootOK: with ONLY, the relaxation root is the ONLY root
+! OrderOK: the CASPT2 states are the RASSCF roots in RASSCF order (needed by analytic gradients)
 ! Env: Environment
 ! mstate1: NAC or not
 ! iGroup: State selection
@@ -70,6 +69,9 @@ end if
 
 ! Choose Focktype, reset IPEA shift to 0 for non-standard fock matrices
 Focktype = input%Focktype
+! F12 keywords (CASPT2-F12)
+F12Opt%CumV = Input%F12CumV
+F12Opt%NOThr = Input%F12NOThr
 if (Focktype /= 'STANDARD') then
   ! if both Hzero and Focktype are not standard, quit
   if ((Hzero /= 'STANDARD') .and. (Hzero /= 'DYALL')) then
@@ -163,7 +165,7 @@ if (.not. (Input%ChoI .or. Input%Chol)) call Cho_caspt2_rdInp(.true.,iDummy)
 RFpert = Input%RFPert
 
 OUTFMT = 'DEFAULT'
-G1SECIN = .false.
+G1SECIN = Input%G1SECIN
 PRORB = Input%PrOrb
 PRSD = Input%PrSD
 NCASES = 13
@@ -207,7 +209,7 @@ CompressMPS = Input%CompressMPS
 NSTATE = 0
 MSTATE(:) = 0
 NGROUP = 0
-NGROUPSTATE = 0
+NGROUPSTATE(:) = 0
 ! This is the case for MS-CASPT2 and DW-CASPT2
 if (Input%MULT) then
   if (Input%XMUL .or. Input%RMUL) then
@@ -218,7 +220,7 @@ if (Input%MULT) then
   ! was used, so first we check the keyword all
   if (Input%AllMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -244,7 +246,7 @@ if (Input%XMUL) then
   if (Input%DWMS) then
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = NSTATE
       NGROUPSTATE(1:NGROUP) = 1
     else
@@ -257,7 +259,7 @@ if (Input%XMUL) then
   else
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = 1
       NGROUPSTATE(1) = NSTATE
     else
@@ -277,7 +279,7 @@ if (Input%RMUL) then
   end if
   if (Input%AllRMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -315,7 +317,7 @@ end if
 ! roots that were part of the rasscf orbital optimization.
 if (NSTATE == 0) then
   NSTATE = NROOTS
-  MSTATE(:) = IROOT
+  MSTATE(:) = IROOT(:)
   NGROUP = NSTATE
   NGROUPSTATE(1:NGROUP) = 1
 end if
@@ -343,18 +345,26 @@ do I=1,NSTATE
 end do
 
 ! Relax root selection
+! RLXRoot is a root number, as in RASSCF: the CASPT2 input, else the root RASSCF relaxes ('Relax CASSCF root', which
+! CASPT2 itself writes only as a root number, in GRDCLS; NumGradRoot is not used, since after a CASPT2 run it is the
+! state number of that run). iRlxRoot is the CASPT2 state of that root (ROOT2STATE); default: the last state.
+! A root that is not a CASPT2 state is an input error for gradients, NAC, geometry optimizations and an explicit
+! RLXRoot (checked below, once these are known); otherwise the last state is used, with a warning.
 
-iRlxRoot = -1
-call Qpg_iScalar('NumGradRoot',Is_iRlxRoot_Set)
-if (Is_iRlxRoot_Set) call Get_iScalar('NumGradRoot',iRlxRoot)
-if (Input%RlxRoot > 0) iRlxRoot = Input%RlxRoot
-if (iRlxRoot == -1) iRlxRoot = NSTATE
-if (iRlxRoot > NSTATE) then
-  if (IPRGLB >= TERSE) then
-    call WarningMessage(1,'Too large iRlxRoot.')
-    write(u6,*) ' Reset to NSTATE=',NSTATE
-  end if
+iRlxRootIn = 0
+call Qpg_iScalar('Relax CASSCF root',Is_iRlxRoot_Set)
+if (Is_iRlxRoot_Set) call Get_iScalar('Relax CASSCF root',iRlxRootIn)
+if (Input%RlxRoot > 0) iRlxRootIn = Input%RlxRoot
+RlxAbsent = .false.
+if (iRlxRootIn <= 0) then
   iRlxRoot = NSTATE
+else
+  iRlxRoot = 0
+  if (iRlxRootIn <= size(ROOT2STATE,kind=iwp)) iRlxRoot = ROOT2STATE(iRlxRootIn)
+  if (iRlxRoot == 0) then
+    RlxAbsent = .true.
+    iRlxRoot = NSTATE
+  end if
 end if
 
 !***********************************************************************
@@ -404,22 +414,24 @@ if (Input%DELE) then
   end do
 end if
 
-! NOT TESTED
-#if 0
 !***********************************************************************
 !
 ! Orbital-free embedding.
 !
 !***********************************************************************
 if (Input%OFEmbedding) then
+  ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+  if (.not. IfChol) then
+    call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+    call Quit_OnUserError()
+  end if
   Do_OFemb = .true.
   write(u6,*)
   write(u6,*) '  --------------------------------------'
-  write(u6,*) '   Orbital-Free Embedding Calculation   '
+  write(u6,*) '   Orbital-Free Embedding Calculation'
   write(u6,*) '  --------------------------------------'
   write(u6,*)
 end if
-#endif
 !***********************************************************************
 !
 ! Determine what kind of calculations are needed/requested.
@@ -448,20 +460,19 @@ end if
 ORBIN = 'TRANSFOR'
 
 ! Expectation values of H0 needed or not? Spectral resolution?
-BMATRIX = 'YES     '
-BTRANS = 'YES     '
-BSPECT = 'YES     '
+BMATRIX = 'YES'
+BTRANS = 'YES'
+BSPECT = 'YES'
 ! Overlap matrix needed? Linear dependence removal needed?
-SMATRIX = 'YES     '
-SDECOM = 'YES     '
+SMATRIX = 'YES'
+SDECOM = 'YES'
 ! Presently, we always need the ON transformation/Lindep removal.
 ! Consistency of these demands:
-if (BSPECT /= 'NO      ') BTRANS = 'YES     '
-if (BTRANS /= 'NO      ') BMATRIX = 'YES     '
-if (BTRANS /= 'NO      ') SDECOM = 'YES     '
-if (SDECOM /= 'NO      ') SMATRIX = 'YES     '
+if (BSPECT /= 'NO') BTRANS = 'YES'
+if (BTRANS /= 'NO') BMATRIX = 'YES'
+if (BTRANS /= 'NO') SDECOM = 'YES'
+if (SDECOM /= 'NO') SMATRIX = 'YES'
 
-#ifdef _DMRG_
 if (DMRG) then
   ! just exit if somebody tries to do QD-CASPT2 with DMRG
   if (IFMSCOUP) then
@@ -470,8 +481,8 @@ if (DMRG) then
   end if
 
   ! set OpenMolcas environment variables
-  call getenv('Project',qcmaquis_param%project_name)
-  call getenv('WorkDir',qcmaquis_param%workdir)
+  call get_environment_variable('Project',qcmaquis_param%project_name)
+  call get_environment_variable('WorkDir',qcmaquis_param%workdir)
 
   ! save checkpoint paths for all states
   call mma_allocate(dmrg_file%qcmaquis_checkpoint_file,nstate)
@@ -497,7 +508,6 @@ if (DMRG) then
   !call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
   !call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
 end if
-#endif
 !***********************************************************************
 !
 ! Thresholds
@@ -629,6 +639,15 @@ if ((input%GRDT .or. input%NAC) .and. (SuperName(1:18) /= 'numerical_gradient') 
     call quit_onUserError()
   end if
 
+  ! With MS coupling, ONLY computes one column of the effective Hamiltonian for a later EFFE run, not a multi-state
+  ! energy, so there is nothing to differentiate (the second pass of the gradient would read states that were not
+  ! computed). Without MS coupling (NoMult) the gradient of the ONLY state is a single-state gradient and works; a NAC
+  ! needs two states, of which ONLY computes one.
+  if ((NLYROOT /= 0) .and. (ifMSCoup .or. input%NAC)) then
+    call warningMessage(2,'Multi-state analytic gradients and NAC are not available with ONLY.')
+    call quit_onUserError()
+  end if
+
   ! QD-CASPT2 analytic gradients available only with DF or CD
   if (ifMSCoup .and. (.not. ifChol)) then
     call warningMessage(2,'MS-type analytic gradients available only with density fitting or Cholesky decomposition.')
@@ -669,6 +688,12 @@ if (SuperName(1:11) == 'last_energy') DNG = .true.
 ! gradients default in this case, unless the user specifically
 ! requested numerical gradients in GATEWAY
 if (isStructure() == 1) then
+  ! With MS coupling, ONLY gives no multi-state energy (see above), so there is nothing to optimize; the uncomputed
+  ! states would reach the optimizer as zero energies
+  if ((NLYROOT /= 0) .and. ifMSCoup) then
+    call warningMessage(2,'ONLY cannot be used in a geometry optimization.')
+    call quit_onUserError()
+  end if
   ! check the hard constraints first
   if ((.not. DNG) .and. (nSym == 1)) then
     do_grad = .true.
@@ -680,11 +705,27 @@ if (isStructure() == 1) then
   end if
 end if
 
-! compute full unrelaxed density for gradients
-if (do_grad) ifDens = .true.
+! F12 corrections (GATEWAY keyword F12) have no analytic gradients: the
+! gradients are numerical (ALASKA), so no CASPT2 gradient quantities
+if (F12_On()) then
+  if (do_grad .and. (input%GRDT .or. input%NAC)) &
+    call WarningMessage(1,'F12: analytic CASPT2 gradients are not available, numerical gradients will be used')
+  do_grad = .false.
+  ! FOCKtype G1 with F12: the full projected Fock operator in H0 (G1SEcin), as
+  ! in the F12 Fock operator and the coupling (validated against P F P)
+  if ((FockType == 'G1') .and. (.not. G1SECIN)) then
+    G1SECIN = .true.
+    call WarningMessage(1,'F12: FOCKtype G1 is used with G1SEcin (full Fock operator in H0)')
+  end if
+  ! HDIRect keeps case H of the RHS only in memory (iVecHCore), but the F12
+  ! dressing (CASPT2_F12_Dress_RHS) and the MS couplings work on case H of IVECW
+  if (Input%SchurDirectH) then
+    Input%SchurDirectH = .false.
+    call WarningMessage(1,'F12: HDIRect is ignored, case H is stored on disk')
+  end if
+end if
 
 if (do_grad) then
-  call put_iScalar('mp2prpt',2)
   do_nac = input%NAC
 
   !! If states to be computed are requested by ALASKA
@@ -693,7 +734,7 @@ if (do_grad) then
   if (Found) then
     call Get_cArray('MCLR Root',mstate1,16)
     if (mstate1 /= '****************') then
-      if (index(mstate1,'@') /= 0) then
+      if (index(mstate1,'@',kind=iwp) /= 0) then
         read(mstate1,'(1X,I7,1X,I7)') iRoot1,iRoot2
         if (iRoot1 /= 0) do_nac = .true.
         if (iRoot1 == 0) then
@@ -715,6 +756,62 @@ if (do_grad) then
       iRoot2 = input%iNACRoot2
     end if
   end if
+
+  ! The gradient interface works in RASSCF root order: CASPT2 writes the CI and state Lagrangians (PT2_Lag) with one
+  ! column per state, which MCLR reads as one column per state-averaged root, and the roots of the gradient or NAC
+  ! (iRoot1, iRoot2) are passed on as state numbers, which MCLR takes as root numbers. Both are
+  ! right only if the states are all the state-averaged roots in the CIRoot order (MSTATE = IROOT) and the requested
+  ! roots have the same number in both lists. Otherwise an explicit request is an input error, and the implicit one of
+  ! a geometry optimization falls back to numerical gradients.
+  OrderOK = nState == nRoots
+  if (OrderOK) OrderOK = all(mState(1:nState) == iRoot(1:nState))
+  if (OrderOK) OrderOK = (min(iRoot1,iRoot2) >= 1) .and. (max(iRoot1,iRoot2) <= nState)
+  if (OrderOK) OrderOK = (iRoot(iRoot1) == iRoot1) .and. (iRoot(iRoot2) == iRoot2)
+  if (.not. OrderOK) then
+    if (input%GRDT .or. input%NAC) then
+      call warningMessage(2,'Analytic gradients and NAC need all the CASSCF roots as CASPT2 states, in the order of '// &
+                          'the CIRoot list of RASSCF, and a relaxed root (or NAC roots) numbered as in RASSCF.')
+      call quit_onUserError()
+    end if
+    do_grad = .false.
+    do_nac = .false.
+    iRoot1 = 0
+    iRoot2 = 0
+  end if
+end if
+
+! compute full unrelaxed density for gradients
+if (do_grad) then
+  ifDens = .true.
+  call put_iScalar('mp2prpt',2)
+end if
+
+! the relaxation root must be a CASPT2 state when it is used (see the relax root selection above)
+if (RlxAbsent) then
+  if (input%GRDT .or. input%NAC .or. (isStructure() == 1) .or. (Input%RlxRoot > 0)) then
+    write(u6,'(1X,A,I4,A)') 'The relaxation root (RLXRoot) ',iRlxRootIn,' is not one of the CASPT2 states.'
+    call warningMessage(2,'The relaxation root (RLXRoot) must be one of the CASPT2 states.')
+    call quit_onUserError()
+  else if (IPRGLB >= TERSE) then
+    call WarningMessage(1,'The relaxation root is not a CASPT2 state.')
+    write(u6,'(1X,A,I4,A,I4,A)') 'Root ',iRlxRootIn,' is not one of the CASPT2 states; state ',iRlxRoot,' is used instead.'
+  end if
+end if
+! with the CASPT2 states not in root order, say which state the relaxation root is
+if ((IPRGLB >= TERSE) .and. (.not. RlxAbsent) .and. (iRlxRootIn > 0)) then
+  if (any(MSTATE(1:NSTATE) /= [(I,I=1,NSTATE)])) &
+    write(u6,'(1X,A,I4,A,I4)') 'Relaxation root ',iRlxRootIn,' = CASPT2 state ',iRlxRoot
+end if
+
+! Without MS coupling, ONLY computes one state (state NLYROOT, root MSTATE(NLYROOT)); its gradient is the only one that
+! is computed (PRPCTL tests JSTATE == iRlxRoot) and the only energy that is defined, so the relaxation root of a
+! gradient or a geometry optimization must be that root
+if ((NLYROOT /= 0) .and. (.not. do_nac) .and. (do_grad .or. (isStructure() == 1))) then
+  RootOK = NLYROOT == iRlxRoot
+  if (.not. RootOK) then
+    call warningMessage(2,'With ONLY, RlxRoot must be the ONLY root.')
+    call quit_onUserError()
+  end if
 end if
 
 if (do_nac) then
@@ -722,6 +819,15 @@ if (do_nac) then
   if (isStructure() == 1) do_csf = .false. !! omit the CSF term during (any) geometry optimizations
 end if
 
+! The state-averaged density of SADREF (also set for XMULtistate with NEVPT2) is built from the densities of the CASPT2
+! states, with the weight of root K for state K (GRPINI, DENS, GRDINI), so it is the RASSCF state-averaged density only
+! if the states are all the state-averaged roots in the CIRoot order; with fewer states it holds too few electrons and
+! the H0 is wrong
+if (input%SADREF .and. ((nState /= nRoots) .or. any(mState(1:nState) /= iRoot(1:nState)))) then
+  call warningMessage(2,'SADRef (and XMULtistate with NEVPT2) needs all the CASSCF roots of the state average as CASPT2 '// &
+                      'states, in the order of the CIRoot list of RASSCF.')
+  call quit_onUserError()
+end if
 IFSADREF = input%SADREF
 IFDORTHO = input%DORTHO
 do_lindep = do_grad ! Adding this contribution improves the accuracy

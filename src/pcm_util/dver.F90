@@ -87,6 +87,4 @@ DX = FACT*P3(1)
 DY = FACT*P3(2)
 DZ = FACT*P3(3)
 
-return
-
 end subroutine DVer

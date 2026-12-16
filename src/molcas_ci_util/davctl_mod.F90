@@ -26,7 +26,7 @@ integer(kind=iwp), allocatable :: disk_address(:) ! disk address table
 real(kind=wp), allocatable :: memory_vectors(:,:)
 character(len=llab), allocatable :: LblStk(:) ! stack of labels
 
-public :: disk_address, in_core, istart, llab, LblStk, memory_vectors, mixed_mode_1, mixed_mode_2, mxDiskStk, mxMemStk, n_Roots, &
+public :: disk_address, in_core, istart, LblStk, llab, memory_vectors, mixed_mode_1, mixed_mode_2, mxDiskStk, mxMemStk, n_Roots, &
           nDiskStk, nkeep, nMemStk, nvec, on_disk, save_in_memory, save_mode
 
 end module davctl_mod

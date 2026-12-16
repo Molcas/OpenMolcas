@@ -38,7 +38,7 @@ do iIrrep=0,nIrrep-1
   itmp1 = itmp1+nBas(iIrrep)
 end do
 
-nBfn = size(iBfn_Index,2)
+nBfn = size(iBfn_Index,2,kind=iwp)
 do iBfn=1,nBfn
   ilist_s = iBfn_Index(2,iBfn)
   if ((jlist_s /= 0) .and. (ilist_s /= jlist_s)) cycle
@@ -78,7 +78,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt('mk_SOs: TabSO',' ',TabSO,mAO*mGrid,nMOs)
 #endif
-
-return
 
 end subroutine mk_SOs

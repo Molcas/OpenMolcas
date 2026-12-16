@@ -18,7 +18,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nInter_In
-real(kind=wp) :: lv(nInter_In)
+real(kind=wp), intent(in) :: lv(nInter_In)
 
 ! Set the characteristic length of all the components of the coordintes.
 

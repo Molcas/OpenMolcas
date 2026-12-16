@@ -38,6 +38,4 @@ if (DoFld) then
   call Mlt_PCM(nAt,nTs,nOrdOp,Tessera,AtmC,V,EF_n,EF_e)
 end if
 
-return
-
 end subroutine V_EF_PCM

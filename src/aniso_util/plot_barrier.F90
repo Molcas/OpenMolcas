@@ -18,8 +18,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nBlock, nMult, nDIM(nMult)
 real(kind=wp), intent(in) :: E(nBlock)
 complex(kind=wp), intent(in) :: M(3,nMult,10,nMult,10)
-real(kind=wp) :: dlt, emax, emin, F, fact, RAVE, RAVEMAX, RAVEMIN, X, xend, xmax, xmin, xstart, Y, yend, ystart, Z, gnuplot_version
 integer(kind=iwp) :: file_number, file_size, i, i1, iErr, j, j1, k, l, Length, LuData, LuPlt
+real(kind=wp) :: dlt, emax, emin, F, fact, gnuplot_version, RAVE, RAVEMAX, RAVEMIN, X, xend, xmax, xmin, xstart, Y, yend, ystart, Z
 logical(kind=iwp) :: execute_gnuplot_cmd, file_exist, is_file_open
 character(len=1023) :: gnuplot_CMD, realname_e_dat, realname_eps, realname_m_dat, realname_plt, realname_png
 character(len=100) :: cdummy, datafile_e, datafile_m, epsfile, fmtx, imagefile, line1, line2, plotfile
@@ -29,8 +29,8 @@ integer(kind=iwp), external :: AixRm, IsFreeUnit
 
 iErr = 0
 
-xmin = minval(real(M(3,:,:,:,:),kind=wp))-0.1_wp*maxval(real(M(3,:,:,:,:),kind=wp))
-xmax = maxval(real(M(3,:,:,:,:),kind=wp))+0.1_wp*maxval(real(M(3,:,:,:,:),kind=wp))
+xmin = minval(real(M(3,:,:,:,:)))-0.1_wp*maxval(real(M(3,:,:,:,:)))
+xmax = maxval(real(M(3,:,:,:,:)))+0.1_wp*maxval(real(M(3,:,:,:,:)))
 dlt = 0.01_wp*(xmax-xmin)
 
 F = maxval(E(:))
@@ -75,9 +75,9 @@ do i=1,nMult
 end do
 
 ! generate the GNUPLOT script in the $WorkDir
-line1 = ' '
-line2 = ' '
-gnuplot_CMD = ' '
+line1 = ''
+line2 = ''
+gnuplot_CMD = ''
 file_exist = .false.
 is_file_open = .false.
 file_size = 0
@@ -238,12 +238,12 @@ l = 0
 do i=1,nMult
   do i1=1,ndim(i)
     l = l+1
-    xstart = real(M(3,i,i1,i,i1),kind=wp)-dlt
-    xend = real(M(3,i,i1,i,i1),kind=wp)+dlt
+    xstart = real(M(3,i,i1,i,i1))-dlt
+    xend = real(M(3,i,i1,i,i1))+dlt
 
     write(LuData,'(3ES24.14)') xstart,E(l)/fact
     write(LuData,'(3ES24.14)') xend,E(l)/fact
-    write(LuData,'(A)') ' '
+    write(LuData,'(A)')
   end do
 end do
 #ifdef _DEBUGPRINT_
@@ -288,8 +288,8 @@ do i=1,nMult
         Z = abs(M(3,i,i1,j,j1))
         RAVE = (X+Y+Z)/Three
 
-        xstart = real(M(3,i,i1,i,i1),kind=wp)
-        xend = real(M(3,j,j1,j,j1),kind=wp)
+        xstart = real(M(3,i,i1,i,i1))
+        xend = real(M(3,j,j1,j,j1))
 
         ystart = E(l)/fact
         yend = E(k)/fact
@@ -298,7 +298,7 @@ do i=1,nMult
         if (RAVE > RAVEMAX*5.0e-3_wp) then
           write(LuData,fmtx) xstart,ystart,RAVE
           write(LuData,fmtx) xend,yend,RAVE
-          write(LuData,'(A)') ' '
+          write(LuData,'(A)')
         end if
       end do
     end do
@@ -331,24 +331,25 @@ write(u6,*) 'Opening "'//trim(realname_plt)//'" file'
 if (gnuplot_version < Five) then
   !===  GNUPLOT VERSION 4 and below ==>>  generate EPS
   write(LuPlt,'(A)') 'set terminal postscript eps enhanced color  size 3.0, 2.0 font "arial, 10"'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
   write(LuPlt,'(A)') '  set xlabel "Momentum / {/Symbol m}_{B}" font "Arial,12"'
-  if (nint(fact) == 1) then
-    write(LuPlt,'(A)') '  set ylabel "Energy / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 10) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x10) / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 100) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x100) / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 1000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x1000)/ cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 10000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x10000)/ cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 100000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x100000) / cm^{-1}" font "Arial,12"'
-  end if
+  select case (nint(fact,kind=iwp))
+    case (1)
+      write(LuPlt,'(A)') '  set ylabel "Energy / cm^{-1}" font "Arial,12"'
+    case (10)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x10) / cm^{-1}" font "Arial,12"'
+    case (100)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x100) / cm^{-1}" font "Arial,12"'
+    case (1000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x1000)/ cm^{-1}" font "Arial,12"'
+    case (10000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x10000)/ cm^{-1}" font "Arial,12"'
+    case (100000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x100000) / cm^{-1}" font "Arial,12"'
+  end select
   write(LuPlt,'(A)')
   write(LuPlt,'(A,F24.14,A,F24.14,A)') '  set xrange[',xmin,':',xmax,']'
   write(LuPlt,'(A,F24.14,A,F24.14,A)') '  set yrange[',Emin,':',Emax,']'
@@ -373,30 +374,31 @@ if (gnuplot_version < Five) then
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# actual plotting'
   write(LuPlt,'(A)') 'plot  "'//trim(realname_m_dat)//'" using 1:2:3 with lines lt 1  lw 1 lc palette , \'
-  write(LuPlt,'(A)') '      "'//trim(realname_e_dat)//'" using 1:2   with lines lt 1  lw 8 lc rgb "black" '
+  write(LuPlt,'(A)') '      "'//trim(realname_e_dat)//'" using 1:2   with lines lt 1  lw 8 lc rgb "black"'
   write(LuPlt,'(A)')
 
 else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   !===  GNUPLOT VERSION 5 and above ==>>  generate PNG
   write(LuPlt,'(A)') 'set terminal pngcairo transparent enhanced font "arial,10" fontscale 4.0 size 1800, 1200'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
   write(LuPlt,'(A)') '  set xlabel "Momentum / {/Symbol m}_{B}" font "Arial,12"'
-  if (nint(fact) == 1) then
-    write(LuPlt,'(A)') '  set ylabel "Energy / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 10) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x10) / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 100) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x100) / cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 1000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x1000)/ cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 10000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x10000)/ cm^{-1}" font "Arial,12"'
-  else if (nint(fact) == 100000) then
-    write(LuPlt,'(A)') '  set ylabel "Energy (x100000) / cm^{-1}" font "Arial,12"'
-  end if
+  select case (nint(fact,kind=iwp))
+    case (1)
+      write(LuPlt,'(A)') '  set ylabel "Energy / cm^{-1}" font "Arial,12"'
+    case (10)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x10) / cm^{-1}" font "Arial,12"'
+    case (100)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x100) / cm^{-1}" font "Arial,12"'
+    case (1000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x1000)/ cm^{-1}" font "Arial,12"'
+    case (10000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x10000)/ cm^{-1}" font "Arial,12"'
+    case (100000)
+      write(LuPlt,'(A)') '  set ylabel "Energy (x100000) / cm^{-1}" font "Arial,12"'
+  end select
   write(LuPlt,'(A)')
   write(LuPlt,'(A,F24.14,A,F24.14,A)') '  set xrange[',xmin,':',xmax,']'
   write(LuPlt,'(A,F24.14,A,F24.14,A)') '  set yrange[',Emin,':',Emax,']'
@@ -421,7 +423,7 @@ else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# actual plotting'
   write(LuPlt,'(A)') 'plot  "'//trim(realname_m_dat)//'" using 1:2:3 with lines lt 1  lw 1 lc palette , \'
-  write(LuPlt,'(A)') '      "'//trim(realname_e_dat)//'" using 1:2   with lines lt 1  lw 8 lc rgb "black" '
+  write(LuPlt,'(A)') '      "'//trim(realname_e_dat)//'" using 1:2   with lines lt 1  lw 8 lc rgb "black"'
   write(LuPlt,'(A)')
 else
   write(u6,*) 'GNUPLOT has version: ',gnuplot_version
@@ -457,7 +459,5 @@ if (execute_gnuplot_cmd) then
     end if
   end if
 end if
-
-return
 
 end subroutine plot_barrier

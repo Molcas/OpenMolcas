@@ -34,8 +34,6 @@ end if
 
 ArCos = acos(A)
 
-return
-
 3 format(1X,'Warning argument of aCos= ',1F21.18)
 
 end function arCos

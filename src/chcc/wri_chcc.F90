@@ -20,6 +20,4 @@ real(kind=wp), intent(in) :: A(length)
 
 write(lun) A
 
-return
-
 end subroutine wri_chcc

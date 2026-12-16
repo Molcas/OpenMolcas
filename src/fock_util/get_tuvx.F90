@@ -37,6 +37,7 @@ subroutine Get_TUVX(PUVX,TUVX)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
+use Symmetry_Info, only: Mul
 use Orbital_Spaces, only: NASH, NISH, NORB, NSYM
 use Molcas, only: MxSym
 use Definitions, only: wp, iwp
@@ -62,15 +63,15 @@ do iSym=1,nSym
   iOrb = nOrb(iSym)
   do jSym=1,nSym
     jAsh = nAsh(jSym)
-    ijSym = 1+ieor(iSym-1,jSym-1)
+    ijSym = Mul(iSym,jSym)
     do kSym=1,nSym
       kAsh = nAsh(kSym)
       do lSym=1,kSym
         lAsh = nAsh(lSym)
-        klSym = 1+ieor(kSym-1,lSym-1)
+        klSym = Mul(kSym,lSym)
         if (ijSym == klSym) then
           kl_Orb_pairs = kAsh*lAsh
-          if (kSym == lSym) kl_Orb_pairs = (kAsh*kAsh+kAsh)/2
+          if (kSym == lSym) kl_Orb_pairs = nTri_Elem(kAsh)
           iStack = iStack+iOrb*jAsh*kl_Orb_pairs
         end if
       end do
@@ -87,10 +88,10 @@ do iSym=1,nSym
   iPUVX = off_PUVX(iSym)
   do jSym=1,nSym
     jAsh = nAsh(jSym)
-    ijSym = 1+ieor(iSym-1,jSym-1)
+    ijSym = Mul(iSym,jSym)
     do kSym=1,nSym
       kAsh = nAsh(kSym)
-      lSym = 1+ieor(ijSym-1,kSym-1)
+      lSym = Mul(ijSym,kSym)
       lAsh = nAsh(lSym)
 
       if ((lSym <= kSym) .and. (iAsh*jAsh*kAsh*lAsh /= 0)) then
@@ -140,7 +141,5 @@ do iSym=1,nSym
     end do
   end do
 end do
-
-return
 
 end subroutine Get_TUVX

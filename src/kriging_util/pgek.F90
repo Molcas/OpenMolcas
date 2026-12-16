@@ -13,7 +13,7 @@
 
 subroutine pgek()
 
-use kriging_mod, only: x, y, nPoints, nInter, Index_PGEK, nInter_Eff
+use kriging_mod, only: Index_PGEK, nInter, nInter_Eff, nPoints, x, y
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Pi
 use Definitions, only: wp, iwp
@@ -24,20 +24,15 @@ use Definitions, only: u6
 #endif
 
 implicit none
-real(kind=wp), allocatable :: Mean_univariate(:), Variance_univariate(:), Variance_bivariate(:)
-real(kind=wp) :: tmp, dx, dy, Fact
 integer(kind=iwp) :: i, j, l
-! Mutual information array
-!real(kind=wp) :: MI(nInter)
-real(kind=wp), allocatable :: MI(:)
-! universal kernel density estimators.
-!real(kind=wp) :: px(nPoints,nInter), py(nPoints), pxy(nPoints,nInter)
-real(kind=wp), allocatable :: px(:,:), py(:), pxy(:,:)
-! the 2 x 2 covariance matrix (used to compute the transformation variable in the bivariate case)
-real(kind=wp) :: Sigma2(2,2), Sigma2_Inverse(2,2), d, h, u_j, K_u_j, Det_Sigma2, Sigma_2, N_norm
+real(kind=wp) :: d, Det_Sigma2, dx, dy, Fact, h, K_u_j, N_norm, Sigma2(2,2), Sigma2_Inverse(2,2), Sigma_2, tmp, u_j
+real(kind=wp), allocatable :: Mean_univariate(:), MI(:), px(:,:), pxy(:,:), py(:), Variance_bivariate(:), Variance_univariate(:)
 #ifdef _MI_SORT_
 integer(kind=iwp) :: k
 #endif
+! Sigma2: the 2 x 2 covariance matrix (used to compute the transformation variable in the bivariate case)
+! MI: Mutual information array
+! px, py, pxy: universal kernel density estimators.
 
 #ifdef _DEBUGPRINT_
 write(u6,*)
@@ -212,7 +207,7 @@ do l=1,nInter
   write(u6,'(A,ES12.4)') 'Det(Sigma2)=           ',Det_Sigma2
   write(u6,'(A,ES12.4)') 'Sqrt(ABS(Det(Sigma2)))=',sqrt(abs(Det_Sigma2))
 # endif
-  if (Variance_univariate(l) < 1.0e-10_wp .or. abs(Det_Sigma2) < 1.0e-20_wp) then
+  if ((Variance_univariate(l) < 1.0e-10_wp) .or. (abs(Det_Sigma2) < 1.0e-20_wp)) then
     pxy(l,:) = One/real(nPoints,kind=wp)
   else
     Sigma2_Inverse(1,1) = Sigma2(2,2)/Det_Sigma2
@@ -288,7 +283,7 @@ do i=1,nInter
     write(u6,*) 'PGEK: k==0'
     call Abend()
   else
-    if (MI(k) > 1.0d-10) nInter_Eff = nInter_Eff+1
+    if (MI(k) > 1.0e-10_wp) nInter_Eff = nInter_Eff+1
     MI(k) = -Two
     Index_PGEK(i) = k
   end if

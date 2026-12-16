@@ -11,10 +11,10 @@
 
 subroutine contandmult(Lhigh,AIMP,oneonly,numballcart,LUPROP,ifinite,onecart,onecontr,oneoverR3,iCenter)
 
-use AMFI_global, only: charge, contrarray, icore, ikeeplist, ikeeporb, incrLM, ipowxyz, iredLM, iredoffunctnew, itotalperIR, &
-                       Lmax, Loffunction, Moffunction, MxcontL, MxprimL, ncontrac, ncontrac_keep, nprimit, nrtofiperIR, numbofsym, &
+use AMFI_global, only: charge, contrarray, icore, ikeeplist, ikeeporb, incrLM, ipowxyz, iredLM, iredoffunctnew, itotalperIR, Lmax, &
+                       Loffunction, Moffunction, MxcontL, MxprimL, ncontrac, ncontrac_keep, nprimit, nrtofiperIR, numbofsym, &
                        shiftIRED, shiftIRIR
-use index_functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -24,7 +24,7 @@ integer(kind=iwp), intent(in) :: Lhigh, numballcart, LUPROP, ifinite, iCenter
 logical(kind=iwp), intent(in) :: AIMP, oneonly
 real(kind=wp), intent(inout) :: onecart(MxcontL,MxcontL,(Lmax+Lmax+1)*(Lmax+1),Lmax,3)
 real(kind=wp), intent(out) :: onecontr(MxcontL,MxcontL,-Lmax:Lmax,3,Lmax)
-real(kind=wp), intent(in) :: oneoverR3(MxprimL*(MxprimL+1)/2,Lmax)
+real(kind=wp), intent(in) :: oneoverR3(nTri_Elem(MxprimL),Lmax)
 integer(kind=iwp) :: I, icartfirst, icartsec, ind1, ind2, ipntnew, ipntold, ipowx, ipowy, ipowz, ired1, ired2, iredfirst, &
                      iredired, iredsec, irun, irun1, irun2, L, length3, Lrun, Mfirst, mrun, Msec, norb1, norb2, norbsh1, norbsh2
 character(len=8) :: xa(4), ya(4), za(4)
@@ -42,7 +42,7 @@ za(:) = ['********','        ','ANTISYMM','Z1SPNORB']
 
 !bs clean the arrays for cartesian integrals
 
-length3 = numbalLcart*(numbalLcart+1)/2
+length3 = nTri_Elem(numbalLcart)
 call mma_allocate(OCA,Length3,3,Label='OCA')
 call mma_allocate(OCA2,Length3,3,Label='OCA2')
 call mma_allocate(Dummy,MxContL**2,Label='Dummy')
@@ -87,7 +87,7 @@ do Lrun=1,Lhigh  !loop over L-values (integrals are diagonal in L)
       if (iredfirst <= iredsec) then
 
         !bs calculate shift to get to the beginning of the block
-        iredired = shiftIRIR((iredsec*iredsec-iredsec)/2+iredfirst)+incrlm(Mfirst,Lrun)*itotalperIR(iredsec)+incrLM(Msec,Lrun)
+        iredired = shiftIRIR(iTri(iredsec,iredfirst))+incrlm(Mfirst,Lrun)*itotalperIR(iredsec)+incrLM(Msec,Lrun)
         if ((mod(ipowx,2) == 0) .and. (mod(ipowy,2) == 1) .and. (mod(ipowz,2) == 1)) then
           do icartfirst=1,ncontrac(Lrun) ! loop first index
             do icartsec=1,ncontrac(Lrun) ! loop second index
@@ -120,7 +120,7 @@ do Lrun=1,Lhigh  !loop over L-values (integrals are diagonal in L)
         !bs symmetry of blocks. Therefore, there will be a minus sign
 
         !bs calculate shift to get to the beginning of the block
-        iredired = shiftIRIR((iredfirst*iredfirst-iredfirst)/2+iredsec)+incrLM(Msec,Lrun)*itotalperIR(iredfirst)+incrLM(Mfirst,Lrun)
+        iredired = shiftIRIR(iTri(iredfirst,iredsec))+incrLM(Msec,Lrun)*itotalperIR(iredfirst)+incrLM(Mfirst,Lrun)
         if ((mod(ipowx,2) == 0) .and. (mod(ipowy,2) == 1) .and. (mod(ipowz,2) == 1)) then
           do icartsec=1,ncontrac(Lrun)     !loop second index
             do icartfirst=1,ncontrac(Lrun) !loop first index
@@ -161,13 +161,13 @@ do norb2=1,numballcart
   norbsh2 = norb2-shiftIRED(ired2)
   do norb1=1,norb2
     ired1 = iredoffunctnew(norb1)
-    norbsh1 = noRb1-shiftIRED(ired1)
+    norbsh1 = norb1-shiftIRED(ired1)
     irun = irun+1
-    iredired = shiftIRIR((ired2*ired2-ired2)/2+ired1)
+    iredired = shiftIRIR(nTri_Elem(ired2-1)+ired1)
     if (ired1 /= ired2) then
-      oca2(irun,:) = oca(iredired+norbsh2+(norbsH1-1)*itotalperIR(IREd2),:)
+      oca2(irun,:) = oca(iredired+norbsh2+(norbsh1-1)*itotalperIR(ired2),:)
     else
-      oca2(irun,:) = oca(iredired+norbsh2*(norbsH2-1)/2+norbsh1,:)
+      oca2(irun,:) = oca(iredired+nTri_Elem(norbsh2-1)+norbsh1,:)
     end if
   end do
 end do
@@ -190,7 +190,7 @@ if (.not. AIMP) then
 else
   !bs reorder for AIMP
   !bs write(u6,*) 'reorder integrals for AIMP'
-  length3 = ikeeporb*(ikeeporb+1)/2
+  length3 = nTri_Elem(ikeeporb)
   call mma_allocate(OCA3,length3,3,Label='OCA3')
   OCA3(:,:) = Zero
   !bs write(u6,*) 'number of orbitals ',ikeeporb
@@ -228,7 +228,5 @@ end if
 call mma_deallocate(OCA2)
 call mma_deallocate(OCA)
 call mma_deallocate(Dummy)
-
-return
 
 end subroutine contandmult

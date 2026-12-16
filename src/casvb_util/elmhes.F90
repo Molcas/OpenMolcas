@@ -114,6 +114,4 @@ do m=kp1,la
 
 end do
 
-return
-
 end subroutine elmhes

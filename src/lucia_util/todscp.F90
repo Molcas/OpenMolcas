@@ -17,6 +17,7 @@ subroutine TODSCP(A,NDIM,MBLOCK,IFIL)
 ! Small elements should be zeroed outside
 
 use lucia_data, only: IDISK
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -26,7 +27,6 @@ real(kind=wp), intent(in) :: A(NDIM)
 integer(kind=iwp), parameter :: LPBLK = 50000
 integer(kind=iwp) :: IDUMMY(1), IELMNT, IMZERO, IPACK, IPAK(LPBLK), ISCR(2), LBATCH, MMBLOCK
 real(kind=wp) :: XNORM, XPAK(LPBLK)
-real(kind=wp), external :: dDot_
 
 !write(u6,*) ' entering TODSCP, file = ',IFIL
 !call XFLUSH(u6)

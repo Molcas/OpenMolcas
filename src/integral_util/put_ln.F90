@@ -38,10 +38,10 @@ character(len=*), intent(in) :: In_line
 integer(kind=iwp) :: i, icom, j, l
 
 Line = In_Line
-l = len(line)
+l = len(line,kind=iwp)
 do i=1,l
-  if (ichar(line(i:i)) == 9) line(i:i) = ' '
-  if (line(i:i) == ';') line(i:l) = ' '
+  if (ichar(line(i:i),kind=iwp) == 9) line(i:i) = ' '
+  if (line(i:i) == ';') line(i:l) = ''
 end do
 ncol = 0
 j = 1

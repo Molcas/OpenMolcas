@@ -11,13 +11,14 @@
 
 subroutine CoreToPoint(nAt,MP,TP)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nAt
-real(kind=wp), intent(inout) :: MP(nAt*(nAt+1)/2)
+real(kind=wp), intent(inout) :: MP(nTri_Elem(nAt))
 real(kind=wp), intent(out) :: TP(nAt)
 integer(kind=iwp) :: i, iAt, kAt
 real(kind=wp) :: ByggMeraHus, dScaleOff, dScaleOffSave, dToPoint
@@ -51,7 +52,5 @@ do iAt=1,nAt
   TP(iAt) = NucCh(iAt)-dToPoint
 end do
 call mma_deallocate(NucCh)
-
-return
 
 end subroutine CoreToPoint

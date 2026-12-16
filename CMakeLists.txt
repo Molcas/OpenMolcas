@@ -12,6 +12,7 @@
 #               2014-2023,2026, Ignacio Fdez. Galván                   *
 #               2015, Stefan Knecht                                    *
 #               2020, Gerardo Raggi                                    *
+#               2026, Susi Lehtola                                     *
 #***********************************************************************
 # Global CMakeLists.txt file for building OpenMolcas with CMake.
 #
@@ -141,7 +142,6 @@ endif ()
 option (DMRG     "Activate QCMaquis DMRG driver and library."                                                 OFF)
 option (EFPLIB   "Enable EFPLib library for effective fragment potentials (requires External/efp submodule)." OFF)
 option (GA_BUILD "Build Global Arrays."                                                                       OFF)
-option (GEN1INT  "Enable Gen1Int library for 1-electron integrals."                                           OFF)
 option (MolGUI   "Enable the Molcas Graphical User Interface."                                                OFF)
 option (MSYM     "Activate MSYM support (requires External/libmsym submodule)."                               OFF)
 option (NECI     "Activate NECI support (requires External/NECI submodule)."                                  OFF)
@@ -546,14 +546,8 @@ endif ()
 #                                                                              #
 ################################################################################
 
-if ((BLOCK AND CHEMPS2) OR
-    (BLOCK AND DMRG) OR
-    (BLOCK AND DICE) OR
-    (CHEMPS2 AND DMRG) OR
-    (CHEMPS2 AND DICE) OR
-    (DICE AND DMRG))
-  message (FATAL_ERROR "BLOCK, CHEMPS2, DICE, and DMRG options are not compatible.")
-endif ()
+# BLOCK, CHEMPS2, DICE and DMRG (QCMaquis) may be enabled in any combination;
+# the CI solver is chosen at run time (CISOlver in RASSCF), see DMRG_Backends.
 
 # Install directory
 #==================
@@ -567,6 +561,30 @@ get_filename_component (CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)
 
 if (MPI)
   message ("Configuring with MPI parallellization:")
+
+  # Intel MPI has separate LP64 and ILP64 Fortran interfaces (MPI module and
+  # libmpi_ilp64). With 64-bit integers the code must use the ILP64 one, or the
+  # integer arguments of all Fortran MPI calls are garbled. If FindMPI has to
+  # interrogate Intel's wrapper (Fortran compiler not the wrapper itself), let
+  # it do so with -ilp64, so that it returns the ILP64 module and libraries.
+  if ((ADDRMODE EQUAL 64) AND (NOT DEFINED MPI_Fortran_COMPILER_FLAGS))
+    if (MPI_Fortran_COMPILER)
+      set (MPI_WRAPPER_PROBE ${MPI_Fortran_COMPILER})
+    else ()
+      set (MPI_WRAPPER_PROBE ${CMAKE_Fortran_COMPILER})
+    endif ()
+    execute_process (
+      COMMAND ${MPI_WRAPPER_PROBE} "-v"
+      OUTPUT_VARIABLE MPI_WRAPPER_VERSION
+      ERROR_VARIABLE MPI_WRAPPER_VERSION
+      RESULT_VARIABLE MPI_WRAPPER_RC
+    )
+    if (MPI_WRAPPER_VERSION MATCHES "Intel\\(R\\) MPI")
+      set (MPI_Fortran_COMPILER_FLAGS "-ilp64")
+      message ("-- Intel MPI with 64-bit integers: interrogating ${MPI_WRAPPER_PROBE} with -ilp64")
+    endif ()
+  endif ()
+
   find_package (MPI REQUIRED)
 
   add_compile_definitions (_MOLCAS_MPP_)
@@ -604,6 +622,32 @@ if (MPI)
     endif ()
   endif ()
   message ("-- MPI_IMPLEMENTATION: ${MPI_IMPLEMENTATION}")
+
+  # See above. If the Fortran compiler is Intel's wrapper, FindMPI returns no
+  # libraries: the wrapper compiles against the ILP64 module by itself (it
+  # sees -fdefault-integer-8/-i8), and it would also link libmpi_ilp64, but
+  # CMake puts the LP64 libraries of Intel's mpicc (CMAKE_C_IMPLICIT_LINK_LIBRARIES:
+  # mpifort, mpi) on every mixed C/Fortran link line ahead of the wrapper's own
+  # ones, so these LP64 Fortran bindings win. libmpi_ilp64 must therefore be
+  # an explicit library, which CMake places before the implicit ones.
+  if ((MPI_IMPLEMENTATION STREQUAL "impi") AND (ADDRMODE EQUAL 64) AND (NOT MPI_Fortran_LIBRARIES MATCHES "mpi_ilp64"))
+    if (MPI_Fortran_COMPILER)
+      get_filename_component (MPI_WRAPPER_DIR ${MPI_Fortran_COMPILER} DIRECTORY)
+    else ()
+      get_filename_component (MPI_WRAPPER_DIR ${CMAKE_Fortran_COMPILER} DIRECTORY)
+    endif ()
+    find_library (MPI_ILP64_LIBRARY
+      NAMES "mpi_ilp64"
+      HINTS ${MPI_WRAPPER_DIR}/../lib $ENV{I_MPI_ROOT}/lib
+    )
+    if (NOT MPI_ILP64_LIBRARY)
+      message (FATAL_ERROR
+               "Intel MPI with 64-bit integers needs its ILP64 library (libmpi_ilp64), "
+               "which was not found (MPI Fortran libraries: ${MPI_Fortran_LIBRARIES}).")
+    endif ()
+    message ("-- Intel MPI ILP64 library: ${MPI_ILP64_LIBRARY}")
+    list (APPEND MPI_Fortran_LIBRARIES ${MPI_ILP64_LIBRARY})
+  endif ()
 
   list (APPEND EXTERNAL_LIBRARIES ${MPI_Fortran_LIBRARIES})
 endif ()
@@ -1180,8 +1224,18 @@ else ()
   set (EP_PATH ${PROJECT_BINARY_DIR}/External/${EP_PROJECT})
   set (EP_INSTALL ${PROJECT_BINARY_DIR}/External/${EP_PROJECT}_install)
 
+  # Fetch a shallow single-branch clone of the release tag, rather than the
+  # tips of every branch that ExternalProject's built-in git method downloads
+  # (it hardcodes --no-single-branch). That turns ~550 MB of transfer into
+  # 71 MB at 7.2.1. The figure grows with each release -- 16 MB at 7.1.2 --
+  # because Libxc's regression references do, so measure rather than trust it.
+  # The pinned commit serves as the integrity check; when updating the version,
+  # obtain it without downloading anything:
+  #   git ls-remote https://gitlab.com/libxc/libxc.git "refs/tags/<tag>*"
+  # (the "*" also lists <tag>^{}, the pin to use if the tag is annotated)
   set (Libxc_REPO https://gitlab.com/libxc/libxc.git)
-  set (Libxc_HASH 7bd5bb41) # Release 7.0.0
+  set (Libxc_TAG 7.2.1)
+  set (Libxc_COMMIT f5607cc42224b6bfcba61c04d938f4fbee918cc9)
 
   if (";Debug;Release;RelWithDebInfo;" MATCHES ";${CMAKE_BUILD_TYPE};")
     set (LIBXC_BUILD_TYPE ${CMAKE_BUILD_TYPE})
@@ -1214,9 +1268,12 @@ else ()
         -D CMAKE_INSTALL_LIBDIR=lib
         -D ENABLE_FORTRAN=ON
         -D ENABLE_PYTHON=OFF
-        -D DISABLE_FXC=ON
-        -D DISABLE_KXC=ON
-        -D DISABLE_LXC=ON
+        # OpenMolcas evaluates the energy and the first derivatives of the
+        # functionals -- that is all the SCF and the gradients need -- so
+        # Libxc is built to first order. The DISABLE_FXC/KXC/LXC switches
+        # that used to request this are deprecated as of Libxc 7.1, which
+        # translates them into MAXORDER and says so at configure time.
+        -D MAXORDER=1
         -D BUILD_TESTING=NO
   )
   # Workaround for newer CMake
@@ -1226,35 +1283,14 @@ else ()
   # "Hidden" option to pass extra arguments to Libxc CMake
   list (APPEND LibxcCMakeArgs ${Libxc_EXTRA_CMakeArgs})
 
-  # Workaround for ExternalProject's shortcoming
-  # (see https://gitlab.kitware.com/cmake/cmake/-/issues/16419)
-  # UPDATE_DISCONNECTED is ON if the current commit has already
-  # been built, and OFF when the commit changes, but it requires
-  # to run cmake for detection
-  set (last_hash "None")
-  set (hash_file ${EP_PATH}/${EP_PROJECT}.hash)
-  if (EXISTS ${hash_file})
-    file (READ ${hash_file} last_hash)
-    string (REGEX REPLACE "\n$" "" last_hash "${last_hash}")
-  endif ()
-  if (last_hash STREQUAL ${Libxc_HASH})
-    set (LibxcSkipUpdate ON)
-  else ()
-    set (LibxcSkipUpdate OFF)
-  endif ()
-
+  # The final checkout of the pinned commit doubles as the integrity check:
+  # it can only succeed if the tag still points to the expected commit.
   ExternalProject_Add (${EP_PROJECT}
                        PREFIX ${EP_PATH}
-                       GIT_REPOSITORY ${Libxc_REPO}
-                       GIT_TAG ${Libxc_HASH}
-                       GIT_PROGRESS 1
+                       DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>
+                               COMMAND git clone --depth 1 --branch ${Libxc_TAG} -c advice.detachedHead=false ${Libxc_REPO} <SOURCE_DIR>
+                               COMMAND git -C <SOURCE_DIR> checkout --detach ${Libxc_COMMIT}
                        CMAKE_ARGS ${LibxcCMakeArgs}
-                       UPDATE_DISCONNECTED ${LibxcSkipUpdate}
-  )
-
-  ExternalProject_Add_Step (${EP_PROJECT} update_hash
-                            COMMAND echo ${Libxc_HASH} > ${hash_file}
-                            DEPENDEES build
   )
 
   link_directories(${EP_INSTALL}/lib)
@@ -1603,14 +1639,6 @@ if (BLOCK)
   endif ()
 
   if (EXISTS ${BLOCK_DIR}/libqcdmrg.so)
-    foreach (prog
-      wfn_util
-      caspt2
-      rasscf
-    )
-      list (APPEND ${prog}_defs "_ENABLE_BLOCK_DMRG_")
-    endforeach ()
-
     link_directories (${BLOCK_DIR})
     add_library (block_dmrg_lib_name SHARED IMPORTED)
     set_target_properties (block_dmrg_lib_name PROPERTIES IMPORTED_LOCATION ${BLOCK_DIR}/libqcdmrg.so)
@@ -1645,13 +1673,6 @@ if (CHEMPS2)
     message (WARNING "No CheMPS2 installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    molcas_ci_util
-    caspt2
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_CHEMPS2_DMRG_")
-  endforeach ()
   message ("-- CHEMPS2_EXE: ${CHEMPS2_EXE}")
   unset (CHEMPS2_EXE CACHE)
 else ()
@@ -1672,12 +1693,6 @@ if (DICE)
     message (WARNING "No Dice installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    wfn_util
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_DICE_SHCI_")
-  endforeach ()
   message ("-- DICE_EXE: ${DICE_EXE}")
   unset (DICE_EXE CACHE)
 else ()
@@ -1781,22 +1796,6 @@ if (DMRG)
     set (MAQUIS_DMRG_DIR ${QCMaquis_ROOT}/share/cmake)
     find_package (MAQUIS_DMRG PATHS ${QCMaquis_ROOT} NO_DEFAULT_PATH)
   endif ()
-
-  foreach (prog
-    dmrgscf
-    last_energy
-    mclr
-    mcpdft
-    molcas_ci_util
-    mpssi
-    nevpt2
-    caspt2
-    rasscf
-    rassi
-    wfn_util
-  )
-    list (APPEND ${prog}_defs "_DMRG_")
-  endforeach ()
 
   set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
   set (proj_bin ${PROJECT_BINARY_DIR}/External/qcmaquis)
@@ -1946,28 +1945,6 @@ if (EFPLIB)
   endif ()
 else ()
   message ("EFP interface DISABLED")
-endif ()
-
-# Gen1Int interface
-if (GEN1INT)
-  message ("Configuring Gen1Int:")
-
-  set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
-  set (proj_bin ${PROJECT_BINARY_DIR}/External/gen1int)
-
-  configure_file (${custom_dir}/gen1int.cmake ${proj_bin}/CMakeLists.txt COPYONLY)
-  add_subdirectory (${proj_bin} ${proj_bin})
-
-  get_directory_property (${GEN1INT_INCLUDE} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_INCLUDE})
-  get_directory_property (${GEN1INT_LIBRARIES} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_LIBRARIES})
-  include_directories (${GEN1INT_INCLUDE})
-
-  message ("-- GEN1INT_INCLUDE_PATH: ${GEN1INT_INCLUDE}")
-  message ("-- GEN1INT_LIBRARIES:    ${GEN1INT_LIBRARIES}")
-
-  list (APPEND EXTERNAL_LIBRARIES ${GEN1INT_LIBRARIES})
-else ()
-  message ("GEN1INT support DISABLED")
 endif ()
 
 # libwfa interface
@@ -2373,38 +2350,38 @@ if (MSYM AND MSYM_FOUND)
   list (APPEND progs symmetrize)
 endif ()
 
+# External DMRG/SHCI back-end interfaces. These directories are always
+# compiled: with the option ON they contain the real interface, with it OFF
+# stand-in routines that stop with a message (controlled by preprocessor
+# definitions here and in the DMRG_Backends module in wfn_util).
+foreach (util
+  block_dmrg_util
+  chemps2_util
+  dice_util
+)
+  find_source (${util} ${source_roots})
+  if (DEFINED ${util}_src)
+    list (APPEND utils ${util})
+  else ()
+    message (FATAL_ERROR "\"${util}\" not found in source directories.")
+  endif ()
+endforeach ()
 if (BLOCK)
-  set (util block_dmrg_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_BLOCK_DMRG_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
+  list (APPEND block_dmrg_util_defs "_ENABLE_BLOCK_DMRG_")
+  list (APPEND wfn_util_defs "_ENABLE_BLOCK_DMRG_")
 endif ()
-
 if (CHEMPS2)
-  set (util chemps2_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_incs ${HDF5_INCLUDE_DIRS})
-    list (APPEND ${util}_defs "_ENABLE_CHEMPS2_DMRG_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
+  list (APPEND chemps2_util_defs "_ENABLE_CHEMPS2_DMRG_")
+  list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
+  list (APPEND wfn_util_defs "_ENABLE_CHEMPS2_DMRG_")
 endif ()
-
 if (DICE)
-  set (util dice_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_DICE_SHCI_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
+  list (APPEND dice_util_defs "_ENABLE_DICE_SHCI_")
+  list (APPEND wfn_util_defs "_ENABLE_DICE_SHCI_")
+endif ()
+if (DMRG)
+  list (APPEND qcmaquis_util_defs "_DMRG_")
+  list (APPEND wfn_util_defs "_DMRG_")
 endif ()
 
 # activate libwfa support
@@ -2412,13 +2389,9 @@ if (WFA AND WFA_FOUND)
   list (APPEND progs wfa)
 endif ()
 
-if (BLOCK OR DMRG)
-  list (APPEND progs dmrgscf)
-endif ()
-
-if (DMRG)
-  list (APPEND progs mpssi)
-endif ()
+# DMRGSCF and MPSSI are always built; they stop at run time when the DMRG
+# code they need is not compiled in
+list (APPEND progs dmrgscf mpssi)
 
 # finally, sort the list
 list (SORT utils)
@@ -2438,15 +2411,6 @@ endif ()
 
 if (WFA AND WFA_FOUND)
   list (APPEND wfa_defs "_WFA_")
-endif ()
-
-if (GEN1INT)
-  foreach (prog
-    seward
-    integral_util
-  )
-    list (APPEND ${prog}_defs "_GEN1INT_")
-  endforeach ()
 endif ()
 
 # programs doing HDF5 calls
@@ -2574,9 +2538,7 @@ set (seward_deplibs
   guessorb
 )
 
-if (DMRG)
-  list (APPEND last_energy_deplibs dmrgscf)
-endif ()
+list (APPEND last_energy_deplibs dmrgscf)
 
 ################################################################################
 #                                                                              #
@@ -2646,9 +2608,6 @@ endif ()
 if (GA_BUILD AND MPI)
   add_dependencies (mods_obj GlobalArrays)
 endif ()
-if (GEN1INT)
-  add_dependencies (mods_obj gen1int)
-endif ()
 if (WIGNERNJ_BUILD)
   add_dependencies (mods_obj wignernj)
 endif ()
@@ -2656,6 +2615,10 @@ if (BUILD_SHARED_LIBS)
   set_target_properties (mods_obj PROPERTIES POSITION_INDEPENDENT_CODE "TRUE")
 endif ()
 set_target_properties (mods_obj PROPERTIES Fortran_MODULE_DIRECTORY ${MAIN_MOD_DIR})
+# The QCMaquis adapter (qcmaquis_util) uses the QCMaquis Fortran modules
+if (DMRG AND TARGET qcmaquis)
+  add_dependencies (mods_obj qcmaquis)
+endif ()
 
 # set the module directory for internal linalg
 if (LINALG STREQUAL "Internal")
@@ -2696,6 +2659,19 @@ set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# Libxc is called from libmolcas's own sources (dft_util, nq_util), so link it
+# into libmolcas rather than leaving those symbols undefined for the executables
+# to resolve out of the static libxc.a one by one. In a shared build that is the
+# difference between one copy in libmolcas.so and a copy inside each of the ten
+# executables that reference it: 8.2 MB apiece in a Release build, 39.5 MB with
+# debug information. In a static build (the default) it only records the
+# dependency, since an archive does not absorb another archive.
+target_link_libraries (libmolcas ${Libxc_LIBRARIES})
+# The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
+# libmolcas, so QCMaquis must come after it on the link line
+if (DMRG)
+  target_link_libraries (libmolcas ${MAQUIS_DMRG_LIBRARIES} -lstdc++)
+endif ()
 # also create a static library!
 if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   add_library (libmolcas_static STATIC "")
@@ -2704,6 +2680,7 @@ if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   list (APPEND MOLCAS_LIBRARIES "libmolcas_static")
   target_link_libraries (libmolcas_static ${utils_obj})
   target_link_libraries (libmolcas_static mods_obj)
+  target_link_libraries (libmolcas_static ${Libxc_LIBRARIES})
 endif ()
 # make sure these are installed
 if (LINALG STREQUAL "Internal")
@@ -2918,11 +2895,6 @@ file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
 if (DEFINED EXTRA_DIR)
   file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
     ${EXTRA_DIR}/test\n
-  )
-endif ()
-if (GEN1INT)
-  file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
-    ${extprojsdir}/gen1int-molcaslib/test\n
   )
 endif ()
 
@@ -3259,8 +3231,3 @@ endforeach ()
 if (IS_DIRECTORY "$ENV{HOME}/.Molcas")
   install (CODE "execute_process (COMMAND sh \"-c\" \"cd ${CMAKE_INSTALL_PREFIX}; echo `pwd` > $HOME/.Molcas/molcas 2> /dev/null\")")
 endif ()
-
-# Final warning(s)
-if (GEN1INT)
-  message (WARNING "OpenMolcas is LGPL code, but Gen1Int's original license is GPL.\nThe generated binaries *cannot* be redistributed.")
-endif()

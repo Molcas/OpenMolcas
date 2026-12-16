@@ -30,7 +30,7 @@ integer(kind=iwp) :: i, k, n
 character(len=72) :: line
 character :: fill
 
-n = len(str)
+n = len(str,kind=iwp)
 line(1:1) = '*'
 line(72:72) = '*'
 fill = ' '
@@ -50,7 +50,5 @@ end do
 if (n > 0) line(k+1:k+n) = str
 !-----------------------------------------------------------------------
 write(u6,*) line
-
-return
 
 end subroutine PrHead

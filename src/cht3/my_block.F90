@@ -72,6 +72,4 @@ do i=1,nv,vblock
   !mp write(u6,*)
 end do
 
-return
-
 end subroutine my_block

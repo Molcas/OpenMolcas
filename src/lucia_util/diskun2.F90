@@ -17,8 +17,7 @@ subroutine DISKUN2()
 ! Scratch files                                 :  40 - 59
 ! Internal files (retained through job)         :  60 - 69
 
-use lucia_data, only: IDISK, LUC, LUDIA, LUHC, LUMOUT, LUSC1, LUSC2, LUSC3, LUSC34, &
-                      LUSC35, LUSC36, LUSC37, LUSC38, LUSC39, LUSC40
+use lucia_data, only: IDISK, LUC, LUDIA, LUHC, LUMOUT, LUSC1, LUSC2, LUSC3, LUSC34, LUSC35, LUSC36, LUSC37, LUSC38, LUSC39, LUSC40
 use Definitions, only: iwp
 
 implicit none

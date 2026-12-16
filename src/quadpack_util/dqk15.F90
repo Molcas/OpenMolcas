@@ -69,10 +69,8 @@ implicit none
 procedure(f_interface) :: f
 real(kind=wp), intent(in) :: a, b
 real(kind=wp), intent(out) :: reslt, abserr, resabs, resasc
-real(kind=wp) :: absc, centr, dhlgth, epmach, fc, fsum, fval1, fval2, fv1(7), fv2(7), hlgth, resg, resk, reskh, uflow
 integer(kind=iwp) :: j, jtw, jtwm1
-real(kind=wp), external :: d1mach
-
+real(kind=wp) :: absc, centr, dhlgth, epmach, fc, fsum, fv1(7), fv2(7), fval1, fval2, hlgth, resg, resk, reskh, uflow
 ! the abscissae and weights are given for the interval (-1,1).
 ! because of symmetry only the positive abscissae and their
 ! corresponding weights are given.
@@ -91,12 +89,19 @@ real(kind=wp), external :: d1mach
 ! gauss quadrature weights and kronron quadrature abscissae and weights
 ! as evaluated with 80 decimal digit arithmetic by l. w. fullerton,
 ! bell labs, nov. 1981.
-
 real(kind=wp), parameter :: wg(4) = [0.129484966168869693270611432679082_wp, &
                                      0.279705391489276667901467771423780_wp, &
                                      0.381830050505118944950369775488975_wp, &
-                                     0.417959183673469387755102040816327_wp]
-real(kind=wp), parameter :: xgk(8) = [0.991455371120812639206854697526329_wp, &
+                                     0.417959183673469387755102040816327_wp], &
+                            wgk(8) = [0.022935322010529224963732008058970_wp, &
+                                      0.063092092629978553290700663189204_wp, &
+                                      0.104790010322250183839876322541518_wp, &
+                                      0.140653259715525918745189590510238_wp, &
+                                      0.169004726639267902826583426598550_wp, &
+                                      0.190350578064785409913256402421014_wp, &
+                                      0.204432940075298892414161999234649_wp, &
+                                      0.209482141084727828012999174891714_wp], &
+                            xgk(8) = [0.991455371120812639206854697526329_wp, &
                                       0.949107912342758524526189684047851_wp, &
                                       0.864864423359769072789712788640926_wp, &
                                       0.741531185599394439863864773280788_wp, &
@@ -104,14 +109,7 @@ real(kind=wp), parameter :: xgk(8) = [0.991455371120812639206854697526329_wp, &
                                       0.405845151377397166906606412076961_wp, &
                                       0.207784955007898467600689403773245_wp, &
                                       0.000000000000000000000000000000000_wp]
-real(kind=wp), parameter :: wgk(8) = [0.022935322010529224963732008058970_wp, &
-                                      0.063092092629978553290700663189204_wp, &
-                                      0.104790010322250183839876322541518_wp, &
-                                      0.140653259715525918745189590510238_wp, &
-                                      0.169004726639267902826583426598550_wp, &
-                                      0.190350578064785409913256402421014_wp, &
-                                      0.204432940075298892414161999234649_wp, &
-                                      0.209482141084727828012999174891714_wp]
+real(kind=wp), external :: d1mach
 
 ! list of major variables
 ! -----------------------
@@ -181,7 +179,5 @@ resasc = resasc*dhlgth
 abserr = abs((resk-resg)*hlgth)
 if ((resasc /= Zero) .and. (abserr /= Zero)) abserr = resasc*min(One,(200.0_wp*abserr/resasc)**OneHalf)
 if (resabs > uflow/(50.0_wp*epmach)) abserr = max((epmach*50.0_wp)*resabs,abserr)
-
-return
 
 end subroutine dqk15

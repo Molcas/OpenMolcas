@@ -16,6 +16,7 @@ subroutine NAMem( &
 #                include "mem_interface.fh"
                 )
 
+use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: mGaussian_Type, Nuclear_Model
 use Definitions, only: iwp
 
@@ -36,7 +37,7 @@ call MemRys(iAngV,Mem)
 nHer = (la+lb+lr+2)/2
 if (Nuclear_Model == mGaussian_Type) then
 
-  labcd = (la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+  labcd = nTri_Elem1(la)*nTri_Elem1(lb)
 
   iAngV(3) = lr+2
   call MemRys(iAngV,MemNA2)
@@ -46,7 +47,5 @@ if (Nuclear_Model == mGaussian_Type) then
 end if
 
 Mem = max(nMem,Mem)
-
-return
 
 end subroutine NAMem

@@ -26,6 +26,4 @@ do i2=1,dima
   B(:,i2) = A(:,occ_ind,i2)
 end do
 
-return
-
 end subroutine ext_o_32

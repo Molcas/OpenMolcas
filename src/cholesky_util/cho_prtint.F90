@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_PrtInt(iSCD,iSAB,xInt,lInt)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Print integral shell quadruple (IfcSew=2 or 3).

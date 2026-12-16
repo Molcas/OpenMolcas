@@ -86,6 +86,4 @@ end do
 X(:) = ReoSDs(:)
 call mma_deallocate(ReoSDs)
 
-return
-
 end subroutine Sort_Cdet

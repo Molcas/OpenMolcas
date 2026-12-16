@@ -81,6 +81,4 @@ do ii=1,map3%d(0,5)
 
 end do
 
-return
-
 end subroutine expmpq

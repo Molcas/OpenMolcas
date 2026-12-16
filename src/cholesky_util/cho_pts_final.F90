@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_PTS_Final(NVT,l_NVT)
-!
 ! Thomas Bondo Pedersen, April 2010.
 
 use Cholesky, only: NumCho_G, NumChT_G

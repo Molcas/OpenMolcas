@@ -54,6 +54,4 @@ do r=1,dimr
   end do
 end do
 
-return
-
 end subroutine t3dhlp2

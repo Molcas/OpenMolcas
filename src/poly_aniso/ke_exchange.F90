@@ -63,7 +63,7 @@ do i1=1,N1
           end do
 
           if ((i1 == 1) .and. (j1 == 1) .and. (i2 == 1) .and. (j2 == 1)) then
-            Jfinal = Zero
+            Jfinal(:,:,:,:) = Zero
             write(u6,'(A)') 'Jfinal(iK,ika,iP,iph):'
             do iK=0,7
               do ika=-5,5
@@ -115,7 +115,5 @@ do i1=1,N1
 end do !i1
 
 call mma_deallocate(HEXC1)
-
-return
 
 end subroutine KE_exchange

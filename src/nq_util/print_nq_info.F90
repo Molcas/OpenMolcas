@@ -47,6 +47,4 @@ call Add_Info('NQ_Density',[Dens_I],1,8)
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine Print_NQ_Info

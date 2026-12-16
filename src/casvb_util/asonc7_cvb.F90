@@ -18,6 +18,7 @@ subroutine asonc7_cvb( &
                      )
 
 use casvb_global, only: cpu0, ipp7, iter7, ograd
+use BLAS_wrappers, only: ddot_, dnrm2_
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -25,7 +26,7 @@ implicit none
 #include "ddasonc_interface.fh"
 integer(kind=iwp) :: ivec
 real(kind=wp), parameter :: thresh = 1.0e-15_wp
-real(kind=wp), external :: ddot_, dnrm2_, tim_cvb
+real(kind=wp), external :: tim_cvb
 
 #include "macros.fh"
 unused_var(sxc)
@@ -49,7 +50,5 @@ do ivec=1,nvec
   axc(2:,ivec) = axc(2:,ivec)+c(1,ivec)*ograd(1:nprm-1)
   call ddproj_cvb(axc(2:,ivec),nprm-1)
 end do
-
-return
 
 end subroutine asonc7_cvb

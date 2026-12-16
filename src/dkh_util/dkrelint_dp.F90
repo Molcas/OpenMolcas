@@ -20,12 +20,14 @@ subroutine DKRelint_DP()
 !       exact decoupling X2C method &
 !       exact decoupling BSS method.
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, ncnttp, nPrimr, nrBas, nrSym, rCof, rExp
 use DKH_Info, only: cLightAU, iRelae, LDKroll, radiLD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: lMXTC
 use OneDat, only: sOpSiz
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -33,16 +35,17 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp) :: dkhorder, dkhparam, i, i_Dim, iAngr, iBas, icnt, iCnttp, iComp, idbg, idum(1), iExp, iibas, iMEF, iOpt, &
                      iPrint, iProps, iRC, iRout, iSize, iSizec, iSizep, iSizes, iTemp, jCent, jExp, k, kAng, kC, kCof, kCofi, &
-                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, lOper_save, Lu_One, n, n_Int, nAtoms, nBas_cont(8), &
-                     nBas_prim(8), nbl, nComp, nSym, numb_props, Op, relmethod, xorder
+                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, Lu_One, n, n_Int, nBas_cont(8), nBas_prim(8), nbl, nComp, nSym, &
+                     numb_props, Op, relmethod, xorder
 real(kind=wp) :: rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
 logical(kind=iwp) :: DoFullLT
 !character(len=3) :: paramtype
 character(len=8) :: Label, pXpLbl
-integer(kind=iwp), allocatable :: indx(:), Loc(:), Map(:), Ind(:,:)
-real(kind=wp), allocatable :: iK(:), SS(:), V(:), pVp(:), K_Save(:), K_Done(:), U_L(:), U_S(:), X(:), pXp(:), Prop(:), Pmag(:), &
-                              Y(:), P(:), G(:), Ev2(:,:), Eig(:,:), Sinv(:,:), Ew(:), E(:), Aa(:), Rr(:), Tt(:), Re1r(:,:), &
-                              Auxi(:,:), Tmp(:), Even1(:,:), Pvpt(:), Bu(:), H(:), H_nr(:), H_temp(:)
+integer(kind=iwp), allocatable :: Ind(:,:), indx(:), Loc(:), Map(:)
+real(kind=wp), allocatable :: Aa(:), Auxi(:,:), Bu(:), E(:), Eig(:,:), Ev2(:,:), Even1(:,:), Ew(:), G(:), H(:), H_nr(:), &
+                              H_temp(:), iK(:), K_Done(:), K_Save(:), P(:), Prop(:), pVp(:), Pvpt(:), pXp(:), Re1r(:,:), Rr(:), &
+                              Sinv(:,:), SS(:), Tmp(:), Tt(:), U_L(:), U_S(:), V(:), X(:), Y(:)
+integer(kind=iwp), parameter :: MxCent = 999
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: nProp_Int
 
@@ -107,9 +110,7 @@ do iCnttp=1,nCnttp
         if (iprint >= 10) write(u6,*) ' rNorm',kAng,rNorm
         do iExp=1,nPrimr(kAng)
           rCof(kCof+iExp) = rCof(kCof+iExp)*rNorm
-          if (iprint >= 10) then
-            write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
-          end if
+          if (iprint >= 10) write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
         end do
         kCof = kCof+nPrimr(kAng)
       end do
@@ -131,7 +132,7 @@ if (iPrint >= 10) then
   end do
 end if
 
-nBas_Cont(:) = nBas
+nBas_Cont(:) = nBas(:)
 nSym = nIrrep
 !                                                                      *
 !***********************************************************************
@@ -143,13 +144,6 @@ call ClsOne(iRC,iOpt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-! HFC magnetic integrals
-
-if (lMXTC) then
-  call Get_nAtoms_All(nAtoms)
-  call copy_mag_ints(nAtoms)
-end if
-
 ! Open ONEREL
 
 iOpt = 0
@@ -163,7 +157,7 @@ call OneBas('PRIM')
 !***********************************************************************
 !                                                                      *
 call Get_iArray('nBas_Prim',nBas,nSym)
-nBas_prim(:) = nBas
+nBas_prim(:) = nBas(:)
 if (iPrint >= 10) then
   write(u6,'(a,8i5)') ' Symmetries          ',nSym
   write(u6,'(a,8i5)') ' Primitive basis fcns',(nBas(i),i=0,nSym-1)
@@ -177,9 +171,9 @@ iSizes = 0
 iSizec = 0
 iibas = 0
 do L=0,nSym-1
-  iSizep = iSizep+nBas(L)*(nBas(L)+1)/2
+  iSizep = iSizep+nTri_Elem(nBas(L))
   iSizes = iSizes+nBas(L)*nBas(L)
-  iSizec = iSizec+nrBas(L+1)*(nrBas(L+1)+1)/2
+  iSizec = iSizec+nTri_Elem(nrBas(L+1))
   iibas = iibas+nbas(L)
 end do
 if (iPrint >= 10) write(u6,*) ' iSizep',iSizep
@@ -201,7 +195,7 @@ if (iRC /= 0) then
 end if
 nComp = 1
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],SS)
-Label = 'Attract '
+Label = 'Attract'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,V,lOper)
 if (iRC /= 0) then
@@ -210,7 +204,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],V)
-Label = 'Kinetic '
+Label = 'Kinetic'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,iK,lOper)
 if (iRC /= 0) then
@@ -219,7 +213,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],iK)
-Label = 'pVp     '
+Label = 'pVp'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,pVp,lOper)
 if (iRC /= 0) then
@@ -302,9 +296,7 @@ if (IRELAE >= 100) then
     DoFullLT = .true.
     if (radiLD == Zero) DoFullLT = .false.
     if (DoFullLT) then
-      if ((relmethod == 1) .and. (xorder == 0)) then
-        xorder = dkhorder
-      end if
+      if ((relmethod == 1) .and. (xorder == 0)) xorder = dkhorder
       write(u6,'(A)') '   DLU Local Transformation'
     else
       write(u6,'(A)') '   DLH Local Transformation'
@@ -319,7 +311,7 @@ if (IRELAE >= 100) then
 
   do L=0,nSym-1
     n = nBas(L)
-    iSize = n*(n+1)/2
+    iSize = nTri_Elem(n)
     if (iSize == 0) cycle
     !                                                                  *
     !*******************************************************************
@@ -388,8 +380,6 @@ if (IRELAE >= 100) then
         write(Label,'(a,i1,i5)') 'EF',iMEF,jCent
       else if (Op == 3) then
         write(Label,'(a,i5)') 'Cnt',jCent
-      else if (Op == 4) then
-        write(Label,'(A,I3)') 'MAGXP',jCent
       else
         write(u6,*) 'DKRelInt: illegal property!'
         call Abend()
@@ -427,8 +417,6 @@ if (IRELAE >= 100) then
           write(pXpLbl,'(A,I1,I5)') 'PP',iMEF,jCent
         else if (Op == 3) then
           write(pXpLbl,'(A,I2)') 'pCp   ',jCent
-        else if (Op == 4) then
-          write(pXpLbl,'(A,I3)') 'MAGPX',jCent
         end if
         iOpt = ibset(0,sOpSiz)
         iRC = -1
@@ -455,7 +443,7 @@ if (IRELAE >= 100) then
         ks = 1
         do L=0,nSym-1
           n = nBas(L)
-          iSize = n*(n+1)/2
+          iSize = nTri_Elem(n)
           if (iSize == 0) cycle
 
           ! Skip if the propetry operator does not have a total
@@ -465,8 +453,7 @@ if (IRELAE >= 100) then
             !                                                          *
             !***********************************************************
             !                                                          *
-            call XDR_Prop(n,isize,n*n,relmethod,dkhparam,xorder,SS(k),iK(k),V(k),pVp(k),X(k),pXp(k),U_L(ks),U_S(ks),cLightAU, &
-                          Label,iComp,iSizec)
+            call XDR_Prop(n,isize,n*n,relmethod,dkhparam,xorder,SS(k),iK(k),V(k),pVp(k),X(k),pXp(k),U_L(ks),U_S(ks),cLightAU)
             ks = ks+n*n
           end if
           k = k+isize
@@ -480,7 +467,7 @@ if (IRELAE >= 100) then
         ! First contract the result, store in Prop
 
         call mma_allocate(Prop,iSizec+4,label='Prop')
-        call repmat(idbg,X,Prop,.true.)
+        call repmat(idbg,X,Prop)
         !                                                              *
         !***************************************************************
         !                                                              *
@@ -491,23 +478,6 @@ if (IRELAE >= 100) then
         Lu_One = 2
         call OpnOne(iRC,iOpt,'ONEINT',Lu_One)
         if (iRC /= 0) call Error()
-
-        if (Op == 4) then
-          call mma_allocate(Pmag,iSizec+4,label='Pmag')
-          call repmat(idbg,X,Pmag,.false.)
-          lOper_save = lOper
-          lOper = 255
-          call WrOne(iRC,iOpt,Label,iComp,Pmag,lOper)
-          call WrOne(iRC,iOpt,pXpLbl,iComp,Pmag,lOper)
-          iOpt = 0
-          call ClsOne(iRC,iOpt)
-          call mma_deallocate(X)
-          call mma_deallocate(pXp)
-          call mma_deallocate(Prop)
-          call mma_deallocate(Pmag)
-          lOper = lOper_save
-          cycle
-        end if
 
         iOpt = ibset(0,sOpSiz)
         iRC = -1
@@ -551,6 +521,25 @@ if (IRELAE >= 100) then
 
     call mma_deallocate(Ind)
 #   endif
+    !                                                                  *
+    !*******************************************************************
+    !                                                                  *
+    ! Hyperfine magnetic and PSO integrals of the symmetry unique
+    ! nuclei, all symmetry blocks: Eq. (8) of R. Feng, T. J. Duignan,
+    ! J. Autschbach, J. Chem. Theory Comput. 17, 255 (2021) (accepted
+    ! manuscript numbering, OSTI 1831062), see XDR_MAG.
+
+    if (lMXTC) then
+      if (relmethod /= 2) then
+        call WarningMessage(2,'The hyperfine magnetic integrals (keyword MXTC) require the X2C Hamiltonian;'// &
+                            ' use the keyword RX2C instead of another relativistic Hamiltonian.')
+        call Quit_OnUserError()
+      end if
+      do jCent=1,MxCent
+        call XDR_MAG(iRC,jCent,nSym,nBas_Prim,nrBas,iSizes+4,U_L,U_S,cLightAU)
+        if (iRC /= 0) exit
+      end do
+    end if
   end if
   !                                                                    *
   !*********************************************************************
@@ -560,9 +549,7 @@ if (IRELAE >= 100) then
   call mma_deallocate(K_Done)
   call mma_deallocate(U_L)
   call mma_deallocate(U_S)
-  if (LDKroll) then
-    call mma_deallocate(indx)
-  end if
+  if (LDKroll) call mma_deallocate(indx)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -577,12 +564,12 @@ else
   !*********************************************************************
   !                                                                    *
   !      Loop over the symmetry blocks
-  !
+
   rEpsilon = 1.0e-10_wp
   k = 1
   do L=0,nSym-1
     n = nBas(L)
-    iSize = n*(n+1)/2
+    iSize = nTri_Elem(n)
     if (iSize == 0) cycle
     ! Allocate
 
@@ -650,7 +637,7 @@ H_temp(:) = Zero
 
 #ifdef MOLPRO
 ! store relativistic H
-call repmat(idbg,ik,H_temp,.true.)
+call repmat(idbg,ik,H_temp)
 call fperm(H_temp,H)
 call writem(H,iSizec+2,1,1200,0,'H0')
 call writem(H,iSizec+2,1,1210,0,'H01')
@@ -659,7 +646,7 @@ call lesw(SS,iSizec,1,1400,0)
 call daxpy_(iSizec,-One,SS,1,H,1)
 call writem(H,iSizec+2,1,1410,0,'POT')
 ! reset contracted basis size
-nBas(:) = nBas_Cont
+nBas(:) = nBas_Cont(:)
 call mma_deallocate(iK)
 call mma_deallocate(SS)
 call mma_deallocate(V)
@@ -685,7 +672,7 @@ if (iRC /= 0) call Error()
 
 call OneBas('PRIM')
 
-Label = 'Kinetic '
+Label = 'Kinetic'
 iComp = 1
 call RdOne(iRC,iOpt,Label,iComp,SS,lOper)
 if (iRC /= 0) then
@@ -693,7 +680,7 @@ if (iRC /= 0) then
   write(u6,'(A,A)') 'Label=',Label
   call Abend()
 end if
-Label = 'Attract '
+Label = 'Attract'
 call RdOne(iRC,iOpt,Label,iComp,V,lOper)
 if (iRC /= 0) then
   write(u6,*) 'DKRelInt: Error reading from ONEINT'
@@ -710,7 +697,7 @@ if (iPrint >= 20) then
 end if
 H_temp(iSizec+1:) = Zero
 ! Contract and store in H_temp
-call repmat(idbg,V,H_temp,.true.)
+call repmat(idbg,V,H_temp)
 
 call mma_deallocate(SS)
 call mma_deallocate(V)
@@ -740,7 +727,7 @@ if (iPrint >= 20) then
   call PrMtrx('iK (prim)',[lOper],nComp,[1],iK)
   call iSwap(8,nBas,1,nBas_Prim,1)
 end if
-call repmat(idbg,iK,H,.true.)
+call repmat(idbg,iK,H)
 if (iPrint >= 20) then
   call iSwap(8,nBas,1,nBas_Cont,1)
   call PrMtrx('H (cont)',[lOper],nComp,[1],H)
@@ -781,7 +768,7 @@ if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],H)
 
 iRC = -1
 call WrOne(iRC,iOpt,Label,1,H,lOper)
-Label = 'OneHam  '
+Label = 'OneHam'
 call WrOne(iRC,iOpt,Label,1,H,lOper)
 if (iRC /= 0) then
   write(u6,*) 'DKRelInt: Error reading from ONEINT'
@@ -793,7 +780,7 @@ if (IRELAE == 23) then   ! IORA
 
   ! Replace overlap on ONEINT
 
-  call repmat(idbg,pVp,H,.true.)
+  call repmat(idbg,pVp,H)
   iRC = -1
   Label = 'Mltpl  0'
   call WrOne(iRC,iOpt,Label,1,H,lOper)
@@ -809,8 +796,6 @@ call mma_deallocate(pVp)
 call mma_deallocate(H)
 call mma_deallocate(H_nr)
 call mma_deallocate(H_temp)
-
-return
 
 contains
 

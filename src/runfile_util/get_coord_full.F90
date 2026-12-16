@@ -52,6 +52,4 @@ call Get_Coord_All(Coord_Full,nAtoms_All)
 call Qpg_dArray('MMO Coords',Found,nCoordMM)
 if (Found .and. (nCoordMM > 0)) call Get_dArray('MMO Coords',Coord_Full(:,nAtoms_All+1:),nCoordMM)
 
-return
-
 end subroutine Get_Coord_Full

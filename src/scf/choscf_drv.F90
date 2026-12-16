@@ -13,7 +13,6 @@
 !***********************************************************************
 
 subroutine ChoSCF_Drv(nBSQT,nD,nSym,nBas,DSQ,DLT,DSQ_ab,DLT_ab,FLT,FLT_ab,nFLT,ExFac,FSQ,nOcc,nOcc_ab)
-!
 ! Thomas Bondo Pedersen, September 2010.
 !
 ! This routine calls the original ChoSCF_Drv routine (now
@@ -41,9 +40,10 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   use InfSCF, only: Algo, Cho_Aufb, CMO, dFKmat, dmpk, nScreen, ReOrd
   use Fock_util_global, only: Deco, Lunit
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, Integer_Pointer
+  use Fock_Builder, only: Fock_Build_JK, Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
   use SpinAV, only: Do_SpinAV
-  use Constants, only: Zero, One, Two, Half
   use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One, Two, Half
 
   integer(kind=iwp), intent(in) :: nD, nSym, nBas(nSym), nFLT
   real(kind=wp), intent(in) :: W_DSQ(*), W_DLT(*), W_DSQ_ab(*), ExFac
@@ -52,10 +52,11 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   integer(kind=iwp), parameter :: MaxDs = 3
   integer(kind=iwp) :: i, ikk, iSym, j, ja, k, kj, loff1, MinMem(nSym), n2BSF(8,8), nDen, nForb(8,2), nIorb(8,2), nmat, &
                        nnBSF(8,8), numV, numV1, numV2, rc
+  integer(kind=iwp), target :: nOccJ(8)
   real(kind=wp) :: FactC(MaxDs), FactX(MaxDs), Thr, xFac, YMax
   logical(kind=iwp) :: DoCoulomb(MaxDs), DoExchange(MaxDs), ReOrd_Set = .false.
   character(len=512) :: ww
-  type(DSBA_Type) :: Cka(2), DDec(2), DLT(1), DSQ(3), FLT(2), FSQ(3), KLT(2), MSQ(3), Vec(2)
+  type(DSBA_Type) :: Cka(2), DDec(2), DLT(1), DSQ(3), FLT(2), FSQ(3), MSQ(3), Vec(2)
   type(Integer_Pointer) :: pNocc(3)
   integer(kind=iwp), allocatable, target :: nVec(:,:)
 
@@ -88,7 +89,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Allocate_DT(DSQ(1),nBas,nBas,nSym,Ref=W_DSQ)
     call Allocate_DT(FLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FLT)
     ! trick to use already allocated memory
-    call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ)
     call Allocate_DT(FSQ(1),nBas,nBas,nSym,Ref=W_FSQ)
 
     if (ExFac == Zero) then
@@ -202,10 +202,11 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
           !                                                            *
         case (4)
 
-          nForb(1:nSym,1) = 0
           nIorb(1:nSym,1) = pNocc(1)%I1(1:nSym)
 
-          call CHO_LK_SCF(rc,nDen,FLT,KLT,nForb,nIorb,MSQ,DLT,FactX(1),nSCReen,dmpk,dFKmat)
+          ! FLT += J[DLT] - FactX(1)*K, the exchange of the orbitals MSQ(1) by LK (Fock_Build)
+          call Fock_Build_JK(rc,FLT(1:1),nBas,DLT(1),MSQ(1),nIorb(:,1),-FactX(1), &
+                             Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=dFKmat))
 
           !                                                            *
           !*************************************************************
@@ -239,7 +240,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Deallocate_DT(MSQ(1))
     call Deallocate_DT(FSQ(1))
     call Deallocate_DT(DSQ(1))
-    call Deallocate_DT(KLT(1))
     call Deallocate_DT(FLT(1))
     call Deallocate_DT(DLT(1))
     !                                                                  *
@@ -292,8 +292,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Allocate_DT(FSQ(3),nBas,nBas,nSym,Ref=W_FSQ_ab)
 
     ! trick to use already allocated work
-    call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ)
-    call Allocate_DT(KLT(2),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ_ab)
 
     FactX(2) = ExFac ! UHF SQ-density is not scaled
     FactX(3) = ExFac
@@ -355,7 +353,9 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
         call deallocate_DT(DDec(2))
         call deallocate_DT(DDec(1))
 
-        pNocc(1)%I1(1:) => nVec(:,1) ! dummy
+        ! density 1 (alpha+beta, Coulomb only): every irrep with alpha or beta occupation
+        nOccJ(1:nSym) = max(nVec(:,1),nVec(:,2))
+        pNocc(1)%I1(1:) => nOccJ(1:nSym)
         pNocc(2)%I1(1:) => nVec(:,1) ! alpha occup. numbers
         pNocc(3)%I1(1:) => nVec(:,2) ! beta occup. numbers
 
@@ -363,7 +363,9 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
         call Allocate_DT(MSQ(2),nBas,nBas,nSym,Ref=Vec(1)%A0)
         call Allocate_DT(MSQ(3),nBas,nBas,nSym,Ref=Vec(2)%A0)
       else
-        pNocc(1)%I1(1:) => nOcc(:) ! dummy assignement
+        ! density 1 (alpha+beta, Coulomb only): every irrep with alpha or beta occupation
+        nOccJ(1:nSym) = max(nOcc(:),nOcc_ab(:))
+        pNocc(1)%I1(1:) => nOccJ(1:nSym)
         pNocc(2)%I1(1:) => nOcc(:) ! occup. numbers alpha MOs
         pNocc(3)%I1(1:) => nOcc_ab(:) ! occup. numbers beta MOs
 
@@ -426,11 +428,13 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
 
           nMat = 2  ! alpha and beta Fock matrices
 
-          nForb(1:nSym,:) = 0
           nIorb(1:nSym,1) = pNocc(2)%I1(1:nSym)
           nIorb(1:nSym,2) = pNocc(3)%I1(1:nSym)
 
-          call CHO_LK_SCF(rc,nMat,FLT,KLT,nForb,nIorb,MSQ(2:3),DLT,FactX(2),nSCReen,dmpk,dFKmat)
+          ! FLT(1:2) += J[DLT] (total density) - FactX(2)*K of the alpha/beta orbitals MSQ(2:3),
+          ! the exchange by LK (Fock_Build)
+          call Fock_Build_JK_Spin(rc,FLT(1:2),nBas,DLT(1),MSQ(2),nIorb(:,1),MSQ(3),nIorb(:,2),-FactX(2), &
+                                  Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=dFKmat))
 
         case default
 
@@ -482,8 +486,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Deallocate_DT(DSQ(2))
     call Deallocate_DT(FSQ(3))
     call Deallocate_DT(FSQ(2))
-    call Deallocate_DT(KLT(2))
-    call Deallocate_DT(KLT(1))
     call Deallocate_DT(FLT(2))
     call Deallocate_DT(FLT(1))
     call Deallocate_DT(DLT(1))
@@ -500,8 +502,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   call Error_check(rc)
 
   call mma_deallocate(nVec)
-
-  return
 
 end subroutine ChoSCF_Drv_Inner
 

@@ -38,7 +38,7 @@
 
 function AixFsz(handle)
 
-use Fast_IO, only: CtlBlk, eNtOpn, FCtlBlk, pDesc, pHndle, MxFile
+use Fast_IO, only: CtlBlk, eNtOpn, FCtlBlk, MxFile, pDesc, pHndle
 use Definitions, only: iwp
 
 implicit none
@@ -87,6 +87,5 @@ AixFsz = rc
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 end function AixFsz

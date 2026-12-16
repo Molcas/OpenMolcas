@@ -71,6 +71,4 @@ do iS=1,nSkal
   end do
 end do
 
-return
-
 end subroutine AlloK2_Funi

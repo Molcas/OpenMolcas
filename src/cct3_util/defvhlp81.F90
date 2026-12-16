@@ -41,6 +41,4 @@ do c=1,dimvc
   end do
 end do
 
-return
-
 end subroutine defvhlp81

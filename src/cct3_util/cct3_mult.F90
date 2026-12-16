@@ -799,6 +799,4 @@ else
   return
 end if
 
-return
-
 end subroutine cct3_mult

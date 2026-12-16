@@ -32,8 +32,8 @@ integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
 character(kind=c_char), intent(_OUT_) :: OutStr(*)
 integer(kind=MOLCAS_C_INT), intent(out) :: l2
 #define MAXSTR 1024
-character(len=MAXSTR) :: TmpStr, TmpStr2
 integer(kind=iwp) :: i
+character(len=MAXSTR) :: TmpStr, TmpStr2
 
 TmpStr = ''
 do i=1,l1

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RS2RS(IMAP,LMAP,IRS2,IRS3,IRED3,ISYM)
-!
 ! Purpose: set up mapping between reduced sets stored at IRS2 and
 !          IRS3 (IRED3 is the reduced set id of IRS3).
 !

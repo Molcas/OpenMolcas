@@ -46,6 +46,4 @@ call mma_deallocate(nk)
 call mma_deallocate(nkmax)
 call mma_deallocate(nkmin)
 
-return
-
 end subroutine stringen_cvb

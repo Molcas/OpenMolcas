@@ -44,6 +44,4 @@ if (DoTCVA) then
 end if
 if ((nSsh(iSymA) > 0) .and. (nSsh(iSymB) > 0)) SubBlocks(3,3) = .true.
 
-return
-
 end subroutine Def_SubBlockE

@@ -26,7 +26,7 @@ real(kind=wp), intent(out) :: oijs(n*n)
 integer(kind=iwp) :: i, idum, ihad, ii, ii2, imain, imx, j, jmx, nij
 real(kind=wp) :: amx, dum, oneovamx
 logical(kind=iwp) :: done
-integer(kind=iwp), allocatable :: lcol(:), ibook(:)
+integer(kind=iwp), allocatable :: ibook(:), lcol(:)
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
 
 call mma_allocate(lcol,n,label='lcol')
@@ -129,7 +129,5 @@ end if
 
 call mma_deallocate(lcol)
 call mma_deallocate(ibook)
-
-return
 
 end subroutine gaussj2_cvb

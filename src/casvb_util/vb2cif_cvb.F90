@@ -41,7 +41,7 @@ real(kind=wp), intent(inout) :: cvbdet(ndetvb), civec(0:ndet)
 integer(kind=iwp) :: icivec
 real(kind=wp) :: dum
 
-icivec = nint(civec(0))
+icivec = nint(civec(0),kind=iwp)
 
 if (iform_ci(icivec) /= 0) then
   write(u6,*) ' Unsupported format in VB2CI :',iform_ci(icivec)
@@ -53,7 +53,5 @@ else
   call dpci2vb_cvb(civec(1:),cvbdet,vbdet,1,dum,1)
 end if
 icnt_ci(icivec) = 0
-
-return
 
 end subroutine vb2cif_cvb

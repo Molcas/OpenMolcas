@@ -18,7 +18,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: dimens
 real(kind=wp), intent(inout) :: EVal(dimens), EVec(dimens,dimens)
-integer(kind=iwp) :: i, k, j, l
+integer(kind=iwp) :: i, j, k, l
 real(kind=wp) :: swap
 
 do i=1,dimens-1
@@ -37,7 +37,5 @@ do i=1,dimens-1
     end do
   end if
 end do
-
-return
 
 end subroutine IncrSort

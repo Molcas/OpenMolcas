@@ -93,6 +93,4 @@ do JJ=JJS,JJM
   end do loop_1
 end do
 
-return
-
 end subroutine INT8

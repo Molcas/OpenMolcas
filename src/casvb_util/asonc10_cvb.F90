@@ -40,6 +40,4 @@ do ivec=1,nvec
   call ddproj_cvb(axc(:,ivec),nprm)
 end do
 
-return
-
 end subroutine asonc10_cvb

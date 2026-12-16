@@ -29,6 +29,4 @@ real(kind=wp), intent(out) :: osym(mxirrep)
 
 call psym1_cvb(civec1(1:),civec2(1:),osym,2)
 
-return
-
 end subroutine symweight_cvb

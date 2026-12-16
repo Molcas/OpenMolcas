@@ -27,7 +27,7 @@ subroutine EQCTL1()
 ! At position IVEC=IVECC2, the solution array, in covariant repr.
 ! At position IVEC=IVECW, the RHS array, in contravariant repr.
 
-use EQSOLV, only: iRHS, iVecc, iVecc2, iVecR, iVecW, iVecX, MxSct, ModVec, IDSMat, IDBMat, IDTMat, IDSTMat
+use EQSOLV, only: IDBMat, IDSMat, IDSTMat, IDTMat, iRHS, iVecc, iVecc2, iVecR, iVecW, iVecX, ModVec, MxSct
 use caspt2_global, only: do_grad, IDSCT, LUSBT, LUSOLV
 use caspt2_module, only: HZERO, MxCase, nASup, nCases, nG2, nG3Tot, nInDep, nISup, nSym
 use SC_NEVPT2, only: IDBMAT_NEVPT2

@@ -11,7 +11,7 @@
 ! Copyright (C) 1996, Anders Bernhardsson                              *
 !***********************************************************************
 
-subroutine Precaaa(iC,is,js,nd,ir,rOut,nbaj,focki,fock,Sgn,Scr,nScr,ActInt)
+subroutine Precaaa(iC,is,js,nd,ir,rOut,nbai,focki_i,fock_i,nbaj,focki,fock,Sgn,Scr,nScr,ActInt)
 !***********************************************************************
 !                                                                      *
 !                                        [2]                           *
@@ -28,11 +28,16 @@ subroutine Precaaa(iC,is,js,nd,ir,rOut,nbaj,focki,fock,Sgn,Scr,nScr,ActInt)
 !                                                                      *
 !     Eq. C.12e                                                        *
 !                                                                      *
-!   Called by prec                                                     *
+!   Called by Prec and Prec_dig (TD)                                   *
 !                                                                      *
-!   ib,is       :       active index for the submatrix                 *
-!   js          :       symmetry of inactive,inactive                  *
-!   rOut        :       Submatrix                                      *
+!   iC,iS       :       active index (and its symmetry) of the block   *
+!   jS          :       symmetry of the other indices of the block     *
+!   rOut        :       Submatrix (triangular, nd)                     *
+!   Focki_i, Fock_i (nbai x nbai): the inactive and the generalized    *
+!                       Fock matrix of symmetry iS; Focki, Fock        *
+!                       (nbaj x nbaj) those of symmetry jS. For iS /=  *
+!                       jS (perturbations of other symmetries) the     *
+!                       terms between iS and jS vanish by symmetry.    *
 !                                                                      *
 !***********************************************************************
 
@@ -45,13 +50,13 @@ use Constants, only: One, Two, Four
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: iC, iS, jS, nD, iR, nbaj, nScr
+integer(kind=iwp), intent(in) :: iC, iS, jS, nD, iR, nbai, nbaj, nScr
 real(kind=wp), intent(inout) :: rout(nTri_Elem(nd))
-real(kind=wp), intent(in) :: Focki(nbaj,nbaj), Fock(nbaj,nbaj), Sgn, ActInt(ntAsh,ntAsh,ntAsh,ntAsh)
+real(kind=wp), intent(in) :: Focki_i(nbai,nbai), Fock_i(nbai,nbai), Focki(nbaj,nbaj), Fock(nbaj,nbaj), Sgn, &
+                             ActInt(ntAsh,ntAsh,ntAsh,ntAsh)
 real(kind=wp), intent(out) :: Scr(nScr)
 integer(kind=iwp) :: i, iA, iAA, iCC, j, jB, jBB, jD, jDD, jE, jEE, jF, jFF, jjB, jjD, kS, nTri
-real(kind=wp) :: acef, adef, aecf, aedf, bcef, bdef, becf, bedf, rdac, rdacef, rdad, rdadef, rdaecf, rdaedf, rdbc, rdbcef, rdbd, &
-                 rdbdef, rdbecf, rdbedf
+real(kind=wp) :: rdac, rdad, rdbc, rdbd
 
 !                                                                      *
 !***********************************************************************
@@ -77,38 +82,27 @@ do jB=1,nAsh(jS) !! index B
     !jjD = nd-(jD+nIsh(jS))+1
     !i = nTri-iTri(jjB,jjD)+1
     i = iTri(jBB,jDD)
-    do kS=1,nSym
-      !call Coul(kS,kS,jS,jS,jB,jD,A_J,Scr)
-      !call Exch(kS,jS,kS,jS,jB,jD,A_K,Scr)
-      do jE=1,nAsh(ks) !! index E
-        jEE = jE+nA(ks)
-        do jF=1,nAsh(kS) !! index F
-          jFF = jF+nA(ks)
-
-          ! first term
-          aecf = ActInt(iAA,jEE,iCC,jFF)
-          bedf = ActInt(jBB,jEE,jDD,jFF)
-          becf = ActInt(jBB,jEE,iCC,jFF)
-          aedf = ActInt(iAA,jEE,jDD,jFF)
-          rDbedf = G2t(iTri(iTri(jBB,jEE),iTri(jDD,jFF)))
-          rDaecf = G2t(iTri(iTri(iAA,jEE),iTri(iCC,jFF)))
-          rDaedf = G2t(iTri(iTri(iAA,jEE),iTri(jDD,jFF)))
-          rDbecf = G2t(iTri(iTri(jBB,jEE),iTri(iCC,jFF)))
-          Scr(i) = Scr(i)+Four*(aecf*rDbedf+bedf*rDaecf-becf*rDaedf-aedf*rDbecf)*Sgn
-
-          ! second term
-          acef = ActInt(iAA,iCC,jEE,jFF)
-          bdef = ActInt(jBB,jDD,jEE,jFF)
-          bcef = ActInt(jBB,iCC,jEE,jFF)
-          adef = ActInt(iAA,jDD,jEE,jFF)
-          rDbdef = G2t(iTri(iTri(jBB,jDD),iTri(jEE,jFF)))
-          rDacef = G2t(iTri(iTri(iAA,iCC),iTri(jEE,jFF)))
-          rDadef = G2t(iTri(iTri(iAA,jDD),iTri(jEE,jFF)))
-          rDbcef = G2t(iTri(iTri(jBB,iCC),iTri(jEE,jFF)))
-          Scr(i) = Scr(i)+Two*(acef*rDbdef+bdef*rDacef-bcef*rDadef-adef*rDbcef)*Sgn
+    if (iS == jS) then
+      ! e and f of the same symmetry (all other elements vanish)
+      do kS=1,nSym
+        do jE=1,nAsh(ks) !! index E
+          jEE = jE+nA(ks)
+          do jF=1,nAsh(kS) !! index F
+            jFF = jF+nA(ks)
+            call Add_EF(i,jEE,jFF)
+          end do
         end do
       end do
-    end do
+    else
+      ! iS /= jS: the exchange-type terms need sym(e) x sym(f) = iS x jS,
+      ! so all pairs of active orbitals (the elements forbidden by
+      ! symmetry are zero in ActInt and G2t)
+      do jEE=1,ntAsh
+        do jFF=1,ntAsh
+          call Add_EF(i,jEE,jFF)
+        end do
+      end do
+    end if
   end do
 end do
 !                                                                      *
@@ -133,13 +127,19 @@ do jB=1,nAsh(jS)
     rDad = G1t(iTri(iAA,jDD))
     rDbc = G1t(iTri(jBB,iCC))
 
-    ! third term
-    Scr(i) = Scr(i)+Sgn*Two*(rDbd*Focki(iA+nIsh(iS),iC+nIsh(iS))+rDac*Focki(jB+nIsh(jS),jD+nIsh(jS))- &
-                             rDad*Focki(jB+nIsh(jS),iC+nIsh(iS))-rDbc*Focki(iA+nIsh(iS),jD+nIsh(jS)))
+    ! third term (the elements between iS and jS only for iS = jS)
+    if (iS == jS) then
+      Scr(i) = Scr(i)+Sgn*Two*(rDbd*Focki(iA+nIsh(iS),iC+nIsh(iS))+rDac*Focki(jB+nIsh(jS),jD+nIsh(jS))- &
+                               rDad*Focki(jB+nIsh(jS),iC+nIsh(iS))-rDbc*Focki(iA+nIsh(iS),jD+nIsh(jS)))
+    else
+      Scr(i) = Scr(i)+Sgn*Two*(rDbd*Focki_i(iA+nIsh(iS),iC+nIsh(iS))+rDac*Focki(jB+nIsh(jS),jD+nIsh(jS)))
+    end if
     ! fourth term
-    if (iA == jD) Scr(i) = Scr(i)+Sgn*Two*Fock(iC+nIsh(iS),jB+nIsh(jS))
-    if (jB == iC) Scr(i) = Scr(i)+Sgn*Two*Fock(jD+nIsh(jS),iA+nIsh(iS))
-    if (jB == jD) Scr(i) = Scr(i)-Sgn*Two*Fock(iC+nIsh(iS),iA+nIsh(iS))
+    if (iS == jS) then
+      if (iA == jD) Scr(i) = Scr(i)+Sgn*Two*Fock(iC+nIsh(iS),jB+nIsh(jS))
+      if (jB == iC) Scr(i) = Scr(i)+Sgn*Two*Fock(jD+nIsh(jS),iA+nIsh(iS))
+    end if
+    if (jB == jD) Scr(i) = Scr(i)-Sgn*Two*Fock_i(iC+nIsh(iS),iA+nIsh(iS)) ! = Fock for iS = jS
     if (iA == iC) Scr(i) = Scr(i)-Sgn*Two*Fock(jD+nIsh(jS),jB+nIsh(jS))
   end do
 end do
@@ -203,5 +203,37 @@ end select
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+
+contains
+
+!> The two-electron terms of Eq. C.12e for the summed active orbitals e,
+!> f (absolute indices jEE, jFF) added to Scr(i), i = (b,d).
+subroutine Add_EF(i,jEE,jFF)
+  integer(kind=iwp), intent(in) :: i, jEE, jFF
+  real(kind=wp) :: acef, adef, aecf, aedf, bcef, bdef, becf, bedf, rdacef, rdadef, rdaecf, rdaedf, rdbcef, rdbdef, rdbecf, rdbedf
+
+  ! first term
+  aecf = ActInt(iAA,jEE,iCC,jFF)
+  bedf = ActInt(jBB,jEE,jDD,jFF)
+  becf = ActInt(jBB,jEE,iCC,jFF)
+  aedf = ActInt(iAA,jEE,jDD,jFF)
+  rDbedf = G2t(iTri(iTri(jBB,jEE),iTri(jDD,jFF)))
+  rDaecf = G2t(iTri(iTri(iAA,jEE),iTri(iCC,jFF)))
+  rDaedf = G2t(iTri(iTri(iAA,jEE),iTri(jDD,jFF)))
+  rDbecf = G2t(iTri(iTri(jBB,jEE),iTri(iCC,jFF)))
+  Scr(i) = Scr(i)+Four*(aecf*rDbedf+bedf*rDaecf-becf*rDaedf-aedf*rDbecf)*Sgn
+
+  ! second term
+  acef = ActInt(iAA,iCC,jEE,jFF)
+  bdef = ActInt(jBB,jDD,jEE,jFF)
+  bcef = ActInt(jBB,iCC,jEE,jFF)
+  adef = ActInt(iAA,jDD,jEE,jFF)
+  rDbdef = G2t(iTri(iTri(jBB,jDD),iTri(jEE,jFF)))
+  rDacef = G2t(iTri(iTri(iAA,iCC),iTri(jEE,jFF)))
+  rDadef = G2t(iTri(iTri(iAA,jDD),iTri(jEE,jFF)))
+  rDbcef = G2t(iTri(iTri(jBB,iCC),iTri(jEE,jFF)))
+  Scr(i) = Scr(i)+Two*(acef*rDbdef+bdef*rDacef-bcef*rDadef-adef*rDbcef)*Sgn
+
+end subroutine Add_EF
 
 end subroutine Precaaa

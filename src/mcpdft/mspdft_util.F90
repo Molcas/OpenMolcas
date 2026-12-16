@@ -19,6 +19,7 @@
 
 module mspdft_util
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -68,7 +69,7 @@ subroutine print_mspdft_vectors(si_pdft,nroots)
   real(kind=wp) :: eig_vecs_in_ref(nroots,nroots), reference_vectors(nroots,nroots)
   logical(kind=iwp) :: refbas
   character(len=30) :: mspdftfmt
-  character(Len=18) :: MatInfo
+  character(len=18) :: MatInfo
   character(len=9) :: StatVec, VecStat(nroots)
 
   refbas = .false.
@@ -83,13 +84,13 @@ subroutine print_mspdft_vectors(si_pdft,nroots)
   write(u6,'(6X,A)') 'Intermediate-state Basis'
   write(mspdftfmt,'(A4,I5,A9)') '(6X,',nroots,'(A10,5X))'
   write(u6,mspdftfmt) ((VecStat(root)),root=1,nroots)
-  call RecPrt(' ','(7X,10(F9.6,6X))',si_pdft,size(si_pdft,1),size(si_pdft,2))
+  call RecPrt(' ','(7X,10(F9.6,6X))',si_pdft,size(si_pdft,1,kind=iwp),size(si_pdft,2,kind=iwp))
   write(u6,*)
 
   call f_inquire('ROT_VEC',refbas)
   if (refbas) then
     ! Generate reference state basis
-    eig_vecs_in_ref = Zero
+    eig_vecs_in_ref(:,:) = Zero
     call readmat2('ROT_VEC',MatInfo,reference_vectors,nroots,nroots,7,18,'T')
     call dgemm_('n','n',nroots,nroots,nroots,One,reference_vectors,nroots,si_pdft,nroots,Zero,eig_vecs_in_ref,nroots)
     write(u6,'(6X,A)') 'Reference-state Basis'
@@ -123,7 +124,7 @@ subroutine print_effective_ham(heff,nroots,digit)
 
   if (iPrLoc(1) == SILENT) return
 
-  shifted_heff = heff
+  shifted_heff(:,:) = heff(:,:)
 
   call should_shift_diag(heff,nroots,digit,shift)
 

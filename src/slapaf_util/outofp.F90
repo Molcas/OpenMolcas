@@ -16,18 +16,17 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nCent
-real(kind=wp), intent(inout) :: xyz(3,nCent)
+real(kind=wp), intent(inout) :: xyz(3,nCent), dBt(3,nCent,3,nCent)
 real(kind=wp), intent(out) :: Teta, Bt(3,nCent)
 logical(kind=iwp), intent(in) :: lWrite, lWarn, ldB
 character(len=8), intent(in) :: Label
-real(kind=wp), intent(inout) :: dBt(3,nCent,3,nCent)
 integer(kind=iwp) :: ix, iy, iz, jx, jy, jz, mCent
 real(kind=wp) :: BR14X(3,3), C14X(3,3), CosFi1, CosFi2, CosFi3, dBR14X(3,3,3,3), dFi1, dFi2, dFi3, dTeta, e41x, e41y, e41z, e42x, &
                  e42y, e42z, e43x, e43y, e43z, Fi1, Fi2, Fi3, Q41, Q42, Q43, R41KV, R42(3), R42KV, R43(3), R43KV, RX1, RX2, RX3, &
                  RY1, RY2, RY3, RZ1, RZ2, RZ3
 !#define _Test_Numerical_
 #ifdef _Test_Numerical_
-real(kind=wp) :: Bt_temp_m(3,4); Bt_temp_p(3,4)
+real(kind=wp) :: Bt_temp_m(3,4), Bt_temp_p(3,4)
 #endif
 real(kind=wp), external :: ArCos
 
@@ -317,7 +316,5 @@ if (ldb) then
   end do   ! iAtom
 end if
 #endif
-
-return
 
 end subroutine OutofP

@@ -16,21 +16,19 @@ use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: Rin(*), Ein(*), Rout(*), Eout(*), Redm
-real(kind=wp), intent(inout) :: R0, R1, dR
+real(kind=wp), intent(inout) :: Rin(*), Ein(*), Rout(*), Eout(*), R0, R1, dR, Redm
 integer(kind=iwp), intent(in) :: nout, ifit, npin, iplot, Nr
 real(kind=wp), intent(out) :: Emin, Req, sc
-character(len=8) :: FILENAME
-real(kind=wp) :: Eeq, Ree, Ue, Re, Eminx, Escale, alpha, Einf, Einfp
-integer(kind=iwp) :: Vibplt, iPrint, next, nplot, i, imin
-character(len=80) :: Title
-character(len=*), parameter :: tp(3) = [character(len=12) :: 'Max point','Saddle point','Min point']
+character(len=80), intent(in) :: Title
 integer(kind=iwp), parameter :: lext = 100, ipldim = 1000
-real(kind=wp) :: Rext(lext), Eext(lext), Eextp(lext), Rplot(ipldim), Eplot(ipldim), Eplotp(ipldim)
-integer(kind=iwp) :: iext(lext)
+integer(kind=iwp) :: i, iext(lext), imin, iPrint, next, nplot, Vibplt
+real(kind=wp) :: alpha, Eeq, Eext(lext), Eextp(lext), Einf, Einfp, Eminx, Eplot(ipldim), Eplotp(ipldim), Escale, Re, Ree, &
+                 Rext(lext), Rplot(ipldim), Ue
+character(len=8) :: FILENAME
+character(len=*), parameter :: tp(3) = [character(len=12) :: 'Max point','Saddle point','Min point']
 integer(kind=iwp), external :: IsFreeUnit
 
-FILENAME = 'VIBPLT0 '
+FILENAME = 'VIBPLT0'
 if ((Nr >= 1) .and. (Nr <= 9)) then
   write(FILENAME(7:7),'(I1)') Nr
 else if ((Nr >= 10) .and. (Nr <= 99)) then
@@ -74,7 +72,7 @@ select case (ifit)
     Redm = Redm/sc
     write(u6,1001) sc
 
-    if ((Re < 1.0_wp) .or. (Re > 20.0_wp)) then
+    if ((Re < One) .or. (Re > 20.0_wp)) then
       write(u6,*) 'POT Error: Re should be in 1.0..20.0'
       write(u6,*) '           Re  =',Re
       call Quit_OnUserError()
@@ -111,7 +109,7 @@ select case (ifit)
       end if
     end if
     if (iplot >= 1) then
-      nplot = 1+int((R1-R0)/dR)
+      nplot = 1+int((R1-R0)/dR,kind=iwp)
       if ((nplot > ipldim) .or. (nplot <= 0)) then
         write(u6,*) 'POT Error: Variable NPLOT should be in 1..IPLDIM'
         write(u6,*) '          IPLDIM=',IPLDIM
@@ -189,7 +187,7 @@ select case (ifit)
     next = lext
     call Spline(Rin,Ein,npin,Rout,Eout,nout,Rext,Eext,iext,next,1)
     if (iplot >= 1) then
-      nplot = 1+int((R1-R0)/dR)
+      nplot = 1+int((R1-R0)/dR,kind=iwp)
       if ((nplot > ipldim) .or. (nplot <= 0)) then
         write(u6,*) 'POT Error: Variable NPLOT should be in 1..IPLDIM'
         write(u6,*) '          IPLDIM=',IPLDIM
@@ -226,8 +224,6 @@ select case (ifit)
     write(u6,*) '           IFIT=',IFIT
     call Quit_OnUserError()
 end select
-
-return
 
 1001 format(/1x,'Scaling parameter for potential:',f12.6)
 1002 format(1x,'Extrapolated value at infinity',f13.6)

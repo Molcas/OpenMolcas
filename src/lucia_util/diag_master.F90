@@ -18,7 +18,7 @@ subroutine diag_master(nTU,TU,nTUVX,TUVX)
 !
 ! Set up the diagonal for the CI calculation
 
-use lucia_data, only: INT1, nIrrep, NGAS, NGSSH
+use lucia_data, only: INT1, NGAS, NGSSH, nIrrep
 use CandS, only: ISSM
 use Constants, only: Zero
 use Definitions, only: wp, iwp

@@ -35,23 +35,23 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: fileorb_id, i, ib1, ib1_, ib2, iErr, iLen, ind, ist1, ist1_, ist2, iSym, Lu_, LuInpOrb, nb1, nb2, nDim1, &
                      nDim2, nTot1, nTot2
-character(len=80) :: VecTit
-character(len=512) :: FName
 logical(kind=iwp) :: Exist_1, Exist_2, isHDF5, okay
+character(len=512) :: FName
+character(len=80) :: VecTit
 integer(kind=iwp), allocatable :: indt1(:), indt2(:), IndType(:,:)
 real(kind=wp), allocatable :: CMO1(:), CMO2(:), Eorb1(:), Eorb2(:), Occ1(:), Occ2(:)
 character(len=LenIn+8), allocatable :: Bas1(:), Bas2(:)
 #ifdef _HDF5_
 logical(kind=iwp) :: Found
 integer(kind=iwp), allocatable :: IndTypeT(:,:)
-character(len=1), allocatable :: typestring(:)
+character, allocatable :: typestring(:)
 #endif
 
 !----------------------------------------------------------------------*
 !     Read information from Runfile 1                                  *
 !----------------------------------------------------------------------*
 FName = 'RUNFIL1'
-iLen = len_trim(FName)
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),Exist_1)
 if (.not. Exist_1) then
   write(u6,*) 'Error finding file '//FName(:iLen)
@@ -72,7 +72,7 @@ call Get_cArray('Unique Basis Names',Bas1,(Lenin+8)*nDim1)
 !     Read information from Runfile 2                                  *
 !----------------------------------------------------------------------*
 FName = 'RUNFIL2'
-iLen = len_trim(FName)
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),Exist_2)
 if (.not. Exist_2) then
   write(u6,*) 'Error finding file '//FName(:iLen)
@@ -101,8 +101,8 @@ call mma_allocate(Eorb2,nDim2,label='Eorb2')
 call mma_allocate(Occ2,nDim2,label='Occ2')
 call mma_allocate(indt2,nDim2,label='indt2')
 FName = EB_FileOrb
-if (len_trim(FName) == 0) FName = 'INPORB'
-iLen = len_trim(FName)
+if (len_trim(FName,kind=iwp) == 0) FName = 'INPORB'
+iLen = len_trim(FName,kind=iwp)
 call f_Inquire(FName(:iLen),okay)
 isHDF5 = .false.
 #ifdef _HDF5_
@@ -162,8 +162,8 @@ do isym=1,nsym1
   if (nb2 > 0) then
     ib1_ = min(ib1,nDim1)
     ist1_ = min(ist1,nTot1)
-    call expandbas(Bas1(ib1_),nb1,Bas2(ib2),nb2,CMO1(ist1_),CMO2(ist2),Occ1(ib1_),Eorb1(ib1_),indt1(ib1_), &
-                                                                       Occ2(ib2),Eorb2(ib2),indt2(ib2))
+    call expandbas(Bas1(ib1_),nb1,Bas2(ib2),nb2,CMO1(ist1_),CMO2(ist2),Occ1(ib1_),Eorb1(ib1_),indt1(ib1_),Occ2(ib2),Eorb2(ib2), &
+                   indt2(ib2))
     ist1 = ist1+nb1**2
     ist2 = ist2+nb2**2
     ib1 = ib1+nb1
@@ -230,8 +230,6 @@ call mma_deallocate(indt2)
 call mma_deallocate(IndType)
 
 ireturn = 0
-
-return
 
 910 format(/1x,a)
 920 format(1x,a30,8i5)

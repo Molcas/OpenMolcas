@@ -37,7 +37,7 @@ set (sources
      opt_mmo.F90
      pcm_cavity.F90
      pnt.F90
-     potind.F90
+     potintd.F90
      prepare.F90
      readin_espf.F90
      rungromacs.F90

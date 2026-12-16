@@ -89,7 +89,7 @@ nOrdOp = 0
 call mma_allocate(ip,nComp,label='ip')
 call mma_allocate(lOper,nComp,label='lOper')
 call mma_allocate(kOper,nComp,label='kOper')
-Label = 'Pot '
+Label = 'Pot'
 if ((iaddpot <= 0) .and. (.not. Do_ESPF)) then
   call mma_allocate(Nuc,ngrid,label='Nuc')
   call Pot_nuc(CCoor,Nuc,ngrid)
@@ -109,8 +109,8 @@ if (iaddpot < 0) then
   call mma_deallocate(Dens)
 
   if (.not. Do_ESPF) then
-    ptchrg(1:ngrid) = ptchrg(1:ngrid)+Nuc
-    opnuc(1:ngrid) = Nuc
+    ptchrg(1:ngrid) = ptchrg(1:ngrid)+Nuc(:)
+    opnuc(1:ngrid) = Nuc(:)
   end if
 else
   lOper(1) = 2**nirrep-1
@@ -125,7 +125,5 @@ call mma_deallocate(Nuc)
 
 call mma_deallocate(Centr)
 call Free_iSD()
-
-return
 
 end subroutine Drvpot

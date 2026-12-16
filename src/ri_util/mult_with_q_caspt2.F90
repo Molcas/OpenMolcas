@@ -19,10 +19,11 @@ subroutine Mult_with_Q_CASPT2(nBas_aux,nBas,nV_t,nIrrep,SubAux)
 !
 !***********************************************************************
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use pso_stuff, only: A_PT2, LuGamma2
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -41,7 +42,7 @@ integer(kind=iwp) :: i, iAdrQ, iAO, iAOlast, iAOstart, id, iOffQ1, iOpt, iost, i
                      l_A_ht, l_A_t, l_B_t, l_Q, lRealName, Lu_Q, LUAPT2, LUGAMMA, lVec, MaxMem, myRank, nBas2, nBasTri, nCalAO, &
                      nCalAO_tot, nLR, nLRb(8), NPROCS, nSkal2_, NumAux, NumCV, NumCVt, NumVecJ, NumVecK, nVec
 real(kind=wp) :: aaa, Fac, TotCPU0, TotCPU1, TotWall0, TotWall1
-logical(kind=iwp) :: is_error, Found
+logical(kind=iwp) :: Found, is_error
 character(len=4096) :: RealName
 character(len=6) :: Name_Q
 integer(kind=iwp), allocatable :: AOList(:,:), IWRK(:,:), LBList(:), nList_AO(:), nList_Shell(:)
@@ -49,8 +50,8 @@ real(kind=wp), allocatable :: A_ht(:), A_t(:), B_t(:), QVec(:)
 character(len=*), parameter :: SECNAM = 'Mult_with_Q_CASPT2'
 integer(kind=iwp), external :: IsFreeUnit
 #ifdef _MOLCAS_MPP_
-logical(kind=iwp) :: bStat
 integer(kind=iwp) :: iHi1, iHi2, iLo1, iLo2, jHi1, jHi2, jLo1, jLo2, lg_V1, lg_V2, mV1, mV2, nDim
+logical(kind=iwp) :: bStat
 integer(kind=iwp), allocatable :: nList(:)
 #endif
 
@@ -164,9 +165,9 @@ do iSym=1,nSym
   call mma_allocate(nList_Shell,NPROCS,Label='nList_Shell')
   call mma_allocate(nList_AO,NPROCS,Label='nList_AO')
   call mma_allocate(AOList,2,nBas(1)**2,Label='AOList')
-  nList_Shell = 0
-  nList_AO = 0
-  AOList = 0
+  nList_Shell(:) = 0
+  nList_AO(:) = 0
+  AOList(:,:) = 0
 
   ! On exit, we will have the offset array of Shell and AO.
   ! nCalAO is the number of AOs of the present rank,
@@ -207,7 +208,7 @@ do iSym=1,nSym
     ! How to inquire the available GA memory?
     ! original vector is vertial stripe
     call mma_allocate(nList,NPROCS,Label='nList')
-    nList = 0
+    nList(:) = 0
     nList(myRank+1) = NumCho(iSym)
     call GAIGOP(nList,NPROCS,'+')
     kVec = 1
@@ -355,14 +356,11 @@ contains
 
 subroutine construct_AOList()
 
-  use Index_Functions, only: iTri, nTri_Elem
   use Gateway_Info, only: CutInt
   use Gateway_global, only: force_part_c
   use iSD_data, only: iSD
   use RI_glob, only: DMLT, iBDsh, nJDens
   use SOAO_Info, only: iAOtSO
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp) :: i3, i4, iiQ, ij, ij_Shell, ijQ, ijS, iloc, indS, iS, ish, iSkal, iSO, iSym_, jjQ, jloc, jS, jsh, jSkal, &
                        kAO, kAOk, kBas, kBsInc, kCmp, klS, kS, kSO, kSOk, lAO, lAOl, lBas, lBsInc, lCmp, lMaxDens, lS, lSO, lSOl, &
@@ -462,7 +460,7 @@ subroutine construct_AOList()
   !call qpg_iArray('LBList',Found,nSkal2_)
   !write(u6,*) 'nSkal2_ = ',nSkal2_
   call mma_allocate(LBList,nSkal2_,Label='LBList')
-  LBList = 0
+  LBList(:) = 0
   call Get_iArray('LBList',LBList,nSkal2_)
 
   iOpt = 1
@@ -511,7 +509,7 @@ subroutine construct_AOList()
   end do
 
   ! Construct the offset array of shell and AO
-  nList_Shell = 0
+  nList_Shell(:) = 0
   nList_Shell(myRank+1) = indS
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) call GAIGOP(nList_Shell,NPROCS,'+')
@@ -525,7 +523,7 @@ subroutine construct_AOList()
     kS = kS+lS
   end do
 
-  nList_AO = 0
+  nList_AO(:) = 0
   nList_AO(myRank+1) = nCalAO
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) call GAIGOP(nList_AO,NPROCS,'+')

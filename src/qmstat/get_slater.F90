@@ -37,7 +37,7 @@ Lu = IsFreeUnit(40)
 call Opnfl('DIFFPR',Lu,Exists)
 if (.not. Exists) then
   write(u6,*)
-  write(u6,*) ' Cannot locate output file DiffPr. '
+  write(u6,*) ' Cannot locate output file DiffPr.'
   call Quit(_RC_IO_ERROR_READ_)
 end if
 rewind(Lu)
@@ -61,13 +61,7 @@ do iC=1,nSlCentQ
   read(Lu,103) CoordTest(:)
   ind = 0
   do jhr=1,nSlCentQ
-    if (abs(CoordTest(1)-outxyz(1,jhr)) < 1.0e-4_wp) then
-      if (abs(CoordTest(2)-outxyz(2,jhr)) < 1.0e-4_wp) then
-        if (abs(CoordTest(3)-outxyz(3,jhr)) < 1.0e-4_wp) then
-          ind = jhr
-        end if
-      end if
-    end if
+    if (all(abs(CoordTest(:)-outxyz(:,jhr)) < 1.0e-4_wp)) ind = jhr
   end do
   if (ind == 0) write(u6,*) 'ERROR. Something is very wrong, coordinates of DiffPr and MpProp files do not match. DiffPr center',iC
   do l=0,LMltSlQ
@@ -84,8 +78,6 @@ do iC=1,nSlCentQ
 end do
 
 close(Lu)
-
-return
 
 101 format(I5)
 103 format(3(F20.14))

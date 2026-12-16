@@ -53,6 +53,4 @@ if (iPrint >= 0) call PrInp(CMO)
 ! Normal termination                                                   *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine InpCtl_Motra

@@ -35,10 +35,8 @@ do j=1,i3
   comb = comb/real(j,kind=wp)
   comb = comb*real(i1-j+1,kind=wp)
 end do
-icomb_cvbval = nint(comb)
+icomb_cvbval = nint(comb,kind=iwp)
 ! If integer overflow - return ICOMB_CVB=-1:
 if (abs(real(icomb_cvbval,kind=wp)-comb) > Half) icomb_cvbval = -1
-
-return
 
 end subroutine icomb_cvb

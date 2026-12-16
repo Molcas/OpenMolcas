@@ -287,7 +287,7 @@ if (First) then
 
   ! Save the modified h1 matrix
 
-  Label = 'h1_raw  '
+  Label = 'h1_raw'
   call Put_Temp(Label,h1,nh1)
 end if
 !                                                                      *
@@ -331,6 +331,5 @@ call mma_deallocate(Cord)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine DrvPCM

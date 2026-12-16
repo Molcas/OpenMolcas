@@ -11,7 +11,7 @@
 
 subroutine GenCoo(Cart,nsAtom,Coor,mTtAtm,Vctrs,nDim,jAnr,iTabAI)
 
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use Slapaf_Info, only: ANr, Degen, Smmtrc
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -110,7 +110,5 @@ do iAtom=1,mTtAtm
   write(u6,*) iTabAI(1,iAtom),iTabAI(2,iAtom)
 end do
 #endif
-
-return
 
 end subroutine GenCoo

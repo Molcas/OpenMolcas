@@ -30,7 +30,7 @@ subroutine FMMFck(Dens,TwoHam,ndim)
 use Definitions, only: wp, iwp
 #define _NOT_ACTIVE_
 #ifdef _NOT_ACTIVE_
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use OneDat, only: sNoOri
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -41,11 +41,11 @@ implicit none
 integer(kind=iwp), intent(in) :: ndim
 real(kind=wp), intent(in) :: Dens(ndim), TwoHam(ndim)
 #ifdef _NOT_ACTIVE_
-integer(kind=iwp), parameter :: LMAX = 12
 integer(kind=iwp) :: f_iostat, I, iCmp, iComp, ij, iM, iOpt, iRc, iSyLbl, iSym, J, L, lDens, M, nBas(8), nBasTot, nSym
-real(kind=wp), allocatable :: CarMoms(:,:,:), CntrX(:), CntrY(:), CntrZ(:), Moms_batch(:), SphMoms(:,:,:)
-character(len=8) :: Label
 logical(kind=iwp) :: is_error
+character(len=8) :: Label
+real(kind=wp), allocatable :: CarMoms(:,:,:), CntrX(:), CntrY(:), CntrZ(:), Moms_batch(:), SphMoms(:,:,:)
+integer(kind=iwp), parameter :: LMAX = 12
 
 call Get_iScalar('nSym',nSym)
 call Get_iArray('nBas',nBas,nSym)
@@ -54,7 +54,7 @@ call Get_iArray('nBas',nBas,nSym)
 lDens = 0
 nBasTot = 0
 do iSym=1,nSym
-  lDens = lDens+nBas(iSym)*(nBas(iSym)+1)/2
+  lDens = lDens+nTri_Elem(nBas(iSym))
   nBasTot = nBasTot+nBas(iSym)
 end do
 if (lDens /= ndim) then
@@ -102,7 +102,7 @@ end if
 call mma_allocate(CarMoms,ndim,nTri_Elem1(LMAX),LMAX+1,label='CarMoms')
 call mma_allocate(Moms_batch,ndim+4,label='Moms_batch')
 do L=0,LMAX
-  do iComp=1,(L+1)*(L+2)/2
+  do iComp=1,nTri_Elem1(L)
     iCmp = iComp
     iRc = -1
     iOpt = ibset(0,sNoOri)
@@ -175,7 +175,5 @@ call Untested('FMMFck')
 unused_var(Dens)
 unused_var(TwoHam)
 #endif
-
-return
 
 end subroutine FMMFck

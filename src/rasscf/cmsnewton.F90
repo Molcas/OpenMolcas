@@ -22,8 +22,9 @@ use CMS, only: CMSNotConverged, CMSThres, LargestQaaGrad, NCMSScale, NeedMoreSte
 use rasscf_global, only: CMSThreshold, iCMSIterMax, iCMSIterMin, lRoots, NAC
 use PrintLevel, only: USUAL
 use output_ras, only: IPRLOC
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none

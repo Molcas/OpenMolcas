@@ -12,8 +12,7 @@
 subroutine GEN_INT_DCCD(rc,ipq1,Xint)
 
 use Index_Functions, only: nTri_Elem
-use GetInt_mod, only: nRS, Vec2, NumV
-use GetInt_mod, only: lists, I, hash_table
+use GetInt_mod, only: hash_table, I, lists, nRS, NumV, Vec2
 use TwoDat, only: rcTwo
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -43,7 +42,5 @@ do iR_=lists(3,I),lists(4,I)
 end do
 
 rc = rcTwo%good
-
-return
 
 end subroutine GEN_INT_DCCD

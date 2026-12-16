@@ -103,6 +103,4 @@ else  ! do not use BLAS
 
 end if
 
-return
-
 end subroutine Inv_FWT_Haar

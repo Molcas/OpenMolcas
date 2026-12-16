@@ -18,15 +18,16 @@ use EQSOLV, only: IDSMAT
 use caspt2_global, only: ipea_shift, LUSBT, LUSOLV
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: EASUM, EPSA, HZERO, NAES, NASUP, NINDEP, NISUP, NSYM, NTGEUES, NTGTUES, NTUES
-use BDerNEV, only: BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, BDN_G3
-use SC_NEVPT2, only: SC_prop, SC_NEVPT2_CLagD
+use BDerNEV, only: BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG
+use SUPERINDEX, only: MTGEU, MTGTU, MTU
+use SC_NEVPT2, only: SC_NEVPT2_CLagD, SC_prop
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: do_lindep, idSCMat, idSDMat, imag_shift, LUSTD, real_shift, sigma_p_epsilon
 use caspt2_module, only: IFMSCOUP
 use Para_Info, only: Is_Real_Par, King
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
+use EQSOLV, only: IDBMAT, IRHS, IVECR, IVECW, IVECX
 use Definitions, only: u6
-use EQSOLV, only: IDBMAT, IDTMAT, IRHS, IVECR, IVECW, IVECX
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Four, Half
@@ -43,10 +44,9 @@ integer(kind=iwp) :: iCase, idS, idum, iLUID, iSym, iTabs, iTgeUabs, iTgtUabs, i
 real(kind=wp) :: ATUX, ATUXY, ATUY, ATYU, ATYX, BDERval, bsBDER, ET, EU, EX, EY, ScalB1, ScalB2, ScalS1, ScalS2, SDERval
 real(kind=wp), allocatable :: BDER(:), SDER(:), SMat(:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: ID, idT, IHI, ILO, J, JHI, JLO, LDV, lg_S, lg_T, lg_V1, lg_V2, mS, MYRANK
-logical(kind=iwp) :: bStat
+integer(kind=iwp) :: ID, IHI, ILO, JHI, JLO, LDV, lg_S, lg_V1, lg_V2, mS, MYRANK
 integer(kind=byte), allocatable :: idxG3(:,:)
-real(kind=wp), allocatable :: LBD(:), LID(:), VEC1(:)
+real(kind=wp), allocatable :: LBD(:), LID(:)
 #endif
 
 if ((HZERO == 'DYALL') .and. SC_prop) then
@@ -75,40 +75,11 @@ do iCase=1,11
 
 #   ifdef _MOLCAS_MPP_
     if (is_real_par()) then
-      if (((iCase /= 1) .and. (iCase /= 4)) .or. (HZERO == 'DYALL')) then
+      if ((iCase /= 1) .and. (iCase /= 4)) then
         call mma_allocate(BDER,NAS**2,Label='BDER')
         call mma_allocate(SDER,NAS**2,Label='SDER')
         BDER(:) = Zero
         SDER(:) = Zero
-      end if
-      if ((HZERO == 'DYALL') .and. ((iCase == 1) .or. (iCase == 4))) then
-        call GA_CREATE_STRIPED('H',NAS,NIN,'TRANS',lg_T)
-        call PSBMAT_READ('T',iCase,iSym,lg_T,NAS*NIN)
-        if (King()) then
-          call mma_allocate(VEC1,NAS*NIN,Label='VEC1')
-          call GA_GET(lg_T,1,NAS,1,NIN,VEC1,NAS)
-          idT = idTMAT(iSym,iCase)
-          call DDAFILE(LUSBT,1,VEC1,NAS*NIN,idT)
-          call mma_deallocate(VEC1)
-        end if
-        bStat = GA_destroy(lg_T)
-        if (do_lindep .and. (nAS /= nIN)) then
-          ! LinDepLag reads S in the triangular form
-          NS = nTri_Elem(NAS)
-          if (King()) call mma_allocate(VEC1,NAS*NAS,Label='VEC1')
-          call PSBMAT_GETMEM('S',lg_T,NAS)
-          call PSBMAT_READ('S',iCase,iSym,lg_T,NAS)
-          if (King()) then
-            call GA_GET(lg_T,1,NAS,1,NAS,VEC1,NAS)
-            do J=1,NAS
-              VEC1(nTri_Elem(J-1)+1:nTri_Elem(J)) = VEC1(NAS*(J-1)+1:NAS*(J-1)+J)
-            end do
-            idT = idSMAT(iSym,iCase)
-            call DDAFILE(LUSBT,1,VEC1,NS,idT)
-            call mma_deallocate(VEC1)
-          end if
-          call PSBMAT_FREEMEM(lg_T)
-        end if
       end if
     else
 #   endif
@@ -121,7 +92,7 @@ do iCase=1,11
 #   endif
 
 #   if defined(_MOLCAS_MPP_) && defined(_GA_)
-    if (is_real_par() .and. ((icase == 1) .or. (icase == 4)) .and. (HZERO /= 'DYALL')) then
+    if (is_real_par() .and. ((icase == 1) .or. (icase == 4))) then
       call CLagDX_MPP()
       cycle
     else
@@ -184,7 +155,7 @@ do iCase=1,11
 
 #   ifdef _MOLCAS_MPP_
     if (is_real_par()) then
-      if (((iCase /= 1) .and. (iCase /= 4)) .or. (HZERO == 'DYALL')) then
+      if ((iCase /= 1) .and. (iCase /= 4)) then
         call mma_deallocate(BDER)
         call mma_deallocate(SDER)
       end if
@@ -224,9 +195,7 @@ if (is_real_par() .and. (HZERO /= 'DYALL')) then
 end if
 #endif
 
-if (HZERO == 'DYALL') call BDN_G3(DG1,DG2,DG3)
-
-return
+if (HZERO == 'DYALL') call BDN_G3(G1,G2,G3,DG1,DG2,DG3)
 
 contains
 
@@ -257,13 +226,9 @@ subroutine CLagDXA(NAS,BDER,SDER)
 
   call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXA
 
 subroutine CLagDXB(NAS,BDER,SDER)
-
-  use SUPERINDEX, only: MTGEU, MTGTU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
@@ -469,8 +434,6 @@ subroutine CLagDXB(NAS,BDER,SDER)
   call mma_deallocate(WrkBbf)
   call mma_deallocate(WrkSbf)
 
-  return
-
 end subroutine CLagDXB
 
 subroutine CLagDXC(NAS,BDER,SDER)
@@ -500,13 +463,9 @@ subroutine CLagDXC(NAS,BDER,SDER)
 
   call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXC
 
 subroutine CLagDXD(NAS,BDER,SDER)
-
-  use SUPERINDEX, only: MTU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
@@ -596,8 +555,6 @@ subroutine CLagDXD(NAS,BDER,SDER)
   end do
   if (ipea_shift /= Zero) call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXD
 
 subroutine CLagDXE(NAS,BDER,SDER)
@@ -643,13 +600,9 @@ subroutine CLagDXE(NAS,BDER,SDER)
     end do
   end do
 
-  return
-
 end subroutine CLagDXE
 
 subroutine CLagDXF(NAS,BDER,SDER)
-
-  use SUPERINDEX, only: MTGTU, MTGEU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
@@ -750,8 +703,6 @@ subroutine CLagDXF(NAS,BDER,SDER)
   end do
   if (ipea_shift /= Zero) call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXF
 
 subroutine CLagDXG(NAS,BDER,SDER)
@@ -791,8 +742,6 @@ subroutine CLagDXG(NAS,BDER,SDER)
     end do
   end do
 
-  return
-
 end subroutine CLagDXG
 
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
@@ -802,8 +751,8 @@ subroutine CLagDX_MPP()
   use caspt2_module, only: JSTATE, MAXIT
   use Constants, only: One
 
-  integer(kind=iwp) :: i, idB, idSD, iHiV1, iICB, iLoV1, j, jHiV1, jICB, jLoV1, LDV1, lg_BDER, lg_GCDER, lg_GDER, lg_SDER, lg_T, &
-                       lg_WRK, lg_WRK2, lg_WT, mBDER, mSDER, mV1, mV2, myrank, NCOL, NROW
+  integer(kind=iwp) :: i, idB, idSD, iHiV1, iICB, iLoV1, j, jHiV1, jICB, jLoV1, LDV1, lg_BDER, lg_SCDer, lg_SDER, lg_SDerRHS, &
+                       lg_T, lg_WRK, lg_WRK2, lg_WT, mBDER, mSDER, mV1, mV2, myrank, NCOL, NROW
   real(kind=wp) :: EigI, EigJ, SCAL
   logical(kind=iwp) :: bStat
   integer(kind=byte), allocatable :: idxG3(:,:)
@@ -1079,15 +1028,15 @@ subroutine CLagDX_MPP()
   call RHS_READ(nAS,nIS,lg_V1,iCase,iSym,iVecW)
 
   if (do_lindep .and. (nAS /= nIN)) then
-    call GA_CREATE_STRIPED('H',NAS,NAS,'GDER',lg_GDER)
-    call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WRK,lg_V1,Zero,lg_GDER)
-    ! lg_GCDER is the implicit derivative of the RHS of the other states, and the coupling of H0 with the lower cases
-    call GA_CREATE_STRIPED('H',NAS,NAS,'GCDER',lg_GCDER)
-    call GA_Zero(lg_GCDER)
+    call GA_CREATE_STRIPED('H',NAS,NAS,'SDerRHS',lg_SDerRHS)
+    call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WRK,lg_V1,Zero,lg_SDerRHS)
+    ! lg_SCDer is the implicit derivative of the RHS of the other states, and the coupling of H0 with the lower cases
+    call GA_CREATE_STRIPED('H',NAS,NAS,'SCDer',lg_SCDer)
+    call GA_Zero(lg_SCDer)
     if (do_lindep .and. (nAS /= nIN) .and. IFMSCOUP) then
       ! lg_V1 = RHS of the other states (in MO basis)
       call RHS_READ(nAS,nIS,lg_V1,iCase,iSym,iVecG)
-      call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WT,lg_V1,Zero,lg_GCDER)
+      call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WT,lg_V1,Zero,lg_SCDer)
       bStat = GA_destroy(lg_WT)
     end if
   else
@@ -1101,10 +1050,10 @@ subroutine CLagDX_MPP()
   !! Add the contributions from the off-diagonal coupling
   !! (i.e., CASPT2-N). Of course, this is not for imaginary shift-
   !! specific terms.
-  ! LinDepLag_MPP needs them, so they are added to lg_GDER and lg_GCDER before it.
+  ! LinDepLag_MPP needs them, so they are added to lg_SDerRHS and lg_SCDer before it.
   if (MAXIT /= 0) then
     lg_WRK = lg_SDER
-    if (do_lindep .and. (nAS /= nIN)) lg_WRK = lg_GDER
+    if (do_lindep .and. (nAS /= nIN)) lg_WRK = lg_SDerRHS
     call mma_allocate(WRK,NAS,NAS,Label='WRK')
     idSD = idSDMat(iSym,iCase)
     call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
@@ -1123,18 +1072,18 @@ subroutine CLagDX_MPP()
     if (King() .and. do_lindep .and. (nAS /= nIN)) then
       idSD = idSCMat(iSym,iCase)
       call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
-      call GA_Acc(lg_GCDER,1,NAS,1,NAS,WRK,NAS,Half)
+      call GA_Acc(lg_SCDer,1,NAS,1,NAS,WRK,NAS,Half)
     end if
     call mma_deallocate(WRK)
   end if
   call GA_SYNC()
 
   ! Add the contributions due to the dependence on the linearly independent space
-  ! LinDepLag_MPP also adds lg_GDER to lg_SDER.
+  ! LinDepLag_MPP also adds lg_SDerRHS to lg_SDER.
   if (do_lindep .and. (nAS /= nIN)) then
-    call LinDepLag_MPP(lg_BDER,lg_SDER,lg_GDER,lg_GCDER,nAS,nIN,iSym,iCase)
-    bStat = GA_destroy(lg_GDER)
-    bStat = GA_destroy(lg_GCDER)
+    call LinDepLag_MPP(lg_BDER,lg_SDER,lg_SDerRHS,lg_SCDer,nAS,nIN,iSym,iCase)
+    bStat = GA_destroy(lg_SDerRHS)
+    bStat = GA_destroy(lg_SCDer)
   end if
   !if (King()) then
   !  call mma_allocate(VEC1,NAS*NAS,Label='VEC1')
@@ -1144,55 +1093,73 @@ subroutine CLagDX_MPP()
   !  call mma_deallocate(VEC1)
   !end if
 
-  !! Compute G and F derivative contributions for B and S der
-  call PSBMAT_GETMEM('S',lg_S,NAS)
-  call PSBMAT_READ('S',iCase,iSym,lg_S,NAS)
-  call GA_Distribution(lg_BDER,myRank,ILO,IHI,JLO,JHI)
-  call GA_Distribution(lg_SDER,myRank,ILO,IHI,JLO,JHI)
-  call GA_Distribution(lg_S,myRank,ILO,IHI,JLO,JHI)
-  call GA_Access(lg_BDER,ILO,IHI,JLO,JHI,mBDER,LDV)
-  call GA_Access(lg_SDER,ILO,IHI,JLO,JHI,mSDER,LDV)
-  call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
-  NROW = iHi-iLo+1+1 !! 1 is added so that the work space is used
-  NCOL = jHi-jLo+1+1 !! for all procs
-  call mma_allocate(WRK,NROW,NCOL,Label='WRK')
-  if (iCase == 1) then
-    call CLagDXA_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2,DBL_MB(mS), &
-                    WRK,lg_S)
-  else if (iCase == 4) then
-    call CLagDXC_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2,DBL_MB(mS), &
-                    WRK,lg_S)
+  if (HZERO == 'DYALL') then
+    ! The Dyall B matrix is differentiated with the replicated derivatives
+    call mma_allocate(BDER,NAS**2,Label='BDER')
+    call mma_allocate(SDER,NAS**2,Label='SDER')
+    call GA_GET(lg_BDER,1,NAS,1,NAS,BDER,NAS)
+    call GA_GET(lg_SDER,1,NAS,1,NAS,SDER,NAS)
+    if (iCase == 1) then
+      call BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
+    else if (iCase == 4) then
+      call BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
+    else
+      write(u6,*) 'Invalid iCase in ...'
+      call abend()
+    end if
+    call mma_deallocate(BDER)
+    call mma_deallocate(SDER)
   else
-    write(u6,*) 'Invalid iCase in ...'
-    call abend()
+    ! Compute G and F derivative contributions for B and S der
+    call PSBMAT_GETMEM('S',lg_S,NAS)
+    call PSBMAT_READ('S',iCase,iSym,lg_S,NAS)
+    call GA_Distribution(lg_BDER,myRank,ILO,IHI,JLO,JHI)
+    call GA_Distribution(lg_SDER,myRank,ILO,IHI,JLO,JHI)
+    call GA_Distribution(lg_S,myRank,ILO,IHI,JLO,JHI)
+    call GA_Access(lg_BDER,ILO,IHI,JLO,JHI,mBDER,LDV)
+    call GA_Access(lg_SDER,ILO,IHI,JLO,JHI,mSDER,LDV)
+    call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
+    NROW = iHi-iLo+1+1 !! 1 is added so that the work space is used
+    NCOL = jHi-jLo+1+1 !! for all procs
+    call mma_allocate(WRK,NROW,NCOL,Label='WRK')
+    if (iCase == 1) then
+      call CLagDXA_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
+                      DBL_MB(mS),WRK,lg_S)
+    else if (iCase == 4) then
+      call CLagDXC_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
+                      DBL_MB(mS),WRK,lg_S)
+    else
+      write(u6,*) 'Invalid iCase in ...'
+      call abend()
+    end if
+    call mma_deallocate(WRK)
+    call GA_Release_Update(lg_BDER,ILO,IHI,JLO,JHI)
+    call GA_Release_Update(lg_SDER,ILO,IHI,JLO,JHI)
+
+    call ga_sync()
+
+    call mma_allocate(idxG3,6,NG3,label='idxG3')
+    iLUID = 0
+    call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
+
+    if (iCase == 1) then
+      call CLagDXA_FG3_MPP(iSym,NASHT,NG3,lg_BDER,lg_SDER,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G2,idxG3)
+    else if (iCase == 4) then
+      call CLagDXC_FG3_MPP(iSym,NASHT,NG3,lg_BDER,lg_SDER,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G2,idxG3)
+
+      !! DF3 is done after icase=4
+      !! construct G3 matrix in lg_S
+      !call MKSC_G3_MPP(ISYM,DBL_MB(mS),ILO,NAS,LDV,NG3,G3,IDXG3)
+      !call GA_Release_Update(lg_S,ILO,IHI,JLO,JHI)
+      !call DF3_DEPSA_MPP(DF3,DEPSA,lg_S,idxG3)
+    else
+      write(u6,*) 'Invalid iCase in ...'
+      call abend()
+    end if
+    call GA_Release(lg_S,ILO,IHI,JLO,JHI)
+    call mma_deallocate(idxG3)
+    call PSBMAT_FREEMEM(lg_S)
   end if
-  call mma_deallocate(WRK)
-  call GA_Release_Update(lg_BDER,ILO,IHI,JLO,JHI)
-  call GA_Release_Update(lg_SDER,ILO,IHI,JLO,JHI)
-
-  call ga_sync()
-
-  call mma_allocate(idxG3,6,NG3,label='idxG3')
-  iLUID = 0
-  call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
-
-  if (iCase == 1) then
-    call CLagDXA_FG3_MPP(iSym,NASHT,NG3,lg_BDER,lg_SDER,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G2,idxG3)
-  else if (iCase == 4) then
-    call CLagDXC_FG3_MPP(iSym,NASHT,NG3,lg_BDER,lg_SDER,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G2,idxG3)
-
-    !! DF3 is done after icase=4
-    !! construct G3 matrix in lg_S
-    !call MKSC_G3_MPP(ISYM,DBL_MB(mS),ILO,NAS,LDV,NG3,G3,IDXG3)
-    !call GA_Release_Update(lg_S,ILO,IHI,JLO,JHI)
-    !call DF3_DEPSA_MPP(DF3,DEPSA,lg_S,idxG3)
-  else
-    write(u6,*) 'Invalid iCase in ...'
-    call abend()
-  end if
-  call GA_Release(lg_S,ILO,IHI,JLO,JHI)
-  call mma_deallocate(idxG3)
-  call PSBMAT_FREEMEM(lg_S)
 
   bStat = GA_destroy(lg_BDER)
   bStat = GA_destroy(lg_SDER)

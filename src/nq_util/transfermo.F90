@@ -39,6 +39,4 @@ do iIrrep=0,mIrrep-1
   IOff2 = IOff2+mOrb(iIrrep)
 end do
 
-return
-
 end subroutine TransferMO

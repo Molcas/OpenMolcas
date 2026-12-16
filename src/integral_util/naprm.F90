@@ -192,6 +192,4 @@ end if
 
 if ((Nuclear_Model == Gaussian_Type) .or. (Nuclear_Model == mGaussian_Type)) call mma_deallocate(rKappa_mod)
 
-return
-
 end subroutine NAPrm

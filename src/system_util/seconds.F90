@@ -17,11 +17,9 @@ use Definitions, only: wp
 
 implicit none
 real(kind=wp) :: Seconds
-real(kind=wp) :: elapse, usercpu, syscpu
+real(kind=wp) :: elapse, syscpu, usercpu
 
 call timingc(elapse,usercpu,syscpu)
 Seconds = usercpu
-
-return
 
 end function Seconds

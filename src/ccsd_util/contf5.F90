@@ -152,6 +152,4 @@ if (myRank == idaabb) then
   !par
 end if
 
-return
-
 end subroutine contf5

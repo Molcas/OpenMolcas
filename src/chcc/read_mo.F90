@@ -39,6 +39,4 @@ call mo_transp(CMO%A0,CMO_t(:,1+nfro:nOrb),no,nv,ndel,nbas)
 
 call mma_deallocate(CMO_t)
 
-return
-
 end subroutine read_mo

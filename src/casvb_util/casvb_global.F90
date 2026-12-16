@@ -135,7 +135,7 @@ end type gjorb_type
 
 integer(kind=iwp), parameter :: lbuf = 512, max_rec = 5000, mxact_mo = 16, mxciobj = 20, mxdep = 200, mxfield = 500, mxfiles = 40, &
                                 mxfrag = 10, mxI = 20, mxirrep = 8, mxirrep_ci = 8, mxirrep_mo = 8, mxMs = 20, mxobj = 100, &
-                                mxopth = 10, mxops = 32, mxorb_cvb = 50, mxprm = 100, mxS = 20, mxstep = 200, mxstsy_ci = 8, &
+                                mxops = 32, mxopth = 10, mxorb_cvb = 50, mxprm = 100, mxS = 20, mxstep = 200, mxstsy_ci = 8, &
                                 mxstt_ci = 20, mxsyme = 32, mxunits = 8, nspinb = 7, nstackrep = 50
 
 integer(kind=iwp) :: i_dep_on_j(mxdep), i2s_fr(mxS,mxfrag), iact_mo(mxact_mo), iaddrm(mxfield), ibuf, ibuffer(lbuf), icase6, &
@@ -220,7 +220,7 @@ public :: aa1, aa2, absym, aikcof, alftol, ap, axc, bikcof, c, casvb_free, charo
           ixbpr, ixbpr1, izbuffer, izeta, j_dep_on_i, joffs, joptstep, jroot, kbasis, kbasiscvb, lbuf, lcalccivbs, lcalcevb, &
           lcalcsvb, lciweights, lenline, lfxvb, line, loopstep, loopstepmx, lstprm, lzrvb, max_rec, maxd, maxdav, maxize, mcore_c, &
           mcore_d, memplenty, mnion, mnion_fr, mustdeclare, mxact_mo, mxaobf, mxdav, mxdep, mxfield, mxfiles, mxfrag, mxI, mxion, &
-          mxion_fr, mxirrep, mxirrep_ci, mxirrep_mo, mxit, mxiter, mxMs, mxnvb, mxobj, mxopth, mxops, mxorb_cvb, mxprm, mxrhs, &
+          mxion_fr, mxirrep, mxirrep_ci, mxirrep_mo, mxit, mxiter, mxMs, mxnvb, mxobj, mxops, mxopth, mxorb_cvb, mxprm, mxrhs, &
           mxS, mxstep, mxstsy_ci, mxstt_ci, mxsyme, mxunits, n1a, n1b, n_2el, n_applyh, n_applyt, n_cihess, n_div, n_hess, n_iter, &
           n_orbhess, nact_mo, nalf, nalf_fr, nam1, naprodvb, nbas_mo, nbasf_mo, nbasi_mo, nbasisq_mo, nbassqf_mo, nbassqi_mo, &
           nbet, nbet_fr, nbm1, nbprodvb, nbuf, ncivb, ncnt, nconf, nconf_fr, nconfion_fr, nconstr, nda, nda_fr, ndb, ndb_fr, &
@@ -232,7 +232,7 @@ public :: aa1, aa2, absym, aikcof, alftol, ap, axc, bikcof, c, casvb_free, charo
           ograd, ogradp, orbfr_is_unit, orbinv, orbopt, orbs, orbstry, orththr, orththrdd, ovraa, ovraa_try, ovrab, ovrab_try, &
           owrk, owrk2, phato, phbto, phcto, plc_const, ploc, proj, projcas, projsym, recinp, recinp_old, recn, recn_jobiph, &
           recn_jobold, recn_oneint, recn_tmp01, recn_tmp02, recn_tmp03, recn_tmp04, recn_vbwfn, release, relorb, res, resthr, &
-          resthrdd, rhs, rhsp, savvb, savvbci, safety, sc, scalesmall, service, sgn, signtol, sij, singul, solp, solp_res, sorbs, &
+          resthrdd, rhs, rhsp, safety, savvb, savvbci, sc, scalesmall, service, sgn, signtol, sij, singul, solp, solp_res, sorbs, &
           span, spinb, spinbkw, sstruc, sstruc2, strtci, strtint, strtmo, strtvb, strucopt, svb, sxc, sym, symelm, tags, tconstr, &
           thresh_io, trprm, up2date, variat, vbdet, vec1, wdx, weight_c, weight_d, ww, ww_try, zzacclim, zzmax, zzmin, zzrejmax, &
           zzrejmin

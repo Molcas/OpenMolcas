@@ -12,13 +12,13 @@
 subroutine Dynamix(iReturn)
 
 #ifdef _HDF5_
-use mh5, only: mh5_put_dset, mh5_close_file
+use mh5, only: mh5_close_file, mh5_put_dset
 use Dynamix_Globals, only: dyn_etot, dyn_etot0, dyn_fileid, dyn_nh, dyn_vel, File_H5Res, lH5Restart
 #endif
-use Dynamix_Globals, only: DT, PIN, POUT, THERMO, TEMP, RESTART, VELO, nh, iQ1, iQ2, iX1, iX2, iVx1, iVx2, VelVer, VV_First, &
-                           VV_Second, Gromacs
+use Dynamix_Globals, only: DT, Gromacs, iQ1, iQ2, iVx1, iVx2, iX1, iX2, nh, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, &
+                           VV_First, VV_Second
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: auTokJ, auTofs, kBoltzmann, Zero, One, Three, Half
+use Constants, only: Zero, One, Three, Half, auTofs, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -30,9 +30,9 @@ logical(kind=iwp) :: Exists, Found, lHop
 character(len=16) :: StdIn
 character(len=15) :: caption
 character(len=8) :: ENV, JOB1, JOB2, Method
-real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
+real(kind=wp), allocatable :: Mass(:), pcoo(:,:), vel(:)
 character(len=2), allocatable :: atom(:)
-real(kind=wp), allocatable :: Mass(:), vel(:), pcoo(:,:)
+real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
 integer(kind=iwp), external :: AixRm, IsFreeUnit, IsStructure
 
 #include "warnings.h"
@@ -151,7 +151,7 @@ if (.not. Found) then
     val = Zero
     buffer = Zero
 
-    write(u6,'(5X,A,T55)') 'The initial velocities (bohr/au) are taken '
+    write(u6,'(5X,A,T55)') 'The initial velocities (bohr/au) are taken'
     write(u6,'(5X,A,f9.2,A)') 'from a Boltzmann distribution at',TEMP,' kelvin'
 
     call getSeed(iseed)
@@ -215,9 +215,7 @@ if (.not. Found) then
   call mma_deallocate(atom)
   call mma_deallocate(Mass)
   call mma_deallocate(vel)
-  if ((POUT /= 0) .or. (PIN /= natom*3)) then
-    call mma_deallocate(pcoo)
-  end if
+  if ((POUT /= 0) .or. (PIN /= natom*3)) call mma_deallocate(pcoo)
 end if
 
 ! Execute the tasks
@@ -348,14 +346,10 @@ call mh5_close_file(dyn_fileid)
 if ((IsStructure() == 1) .and. (irc == 0)) then
   MxItr = 0
   call get_environment_variable('MOLCAS_MAXITER',ENV)
-  if (ENV /= ' ') then
-    read(ENV,*) MxItr
-  end if
+  if (ENV /= '') read(ENV,*) MxItr
   Itr = 1
   call get_environment_variable('MOLCAS_ITER',ENV)
-  if (ENV /= ' ') then
-    read(ENV,*) Itr
-  end if
+  if (ENV /= '') read(ENV,*) Itr
   if (Itr < MxItr) then
     iReturn = _RC_CONTINUE_LOOP_
   else
@@ -364,7 +358,5 @@ if ((IsStructure() == 1) .and. (irc == 0)) then
 else
   iReturn = irc
 end if
-
-return
 
 end subroutine Dynamix

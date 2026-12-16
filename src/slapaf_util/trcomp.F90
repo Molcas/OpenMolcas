@@ -28,6 +28,4 @@ do iX=1,nX
   end if
 end do
 
-return
-
 end subroutine TRComp

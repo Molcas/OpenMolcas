@@ -11,7 +11,7 @@
 
 subroutine gugadrt_active_drt()
 
-use gugadrt_global, only: iseg_sta, iseg_downwei, jpad_upwei, jd, jj, js, jt, jv, logic_mr, logic_mrelcas, max_node, mxnode, &
+use gugadrt_global, only: iseg_downwei, iseg_sta, jd, jj, jpad_upwei, js, jt, jv, logic_mr, logic_mrelcas, max_node, mxnode, &
                           nci_dim, ng_sm, no, norb_act, norb_inn, nu_ad, nu_ae
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
@@ -20,7 +20,7 @@ implicit none
 integer(kind=iwp) :: i, im, indd, iseg_dim(25), jde, jdim, jdn, jds, jji, jp, jpe, jpn, jsim, jtim, ndd, ndi, ndim
 integer(kind=iwp), allocatable :: iin(:)
 
-iseg_dim = 0
+iseg_dim(:) = 0
 nci_dim = 0
 if (norb_act == 0) then
   !====================  norb_act=0 ========================
@@ -187,7 +187,5 @@ do i=18,25
 end do
 write(u6,'(5x,a,1x,i12)') 'num. of singlet coupled doubles:',ndim
 write(u6,*) '-----------------------------------------------'
-
-return
 
 end subroutine gugadrt_active_drt

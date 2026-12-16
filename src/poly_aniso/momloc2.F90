@@ -12,6 +12,7 @@
 subroutine momloc2(N,NL,nneq,neq,neqv,r_rot,nsites,nexch,W,Z,dipexch,s_exch,dipso,s_so)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, gElectron
 use Definitions, only: wp, iwp, u6
@@ -53,7 +54,7 @@ call mma_allocate(W_c,N,'ZEEM_W_c')
 
 ! initialisations:
 isite = 0
-nind = 0
+nind(:,:) = 0
 do i=1,nneq
   do j=1,neq(i)
     isite = isite+1
@@ -62,13 +63,13 @@ do i=1,nneq
   end do
 end do
 isite = 0
-icod = 0
+icod(:) = 0
 icod(1) = 1
 do i=2,nsites
   isite = nind(i-1,1)
   icod(i) = icod(i-1)*nexch(isite)
 end do
-ib = 0
+ib(:,:) = 0
 do i=1,N
   j = i-1
   do isite=1,nsites
@@ -231,7 +232,5 @@ call mma_deallocate(RWORK)
 call mma_deallocate(HZEE)
 call mma_deallocate(WORK)
 call mma_deallocate(W_c)
-
-return
 
 end subroutine momloc2

@@ -34,6 +34,4 @@ do i=1,nBas
   end do
 end do
 
-return
-
 end subroutine Get_OCOF

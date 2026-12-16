@@ -24,6 +24,4 @@ inp = luinp
 call rdline_init_cvb(variat)
 call loopcntr_init_cvb(1,.false.)
 
-return
-
 end subroutine parse_init_cvb

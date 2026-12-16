@@ -50,9 +50,7 @@ character(len=*), parameter :: SecNam = 'Cho_SOSmp2_Drv'
 #ifdef _DEBUGPRINT_
 Verbose = .true.
 #endif
-if (Verbose) then
-  call CWTime(CPUTot1,WallTot1)
-end if
+if (Verbose) call CWTime(CPUTot1,WallTot1)
 
 ! Initializations.
 ! ----------------
@@ -61,9 +59,7 @@ irc = 0
 
 EMP2 = Zero
 
-if (Verbose) then
-  call CWTime(CPUIni1,WallIni1)
-end if
+if (Verbose) call CWTime(CPUIni1,WallIni1)
 
 Dum = Chk_Mem_ChoMP2
 
@@ -97,9 +93,7 @@ end if
 ! Compute also the (ai|ai)^2 diagonal here.
 ! ----------------------------------------------------------
 
-if (Verbose) then
-  call CWTime(CPUTra1,WallTra1)
-end if
+if (Verbose) call CWTime(CPUTra1,WallTra1)
 lDiag = nT1am(1)
 do iSym=2,nSym
   lDiag = lDiag+nT1am(iSym)
@@ -145,9 +139,7 @@ NumCho(1:nSym) = nMP2Vec(1:nSym)
 ! Set number of vectors to be used in energy calculation.
 ! -------------------------------------------------------
 
-if (Verbose) then
-  call CWTime(CPUDec1,WallDec1)
-end if
+if (Verbose) call CWTime(CPUDec1,WallDec1)
 Delete = Delete_def ! delete transf. vector files after dec.
 call Cho_SOSmp2_DecDrv(irc,Delete,Diag)
 if (irc /= 0) then
@@ -163,9 +155,7 @@ call mma_deallocate(Diag)
 ! Compute SOS-MP2 energy correction.
 ! ----------------------------------
 
-if (Verbose) then
-  call CWTime(CPUEnr1,WallEnr1)
-end if
+if (Verbose) call CWTime(CPUEnr1,WallEnr1)
 Delete = Delete_def
 call Cho_SOSmp2_Energy(irc,EMP2,EOcc,EVir,Delete)
 if (irc /= 0) then
@@ -182,8 +172,6 @@ end if
 ! -----
 
 call finalize()
-
-return
 
 contains
 

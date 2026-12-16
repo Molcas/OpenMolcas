@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_ZeroDiag_Rst(Diag,iSym,iABG)
-!
 ! Purpose: zero diagonal element iABG (in global diagonal, rs1).
 !          For serial runs, this is trivial. For parallel runs, we
 !          need first to figure out if the treated diagonal element

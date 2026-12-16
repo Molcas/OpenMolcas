@@ -18,8 +18,8 @@ subroutine UnCompress(ArrayIn,ArrayOut,idsym)
 
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nB, nDens, nDensC
-use Orbital_Spaces, only: nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRS3
+use Orbital_Spaces, only: nSym
+use MCLR_RAS, only: Orb_Type
 use input_mclr, only: nBas, nOrb, TimeDep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -45,29 +45,9 @@ do iSym=1,nSym
   do jSym=1,nSym
     if (Mul(iSym,jSym) == dSym) then
       do jBas=1,Bas(jSym)
-        if (jBas <= nIsh(jsym)) then
-          jT = 0
-        else if (jBas <= nIsh(jsym)+nRs1(jsym)) then
-          jT = 1
-        else if (jBas <= nIsh(jsym)+nRs1(jsym)+nRs2(jsym)) then
-          jT = 2
-        else if (jBas <= nIsh(jsym)+nRs1(jsym)+nRs2(jsym)+nRs3(jsym)) then
-          jT = 3
-        else
-          jT = 4
-        end if
+        jT = Orb_Type(jSym,jBas)
         do iBas=1,nOrb(iSym)
-          if (iBas <= nIsh(isym)) then
-            iT = 0
-          else if (iBas <= nIsh(isym)+nRs1(isym)) then
-            iT = 1
-          else if (iBas <= nIsh(isym)+nRs1(isym)+nRs2(isym)) then
-            iT = 2
-          else if (iBas <= nIsh(isym)+nRs1(isym)+nRs2(isym)+nRs3(isym)) then
-            iT = 3
-          else
-            iT = 4
-          end if
+          iT = Orb_Type(iSym,iBas)
           if (Timedep) then
             if (iT /= jT) then
               indexC = indexc+1

@@ -29,6 +29,7 @@ set (sources
      def_subblocke.F90
      def_tcvx.F90
      exch.F90
+     exch_hook_mod.F90
      filler.F90
      get_nvnode.F90
      intgrl.F90
@@ -58,7 +59,7 @@ set (sources
      tractl.F90
      trafo.F90
      transform_procedures.F90
-     transp_MOs.F90
+     transp_mos.F90
      tratoc.F90
 )
 

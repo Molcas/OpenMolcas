@@ -20,15 +20,14 @@ subroutine get_hcsf()
 !
 !***********************************************************************
 
-use rhodyn_data, only: flag_so, H_CSF, HTOT_CSF, HTOTRE_CSF, ipglob, ispin, N, nconf, nconftot, prep_fhi, prep_fhr, threshold, &
-                       V_CSF
-use rhodyn_utils, only: dashes, check_hermicity
+use rhodyn_data, only: flag_so, H_CSF, HTOT_CSF, HTOTRE_CSF, ipglob, ispin, N, nconf, nconftot, prep_fhi, prep_fhr, threshold, V_CSF
+use rhodyn_utils, only: check_hermicity, dashes
 use mh5, only: mh5_put_dset
 use Constants, only: Zero, cZero
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, j, k, l, ii, jj, kk
+integer(kind=iwp) :: i, ii, j, jj, k, kk, l
 
 ! Construct the Hamiltonian matrix H(RASSCF) in CSF basis include all
 ! spin manifolds to HTOTRE_CSF
@@ -75,9 +74,9 @@ HTOT_CSF(:,:) = cZero
 ! Computing the total Hamiltonian H(RASSCF)+H(SO) in CSF basis
 ! to HTOT_CSF
 if (.not. flag_so) then
-  HTOT_CSF(:,:) = HTOTRE_CSF
+  HTOT_CSF(:,:) = HTOTRE_CSF(:,:)
 else
-  HTOT_CSF(:,:) = HTOTRE_CSF+V_CSF
+  HTOT_CSF(:,:) = HTOTRE_CSF(:,:)+V_CSF(:,:)
 end if
 if (ipglob > 2) write(u6,*) 'end constructing full Hamiltonian'
 

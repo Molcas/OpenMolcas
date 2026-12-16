@@ -50,6 +50,4 @@ end do
 call priwel(k,alpha,beta,r0,a,gri,nZeta,isum,grin)
 !call RecPrt('Internal well integrals',' ',gri,nZeta,isum)
 
-return
-
 end subroutine Rowel

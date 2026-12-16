@@ -24,9 +24,9 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: CLag(nConf,nState)
 real(kind=wp), intent(in) :: DRDM(*), SLag(*), EINACT
-real(kind=wp), allocatable :: CI1(:), CI2(:)
-real(kind=wp) :: Scal
 integer(kind=iwp) :: iStat, jStat
+real(kind=wp) :: Scal
+real(kind=wp), allocatable :: CI1(:), CI2(:)
 
 ! DRDM
 call mma_allocate(CI1,nConf,Label='CI1')
@@ -64,7 +64,5 @@ end do
 
 call mma_deallocate(CI1)
 call mma_deallocate(CI2)
-
-return
 
 end subroutine CLagEigT

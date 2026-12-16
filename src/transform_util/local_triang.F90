@@ -37,6 +37,4 @@ do i=2,nRow
   iTo = iTo+i
 end do
 
-return
-
 end subroutine Local_Triang

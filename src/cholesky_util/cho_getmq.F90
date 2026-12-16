@@ -86,6 +86,4 @@ end do
 
 call mma_deallocate(kOff_Shp)
 
-return
-
 end subroutine Cho_GetMQ

@@ -19,7 +19,7 @@ integer(kind=iwp), intent(in) :: nH, nTempMagn
 real(kind=wp), intent(in) :: H(nH), TempMagn(nTempMagn), MHcalc(nH,nTempMagn), MHexp(nH,nTempMagn)
 integer(kind=iwp) :: file_number, file_size, iErr, ifilenumber, iH, iTempMagn, Length, LuData, LuPlt
 real(kind=wp) :: gnuplot_version, hmax, hmin, MHmax, MHmax_calc, MHmax_exp, MHmin, MHmin_calc, MHmin_exp
-logical(kind=iwp) :: file_exist, is_file_open, execute_gnuplot_cmd
+logical(kind=iwp) :: execute_gnuplot_cmd, file_exist, is_file_open
 character(len=1023) :: gnuplot_CMD, realname_dat, realname_eps, realname_plt, realname_png
 character(len=300) :: cdummy, datafile, epsfile, imagefile, line1, line2, plotfile
 integer(kind=iwp), external :: AixRm, IsFreeUnit
@@ -60,9 +60,9 @@ end do
 #endif
 
 ! generate the GNUPLOT script in the $WorkDir
-line1 = ' '
-line2 = ' '
-gnuplot_CMD = ' '
+line1 = ''
+line2 = ''
+gnuplot_CMD = ''
 file_exist = .false.
 is_file_open = .false.
 file_size = 0
@@ -259,7 +259,7 @@ do iTempMagn=1,nTempMagn
   if (gnuplot_version < Five) then
     !===  GNUPLOT VERSION 4 and below ==>>  generate EPS
     write(LuPlt,'(A)') 'set terminal postscript eps enhanced color  size 3.0, 2.0 font "arial, 10"'
-    write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'" '
+    write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'"'
     write(LuPlt,'(A)') 'set grid'
     write(LuPlt,'(A)')
     write(LuPlt,'(A)') '# Axes'
@@ -293,7 +293,7 @@ do iTempMagn=1,nTempMagn
   else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
     !===  GNUPLOT VERSION 5 and above ==>>  generate PNG
     write(LuPlt,'(A)') 'set terminal pngcairo transparent enhanced font "arial,10" fontscale 4.0 size 1800, 1200'
-    write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'" '
+    write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'"'
     write(LuPlt,'(A)') 'set grid'
     write(LuPlt,'(A)')
     write(LuPlt,'(A)') '# Axes'
@@ -381,7 +381,5 @@ do iTempMagn=1,nTempMagn
   end if
 
 end do ! iTempMagn
-
-return
 
 end subroutine plot_MH_with_Exp

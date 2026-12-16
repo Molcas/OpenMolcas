@@ -18,7 +18,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(out) :: Mass(natom)
-integer(kind=iwp) :: matom, i, Iso
+integer(kind=iwp) :: i, Iso, matom
 character(len=2), allocatable :: atom(:)
 
 call mma_allocate(atom,natom)

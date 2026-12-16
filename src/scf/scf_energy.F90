@@ -56,6 +56,4 @@ call mma_deallocate(XCf)
 
 call EneClc(E1_,E2_,EV)
 
-return
-
 end subroutine SCF_Energy

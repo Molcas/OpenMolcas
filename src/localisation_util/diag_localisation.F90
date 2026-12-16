@@ -43,7 +43,7 @@ if (iErr /= 0) then
   call SysAbendMsg(SecNam,'Error in xEigen',' ')
 end if
 
-if (iGetVecs /= 0) A(:,:) = Vecs
+if (iGetVecs /= 0) A(:,:) = Vecs(:,:)
 
 call mma_deallocate(Vecs)
 

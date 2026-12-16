@@ -76,7 +76,7 @@ do i=1,nFreq
   VibT(i) = Freq(i)/rk
   ZPVE = ZPVE+Freq(i)*Half
 end do
-write(u6,'(A)') ' Vibrational temperature (K): '
+write(u6,'(A)') ' Vibrational temperature (K):'
 do i=1,nFreq,5
   if (i <= (nFreq-4)) write(u6,'(1X,5F9.2)') VibT(i:i+4)
   if (i == (nFreq-3)) write(u6,'(1X,4F9.2)') VibT(i:i+3)
@@ -97,7 +97,5 @@ call Add_Info('ENTROPY_TOTAL',S_Tot,nUserPT,2)
 call Add_Info('GIBBS_TOTAL',G_Sum,nUserPT,5)
 call mma_deallocate(Freq)
 call mma_deallocate(VibT)
-
-return
 
 end subroutine ThermoChem_

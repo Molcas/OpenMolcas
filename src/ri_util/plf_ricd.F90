@@ -133,6 +133,5 @@ call RecPrt('TInt','(45G8.2)',TInt,nTInt,mTInt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PLF_RICD

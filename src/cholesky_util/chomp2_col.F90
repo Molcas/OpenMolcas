@@ -15,7 +15,6 @@ subroutine ChoMP2_Col( &
 #                     define _CALLING_
 #                     include "cdcol_interface.fh"
                      )
-!
 ! Thomas Bondo Pedersen, Dec. 2007.
 !
 ! Purpose: compute specified (ai|bj) or MP2 amplitude columns.

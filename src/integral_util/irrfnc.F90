@@ -38,6 +38,4 @@ do i=1,nIrrep
 end do
 IrrFnc = iNew(iTest,nIrrep)-1
 
-return
-
 end function IrrFnc

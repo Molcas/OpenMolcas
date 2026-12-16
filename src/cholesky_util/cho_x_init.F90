@@ -56,10 +56,10 @@ subroutine Cho_X_Init(irc,BufFrac)
 
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par
-use Cholesky, only: BkmThr, BkmVec, Cho_AdrVec, Cho_Fake_Par, Cho_IOVec, ChoIniCheck, Cho_Real_Par, iBas, iBasSh, iiBstRSh, &
+use Cholesky, only: BkmThr, BkmVec, Cho_AdrVec, Cho_Fake_Par, Cho_IOVec, Cho_Real_Par, ChoIniCheck, iBas, iBasSh, iiBstRSh, &
                     iiBstRSh_Hidden, IndRed, IndRed_Hidden, IndRSh, IndRSh_Hidden, IPRINT, iRS2F, iShlSO, iSOShl, iSP2F, LuCho, &
                     LuMap, LuPri, LuRed, LuRst, MaxRed, MaxVec, mmBstRT, Mx2Sh, MxOrSh, MySP, N1_VecRd, N2_VecRd, n_MySP, nBas, &
-                    nBasSh, nBasT, nBstSh, nCol_BkmThr, nCol_BkmVec, nDGM_call, nDimRS, nnBstRSh, nnBstRSh_Hidden, nnBstR, &
+                    nBasSh, nBasT, nBstSh, nCol_BkmThr, nCol_BkmVec, nDGM_call, nDimRS, nnBstR, nnBstRSh, nnBstRSh_Hidden, &
                     nnBstRT, nnShl, nnShl_SP, nnShl_Tot, nRow_BkmThr, nRow_BkmVec, nShell, nSym, nSys_call, NumCho, NumChT, &
                     RUN_EXTERNAL, RUN_MODE
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -277,7 +277,7 @@ IndRSh => IndRSh_Hidden
 call Cho_RstD_GetInd2()
 
 call mma_allocate(iSP2F,nnShl,Label='iSP2F')
-call Cho_RstD_GetInd3(iSP2F,size(iSP2F))
+call Cho_RstD_GetInd3(iSP2F,size(iSP2F,kind=iwp))
 
 ! Allocate and read bookmarks (if available on runfile).
 ! ------------------------------------------------------
@@ -298,9 +298,9 @@ else
   call mma_deallocate(BkmDim)
   if ((nRow_BkmVec > 0) .and. (nCol_BkmVec > 0) .and. (nRow_BkmThr > 0) .and. (nCol_BkmThr > 0)) then
     call mma_allocate(BkmVec,nRow_BkmVec,nCol_BkmVec,Label='BkmVec')
-    call Get_iArray('Cholesky BkmVec',BkmVec,size(BkmVec))
+    call Get_iArray('Cholesky BkmVec',BkmVec,size(BkmVec,kind=iwp))
     call mma_allocate(BkmThr,nRow_BkmThr,nCol_BkmThr,Label='BkmThr')
-    call Get_dArray('Cholesky BkmThr',BkmThr,size(BkmThr))
+    call Get_dArray('Cholesky BkmThr',BkmThr,size(BkmThr,kind=iwp))
   else
     nRow_BkmVec = 0
     nCol_BkmVec = 0

@@ -15,7 +15,7 @@ use espf_global, only: MxExtPotComp
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
-use Symmetry_Info, only: VarR, VarT, Symmetry_Info_Dmp
+use Symmetry_Info, only: Symmetry_Info_Dmp, VarR, VarT
 use Data_Structures, only: Alloc1DArray_Type, Alloc2DArray_Type, Alloc4DArray_Type
 use NAC, only: isNAC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -135,7 +135,7 @@ else
       call mma_allocate(H,nSize,label='H')
       iComp = 1
       iSyLbl = 1
-      Label = 'OneHam  '
+      Label = 'OneHam'
       iRc = -1
       iOpt = ibset(0,sOpSiz)
       call iRdOne(iRc,iOpt,Label,iComp,idum,iSyLbl)
@@ -214,6 +214,5 @@ end if
 if (Close_Seward) call ClsSew()
 
 iReturn = 0
-return
 
 end subroutine espf

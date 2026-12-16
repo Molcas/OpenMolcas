@@ -22,7 +22,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NN
 real(kind=wp), intent(inout) :: A(NN,NN)
 integer(kind=iwp) :: I, IDXPIV, IP, J, K, KP, KP1, N, NM1
-real(kind=wp) :: BIG, EM, PIVOT, ROWNRM, SCALES(200), RSIZE
+real(kind=wp) :: BIG, EM, PIVOT, ROWNRM, RSIZE, SCALES(200)
 
 N = NN
 IDXPIV = 0 ! dummy initialize
@@ -75,7 +75,5 @@ do K=1,NM1
 end do
 KP = IPS(N)
 if (A(KP,N) == 0) call SING(2)
-
-return
 
 end subroutine DECOMP

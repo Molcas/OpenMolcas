@@ -16,6 +16,7 @@ subroutine Mk_FockMO(O,S,nOTSD,C,nC,FockMO,nFockMO,nD,iOpt)
 
 use Index_Functions, only: nTri_Elem
 use InfSCF, only: iDisk, MapDns, MaxBas, nBas, nBO, nBT, nFro, nnFr, nOcc, nOrb, nSym, OrbType, TwoHam, Vxc
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -40,8 +41,8 @@ if (jDT < 0) then
   call mma_allocate(AuxT,nOTSD,nD,Label='AuxT')
   call mma_allocate(AuxV,nOTSD,nD,Label='AuxV')
 
-  call RWDTG(-jDT,AuxT,nOTSD*nD,'R','TWOHAM',iDisk,size(iDisk,1))
-  call RWDTG(-jDT,AuxV,nOTSD*nD,'R','dVxcdR',iDisk,size(iDisk,1))
+  call RWDTG(-jDT,AuxT,nOTSD*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+  call RWDTG(-jDT,AuxV,nOTSD*nD,'R','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
 
   T(1:nOTSD,1:nD) => AuxT(:,:)
   V(1:nOTSD,1:nD) => AuxV(:,:)

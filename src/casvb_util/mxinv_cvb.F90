@@ -14,6 +14,8 @@
 
 subroutine mxinv_cvb(a,n)
 
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dgetrf_, dgetri_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -26,7 +28,6 @@ real(kind=wp) :: rms
 integer(kind=iwp), allocatable :: itmp(:)
 real(kind=wp), allocatable :: tmp1(:,:), tmp2(:,:)
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
-real(kind=wp), external :: ddot_
 
 call mma_allocate(tmp1,n,n,label='tmp1')
 call mma_allocate(tmp2,n,n,label='tmp2')
@@ -67,7 +68,5 @@ a(:,:) = tmp1(:,:)
 call mma_deallocate(tmp1)
 call mma_deallocate(tmp2)
 call mma_deallocate(itmp)
-
-return
 
 end subroutine mxinv_cvb

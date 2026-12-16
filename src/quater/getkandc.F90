@@ -33,13 +33,13 @@
 subroutine GetKandC(U1,U2,V1,V2,K,C)
 
 use Quater_globals, only: debug
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, u6
 
 implicit none
 real(kind=wp), intent(in) :: U1(3), U2(3), V1(3), V2(3)
 real(kind=wp), intent(out) :: K(3), C
 real(kind=wp) :: T1(3), T2(3)
-real(kind=wp), external :: ddot_
 
 T1(:) = V1(:)-U1(:)     ! T1 = V1-U1
 T2(:) = V2(:)-U2(:)     ! T2 = V2-U2
@@ -52,7 +52,5 @@ if (debug) then
   call RecPrt('K',' ',K,3,1)
   write(u6,*) 'C',C
 end if
-
-return ! K and C
 
 end subroutine GetKandC

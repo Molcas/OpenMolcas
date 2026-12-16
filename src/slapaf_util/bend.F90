@@ -127,6 +127,4 @@ if (ldB) then
 
 end if
 
-return
-
 end subroutine Bend

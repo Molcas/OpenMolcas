@@ -58,6 +58,4 @@ end do
 call mma_deallocate(CentMass)
 call mma_deallocate(AtoB)
 
-return
-
 end subroutine Get_Mass

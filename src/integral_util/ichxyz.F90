@@ -26,6 +26,4 @@ do iCar=1,3
   if (Coord(iCar) /= Zero) iChxyz = iChxyz+iChCar(iCar)
 end do
 
-return
-
 end function iChxyz

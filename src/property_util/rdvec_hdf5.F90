@@ -48,28 +48,28 @@ real(kind=wp), intent(_OUT_) :: CMO(*), Occ(*), Ene(*)
 integer(kind=iwp), intent(_OUT_) :: Ind(*)
 #ifdef _HDF5_
 integer(kind=iwp) :: Beta, nB
-character(len=128) :: DataSet, su, sl
-character(len=1), allocatable :: typestring(:)
+character(len=128) :: DataSet, sl, su
+character, allocatable :: typestring(:)
 
 Beta = 0
 su = ''
 sl = ''
-if (index(Label,'A') > 0) then
+if (index(Label,'A',kind=iwp) > 0) then
   Beta = -1
   su = 'ALPHA_'
-  sl = 'alpha '
+  sl = 'alpha'
 end if
-if (index(Label,'B') > 0) then
+if (index(Label,'B',kind=iwp) > 0) then
   if (Beta /= 0) then
     write(u6,*)
     call AbEnd()
   end if
   Beta = 1
   su = 'BETA_'
-  sl = 'beta '
+  sl = 'beta'
 end if
 
-if (index(Label,'E') > 0) then
+if (index(Label,'E',kind=iwp) > 0) then
   DataSet = 'MO_'//trim(su)//'ENERGIES'
   if (mh5_exists_dset(fileid,DataSet)) then
     call mh5_fetch_dset(fileid,DataSet,Ene)
@@ -79,7 +79,7 @@ if (index(Label,'E') > 0) then
   end if
 end if
 
-if (index(Label,'O') > 0) then
+if (index(Label,'O',kind=iwp) > 0) then
   DataSet = 'MO_'//trim(su)//'OCCUPATIONS'
   if (mh5_exists_dset(fileid,DataSet)) then
     call mh5_fetch_dset(fileid,DataSet,Occ)
@@ -89,7 +89,7 @@ if (index(Label,'O') > 0) then
   end if
 end if
 
-if (index(Label,'C') > 0) then
+if (index(Label,'C',kind=iwp) > 0) then
   DataSet = 'MO_'//trim(su)//'VECTORS'
   if (mh5_exists_dset(fileid,DataSet)) then
     call mh5_fetch_dset(fileid,DataSet,CMO)
@@ -99,7 +99,7 @@ if (index(Label,'C') > 0) then
   end if
 end if
 
-if (index(Label,'I') > 0) then
+if (index(Label,'I',kind=iwp) > 0) then
   nB = sum(nBas)
   call mma_allocate(typestring,nB)
   DataSet = 'MO_'//trim(su)//'TYPEINDICES'
@@ -124,7 +124,6 @@ unused_var(Ind(1))
 call WarningMessage(2,'Calling RdVec_HDF5, but HDF5 is disabled')
 call AbEnd()
 
-return
 #endif
 
 end subroutine RdVec_HDF5

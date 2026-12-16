@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CD_InCore_1(X,n,Vec,MxVec,NumCho,Thr,ThrNeg,ThrFail,irc)
-!
 ! Thomas Bondo Pedersen, October 2004.
 !
 ! Purpose: Cholesky decompose the n-by-n matrix X.

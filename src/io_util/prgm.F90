@@ -30,10 +30,10 @@ private
 
 type(FileEntry) :: FileTable(MaxFileEntries)
 integer(kind=iwp) :: nFileTable = 0
-character(len=LenFileName) :: WorkDir = '', FastDir = '', Project = 'Noname', StatusFile = ''
+character(len=LenFileName) :: FastDir = '', Project = 'Noname', StatusFile = '', WorkDir = ''
 character(len=16) :: SlaveDir = '', SubDir = ''
 
-public :: PrgmInitC, PrgmFree, PrgmTranslate_Mod, SetSubDir
+public :: PrgmFree, PrgmInitC, PrgmTranslate_Mod, SetSubDir
 #ifndef _GA_
 public :: IsInMem
 #endif
@@ -63,14 +63,14 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
   integer(kind=iwp), intent(in) :: l1, Par
   character(len=*), intent(out) :: OutStr
   integer(kind=iwp), intent(out) :: l2
-  integer(kind=iwp) :: Num, Loc
+  integer(kind=iwp) :: Loc, Num
   logical(kind=iwp) :: Found, Lustre
   character(len=len(InStr)) :: Input
-  character(len=LenFileName) :: WD, Ext
+  character(len=LenFileName) :: Ext, WD
   unused_var(l1)
   Lustre = .false.
   Input = InStr
-  Loc = index(Input,char(0))
+  Loc = index(Input,char(0),kind=iwp)
   if (Loc > 0) Input(Loc:) = ''
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Translating ',trim(Input)
@@ -114,11 +114,11 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
       end select
       ! add "extension" to multi files
       if (FileTable(Num)%Multi == MULTI_APPEND) then
-        Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
+        Ext = Input(len_trim(FileTable(Num)%Shortname,kind=iwp)+1:)
         OutStr = trim(OutStr)//Ext
       else if (FileTable(Num)%Multi == MULTI_INSERT) then
-        Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
-        Loc = index(OutStr,'.',back=.true.)
+        Ext = Input(len_trim(FileTable(Num)%Shortname,kind=iwp)+1:)
+        Loc = index(OutStr,'.',back=.true.,kind=iwp)
         OutStr = ReplaceSubstr(OutStr,Loc,Loc,trim(Ext)//'.')
       end if
     else if ((Num < 0) .and. (Input == 'status')) then
@@ -134,7 +134,7 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
       OutStr = JoinPath(trim(WD)//SubDir,Input)
     end if
   end if
-  l2 = len_trim(OutStr)
+  l2 = len_trim(OutStr,kind=iwp)
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Output: ',trim(OutStr)
 # endif
@@ -149,7 +149,7 @@ end subroutine SetSubDir
 function IsInMem(Filename)
   integer(kind=iwp) :: IsInMem
   character(len=*), intent(in) :: Filename
-  unused_var(len(Filename)) ! GCC 4.8 doesn't like just "unused_var(Filename)" here
+  unused_var(len(Filename,kind=iwp)) ! GCC 4.8 doesn't like just "unused_var(Filename)" here
   ! since FiM is not in OpenMolcas, always return 0
   IsInMem = 0
 end function IsInMem
@@ -164,15 +164,15 @@ function FindFile(Short,Table,Exact)
   character(len=*), intent(in) :: Short
   type(FileEntry), intent(in) :: Table(:)
   logical(kind=iwp), intent(in), optional :: Exact
-  logical(kind=iwp) :: FindExact
   integer(kind=iwp) :: i, L
+  logical(kind=iwp) :: FindExact
   FindFile = 0
   if (present(Exact)) then
     FindExact = Exact
   else
     FindExact = .false.
   end if
-  do i=1,size(Table)
+  do i=1,size(Table,kind=iwp)
     ! an entry matches not only if it's equal, also if
     ! the beginning matches and it is a "multi" file
     if (FindExact) then
@@ -182,8 +182,8 @@ function FindFile(Short,Table,Exact)
       end if
     else
       ! prefix test (index() would search the whole of Short for every entry)
-      L = len_trim(Table(i)%Shortname)
-      if (L > len(Short)) cycle
+      L = len_trim(Table(i)%Shortname,kind=iwp)
+      if (L > len(Short,kind=iwp)) cycle
       if (Short(1:L) == Table(i)%Shortname(1:L)) then
         if ((trim(Short) == trim(Table(i)%Shortname)) .or. (Table(i)%Multi /= MULTI_NONE)) then
           FindFile = i
@@ -230,7 +230,7 @@ function ExpandVars(String,WD)
       Ini = i
       Fin = LEV
       do j=i+1,LEV
-        if (index(' $/.',ExpandVars(j:j)) /= 0) then
+        if (index(' $/.',ExpandVars(j:j),kind=iwp) /= 0) then
           Fin = j-1
           exit
         end if
@@ -250,7 +250,7 @@ function ExpandVars(String,WD)
       end select
       ExpandVars = ReplaceSubstr(ExpandVars,Ini,Fin,trim(Val))
       ! update the index to continue
-      i = Ini+len_trim(Val)-1
+      i = Ini+len_trim(Val,kind=iwp)-1
     end if
   end do
 end function ExpandVars
@@ -266,8 +266,8 @@ function ReplaceSubstr(String,Ini,Fin,Repl)
   integer(kind=iwp), intent(in) :: Ini, Fin
   integer(kind=iwp) :: i, j
   ! make sure the indices are within limits
-  i = min(max(1,Ini),len(String))
-  j = min(max(1,Fin),len(String))
+  i = min(max(1,Ini),len(String,kind=iwp))
+  j = min(max(1,Fin),len(String,kind=iwp))
   j = max(i,j)
   ReplaceSubstr = trim(String(:i-1)//Repl//String(j+1:))
 end function ReplaceSubstr
@@ -281,9 +281,9 @@ function JoinPath(A,B)
 # endif
   character(len=*), intent(in) :: A, B
   character, parameter :: PathSep = '/'
-  if (len_trim(A) == 0) then
+  if (len_trim(A,kind=iwp) == 0) then
     JoinPath = trim(B)
-  else if (len_trim(B) == 0) then
+  else if (len_trim(B,kind=iwp) == 0) then
     JoinPath = trim(A)
   else
     JoinPath = trim(A)//PathSep//trim(B)

@@ -41,7 +41,7 @@ function iMostAbundantIsotope(Z)
 !                                                                      *
 !***********************************************************************
 
-use isotopes, only: Initialize_Isotopes, ElementList, MaxAtomNum
+use isotopes, only: ElementList, Initialize_Isotopes, MaxAtomNum
 use Definitions, only: iwp, u6
 
 implicit none
@@ -70,7 +70,5 @@ end if
 ! Done.                                                                *
 !----------------------------------------------------------------------*
 iMostAbundantIsotope = A
-
-return
 
 end function iMostAbundantIsotope

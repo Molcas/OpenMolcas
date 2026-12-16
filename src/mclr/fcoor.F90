@@ -45,7 +45,7 @@ do iCnttp=1,nCnttp
     do iCo=0,nIrrep/dc(mdc)%nStab-1
       kop = dc(mdc)%iCoSet(iCo,0)
       call OA(kOp,A,B)
-      ii = nint(dbsc(icnttp)%Charge)
+      ii = nint(dbsc(icnttp)%Charge,kind=iwp)
       Lab = dc(mdc)%LblCnt(1:LenIn)
       call setLab(Lab,ico)
       write(LUT,'(1X,A,1X,3F20.10,1X,I3)') Lab,B(1:3),ii

@@ -35,8 +35,8 @@ subroutine IniCho_RI(nSkal,nVec_Aux,nIrrep,iTOffs,iShij,nShij)
 use Index_Functions, only: iTri
 use RICD_Info, only: Thrshld_CD
 use Para_Info, only: Is_Real_Par
-use Cholesky, only: Cho_DecAlg, CHO_FAKE_PAR, Cho_Real_Par, IfcSew, InfRed, InfVec, IPRINT, iSP2F, MaxRed, MaxVec, nnShl, NumCho, &
-                    nShell, nSym, RUN_EXTERNAL, RUN_MODE, ThrCom, XnPass
+use Cholesky, only: Cho_DecAlg, CHO_FAKE_PAR, Cho_Real_Par, IfcSew, InfRed, InfVec, IPRINT, iSP2F, MaxRed, MaxVec, nnShl, nShell, &
+                    nSym, NumCho, RUN_EXTERNAL, RUN_MODE, ThrCom, XnPass
 #ifdef _MOLCAS_MPP_
 use Cholesky, only: myNumCho, NumCho_G
 #endif
@@ -154,7 +154,7 @@ call IniCho_RI_Xtras(iTOffs,nIrrep,iShij,nShij)
 ! -------------------------
 
 XnPass = 0 ! it should be zeroed in Cho_Inp, but just in case.
-call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2),nSym)
+call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2,kind=iwp),nSym)
 
 ! Set vector info.
 ! Parent diagonal is set equal to the vector number, parent pass
@@ -166,7 +166,5 @@ do iSym=1,nSym
     call Cho_SetVecInf(iVec,iSym,iVec,1,1)
   end do
 end do
-
-return
 
 end subroutine IniCho_RI

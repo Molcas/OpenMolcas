@@ -25,6 +25,4 @@ if (is_BasisType == 0) then
 end if
 BasisTypes(:) = loc_BasisTypes(1:nData)
 
-return
-
 end subroutine Get_bastype

@@ -30,21 +30,21 @@ iShell_ABCD = iTri(iShell_AB,iShell_CD)
 
 !write(u6,*) 'Reading Gammas for shell quadruplet ',iShell_ABCD
 
-iDisk = int(G_Toc(iShell_ABCD))
+iDisk = int(G_Toc(iShell_ABCD),kind=iwp)
 do while (iDisk >= 0)
   idisk_save = idisk
   call dDaFile(LuGamma,iRead,Bin,2,iDisk)
-  lGamma = int(Bin(1,1))
+  lGamma = int(Bin(1,1),kind=iwp)
   if (lGamma > lBin) then
     call WarningMessage(2,'Read_Bin_Columbus: lGamma > lbin')
     call Abend()
   end if
   iDisk = idisk_save
   call dDaFile(LuGamma,iRead,Bin,2*lGamma,iDisk)
-  iDisk = int(Bin(2,1))
+  iDisk = int(Bin(2,1),kind=iwp)
 
   do iGamma=2,lGamma
-    jGamma = int(Bin(2,iGamma))
+    jGamma = int(Bin(2,iGamma),kind=iwp)
     if (jGamma > nGamma) then
       call WarningMessage(2,'Read_Bin_Columbus: jGamma > nGamma')
       call Abend()

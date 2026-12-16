@@ -17,15 +17,15 @@ subroutine read_rassisd()
 !            hamiltonian from the MOLCAS output rassisd file (SO)
 !***********************************************************************
 
-use rhodyn_data, only: basis, dipole, dysamp, E_SF, n_sf, E_SO, flag_dyson, flag_so, HSOCX, ipglob, lrootstot, Nstate, &
-                       runmode, SO_CI, V_SO
+use rhodyn_data, only: basis, dipole, dysamp, E_SF, E_SO, flag_dyson, flag_so, HSOCX, ipglob, lrootstot, n_sf, Nstate, runmode, &
+                       SO_CI, V_SO
 use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_dset, mh5_open_file_r
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, fileid
+integer(kind=iwp) :: fileid, i
 real(kind=wp), allocatable :: DIPI(:,:,:), DIPR(:,:,:), tmpe(:), tmpi(:,:), tmpr(:,:)
 
 call StatusLine('RhoDyn: ','Read RASSI H5 file')
@@ -51,7 +51,7 @@ if (runmode == 4) then
       write(u6,*) 'nor HSO_MATRIX_REAL/IMAG datasets'
       call abend()
     end if
-    HSOCX(:,:) = cmplx(tmpr,tmpi,kind=wp)
+    HSOCX(:,:) = cmplx(tmpr(:,:),tmpi(:,:),kind=wp)
     call mma_deallocate(tmpr,safe='*')
     call mma_deallocate(tmpi,safe='*')
     ! filling in energies
@@ -63,7 +63,7 @@ if (runmode == 4) then
     if (mh5_exists_dset(fileid,'SFS_ENERGIES')) then
       call mma_allocate(tmpe,Nstate)
       call mh5_fetch_dset(fileid,'SFS_ENERGIES',tmpe)
-      E_SF(:) = tmpe
+      E_SF(:) = tmpe(:)
       call mma_deallocate(tmpe)
     else
       write(u6,*) 'Error in reading RASSI file, no SFS_ENERGIES'
@@ -86,7 +86,7 @@ if ((runmode /= 4) .and. flag_so) then
     write(u6,*) 'Error in reading RASSISD file, no V_SO matrix'
     call abend()
   end if
-  V_SO(:,:) = cmplx(tmpr,tmpi,kind=wp)
+  V_SO(:,:) = cmplx(tmpr(:,:),tmpi(:,:),kind=wp)
   call mma_deallocate(tmpr,safe='*')
   call mma_deallocate(tmpi,safe='*')
 end if
@@ -106,7 +106,7 @@ if (flag_so) then
     write(u6,*) 'Error in reading RASSI file, no SOCOEFF matrix'
     call abend()
   end if
-  SO_CI(:,:) = cmplx(tmpr,tmpi,kind=wp)
+  SO_CI(:,:) = cmplx(tmpr(:,:),tmpi(:,:),kind=wp)
   call mma_deallocate(tmpr,safe='*')
   call mma_deallocate(tmpi,safe='*')
 end if
@@ -125,7 +125,7 @@ if (flag_so) then
 else ! to read SFS_EDIPMOM (flag_so = off)
   if (mh5_exists_dset(fileid,'SFS_EDIPMOM')) then
     call mh5_fetch_dset(fileid,'SFS_EDIPMOM',DIPR)
-    DIPI = Zero
+    DIPI(:,:,:) = Zero
   else
     write(u6,*) 'Error in reading RASSISD file, no dipole matrix in SF basis'
     call abend()
@@ -150,7 +150,7 @@ if (basis == 'SPH') then
   if (mh5_exists_dset(fileid,'SFS_ENERGIES')) then
     call mma_allocate(tmpe,n_sf)
     call mh5_fetch_dset(fileid,'SFS_ENERGIES',tmpe)
-    E_SF(:) = tmpe
+    E_SF(:) = tmpe(:)
     call mma_deallocate(tmpe)
   else
     write(u6,*) 'Error in reading RASSI file, no SFS_ENERGIES'
@@ -165,14 +165,14 @@ if (basis == 'SPH') then
   call mma_allocate(DIPI,n_sf,n_sf,3)
   if (mh5_exists_dset(fileid,'SFS_EDIPMOM')) then
     call mh5_fetch_dset(fileid,'SFS_EDIPMOM',DIPR)
-    DIPI = Zero
+    DIPI(:,:,:) = Zero
   else
     write(u6,*) 'Error in reading RASSISD file, no dipole matrix in SF basis'
     call abend()
   end if
 end if
 
-dipole(:,:,:) = cmplx(DIPR,DIPI,kind=wp)
+dipole(:,:,:) = cmplx(DIPR(:,:,:),DIPI(:,:,:),kind=wp)
 call mma_deallocate(DIPR,safe='*')
 call mma_deallocate(DIPI,safe='*')
 call mh5_close_file(fileid)

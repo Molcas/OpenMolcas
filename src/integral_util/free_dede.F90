@@ -14,8 +14,8 @@ subroutine Free_DeDe(Dens,TwoHam,nDens)
 use k2_arrays, only: DeDe, Dq, Fq, ipOffD, pDq, pFq
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
-use Constants, only: Two, Half
 use stdalloc, only: mma_deallocate
+use Constants, only: Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -48,7 +48,5 @@ end if
 
 call mma_deallocate(ipOffD)
 call mma_deallocate(DeDe)
-
-return
 
 end subroutine Free_DeDe

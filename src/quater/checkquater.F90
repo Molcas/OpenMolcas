@@ -25,14 +25,15 @@
 subroutine CheckQuater(Q)
 
 use Quater_globals, only: debug
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Pi
 use Definitions, only: wp, u6
 
 implicit none
 real(kind=wp), intent(in) :: Q(0:3)
-real(kind=wp) :: res, angle, axis(3)
+real(kind=wp) :: angle, axis(3), res
 real(kind=wp), parameter :: thrs = 1.0e-6_wp
-real(kind=wp), external :: ddot_, modangle
+real(kind=wp), external :: modangle
 
 res = ddot_(4,Q,1,Q,1)
 
@@ -49,10 +50,6 @@ if (debug) then
 end if
 axis(:) = Q(1:3)
 call normalizeVec(axis)
-if (debug) then
-  call RecPrt('Axis',' ',axis,3,1)
-end if
-
-return
+if (debug) call RecPrt('Axis',' ',axis,3,1)
 
 end subroutine CheckQuater

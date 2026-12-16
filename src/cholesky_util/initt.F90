@@ -38,6 +38,4 @@ do I=1,2*K_Lap
   if (Dbg) write(IW,'(I3,2X,F20.14)') I,T(I)
 end do
 
-return
-
 end subroutine InitT

@@ -99,8 +99,8 @@ if (.not. DYSEXPORT) then ! Approximative amplitude calculation
   call ZTRNSF(NSS,USOR,USOI,SODYSAMPSR,SODYSAMPSI)
 
   ! Compute the magnitude of the complex amplitudes as an approximation
-  SODYSAMPSR(:,:) = SODYSAMPSR*SODYSAMPSR
-  SODYSAMPSI(:,:) = SODYSAMPSI*SODYSAMPSI
+  SODYSAMPSR(:,:) = SODYSAMPSR(:,:)**2
+  SODYSAMPSI(:,:) = SODYSAMPSI(:,:)**2
   SODYSAMPS(:,:) = sqrt(SODYSAMPSR+SODYSAMPSI)
 
 end if ! Approximative amplitude calculation
@@ -271,15 +271,15 @@ if (DYSEXPORT) then
 
   end do ! JSTATE
 
-end if
+  call mma_deallocate(SODYSCMOR)
+  call mma_deallocate(SODYSCMOI)
+  call mma_deallocate(AMPS)
+  call mma_deallocate(DYSEN)
+  call mma_deallocate(SODYSCOFSR)
+  call mma_deallocate(SODYSCOFSI)
+  call mma_deallocate(SZZFULL)
 
-call mma_deallocate(SODYSCMOR)
-call mma_deallocate(SODYSCMOI)
-call mma_deallocate(AMPS)
-call mma_deallocate(DYSEN)
-call mma_deallocate(SODYSCOFSR)
-call mma_deallocate(SODYSCOFSI)
-call mma_deallocate(SZZFULL)
+end if
 
 ! ****************************************************************
 

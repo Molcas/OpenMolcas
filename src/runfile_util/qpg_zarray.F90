@@ -31,6 +31,4 @@ else
   nData = 0
 end if
 
-return
-
 end subroutine Qpg_zArray

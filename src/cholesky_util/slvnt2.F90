@@ -37,7 +37,7 @@ real(kind=wp), intent(out) :: VVMax
 logical(kind=iwp), intent(out) :: StopBA
 integer(kind=iwp) :: I, I_Dim, J, New2
 real(kind=wp) :: A(40,40), CofOld(40), DD(82), Eprel, EprINv, Eps, Eps0, Eps1, TCpy, Temp, Theta, Theta2Mx, TOld(40), VV(40), W(40)
-logical(kind=iwp) :: Error, NG, Dbg
+logical(kind=iwp) :: Dbg, Error, NG
 real(kind=wp), parameter :: TLim = 2.0e-5_wp, TOL = 1.0e-22_wp
 real(kind=wp), external :: FindMx
 
@@ -125,7 +125,5 @@ if (Dbg) then
     write(IW,*) 'T',i,t(i)
   end do
 end if
-
-return
 
 end subroutine SlvNt2

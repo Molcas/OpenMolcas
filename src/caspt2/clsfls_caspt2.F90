@@ -26,6 +26,7 @@ use PrintLevel, only: SILENT
 use caspt2_global, only: iPrGlb, LUCIEX, LUDMAT, LUDRA, LUDRATOT, LUH0T, LUHLF1, LUHLF2, LUHLF3, LUINTM, LUONEM, LURHS, LUSBT, &
                          LUSOLV
 use caspt2_module, only: IfChol
+use InputData, only: Input
 use Definitions, only: iwp
 
 implicit none
@@ -49,6 +50,12 @@ call DaClos(LUSBT)
 do IVEC=1,8
   call DaClos(LURHS(IVEC))
 end do
+! RHS vectors 9, 10 of the SGS preconditioner (OpnFls_CASPT2)
+if (Input%SchurSGS) then
+  do IVEC=9,10
+    call DaClos(LURHS(IVEC))
+  end do
+end if
 do IMAT=1,4
   call DaClos(LUH0T(IMAT))
 end do

@@ -20,8 +20,6 @@ integer(kind=iwp), intent(in) :: dimp
 real(kind=wp), intent(in) :: a(dimp), fact
 real(kind=wp), intent(inout) :: b(dimp)
 
-b(:) = b+fact*a
-
-return
+b(:) = b(:)+fact*a(:)
 
 end subroutine cct3_add10

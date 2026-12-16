@@ -11,6 +11,7 @@
 
 subroutine PCM_EF_grd(Grad,nGrad)
 
+use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
 use PCM_arrays, only: dCntr, dPnt, PCM_SQ, PCMiSph, PCMTess
@@ -19,6 +20,7 @@ use NAC, only: isNAC
 use Gateway_global, only: PrPrt
 use Symmetry_Info, only: nIrrep
 use rctfld_module, only: nS, nTS
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -28,7 +30,7 @@ integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(inout) :: Grad(nGrad)
 integer(kind=iwp) :: i, iTile, jCnt, jCnttp, MaxAto, mCnt, nc, nComp, ndc, nDens, nOrdOp
 real(kind=wp) :: EF_Temp(3), Z
-logical(kind=iwp) :: Save_tmp, Found
+logical(kind=iwp) :: Found, Save_tmp
 integer(kind=iwp), allocatable :: lOper(:)
 real(kind=wp), allocatable :: Chrg(:), Cord(:,:), D1ao(:), EF(:,:,:), FactOp(:), tmpchg(:)
 
@@ -43,7 +45,7 @@ call Setup_iSD()
 Save_tmp = PrPrt
 PrPrt = .true.
 nOrdOp = 1
-nComp = (nOrdOp+1)*(nOrdOp+2)/2
+nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(EF,nComp,2,nTs,label='EF')
 !                                                                      *
 !***********************************************************************
@@ -181,6 +183,5 @@ call Free_iSD()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PCM_EF_grd

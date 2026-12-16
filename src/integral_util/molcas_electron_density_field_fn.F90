@@ -23,19 +23,19 @@ function Molcas_ELECTRON_DENSITY_FIELD_FN(n_pt,xyz,field,user_field)
 !                                                                      *
 !***********************************************************************
 
-use, intrinsic :: iso_c_binding, only: c_int, c_size_t, c_double, c_ptr
+use, intrinsic :: iso_c_binding, only: c_double, c_int, c_ptr, c_size_t
 use EFP, only: EFP_RESULT_SUCCESS
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(c_int) :: Molcas_ELECTRON_DENSITY_FIELD_FN
-integer(c_size_t), intent(in) :: n_pt
-real(c_double), intent(in) :: xyz(3,n_pt)
-real(c_double), intent(out) :: field(3,n_pt)
+integer(kind=c_int) :: Molcas_ELECTRON_DENSITY_FIELD_FN
+integer(kind=c_size_t), intent(in) :: n_pt
+real(kind=c_double), intent(in) :: xyz(3,n_pt)
+real(kind=c_double), intent(out) :: field(3,n_pt)
 type(c_ptr), intent(in) :: user_field
 integer(kind=iwp) :: nDens
-integer(c_size_t) :: nCmp, nOrdOp
+integer(kind=c_size_t) :: nCmp, nOrdOp
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: D1ao(:)
 

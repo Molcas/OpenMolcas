@@ -51,6 +51,4 @@ end if
 c(:,1) = vec(:)
 call mma_deallocate(eigvec)
 
-return
-
 end subroutine ddrestart_cvb

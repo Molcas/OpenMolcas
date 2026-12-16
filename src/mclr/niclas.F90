@@ -152,6 +152,4 @@ call Put_dArray('FC-Matrix',Htmp,nd**2)
 call mma_deallocate(HTMP)
 call mma_deallocate(TMP)
 
-return
-
 end subroutine Niclas

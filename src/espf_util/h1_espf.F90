@@ -59,28 +59,28 @@ if (Exists) then
   do
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
-    if (ESPFKey == 'MLTORD    ') then
+    if (ESPFKey == 'MLTORD') then
       call Get_I1(2,MltOrd)
       ibla = 0
       do ii=0,MltOrd
         ibla = ibla+nTri_Elem1(ii)
       end do
       MltOrd = ibla
-    else if (ESPFKey == 'IRMAX     ') then
+    else if (ESPFKey == 'IRMAX') then
       call Get_I1(2,iRMax)
-    else if (ESPFKey == 'DELTAR    ') then
+    else if (ESPFKey == 'DELTAR') then
       call Get_F1(2,DeltaR)
-    else if (ESPFKey == 'GRIDTYPE  ') then
+    else if (ESPFKey == 'GRIDTYPE') then
       call Get_I1(2,iGrdTyp)
-    else if (ESPFKey == 'TINKER    ') then
+    else if (ESPFKey == 'TINKER') then
       DoTinker = .true.
-    else if (ESPFKey == 'GROMACS   ') then
+    else if (ESPFKey == 'GROMACS') then
       DoGromacs = .true.
-    else if (ESPFKey == 'LA_MOROK  ') then
+    else if (ESPFKey == 'LA_MOROK') then
       lMorok = .true.
-    else if (ESPFKey == 'DIRECT    ') then
+    else if (ESPFKey == 'DIRECT') then
       DoDirect = .true.
-    else if (ESPFKey == 'MULTIPOLE ') then
+    else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
       do iMlt=1,nMult,MltOrd
@@ -88,7 +88,7 @@ if (Exists) then
         call Get_I1(1,iAt)
         call Get_F(2,OldMltp(iMlt),MltOrd)
       end do
-    else if (ESPFKey == 'ENDOFESPF ') then
+    else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do
@@ -105,13 +105,13 @@ iMode = 0
 if (DoTinker) then
   ITkQMMM = IsFreeUnit(30)
   call Molcas_Open(ITkQMMM,'QMMM')
-  Line = ' '
-  do while (index(Line,'TheEnd ') == 0)
+  Line = ''
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'FullCoupling') /= 0) then
+    if (index(Line,'FullCoupling',kind=iwp) /= 0) then
       DynExtPot = .true.
       iMode = max(iMode,1)
-    else if (index(Line,'MMPolar') /= 0) then
+    else if (index(Line,'MMPolar',kind=iwp) /= 0) then
       DynExtPot = .true.
       iMode = max(iMode,2)
     end if
@@ -260,7 +260,5 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp)
 call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
-
-return
 
 end subroutine h1_espf

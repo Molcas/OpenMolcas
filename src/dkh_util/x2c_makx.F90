@@ -15,6 +15,7 @@ subroutine x2c_makx(m,n,f,s,x)
 ! X is the relation(transfer) matrix of Large--Small component coefficients
 ! of electron solutions (positive energy solutions)
 
+use LAPACK_wrappers, only: dsygv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp
@@ -23,9 +24,9 @@ implicit none
 integer(kind=iwp), intent(in) :: m, n
 real(kind=wp), intent(in) :: f(m,m), s(m,m)
 real(kind=wp), intent(out) :: x(n,n)
-integer(kind=iwp) :: i, j, k, lwork, info
-real(kind=wp), allocatable, target :: tmp(:), w(:), tF(:,:), tS(:,:)
+integer(kind=iwp) :: i, info, j, k, lwork
 real(kind=wp), pointer :: pF(:), pS(:)
+real(kind=wp), allocatable, target :: tF(:,:), tmp(:), tS(:,:), w(:)
 
 lwork = 8*m
 call mma_allocate(tF,m,m,label='TmpF')
@@ -67,7 +68,5 @@ call mma_deallocate(tF)
 call mma_deallocate(tS)
 call mma_deallocate(w)
 call mma_deallocate(tmp)
-
-return
 
 end subroutine x2c_makx

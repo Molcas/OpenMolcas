@@ -49,6 +49,4 @@ else
 
 end if
 
-return
-
 end subroutine mean_field

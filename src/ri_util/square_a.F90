@@ -69,6 +69,4 @@ else
 end if
 call mma_deallocate(Buf)
 
-return
-
 end subroutine Square_A

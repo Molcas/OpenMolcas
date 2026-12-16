@@ -287,6 +287,4 @@ end if
 !2.6 def size of Work space
 length = post-1
 
-return
-
 end subroutine initfiles

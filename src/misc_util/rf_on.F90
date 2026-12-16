@@ -22,6 +22,4 @@ if (iOption == -99) call Get_iScalar('System BitSwitch',iOption)
 
 RF_On = btest(iOption,2)
 
-return
-
 end function RF_On

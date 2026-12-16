@@ -33,6 +33,7 @@
 
 subroutine Add_Vector(n,m,Sub,Vec,Thr)
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -42,7 +43,6 @@ real(kind=wp), intent(inout) :: Sub(n,m+1), Vec(n)
 real(kind=wp), intent(in) :: Thr
 integer(kind=iwp) :: i
 real(kind=wp) :: Aux
-real(kind=wp), external :: DDot_
 
 do i=1,m
   Vec(:) = Vec(:)-DDot_(n,Sub(:,i),1,Vec,1)*Sub(:,i)

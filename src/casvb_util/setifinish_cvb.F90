@@ -26,6 +26,4 @@ else if (icode == 3) then
   ifinish = 1
 end if
 
-return
-
 end subroutine setifinish_cvb

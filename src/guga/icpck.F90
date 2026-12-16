@@ -28,6 +28,4 @@ MY = (L+14)/15
 IPOW = 2**(28-2*mod(L-1,15))
 ICSPCK(MY) = ICSPCK(MY)+ICASE*IPOW
 
-return
-
 end subroutine ICPCK

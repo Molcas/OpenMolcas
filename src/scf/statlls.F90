@@ -34,6 +34,4 @@ else
   write(u6,*) ' Linked lists are not there!'
 end if
 
-return
-
 end subroutine StatLLS

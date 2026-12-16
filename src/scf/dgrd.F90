@@ -45,6 +45,4 @@ end do
 
 call mma_deallocate(Scr)
 
-return
-
 end subroutine dGrd

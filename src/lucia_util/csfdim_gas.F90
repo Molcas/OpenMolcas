@@ -32,11 +32,10 @@ subroutine CSFDIM_GAS(IOCCLS,NOCCLS,ISYM)
 ! G. Li Manni, June 2024: Scale-up capability for single SD ROHF type calculations
 
 use Data_Structures, only: Allocate_DT
-use lucia_data, only: CFTP, CONF_OCC, CONF_REO, DFTP, DTOC, iDEXS, IB_CONF_OCC, IB_CONF_REO, &
-                      IB_SD_FOR_OPEN, IBCONF_ALL_SYM_FOR_OCCLS, iHEXS, IPRCIX, MAXOP, MINOP, MS2, MULTS, MXPORB, &
-                      nDEXS, nHEXS, NCONF_ALL_SYM, NCONF_PER_OPEN, NCONF_PER_SYM, NCONF_TOT, NCSF_HEXS, &
-                      NCSF_PER_SYM, NGAS, NOBPT, NOCOB, NPCMCNF, NPCSCNF, NPDTCNF, NSD_PER_SYM, PSSIGN, REO_PTDT, SDREO, SDREO_I, &
-                      Z_PTDT
+use lucia_data, only: CFTP, CONF_OCC, CONF_REO, DFTP, DTOC, IB_CONF_OCC, IB_CONF_REO, IB_SD_FOR_OPEN, IBCONF_ALL_SYM_FOR_OCCLS, &
+                      iDEXS, iHEXS, IPRCIX, MAXOP, MINOP, MS2, MULTS, MXPORB, NCONF_ALL_SYM, NCONF_PER_OPEN, NCONF_PER_SYM, &
+                      NCONF_TOT, NCSF_HEXS, NCSF_PER_SYM, nDEXS, NGAS, nHEXS, NOBPT, NOCOB, NPCMCNF, NPCSCNF, NPDTCNF, &
+                      NSD_PER_SYM, PSSIGN, REO_PTDT, SDREO, SDREO_I, Z_PTDT
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: iwp, u6
@@ -46,8 +45,8 @@ integer(kind=iwp), intent(in) :: NOCCLS, IOCCLS(NGAS,NOCCLS), ISYM
 #include "warnings.h"
 integer(kind=iwp) :: HEXS_CNF(MXPORB+1), I, IAEL, IALPHA, IB, IBEL, ICL, IDOREO, IDUM, IDUM_ARR(1), IELIM, IGAS, ILCNF, ILLCNF, &
                      INITIALIZE_CONF_COUNTERS, IOPEN, ITP, ITYP, J, JGAS, JOCCLS, LCONF, LDTOC, LENGTH_LIST, LICS, LIDT, LLCONF, &
-                     LPTDT, LZ, maxingas(nHEXS), maxingas2(nDEXS), MXDT, MXPTBL, NCMB, NCONF_OCCLS, NCSF, &
-                     NELEC, NSD, TMP_CNF(MXPORB+1)
+                     LPTDT, LZ, maxingas(nHEXS), maxingas2(nDEXS), MXDT, MXPTBL, NCMB, NCONF_OCCLS, NCSF, NELEC, NSD, &
+                     TMP_CNF(MXPORB+1)
 integer(kind=iwp), external :: IBINOM, IWEYLF
 
 IDUM = 0

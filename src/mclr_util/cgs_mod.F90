@@ -29,6 +29,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
+private
 
 ! Activate the CGS method
 ! This option can perhaps be useful for non-PCM runs as well in some difficult cases
@@ -49,6 +50,8 @@ type CGS_type
 end type CGS_type
 
 type(CGS_type) :: CGSvec
+
+public :: CGS, CGS_final, CGS_init, CGSvec, PCGS
 
 contains
 
@@ -80,8 +83,6 @@ end subroutine CGS_init
 !-----------------------------------------------------------------------
 
 subroutine CGS_final()
-
-  implicit none
 
   call mma_deallocate(CGSvec%Pvec)
   call mma_deallocate(CGSvec%Qvec)

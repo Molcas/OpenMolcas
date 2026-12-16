@@ -25,6 +25,4 @@ Mem = 3*nHer*(la+2)+ &
       3*nHer*(lr+1)+ &
       3*(la+2)*(lb+2)*(lr+1)+4+3*nHer
 
-return
-
 end subroutine RFMmG

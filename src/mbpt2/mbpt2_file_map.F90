@@ -14,7 +14,8 @@
 module Mbpt2_File_Map
 
 use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
-use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_GeoData, Grp_MoldenFiles, Grp_Mp2RiDens, Grp_Orbitals
+use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_GeoData, Grp_MoldenFiles, Grp_Mp2RiDens, Grp_Orbitals, &
+                            Grp_RysFiles
 
 implicit none
 private
@@ -24,7 +25,8 @@ public :: Mbpt2FileEntries
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
 ! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: Mbpt2FileEntries(10+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Mp2RiDens) &
-                                               +size(Grp_Orbitals)+size(Grp_MoldenFiles)+size(Grp_GeoData)) = &
+                                               +size(Grp_Orbitals)+size(Grp_MoldenFiles)+size(Grp_GeoData) &
+                                               +size(Grp_RysFiles)) = &
                               [FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR), &
                                Grp_AOInts,Grp_ChoInts,Grp_Mp2RiDens, &
                                FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
@@ -37,6 +39,6 @@ type(FileEntry), parameter :: Mbpt2FileEntries(10+size(Grp_AOInts)+size(Grp_ChoI
                                Grp_Orbitals,Grp_MoldenFiles, &
                                FileEntry('TMPV','$Project.TmpV',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
                                FileEntry('REMEZ','$Project.Remez.txt',BASE_WORKDIR), &
-                               Grp_GeoData]
+                               Grp_GeoData,Grp_RysFiles]
 
 end module Mbpt2_File_Map

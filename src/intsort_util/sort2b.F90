@@ -47,7 +47,7 @@ integer(kind=iwp), intent(in) :: iBin, nInts, lSrtA, lStk
 integer(kind=iwp), intent(inout) :: iOrd, IOStk(lStk), nStk
 real(kind=wp), intent(in) :: SrtArr(lSrtA)
 integer(kind=iwp) :: iEnd, IntLen(4*lStRec), iOpt, iOptIO, iSave, iStart, iStk, jStk, kStk, llVRec, lVRec, mxVRec, nSave, nSaved
-real(kind=wp) :: PkVal(lStRec), Dum(1)
+real(kind=wp) :: Dum(1), PkVal(lStRec)
 
 !----------------------------------------------------------------------*
 !     pick up the print level                                          *
@@ -95,7 +95,7 @@ do while (nSaved < nInts)
     write(u6,*)
     write(u6,'(2X,A,I3.3,A)') '*** Error in SORT2B ***'
     write(u6,'(2X,A)') 'An inconsistency has been deteced'
-    write(u6,'(2X,A)') 'lVRec > mxVRec '
+    write(u6,'(2X,A)') 'lVRec > mxVRec'
     write(u6,*)
     call xFlush(u6)
     call Abend()
@@ -165,7 +165,5 @@ nStk = jStk
 !----------------------------------------------------------------------*
 !     exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine SORT2B

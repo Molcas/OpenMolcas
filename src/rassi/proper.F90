@@ -101,7 +101,7 @@ do IPROP=1,NPROP
   ! the old spin-dependent part is thus denoted as ASDO
   ! O for old
   if (LABEL(1:4) == 'ASDO') then
-    LABEL(1:4) = 'EF2 '
+    LABEL(1:4) = 'EF2'
     !write(u6,*) 'EF2---->ASD Here'
   end if
   if (LABEL(1:4) == 'TMOM') cycle
@@ -111,7 +111,7 @@ do IPROP=1,NPROP
     !write(u6,*) 'PSOI---->PSOP Here'
   end if
 
-  if (LABEL(1:6) == 'DMP   ') LABEL(1:6) = 'DMS  1'
+  if (LABEL(1:6) == 'DMP') LABEL(1:6) = 'DMS  1'
 
   ITYPE = 0
   if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1

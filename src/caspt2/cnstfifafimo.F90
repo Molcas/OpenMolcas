@@ -40,7 +40,7 @@ if (IfChol) then
     nBasI = nBas(iSym)
     !! FIFA
     if (nFroT == 0) then
-      if ((MODE == 0) .and. (IFDW .or. IFRMS)) then
+      if ((MODE == 0) .and. ((IFXMS .and. IFDW) .or. IFRMS)) then
         call SQUARE(FIFA(1+iTr),FIFASA_all(1+iSQ),1,nBasI,nBasI)
       else if (MODE == 1) then
         call SQUARE(FIFA(1+iTr),FIFA_all(1+iSQ),1,nBasI,nBasI)
@@ -51,7 +51,7 @@ if (IfChol) then
       call SQUARE(FIFA_all(1+iTr),WRK1,1,nBasI,nBasI)
       !write(u6,*) 'fifasa in AO'
       !call sqprt(wrk1,nbasi)
-      if ((MODE == 0) .and. (IFDW .or. IFRMS)) then
+      if ((MODE == 0) .and. ((IFXMS .and. IFDW) .or. IFRMS)) then
         !! with the state-average
         !! FIFASA_all will be natural basis
         call OLagTrf(2,iSym,NBSQT,CMOPT2,FIFASA_all(1+iSQ),WRK1,WRK2)
@@ -126,7 +126,5 @@ else
   !  end if
   !end if
 end if
-
-return
 
 end subroutine CnstFIFAFIMO

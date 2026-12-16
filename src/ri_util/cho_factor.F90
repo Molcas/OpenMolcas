@@ -225,6 +225,4 @@ do i=1,nRow
   end if
 end do
 
-return
-
 end subroutine CHO_FACTOR

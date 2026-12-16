@@ -36,16 +36,12 @@ use Definitions, only: u6
 implicit none
 character(len=256) :: Molcas
 
-Molcas = ' '
+Molcas = ''
 call get_environment_variable('MOLCAS_STAMP',Molcas)
-if (Molcas(1:1) == 'A') then
-  return
-end if
+if (Molcas(1:1) == 'A') return
 if (Molcas(1:1) /= '5') then
   write(u6,*) 'Usage: molcas module_name input'
   call Abend()
 end if
-
-return
 
 end subroutine CheckRun

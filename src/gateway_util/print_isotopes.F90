@@ -67,9 +67,9 @@ do i=1,nCnttp
   act_Mass = dbsc(i)%CntMass/UToAU
   def_Mass = rmass(iAtom)/UToAU
   if (act_Mass /= def_Mass) then
-    write(u6,101) i,iAtom,nint(act_Mass),act_Mass,nint(def_Mass),def_Mass
+    write(u6,101) i,iAtom,nint(act_Mass,kind=iwp),act_Mass,nint(def_Mass,kind=iwp),def_Mass
   else
-    write(u6,100) i,iAtom,nint(act_Mass),act_Mass
+    write(u6,100) i,iAtom,nint(act_Mass,kind=iwp),act_Mass
   end if
 end do
 call CollapseOutput(0,'   Isotope specification:')
@@ -77,8 +77,6 @@ write(u6,*)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 10 format(1X,A)
 100 format(I5,1X,I3,1X,I4,1X,F12.6)

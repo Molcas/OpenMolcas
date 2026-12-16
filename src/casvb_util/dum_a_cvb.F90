@@ -25,6 +25,4 @@ implicit none
 #include "macros.fh"
 unused_var(nparam)
 
-return
-
 end subroutine dum_a_cvb

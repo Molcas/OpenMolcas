@@ -25,7 +25,7 @@ integer(kind=iwp), intent(out) :: iscf
 real(kind=wp), intent(out) :: cscf
 integer(kind=iwp) :: idet, iformat, ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iscf = 0
 cscf = Zero
 iformat = iform_ci(ivec)
@@ -41,7 +41,5 @@ else
   write(u6,*) ' Unsupported format in CISCALE2 :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine ciscale2_cvb

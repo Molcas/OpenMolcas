@@ -128,6 +128,4 @@ write(u6,*) 'Upon Return:  spin =',spin
 call xFlush(u6)
 #endif
 
-return
-
 end function spin

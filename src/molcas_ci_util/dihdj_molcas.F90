@@ -28,6 +28,7 @@ subroutine DIHDJ_MOLCAS(IASTR,IBSTR,NIDET,JASTR,JBSTR,NJDET,NAEL,NBEL,IWORK,NORB
 ! JEPPE OLSEN JANUARY 1989
 !             IREOTS added for new Molcas compatibility, August 2003
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -40,10 +41,10 @@ integer(kind=iwp), intent(inout) :: IASTR(NAEL,NIDET), IBSTR(NBEL,NIDET)
 integer(kind=iwp), intent(out) :: IWORK(4*NORB+NIDET)
 real(kind=wp), intent(in) :: ONEBOD(NORB,NORB), ECORE, PSIGN, TUVX(*), ExFac
 real(kind=wp), intent(_OUT_) :: HAMIL(*)
-integer(kind=iwp) :: I1, I1_REO, I2, I2_REO, IA, IA_REO, IAB, IAEL, IAEQIB, IB, IB_REO, IBEL, IDET, IDIFF, IEL, IEL1, iii, ILOOP, &
-                     IORB, IORB_REO, IPERM, J1, J1_REO, J2, J2_REO, JA, JA_REO, JAB, JAEL, JAEQJB, JB, JB_REO, JBEL, JDET, JDIFF, &
-                     JEL, JEL1, jjj, JORB, JORB_REO, JPERM, KLFREE, KLIAB, KLIAE, KLIBE, KLJAE, KLJBE, LHAMIL, MINI, NACM, NADIF, &
-                     NBCM, NBDIF, NDIF0, NDIF1, NDIF2, NIABEL, NJABEL, NLOOP, NTERMS
+integer(kind=iwp) :: I1, I1_REO, I2, I2_REO, IA, IA_REO, IAB, IAEL, IAEQIB, IB, IB_REO, IBEL, IDET, IDIFF, IEL, IEL1, iii, IJ, &
+                     ILOOP, IORB, IORB_REO, IPERM, J1, J1_REO, J2, J2_REO, JA, JA_REO, JAB, JAEL, JAEQJB, JB, JB_REO, JBEL, JDET, &
+                     JDIFF, JEL, JEL1, jjj, JORB, JORB_REO, JPERM, KLFREE, KLIAB, KLIAE, KLIBE, KLJAE, KLJBE, LHAMIL, MINI, NACM, &
+                     NADIF, NBCM, NBDIF, NDIF0, NDIF1, NDIF2, NIABEL, NJABEL, NLOOP, NTERMS
 real(kind=wp) :: CONST, SGN, SIGNA, SIGNB, XVAL
 real(kind=wp), external :: GETH2A
 
@@ -101,7 +102,7 @@ end if
 if (ISYM == 0) then
   LHAMIL = NIDET*NJDET
 else
-  LHAMIL = NIDET*(NIDET+1)/2
+  LHAMIL = nTri_Elem(NIDET)
 end if
 HAMIL(1:LHAMIL) = Zero
 
@@ -437,10 +438,11 @@ do JDET=1,NJDET
       end if
 
       if (ISYM == 0) then
-        HAMIL((JDET-1)*NIDET+IDET) = HAMIL((JDET-1)*NIDET+IDET)+CONST*XVAL
+        IJ = (JDET-1)*NIDET+IDET
       else
-        HAMIL((IDET-1)*IDET/2+JDET) = HAMIL((IDET-1)*IDET/2+JDET)+CONST*XVAL
+        IJ = nTri_Elem(IDET-1)+JDET
       end if
+      HAMIL(IJ) = HAMIL(IJ)+CONST*XVAL
       ! RESTORE ORDER
       if (ILOOP == 2) then
         do iii=1,NAEL
@@ -461,7 +463,5 @@ if (IPRINT >= 2) then
     call PRSYM(HAMIL,NIDET)
   end if
 end if
-
-return
 
 end subroutine DIHDJ_MOLCAS

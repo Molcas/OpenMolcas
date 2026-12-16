@@ -12,7 +12,7 @@
 subroutine Init_Tsk2(id,mTask,jOpt,List)
 
 use Task_Manager, only: Init_Tsk
-use RI_glob, only: TskList, iOpt, iRsv, nTask
+use RI_glob, only: iOpt, iRsv, nTask, TskList
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp, u6
 
@@ -34,7 +34,5 @@ else
   write(u6,*) 'Init_Tsk2: illegal iOpt value!'
   call Abend()
 end if
-
-return
 
 end subroutine Init_Tsk2

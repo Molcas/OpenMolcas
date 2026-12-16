@@ -38,6 +38,4 @@ select case (i)
     iTabRow = 1
 end select
 
-return
-
 end function iTabRow

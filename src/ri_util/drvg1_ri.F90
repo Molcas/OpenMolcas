@@ -12,7 +12,7 @@
 !***********************************************************************
 
 !#define _CD_TIMING_
-subroutine Drvg1_RI(Grad,Temp,nGrad)
+subroutine Drvg1_RI(Grad,Temp,nGrad,CVecDisk)
 !***********************************************************************
 !                                                                      *
 !     Object: superdriver for gradients for the RI/DF approximation    *
@@ -33,12 +33,13 @@ use Cholesky, only: nSym, NumCho
 use Symmetry_Info, only: Mul, nIrrep
 use Para_Info, only: myRank, nProcs
 use Data_Structures, only: Deallocate_DT
-use RI_glob, only: DoCholExch, iMP2prpt, iUHF, LuAVector, LuBVector, LuCVector, nAdens, nAvec, nJdens, nKdens, nKvec, tavec, tbvec
+use RI_glob, only: DoCholExch, iMP2prpt, iUHF, LuAVector, LuBVector, LuCVector, nAdens, nAvec, nJdens, nKdens, nKvec
 #ifdef _CD_TIMING_
 use temptime, only: CHOGET_CPU, CHOGET_WALL, DRVG1_CPU, DRVG1_WALL, PGET2_CPU, PGET2_WALL, PGET3_CPU, PGET3_WALL, PREPP_CPU, &
                     PREPP_WALL, RMULT_CPU, RMULT_WALL, TWOEL2_CPU, TWOEL2_WALL, TWOEL3_CPU, TWOEL3_WALL
 #endif
 use PrintLevel, only: nPrint
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -47,6 +48,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(inout) :: Grad(nGrad)
 real(kind=wp), intent(out) :: Temp(nGrad)
+logical(kind=iwp), intent(in) :: CVecDisk ! keep the C vectors on disk (ALASKA keyword RIDIsk)
 integer(kind=iwp) :: i, iIrrep, ijsym, iOff, iPrint, irc, iRout, iSeed, iStart, isym, itmp, j, jStart, jSym, jtmp, kStart, kTmp, &
                      m_ij2K, mAO, nAct(0:7), nAux_Tot, nij_Eff, ntmp, nV_k_New, nVec, nZ_p_k_New, nZ_p_l
 real(kind=wp) :: BufFrac, TCpu1, TCpu2, TWall1, TWall2
@@ -88,14 +90,14 @@ if (irc /= 0) then
   call WarningMessage(2,' Drvg1_RI: Cho_X_Init failed')
   call Abend()
 end if
-!
+
 !*******************************************
 !
 ! Decide if it's MP2
 
 iMp2Prpt = 0
 call Get_cArray('Relax Method',Method,8)
-if (Method == 'MBPT2   ') call Get_iScalar('mp2prpt',iMp2Prpt)
+if (Method == 'MBPT2') call Get_iScalar('mp2prpt',iMp2Prpt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -192,6 +194,12 @@ if (lPSO) then
   call mma_allocate(DMtmp,nTri_Elem(nG1),Label='DMtmp')
   nnP(0:nIrrep-1) = 0
   call Compute_txy(G1,nG1,Txy,n_Txy,nAdens,nIrrep,DMdiag,DMtmp,nAct)
+  ! Compute_txy diagonalizes the active 2-RDM on every process, and the order of the eigenpairs
+  ! returned by NIdiag depends on rounding. Each process builds its slice of Z_p_k with its own
+  ! order, the slices are then summed (Reord_Vk), and Z_p_k and DMdiag are contracted over p across
+  ! slices: all processes must use the same eigenvectors in the same order.
+  call Rank0_Bcast(Txy)
+  call Rank0_Bcast(DMdiag)
   call mma_deallocate(DMtmp)
 else
   call mma_allocate(Txy,1,1,Label='Txy')
@@ -314,9 +322,7 @@ if (Chol .and. (.not. Do_RI)) then
   do iSym=1,nSym
     call CHO_X_GET_PARDIAG(iSym,SO_ab(iOff))
 
-    if ((iSym == 1) .and. (iMp2prpt == 2)) then
-      call ReMap_U_k(U_k,nV_k,U_k_New,nV_k_New,SO_ab)
-    end if
+    if ((iSym == 1) .and. (iMp2prpt == 2)) call ReMap_U_k(U_k,nV_k,U_k_New,nV_k_New,SO_ab)
     m_ij2K = nTri_Elem(nBas(iSym-1))
     do i=0,nJDens-1
       call ReMap_V_k(iSym,V_k(1,1+i),nV_k,V_k_new(1,1+i),nV_k_New,SO_ab(iOff),ij2K(iOff_ij2K(iSym)+1),m_ij2K)
@@ -368,9 +374,6 @@ if (DoCholExch) then
     end do
   end do
 end if
-!Initialize timings
-tavec(:) = Zero
-tbvec(:) = Zero
 if (imp2prpt == 2) then
   do i=1,2
     iSeed = 8+nSym
@@ -392,8 +395,8 @@ Case_2C = .true.
 call Drvg1_2center_RI(Temp,Tmp,nGrad,ij2,nij_Eff)
 call GADGOP(Tmp,nGrad,'+')
 if (iPrint >= 15) call PrGrad(' RI-Two-electron contribution - 2-center term',Tmp,nGrad)
-Grad(:) = Grad+Temp ! Move any 1-el contr.
-Temp(:) = -Tmp
+Grad(:) = Grad(:)+Temp(:) ! Move any 1-el contr.
+Temp(:) = -Tmp(:)
 Case_2C = .false.
 !                                                                      *
 !***********************************************************************
@@ -401,10 +404,10 @@ Case_2C = .false.
 ! Compute contributions due to the "3-center" two-electron integrals
 
 Case_3C = .true.
-call Drvg1_3center_RI(Tmp,nGrad,ij2,nij_Eff)
+call Drvg1_3center_RI(Tmp,nGrad,ij2,nij_Eff,CVecDisk)
 call GADGOP(Tmp,nGrad,'+')
 if (iPrint >= 15) call PrGrad(' RI-Two-electron contribution - 3-center term',Tmp,nGrad)
-Temp(:) = Temp+Two*Tmp
+Temp(:) = Temp(:)+Two*Tmp(:)
 Case_3C = .false.
 call mma_deallocate(Txy,safe='*')
 call mma_deallocate(DMdiag,safe='*')
@@ -427,9 +430,7 @@ if (iMp2prpt == 2) then
 end if
 
 call mma_deallocate(ij2)
-if (Chol .and. (.not. Do_RI)) then
-  call mma_deallocate(ij2K)
-end if
+if (Chol .and. (.not. Do_RI)) call mma_deallocate(ij2K)
 call CloseP()
 
 call mma_deallocate(Z_p_k,safe='*')
@@ -493,7 +494,5 @@ write(u6,*) 'Derivative check:'
 write(u6,*) 'Wall/CPU',Total_Der_Wall,Total_Der_CPU
 write(u6,*) '-------------------------'
 #endif
-
-return
 
 end subroutine Drvg1_RI

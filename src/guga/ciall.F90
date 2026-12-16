@@ -81,6 +81,4 @@ loop_1: do
   end do loop_2
 end do loop_1
 
-return
-
 end subroutine CIALL

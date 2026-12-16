@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_QUIT(STRING,IERR)
-!
 ! Purpose: echo message STRING and abort execution.
 
 use Cholesky, only: LuPri

@@ -315,6 +315,4 @@ do i1=1,iCmp(1)
   end do
 end do
 
-return
-
 end subroutine IndSft_Cho_2

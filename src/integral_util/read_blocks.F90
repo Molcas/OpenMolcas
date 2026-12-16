@@ -176,7 +176,7 @@ do iBlock=1,nBlocks
         !write(u6,*) 'iShell_AB,iShell_CD=',iShell_AB,iShell_CD
         !write(u6,*) 'nDim_AB,nDim_CD=',nDim_AB,nDim_CD
         !write(u6,*) 'iShell_ABCD=',iShell_ABCD
-        kBin = int(Bin(1,nBin,iShell_ABCD))+1
+        kBin = int(Bin(1,nBin,iShell_ABCD),kind=iwp)+1
         Bin(1,kBin,iShell_ABCD) = ABCD
         Bin(2,kBin,iShell_ABCD) = real(Index_ABCD,kind=wp)
         Bin(1,nBin,iShell_ABCD) = real(kBin,kind=wp)  ! Update counter
@@ -279,6 +279,5 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Read_Blocks

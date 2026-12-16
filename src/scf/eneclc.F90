@@ -32,6 +32,7 @@ use Embedding_Global, only: Eemb, embInt, embPot
 #endif
 use OFembed, only: Do_OFemb, Rep_EN
 use InfSCF, only: Dens, EDFT, ELst, ipsLst, Iter, KSDFT, nBT, nD, nOcc, nSym, OneHam, PotNuc, TimFld, TwoHam
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -42,7 +43,6 @@ implicit none
 real(kind=wp), intent(out) :: En1V, En2V, EnerV
 integer(kind=iwp) :: nElec
 real(kind=wp) :: CPU1, CPU2, E_DFT, En1V_AB, En2V_AB, Tim1, Tim2, Tim3
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 ! Start                                                                *
@@ -119,6 +119,5 @@ TimFld(14) = TimFld(14)+(Cpu2-Cpu1)
 !----------------------------------------------------------------------*
 ! Exit                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine EneClc

@@ -14,7 +14,7 @@ subroutine t3wrhead()
 ! parameters transported through cmm common
 
 use CCT3_global, only: eps, filerst, fullprint, ijsegkey, imax, imin, iokey, ispin, jmax, jmin, keysa, lsym, mchntyp, mhkey, mmul, &
-                       noa, nob, noop, norb, nsym, nva, nvb, slim, shifto, shiftv, symimax, symimin, symjmax, symjmin, typden, typt3
+                       noa, nob, noop, norb, nsym, nva, nvb, shifto, shiftv, slim, symimax, symimin, symjmax, symjmin, typden, typt3
 use Definitions, only: iwp, u6
 
 implicit none
@@ -181,8 +181,6 @@ end if
 write(u6,*)
 write(u6,*)
 
-return
-
 !GG 9 format(A72)
 11 format(' NORB ',8(i3,2x))
 12 format(' NOA  ',8(i3,2x))
@@ -203,10 +201,10 @@ return
 51 format(' LIST OF ORBITAL ENERGIES')
 54 format(' IRREDUCIBLE REPRESENTATION NO:',i2)
 55 format(' ORBITAL NO:',i3,5x,f16.10)
-81 format(' SPIN ADAPTATION             : NONE ')
-82 format(' SPIN ADAPTATION             : T2 DDVV ')
-83 format(' SPIN ADAPTATION             : T2 DDVV + T1 DV ')
-84 format(' SPIN ADAPTATION             : T1 AND T2 FULL ')
+81 format(' SPIN ADAPTATION             : NONE')
+82 format(' SPIN ADAPTATION             : T2 DDVV')
+83 format(' SPIN ADAPTATION             : T2 DDVV + T1 DV')
+84 format(' SPIN ADAPTATION             : T1 AND T2 FULL')
 85 format(' SPIN ADAPTATION             : T2 FULL WITHOUT SDVS')
 91 format(' CCSD RESULTS LOAD FROM FILE : ',a6)
 101 format(' PREFERENCE MATRIX MULT.     : NORMAL')
@@ -218,14 +216,14 @@ return
 131 format(' LEVEL OF OUTPUT PRINTING    : MINIMAL')
 132 format(' LEVEL OF OUTPUT PRINTING    : MEDIUM')
 133 format(' LEVEL OF OUTPUT PRINTING    : MAXIMAL')
-141 format(' INPUT/OUTPUT HANDLING       : Standard SQ ')
-142 format(' INPUT/OUTPUT HANDLING       : Molcas4  DA ')
-151 format(' MATRIX HANDLING             : ESSL        ')
+141 format(' INPUT/OUTPUT HANDLING       : Standard SQ')
+142 format(' INPUT/OUTPUT HANDLING       : Molcas4  DA')
+151 format(' MATRIX HANDLING             : ESSL')
 152 format(' MATRIX HANDLING             : Fortran code')
 161 format(' MULTIPLICITY                 :',i3)
 162 format(' OVERALL SYMMETRY STATE       :',i3)
-201 format(' IJ CYCLE SEGMENTED          : NO          ')
-202 format(' IJ CYCLE SEGMENTED          : YES         ')
+201 format(' IJ CYCLE SEGMENTED          : NO')
+202 format(' IJ CYCLE SEGMENTED          : YES')
 203 format(' SYMI minimal                : ',i4)
 204 format('    I minimal                : ',i4)
 205 format(' SYMJ minimal                : ',i4)

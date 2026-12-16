@@ -14,7 +14,7 @@ subroutine Cho_VecTransp(Vec,Jin,Jfi,iSym,iRed,iPass)
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: MyRank, nProcs
 use GA_Wrapper, only: MT_DBL
-use Cholesky, only: Cho_AdrVec, Cho_Real_Par, iiBstR, iiBstR_G, iL2G, IndRed, InfVec_G, IndRed, LuCho_G, MaxVec, myNumCho, nnBstR, &
+use Cholesky, only: Cho_AdrVec, Cho_Real_Par, iiBstR, iiBstR_G, iL2G, IndRed, IndRed, InfVec_G, LuCho_G, MaxVec, myNumCho, nnBstR, &
                     nnBstR_G
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri
@@ -125,7 +125,7 @@ call Cho_X_RSCopy(irc,1,jRed)
 if (irc /= 0) call Cho_Quit(SecNam//': Non-zero return code from Cho_X_RSCopy',104)
 
 call mma_allocate(MapRS2RS,nnBstR(iSym,1),Label='MapRS2RS')
-call Cho_RS2RS(mapRS2RS,size(mapRS2RS),jRed,iRed,iPass,iSym)
+call Cho_RS2RS(mapRS2RS,size(mapRS2RS,kind=iwp),jRed,iRed,iPass,iSym)
 call Cho_P_IndxSwp()
 
 iAdrLG(:,:) = 0
@@ -135,7 +135,7 @@ do i=1,nRS_l
   j = mapRS2RS(j1-iiBstR_G(iSym,1)) ! addr in glob. rs
   iAdrLG(i,myRank+1) = j
 end do
-call Cho_GAIGOP(iAdrLG,size(iAdrLG),'+')
+call Cho_GAIGOP(iAdrLG,size(iAdrLG,kind=iwp),'+')
 
 call mma_deallocate(MapRS2RS)
 

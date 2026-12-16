@@ -28,6 +28,4 @@ MY = (L+9)/10
 IPOW = 2**(27-3*mod(L-1,10))
 INTSYM(MY) = INTSYM(MY)+(ISYM-1)*IPOW
 
-return
-
 end subroutine JSPCK

@@ -30,6 +30,4 @@ do II1=IRC(3)+1,IRC(4)
   end if
 end do
 
-return
-
 end subroutine CSCALE

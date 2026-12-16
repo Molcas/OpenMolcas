@@ -488,8 +488,8 @@ function RCov97(Za,Zb)
   real(kind=wp) :: RCov97
   integer(kind=iwp), intent(in) :: Za, Zb
   integer(kind=iwp) :: i, j
-  i = min(max(Za,lbound(CRad,1)),ubound(CRad,1))
-  j = min(max(Zb,lbound(CRad,1)),ubound(CRad,1))
+  i = min(max(Za,lbound(CRad,1,kind=iwp)),ubound(CRad,1,kind=iwp))
+  j = min(max(Zb,lbound(CRad,1,kind=iwp)),ubound(CRad,1,kind=iwp))
   RCov97 = CRad(i)+CRad(j)
 end function RCov97
 

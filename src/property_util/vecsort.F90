@@ -55,9 +55,7 @@ if (NNWORD > 0) then
       nw = nw+1
     end do
   end do
-  if (nw > NNWORD) then
-    call Abend()
-  end if
+  if (nw > NNWORD) call Abend()
 
   do nw=1,NNWORD
     NEWORD(nw) = nw
@@ -71,9 +69,7 @@ do ISYM=1,NSYM
   !write(u6,*) 'indt'
   !write(u6,*) (indt(i+iii),i=1,norb(isym))
   do I=1,NORB(ISYM)
-    if (IndT(i+iii) == 0) then
-      iErr = 1
-    end if
+    if (IndT(i+iii) == 0) iErr = 1
     if (i > 1) then
       if (IndT(i+iii) < IndT(i-1+iii)) NeedSort = 1
     end if
@@ -87,12 +83,8 @@ do ISYM=1,NSYM
       isfirst = 0
       do i=1,NORB(ISYM)
         if (isfirst == 0) then
-          if (IndT(i+iii) > iType) then
-            isfirst = 1
-          end if
-          if (IndT(i+iii) <= iType) then
-            ip = i
-          end if
+          if (IndT(i+iii) > iType) isfirst = 1
+          if (IndT(i+iii) <= iType) ip = i
         end if
         if ((isfirst == 1) .and. (IndT(i+iii) == iType)) then
           ! We need to shift CMO, Occ
@@ -146,7 +138,5 @@ do ISYM=1,NSYM
 
 end do
 call mma_deallocate(TCMO)
-
-return
 
 end subroutine VECSORT

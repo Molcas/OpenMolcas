@@ -20,12 +20,12 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 character(len=*), intent(in) :: INPORB
-integer(kind=iwp) :: i, iiUHF, istatus, iPRGM, irecl, l, LuExtra, LuOrb, mm, RC
+integer(kind=iwp) :: i, iiUHF, iPRGM, irecl, istatus, l, LuExtra, LuOrb, mm, RC
 real(kind=wp) :: g
 logical(kind=iwp) :: is_error
 character(len=512) :: TMPLUS
-character(len=256) :: FullName
 character(len=306) :: RealName
+character(len=256) :: FullName
 character(len=64) :: Project
 character(len=40) :: Env
 character(len=12) :: Alpha
@@ -70,9 +70,9 @@ do iiUHF=0,merge(1,0,isUHF)
       Alpha = '_b.grid'
     end if
   end if
-  Env = 'WorkDir '
+  Env = 'WorkDir'
   call get_environment_variable(Env,FullName)
-  if ((TheName /= ' ') .and. (iiUHF == 0)) then
+  if ((TheName /= '') .and. (iiUHF == 0)) then
     LuExtra = isFreeUnit(88)
     call molcas_open(LuExtra,'extra.prgm')
     iPRGM = 1
@@ -86,7 +86,7 @@ do iiUHF=0,merge(1,0,isUHF)
       if (iiUHF == 1) ShortName = 'BM2MSI'
     end if
   end if
-  if ((FullName == ' ') .or. (TheName(1:1) == ' ')) then
+  if ((FullName == '') .or. (TheName(1:1) == ' ')) then
     RealName = ShortName
 
   else
@@ -94,7 +94,7 @@ do iiUHF=0,merge(1,0,isUHF)
     !ii = 1
     !fullname = outf
     do
-      i = index(FullName(l:),Slash)
+      i = index(FullName(l:),Slash,kind=iwp)
       if (i == 0) exit
       !ii = i+l
       l = l+i+1
@@ -115,7 +115,7 @@ do iiUHF=0,merge(1,0,isUHF)
     write(u6,*) 'Grid file: ',trim(RealName)
   end if
 
-  if (TheName /= ' ') then
+  if (TheName /= '') then
     !LuExtra = isFreeUnit(88)
     !open(LuExtra,file='extra.prgm')
     write(LuExtra,'(a,a,a,a,a)') ' (file) ',trim(ShortName),' ',trim(RealName),'  rwsg'
@@ -126,14 +126,14 @@ do iiUHF=0,merge(1,0,isUHF)
     if (isLuscus) then
       ! FIXME: User can't define luscus input file name
       RC = -1
-      if (Thename == ' ') then
+      if (TheName == '') then
         if (.not. isUHF) TMPLUS = 'LUSCUS'
         if (isUHF) TMPLUS = 'AM2L'
-        mm = len_trim(TMPLUS)+1
+        mm = len_trim(TMPLUS,kind=iwp)+1
         !write(u6,*) ' before 2 lusop',mm
         RC = lusopen(LID,trim(TMPLUS)//c_null_char,mm)
       else
-        mm = len_trim(RealName)+1
+        mm = len_trim(RealName,kind=iwp)+1
         !write(u6,*) ' before 2 lusop',mm
         RC = lusopen(LID,trim(RealName)//c_null_char,mm)
       end if
@@ -183,13 +183,13 @@ do iiUHF=0,merge(1,0,isUHF)
     if (isLuscus) then
       ! FIXME: User can't define luscus input file name
       RC = -1
-      if (Thename == ' ') then
+      if (TheName == '') then
         if (isUHF) TMPLUS = 'BM2L'
-        mm = len_trim(TMPLUS)+1
+        mm = len_trim(TMPLUS,kind=iwp)+1
         !write(u6,*) ' before 1 lusop',mm
         RC = lusopen(LID_ab,trim(TMPLUS)//c_null_char,mm)
       else
-        mm = len_trim(RealName)+1
+        mm = len_trim(RealName,kind=iwp)+1
         !write(u6,*) ' before 1 lusop',mm
         RC = lusopen(LID_ab,trim(RealName)//c_null_char,mm)
       end if
@@ -238,7 +238,5 @@ do iiUHF=0,merge(1,0,isUHF)
   end if
 end do
 if (iPRGM == 1) close(LuExtra)
-
-return
 
 end subroutine OpenGrid

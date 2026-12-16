@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_GetInt(irc,ListCD,l_ListCD,ListSP,l_ListSP,NVT,l_nVT,xInt,l_Int)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: calculate integrals (CD|J) where CD belongs to the shell

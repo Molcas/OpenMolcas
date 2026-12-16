@@ -64,6 +64,4 @@ do K=1,N
 
 end do ! K
 
-return
-
 end function CDET

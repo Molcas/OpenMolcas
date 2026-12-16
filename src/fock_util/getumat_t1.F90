@@ -12,6 +12,7 @@
 subroutine GetUmat_T1(U,C,S,X,Scr,lScr,nBas,nOrb1,nOrb2)
 ! Purpose: compute transformation matrix U=C^TSX.
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

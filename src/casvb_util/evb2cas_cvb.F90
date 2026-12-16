@@ -15,6 +15,7 @@
 subroutine evb2cas_cvb(orbs,cvb,fx,ioptc,iter)
 
 use casvb_global, only: civb1, civb2, civb3, civb4, civb5, norb, nvb
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -27,7 +28,6 @@ integer(kind=iwp), intent(out) :: ioptc, iter
 integer(kind=iwp) :: idum
 real(kind=wp) :: dx_amx, dxnrm
 real(kind=wp), allocatable :: tmp(:)
-real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: tstfile_cvb ! ... Files/Hamiltonian available ...
 
 if (tstfile_cvb(66000.2_wp)) then
@@ -42,7 +42,5 @@ end if
 call wrlow_cvb(orbs,norb*norb,66000.2_wp,0)
 call wrlow_cvb(cvb,nvb,66000.2_wp,norb*norb)
 call evb2cas2_cvb(orbs,cvb,ioptc,iter,fx,dxnrm,dx_amx,civb1,civb2,civb3,civb4,civb5)
-
-return
 
 end subroutine evb2cas_cvb

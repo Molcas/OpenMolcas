@@ -23,8 +23,8 @@ integer(kind=iwp), intent(out) :: irc
 real(kind=wp), intent(out) :: EMP2
 real(kind=wp), intent(inout) :: CMOI(*), EOcc(*), EVir(*)
 integer(kind=iwp) :: ChoAlg_
-logical(kind=iwp) :: DoDens_
 real(kind=wp) :: Dum(2)
+logical(kind=iwp) :: DoDens_
 
 DoDens_ = DoDens
 DoDens = .false.

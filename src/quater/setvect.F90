@@ -36,7 +36,7 @@ implicit none
 integer(kind=iwp), intent(in) :: natoms, XYZ(3)
 real(kind=wp), intent(in) :: Geom(3,natoms)
 real(kind=wp), intent(out) :: V1(3), V2(3)
-real(kind=wp) :: O(3), A(3), B(3)
+real(kind=wp) :: A(3), B(3), O(3)
 
 O(:) = Geom(:,XYZ(1))
 A(:) = Geom(:,XYZ(2))
@@ -44,7 +44,5 @@ B(:) = Geom(:,XYZ(3))
 
 V1(:) = A(:)-O(:)
 V2(:) = B(:)-O(:)
-
-return
 
 end subroutine setvect

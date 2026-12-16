@@ -43,6 +43,4 @@ if (iprint >= 10) then
   write(u6,*) ' JOFFS :',(joffs(ii),ii=1,nobj+1)
 end if
 
-return
-
 end subroutine decl_cvb

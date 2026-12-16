@@ -34,11 +34,9 @@ do
   end if
   call strip_blanks_cvb(line,blanks,nblank,blankdelim)
   call upcase(line)
-  lenline = len_trim(line)
+  lenline = len_trim(line,kind=iwp)
   if (line(1:6) == '&CASVB') exit
   !if (((.not. blankdelim) .and. (line(1:10) == '&CASVB&END')) .or. (blankdelim .and. (line(1:11) == '&CASVB &END'))) exit
 end do
-
-return
 
 end subroutine rdline_init_cvb

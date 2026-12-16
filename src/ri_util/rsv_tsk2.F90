@@ -39,6 +39,4 @@ else
   call Abend()
 end if
 
-return
-
 end function Rsv_Tsk2

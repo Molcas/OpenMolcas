@@ -150,6 +150,4 @@ unused_var(NaGrpR)
 unused_var(LunAux)
 #endif
 
-return
-
 end subroutine JoinLvec

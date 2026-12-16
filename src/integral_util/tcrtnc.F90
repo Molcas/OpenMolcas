@@ -46,7 +46,7 @@ real(kind=wp), intent(in) :: Coef1(n1,m1), Coef2(n2,m2), Coef3(n3,m3), Coef4(n4,
 real(kind=wp), intent(out) :: Scrtch(nScr)
 ! FIXME: This should be intent(out), but the aliasing/overlap (see above) prevents it
 real(kind=wp), intent(_OUT_) :: ACOut(lZeta*lEta,mabcd)
-integer(kind=iwp) :: nCache, lsize, nVec, IncVec, ipA2, ipA3
+integer(kind=iwp) :: IncVec, ipA2, ipA3, lsize, nCache, nVec
 
 #ifdef _DEBUGPRINT_
 call WrCheck('Tcrtnc:P(AB|CD)',ACInt,m1*m2*m3*m4*mabcd)

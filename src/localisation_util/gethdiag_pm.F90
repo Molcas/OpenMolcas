@@ -38,11 +38,11 @@ logical(kind=iwp), parameter :: prnt = .false., prnt2 = .false.
 npos = 0
 posel(:) = 0
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 write(u6,*) 'In GetHdiag_PM'
 write(u6,*) '--------------'
 write(u6,*) 'Hdiag before modifications'
-# endif
+#endif
 
 ! set to false, if positive diagonal elements
 SORange = .true.

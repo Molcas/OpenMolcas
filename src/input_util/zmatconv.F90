@@ -11,7 +11,7 @@
 
 subroutine ZMatConv(LuWr,iAtom,iErr)
 
-use ZMatConv_Mod, only: iZmat, Coords, Zmat
+use ZMatConv_Mod, only: Coords, iZmat, Zmat
 use Constants, only: Zero, One, deg2rad
 use Definitions, only: wp, iwp
 
@@ -68,7 +68,5 @@ do i=1,3
   vj(i) = Zmat(1,iAtom)*(-u2(i)*dCBiAtom+u4(i)*dSBiAtom*dCTiAtom+u3(i)*dSBiAtom*dSTiAtom)
   Coords(i,iAtom) = Coords(i,iZmat(1,iAtom))+vj(i)
 end do
-
-return
 
 end subroutine ZMatConv

@@ -18,7 +18,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: IDM, no, NF
 real(kind=wp), intent(inout) :: W(IDM,*)
-integer(kind=iwp) :: IJ, I, IJO, II, K, L, KL, LK, J, JIO
+integer(kind=iwp) :: I, II, IJ, IJO, J, JIO, K, KL, L, LK
 real(kind=wp) :: DD
 
 !mp if (LLtrace) then

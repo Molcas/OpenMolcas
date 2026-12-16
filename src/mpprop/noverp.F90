@@ -32,6 +32,4 @@ else
   x = rn/rp
 end if
 
-return
-
 end subroutine NoverP

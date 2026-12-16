@@ -22,11 +22,12 @@ subroutine DrvNQ(Kernel,FckInt,nFckDim,Funct,Density,nFckInt,nD,Do_Grad,Grad,nGr
 !             December 2001                                            *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: nIrrep
 use nq_Grid, only: Angular, Coor, F_xc, F_xca, F_xcb, Fact, GradRho, Grid, IndGrd, iTab, kAO, l_CASDFT, Lapl, List_G, Mem, &
                    nGridMax, nR_Eff, nRho, Rho, Sigma, Tau, Temp, vLapl, vRho, vSigma, vTau, Weights
 use nq_pdft, only: lft, lGGA, lmGGA1, lmGGA2
-use nq_MO, only: nMOs, CMO, D1MO, P2MO, P2_ontop
+use nq_MO, only: CMO, D1MO, nMOs, P2_ontop, P2MO
 use nq_Structure, only: Close_NQ_Data
 use nq_Info, only: Functional_type, GGA_type, LDA_type, mBas, meta_GGA_type1, meta_GGA_type2, mIrrep, nAsh, nAtoms, nFro, &
                    number_of_subblocks, Other_type, WriteGrid
@@ -51,8 +52,8 @@ logical(kind=iwp), intent(in) :: Do_Grad, Do_TwoEl, IsFT
 logical(kind=iwp), intent(inout) :: Do_MO
 character(len=4), intent(in) :: DFTFOCK
 integer(kind=iwp) :: i, iDum(1), iIrrep, ijIrrep, ijkIrrep, iOrb, iStack, jAsh, jIrrep, kAsh, kIrrep, kl_Orb_pairs, lAsh, mAO, &
-                     mdRho_dr, mGrad, nBas(8), nCMO, nD1MO, nDel(8), nGradRho, nLapl, nNQ, nP2, nP2_ontop, nSigma, nTau, NQNAC, &
-                     NQNACPAR, NQNACPR2, nShell, nTmpPUVX
+                     mdRho_dr, mGrad, nBas(8), nCMO, nD1MO, nDel(8), nGradRho, nLapl, nNQ, nP2, nP2_ontop, NQNAC, NQNACPAR, &
+                     NQNACPR2, nShell, nSigma, nTau, nTmpPUVX
 real(kind=wp) :: PThr
 logical(kind=iwp) :: PMode
 integer(kind=iwp), allocatable :: List_Bas(:,:), List_Exp(:), List_P(:), List_s(:,:), Maps2p(:,:)
@@ -92,13 +93,13 @@ nTmpPUVX = 1
 
 NQNAC = 0
 if (l_casdft) call Get_iArray('nAsh',nAsh,mIrrep)
-if ((DFTFOCK /= 'SCF ') .or. l_CASDFT) then
+if ((DFTFOCK /= 'SCF') .or. l_CASDFT) then
   do iIrrep=0,mIrrep-1
     NQNAC = NQNAC+nAsh(iIrrep)
   end do
 end if
-NQNACPAR = (NQNAC**2+NQNAC)/2
-NQNACPR2 = (NQNACPAR**2+NQNACPAR)/2
+NQNACPAR = nTri_Elem(NQNAC)
+NQNACPR2 = nTri_Elem(NQNACPAR)
 
 if (WriteGrid) then
   LuGridFile = IsFreeUnit(31)
@@ -176,7 +177,7 @@ select case (Functional_type)
     ! For gradients we need the derrivatives wrt the coordinates
 
     nRho = nD
-    nSigma = nD*(nD+1)/2
+    nSigma = nTri_Elem(nD)
     nGradRho = nD*3
     nLapl = 0
     nTau = 0
@@ -208,7 +209,7 @@ select case (Functional_type)
     ! For gradients we need the derrivatives wrt the coordinates
 
     nRho = nD
-    nSigma = nD*(nD+1)/2
+    nSigma = nTri_Elem(nD)
     nGradRho = nD*3
     !nLapl = 0
     nLapl = nD
@@ -242,7 +243,7 @@ select case (Functional_type)
     ! For gradients we need the derrivatives wrt the coordinates
 
     nRho = nD
-    nSigma = nD*(nD+1)/2
+    nSigma = nTri_Elem(nD)
     nGradRho = nD*3
     nLapl = nD
     nTau = nD
@@ -289,9 +290,7 @@ if (nSigma /= 0) then
   call mma_Allocate(vSigma,nSigma,nGridMax,Label='vSigma')
   call mma_Allocate(dfunc_dSigma,nSigma,nGridMax,Label='dfunc_dSigma')
 end if
-if (nGradRho /= 0) then
-  call mma_Allocate(GradRho,nGradRho,nGridMax,Label='GradRho')
-end if
+if (nGradRho /= 0) call mma_Allocate(GradRho,nGradRho,nGridMax,Label='GradRho')
 if (nTau /= 0) then
   call mma_allocate(Tau,nTau,nGridMax,Label='Tau')
   call mma_allocate(vTau,nTau,nGridMax,Label='vTau')
@@ -362,7 +361,7 @@ if (Do_TwoEl) then
         if (ijkIrrep <= kIrrep) then
           lAsh = nAsh(ijkIrrep)
           kl_Orb_pairs = kAsh*lAsh
-          if (kIrrep == ijkIrrep) kl_Orb_pairs = (kAsh*kAsh+kAsh)/2
+          if (kIrrep == ijkIrrep) kl_Orb_pairs = nTri_Elem(kAsh)
           iStack = iStack+iOrb*jAsh*kl_Orb_pairs
         end if
       end do
@@ -421,7 +420,7 @@ if (l_casdft) then
 end if
 call mma_deallocate(func)
 call mma_deallocate(F_xc)
-!
+
 if (allocated(Lapl)) then
   call mma_deallocate(dfunc_dLapl)
   call mma_deallocate(vLapl)
@@ -488,7 +487,5 @@ call mma_deallocate(GridInfo)
 call IniPkR8(PThr,PMode)
 
 if (WriteGrid) close(LuGridFile)
-
-return
 
 end subroutine DrvNQ

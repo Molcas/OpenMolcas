@@ -23,6 +23,4 @@ I = (L+9)/10
 J = mod(L-1,10)
 JSUNP = 1+ibits(INTSYM(I),27-3*J,3)
 
-return
-
 end function JSUNP

@@ -86,6 +86,4 @@ do L=1,lp1
   end do
 end do
 
-return
-
 end subroutine AGIN

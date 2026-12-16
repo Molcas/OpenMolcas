@@ -40,10 +40,10 @@ character(len=8), intent(in) :: Lbl
 logical(kind=iwp), intent(inout) :: lWrite
 integer(kind=iwp) :: i, iEnd, iFrst, iPhase, iPrint, iRout, isAtom, ixyz, j, jsAtom, lStrng, nCent, nPar1, nPar2
 real(kind=wp) :: Axis(3), Perp_Axis(3,2)
+logical(kind=iwp) :: ldB, lWarn
 character(len=LenIn+5) :: Label
 character(len=LenIn) :: AtName
 character(len=3) :: Oper
-logical(kind=iwp) :: ldB, lWarn
 integer(kind=iwp), allocatable :: iDCR(:)
 real(kind=wp), external :: D_Bend, D_Bond, D_Cart, D_Trsn
 
@@ -62,7 +62,7 @@ call RecPrt('dMass',' ',dMass,1,nAtom)
 
 iFrst = 1
 iEnd = 1
-lStrng = len(Strng)
+lStrng = len(Strng,kind=iwp)
 
 ! Pick up cartesian coordinates associated with the internal coordinate
 
@@ -73,22 +73,21 @@ do ixyz=1,nCent
   call NxtWrd(Strng,iFrst,iEnd)
   if (iEnd >= iFrst) then
     Label = Strng(iFrst:iEnd)
-    nPar1 = index(Label,'(')
-    nPar2 = index(Label,')')
+    nPar1 = index(Label,'(',kind=iwp)
+    nPar2 = index(Label,')',kind=iwp)
   else
-    Label = ' '
+    Label = ''
     nPar1 = 0
     nPar2 = 0
   end if
   iPhase = 0
   if ((nPar1 /= 0) .and. (nPar2 /= 0)) then
-    AtName = '    '
     AtName = Label(1:nPar1-1)
     Oper = Label(nPar1+1:nPar2-1)
     call UpCase(Oper)
-    if (index(Oper,'X') /= 0) iPhase = ieor(iPhase,1)
-    if (index(Oper,'Y') /= 0) iPhase = ieor(iPhase,2)
-    if (index(Oper,'Z') /= 0) iPhase = ieor(iPhase,4)
+    if (index(Oper,'X',kind=iwp) /= 0) iPhase = ieor(iPhase,1)
+    if (index(Oper,'Y',kind=iwp) /= 0) iPhase = ieor(iPhase,2)
+    if (index(Oper,'Z',kind=iwp) /= 0) iPhase = ieor(iPhase,4)
 
     ! Check if operator belongs to the current point group
 
@@ -104,8 +103,8 @@ do ixyz=1,nCent
     end if
     iFrst = iEnd+1
   else if ((nPar1 == 0) .and. (nPar2 == 0)) then
-    AtName = '    '
-    Oper = ' '
+    AtName = ''
+    Oper = ''
     if (iEnd >= iFrst) then
       AtName = Strng(iFrst:iEnd)
       if ((iEnd >= 1) .and. (iEnd < lStrng)) iFrst = iEnd+1
@@ -153,21 +152,21 @@ call RecPrt('qMss',' ',qMss,1,nCntr+mCntr)
 !                                                                      *
 ! Process the internal coordinate
 
-if (Typ == 'X     ') then
+if (Typ == 'X') then
   Val = xyz(1,1)
   Grad(:,:) = Zero
   Hess(:,:,:,:) = Zero
   Grad(1,1) = One
   if (lWrite) write(u6,'(1X,A,A,2X,F10.4,A)') Lbl,' : x-component=',Val,'/ bohr'
   Deg = D_Cart(Ind(1,1),nIrrep)
-else if (Typ == 'Y     ') then
+else if (Typ == 'Y') then
   Val = xyz(2,1)
   Grad(:,:) = Zero
   Hess(:,:,:,:) = Zero
   Grad(2,1) = One
   if (lWrite) write(u6,'(1X,A,A,2X,F10.4,A)') Lbl,' : y-component=',Val,'/ bohr'
   Deg = D_Cart(Ind(1,1),nIrrep)
-else if (Typ == 'Z     ') then
+else if (Typ == 'Z') then
   Val = xyz(3,1)
   Grad(:,:) = Zero
   Hess(:,:,:,:) = Zero
@@ -185,10 +184,10 @@ else if (Typ == 'LBEND2') then
   call CoSys(xyz,Axis,Perp_Axis)
   call LBend(xyz,nCntr,Val,Grad,lWrite,Lbl,Hess,ldB,Axis,Perp_Axis(1,2),.true.)
   Deg = D_Bend(Ind(1:3,1),Ind(1:3,2),nIrrep)
-else if (Typ == 'BEND  ') then
+else if (Typ == 'BEND') then
   call Bend(xyz,nCntr,Val,Grad,lWrite,lWarn,Lbl,Hess,ldB)
   Deg = D_Bend(Ind(1:3,1),Ind(1:3,2),nIrrep)
-else if (Typ == 'TRSN  ') then
+else if (Typ == 'TRSN') then
   call Trsn(xyz,nCntr,Val,Grad,lWrite,lWarn,Lbl,Hess,ldB)
   Deg = D_Trsn(Ind(1:4,1),Ind(1:4,2),nIrrep)
 else if (Typ == 'OUTOFP') then

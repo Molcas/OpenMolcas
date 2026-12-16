@@ -21,8 +21,8 @@ character(len=180) :: Temp_Line
 integer(kind=iwp), external :: iCLast
 character(len=180), external :: Get_Ln
 
-nLine = len(Line)
-if (nLine > len(Temp_Line)) then
+nLine = len(Line,kind=iwp)
+if (nLine > len(Temp_Line,kind=iwp)) then
   call WarningMessage(2,'Error in FixEqualSign!')
   call Abend()
 end if
@@ -42,7 +42,5 @@ end if
 Temp_Line(ix+2:nLine) = Line(1:nLine-ix-1)
 Line = Temp_Line
 call UpCase(Line)
-
-return
 
 end subroutine FixEqualSign

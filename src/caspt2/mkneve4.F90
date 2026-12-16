@@ -11,34 +11,34 @@
 ! Copyright (C) 2026, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine MKNEVE4(NLEV,iSym0,NBA,NBC,Gact,BA,BC)
+subroutine MKNEVE4(NLEV,NBA,NBC,Gact,BA,BC,iOffA,iOffC)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX
 use caspt2_module, only: JSTATE, MXCI, NCONF, NSYM
 use PrintLevel, only: verbose
-use CI_Info, only: CI_St
-use CI_States, only: CI_Epq_Psi
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Epq_Psi
 use Symmetry_Info, only: Mul
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
-use NEVPT2_E4, only: do_xvec, do_yvec, ixyzend, ixyzsta, NEVPT2_E4_contract1, NEVPT2_E4_contract2, NEVPT2_E4_XYVEC, &
-                     NEVPT2_E4_ZVEC, NXY_work, NXYVEC, nxyzdim, NZVEC
+use NEVPT2_E4, only: ixyzend, ixyzsta, NEVPT2_E4_contract1, NEVPT2_E4_contract2, NEVPT2_E4_XVEC, NEVPT2_E4_ZVEC, NXVEC, NXY_work, &
+                     nxyzdim, NZVEC
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
-integer(kind=iwp), intent(in) :: NLEV, iSym0, NBA, NBC
+integer(kind=iwp), intent(in) :: NLEV, NBA, NBC, iOffA(8), iOffC(8)
 real(kind=wp), intent(in) :: Gact(NLEV,NLEV,NLEV,NLEV)
 real(kind=wp), intent(inout) :: BA(NBA), BC(NBC)
 integer(kind=iwp) :: I, IALEV, IBLEV, IDCI, IDX, IP1, IP2, IP3, IP4, IPXYEND, IPXYSTA, ISAB, ISSG1, ISSG2, ISSG3, ISSG4, ISTU, &
                      ISVX, iSym, ISYZ, ITLEV, IULEV, IVLEV, IXLEV, ixy_local, IYLEV, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, &
-                     memory_per_xy, memory_per_xy2, memory_per_z, NCI, NLEV2, NSGM1, NSGM2, NSGM3, NSGM4, NTRI1
+                     memory_per_x, memory_per_z, NCI, NLEV2, NSGM1, NSGM2, NSGM3, NSGM4, NTRI1
 real(kind=wp) :: cpe, cptf0, cptf10, cput, tioe, tiotf0, tiotf10, wallt
 integer(kind=iwp), allocatable :: IDX2IJ(:,:), IJ2IDX(:,:)
-real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), XYcont(:,:,:), XYtmp(:,:,:), XYVEC(:,:,:), ZVEC(:,:)
+real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), Xcont(:,:), Xtmp(:,:), XVEC(:,:), ZVEC(:,:)
 integer(kind=iwp), parameter :: istate = 1
 
 ! translation tables for levels i,j to and from pair indices idx: IJ2IDX, IDX2IJ
@@ -52,9 +52,9 @@ integer(kind=iwp), parameter :: istate = 1
 ! only lowering operation is permitted
 
 if (nlev == 0) return
-if (CI_St(iState)%nActEl == 0) return
+if (CI_Lib_Space(iState)%nActEl == 0) return
 
-NCI = CI_St(istate)%nCSF(CI_St(iState)%STSym)
+NCI = CI_Lib_Space(istate)%nCSF(CI_Lib_Space(iState)%STSym)
 ! This should not happen, but...
 if (NCI == 0) return
 
@@ -105,41 +105,27 @@ call mma_allocate(BUFT,MXCI,LABEL='BUFT')
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 memory_per_z = mxci+nlev2
-memory_per_xy = mxci+2*nlev2+2
-memory_per_xy2 = mxci*2+2*nlev2+2
+memory_per_x = mxci+2*nlev2+2
 if (.false.) then ! maybe for RAS? idk
   NXY_work = 1
-  NXYVEC = 0
+  NXVEC = 0
   NZVEC = 1
-else if (memmax_safe/(memory_per_z+memory_per_xy2) > nlev2) then
-  !! sufficient memory strat: construct XVEC and YVEC simultaneously
+else if (memmax_safe/(memory_per_z+memory_per_x) > nlev2) then
+  !! sufficient memory strat: construct XVEC at once
   NXY_work = nlev
-  !nxy_work = 3
-  NXYVEC = NLEV*NXY_work
-  NZVEC = NXYVEC
-  do_xvec = .true.
-  do_yvec = .true.
-  !do_yvec = .false.
-else if (memmax_safe/(memory_per_z+memory_per_xy) > nlev2) then
-  !! reasonable memory strat: construct XVEC and YVEC one by one
-  NXY_work = nlev
-  NXYVEC = NLEV*NXY_work
-  NZVEC = NXYVEC
-  do_xvec = .true.
-  do_yvec = .false.
-else if (memmax_safe/(memory_per_z+memory_per_xy) > nlev) then
+  NXVEC = NLEV*NXY_work
+  NZVEC = NXVEC
+else if (memmax_safe/(memory_per_z+memory_per_x) > nlev) then
   !! insufficient memory strat: batching
-  NXY_work = max(1,min(nlev,memmax_safe/nlev/(memory_per_z+memory_per_xy)))
-  NXYVEC = NLEV*NXY_work
-  NZVEC = NXYVEC
-  do_xvec = .true.
-  do_yvec = .false.
+  NXY_work = max(1,min(nlev,memmax_safe/nlev/(memory_per_z+memory_per_x)))
+  NXVEC = NLEV*NXY_work
+  NZVEC = NXVEC
 else
   write(u6,'(" Too little memory left for MKBNEVAC_E4.")')
-  i = (memory_per_z+memory_per_xy)*nlev
+  i = (memory_per_z+memory_per_x)*nlev
   write(u6,'(" Requested memory  : ", i12," words")') i
   write(u6,'(" allocatable memory: ", i12," words")') memmax_safe
   i = i-memmax_safe
@@ -150,58 +136,43 @@ else
 end if
 
 call mma_allocate(ZVEC,MXCI,NZVEC,LABEL='ZVEC')
-call mma_allocate(XYtmp,NXYVEC,NLEV2,2,LABEL='XYtmp')
-if (do_xvec .and. do_yvec) then
-  call mma_allocate(XYVEC,MXCI,NXYVEC,2,LABEL='XYVEC')
-else if (do_xvec .and. (.not. do_yvec)) then
-  call mma_allocate(XYVEC,MXCI,NXYVEC,1,LABEL='XYVEC')
-end if
-call mma_allocate(XYcont,nxyvec,2,nlev2,LABEL='XYcont')
+call mma_allocate(Xtmp,NXVEC,NLEV2,LABEL='Xtmp')
+call mma_allocate(XVEC,MXCI,NXVEC,LABEL='XVEC')
+call mma_allocate(Xcont,nxvec,nlev2,LABEL='Xcont')
 
 if (iPrGlb >= VERBOSE) then
   write(u6,*)
   write(u6,'(2X,A)') 'Constructing E4 terms for NEVPT2'
-  write(u6,'(2X,A,1X,I1)') 'Symmetry of B matrix:',iSym0
   write(u6,'(2X,A,F16.9,A)') ' memory available:   ',real(memmax*RtoB,kind=wp)*1.0e-9_wp,' GB'
-  i = nconf+mxci+memory_per_xy2*nlev2+memory_per_z*nlev2
+  i = nconf+mxci+memory_per_x*nlev2+memory_per_z*nlev2
   write(u6,'(2X,A,F16.9,A)') ' memory sufficient:  ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
-  i = nconf+mxci+memory_per_xy*nlev2+memory_per_z*nlev2
-  write(u6,'(2X,A,F16.9,A)') ' memory reasonable:  ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
-  i = nconf+mxci+memory_per_xy*nlev+memory_per_z*nlev
+  i = nconf+mxci+memory_per_x*nlev+memory_per_z*nlev
   write(u6,'(2X,A,F16.9,A)') ' memory insufficient:',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
   write(u6,*)
-  if (NXYVEC == 0) then
+  if (NXVEC == 0) then
     write(u6,'(" (0) special case")')
-  else if (do_xvec .and. do_yvec) then
+  else if ((nxvec == nlev2) .and. (nzvec == nlev2)) then
     write(u6,'(" (1) memory sufficient strat")')
-  else if (do_xvec) then
-    if ((nxyvec == nlev2) .and. (nzvec == nlev2)) then
-      write(u6,'(" (2) memory reasonable strat")')
-    else
-      write(u6,'(" (3) memory insufficient strat")')
-    end if
+  else
+    write(u6,'(" (2) memory insufficient strat")')
   end if
-  if (do_xvec .and. do_yvec) then
-    i = nconf+mxci+memory_per_xy2*nxyvec+memory_per_z*nzvec
-  else if (do_xvec .and. (.not. do_yvec)) then
-    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
-  end if
+  i = nconf+mxci+memory_per_x*nxvec+memory_per_z*nzvec
   write(u6,'(2X,A,F16.9,A)') ' memory allocated:   ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
   call mma_MaxDBLE(memmax)
   write(u6,'(2X,A,F16.9,A)') ' memory left     :   ',real(memmax*RtoB,kind=wp)*1.0e-9_wp,' GB'
-  write(u6,'(2X," allocated/total Zvecs. : ",i3,"/",i3)') nzvec,nlev2
-  write(u6,'(2X," allocated/total XYvecs.: ",i3,"/",i3)') nxyvec,nlev2
+  write(u6,'(2X," allocated/total Zvecs.: ",i3,"/",i3)') nzvec,nlev2
+  write(u6,'(2X," allocated/total Xvecs.: ",i3,"/",i3)') nxvec,nlev2
   call xflush(u6)
 end if
 
 call GASync()
 
-if (NXYVEC > 0) then
+if (NXVEC > 0) then
   SymmetryLoop: do iSym=1,nSym !! Symmetry of CSF (I) for RI
     if (iPrGlb >= VERBOSE) write(u6,*) 'Symmetry of CSF:',iSym
     !! Stride loop of Z_{t,u}^I
     !! Construct Z_{t,u}^I for ixyzsta <= t <= ixyzend and 1 <= u <= NLEV
-    XYvecLoop: do ixy_local=1,NLEV,NXY_work
+    XvecLoop: do ixy_local=1,NLEV,NXY_work
       ipxysta = 1
       ipxyend = NLEV2
       ixyzsta = ixy_local
@@ -210,9 +181,9 @@ if (NXYVEC > 0) then
 
       if (iPrGlb >= VERBOSE) call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       !! Construct ZVEC
-      call NEVPT2_E4_ZVEC(NLEV,idx2ij,Gact,CI,ZVEC,XYVEC)
-      !! Construct XVEC and YVEC
-      call NEVPT2_E4_XYVEC(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,ZVEC,XYVEC)
+      call NEVPT2_E4_ZVEC(NLEV,idx2ij,Gact,CI,ZVEC,XVEC)
+      !! Construct XVEC
+      call NEVPT2_E4_XVEC(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,ZVEC,XVEC)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0
@@ -220,8 +191,8 @@ if (NXYVEC > 0) then
         write(u6,'(a,2f10.3)') ' AC_E4(1): CPU/WALL TIME=',cput,wallt
         call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       end if
-      !! Contract X_{y,z}^I (and Y_{y,z}^I) with <Psi|E_{tu}|I>
-      call NEVPT2_E4_contract1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYVEC,BA,BC,XYcont)
+      !! Contract X_{y,z}^I with <Psi|E_{tu}|I>, from Gamma3 and Gamma2
+      call NEVPT2_E4_contract1(iSym,NLEV,idx2ij,ipxysta,ipxyend,BA,BC,iOffA,iOffC,Xcont)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0
@@ -229,33 +200,15 @@ if (NXYVEC > 0) then
         write(u6,'(a,2f10.3)') ' AC_E4(2): CPU/WALL TIME=',cput,wallt
         call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       end if
-      !! Contract X_{t,u}^I (and Y_{t,u}^I) with <I|E_{vx}E_{y,z}|Psi>
-      call NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYVEC,BA,BC,XYcont,XYtmp,ZVEC)
+      !! Contract X_{t,u}^I with <I|E_{vx}E_{y,z}|Psi>
+      call NEVPT2_E4_contract2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XVEC,BA,BC,iOffA,iOffC,Xcont,Xtmp,ZVEC)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0
         WALLT = TIOTF10-TIOTF0
         write(u6,'(a,2f10.3)') ' AC_E4(3): CPU/WALL TIME=',cput,wallt
       end if
-      !! If sufficient memory was not available, do again with YVEC
-      if (do_xvec .and. (.not. do_yvec)) then
-        call TIMING(CPTF0,CPE,TIOTF0,TIOE)
-        do_xvec = .false.
-        do_yvec = .true.
-        call NEVPT2_E4_ZVEC(NLEV,idx2ij,Gact,CI,ZVEC,XYVEC)
-        call NEVPT2_E4_XYVEC(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,ZVEC,XYVEC)
-        call NEVPT2_E4_contract1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYVEC,BA,BC,XYcont)
-        call NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYVEC,BA,BC,XYcont,XYtmp,ZVEC)
-        if (iPrGlb >= VERBOSE) then
-          call TIMING(CPTF10,CPE,TIOTF10,TIOE)
-          CPUT = CPTF10-CPTF0
-          WALLT = TIOTF10-TIOTF0
-          write(u6,'(a,2f10.3)') ' AC_E4(4): CPU/WALL TIME=',cput,wallt
-        end if
-        do_xvec = .true.
-        do_yvec = .false.
-      end if
-    end do XYvecLoop
+    end do XvecLoop
   end do SymmetryLoop
 else
   write(u6,*) 'notyet'
@@ -265,7 +218,7 @@ else
   call mma_allocate(BUFT,1,LABEL='BUFT')
 
   call mma_MaxDBLE(memmax)
-  memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+  memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
   if (memmax_safe/mxci <= 4) then
     write(u6,*) ' Too little memory left for MKBNEVAC_E4.'
     write(u6,*) ' Need at least 4 vector of length MXCI=',MXCI
@@ -276,42 +229,42 @@ else
   do ip4=1,nlev2
     ialev = idx2ij(1,ip4)
     iblev = idx2ij(2,ip4)
-    isab = Mul(CI_St(istate)%ISm(ialev),CI_St(istate)%ISm(iblev))
-    issg4 = Mul(isab,CI_St(iState)%STSym)
-    nsgm4 = CI_St(istate)%nCSF(issg4)
-    !ia = CI_St(istate)%L2Act(ialev)
-    !ib = CI_St(istate)%L2Act(iblev)
+    isab = Mul(CI_Lib_Space(istate)%ISm(ialev),CI_Lib_Space(istate)%ISm(iblev))
+    issg4 = Mul(isab,CI_Lib_Space(iState)%STSym)
+    nsgm4 = CI_Lib_Space(istate)%nCSF(issg4)
+    !ia = CI_Lib_Space(istate)%L2Act(ialev)
+    !ib = CI_Lib_Space(istate)%L2Act(iblev)
     BUF2(1:nsgm4,4) = Zero
-    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_St(iState)%STSym,CI,BUF2(:,4))
+    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2(:,4))
     do ip3=ip4,nlev2
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
-      isyz = Mul(CI_St(istate)%ISm(iylev),CI_St(istate)%ISm(izlev))
+      isyz = Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(izlev))
       issg3 = Mul(isyz,issg4)
-      nsgm3 = CI_St(istate)%nCSF(issg3)
-      !iy = CI_St(istate)%L2Act(iylev)
-      !iz = CI_St(istate)%L2Act(izlev)
+      nsgm3 = CI_Lib_Space(istate)%nCSF(issg3)
+      !iy = CI_Lib_Space(istate)%L2Act(iylev)
+      !iz = CI_Lib_Space(istate)%L2Act(izlev)
       BUF2(1:nsgm3,3) = Zero
       call CI_Epq_Psi(istate,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
     end do
     do ip2=ip3,nlev2
       ivlev = idx2ij(1,ip2)
       ixlev = idx2ij(2,ip2)
-      isvx = Mul(CI_St(istate)%ISm(ivlev),CI_St(istate)%ISm(ixlev))
+      isvx = Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(ixlev))
       issg2 = Mul(isvx,issg3)
-      nsgm2 = CI_St(istate)%nCSF(issg2)
-      !iv = CI_St(istate)%L2Act(ivlev)
-      !ix = CI_St(istate)%L2Act(ixlev)
+      nsgm2 = CI_Lib_Space(istate)%nCSF(issg2)
+      !iv = CI_Lib_Space(istate)%L2Act(ivlev)
+      !ix = CI_Lib_Space(istate)%L2Act(ixlev)
       BUF2(1:nsgm2,2) = Zero
       call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
       do ip1=ip2,nlev2
         itlev = idx2ij(1,ip1)
         iulev = idx2ij(2,ip1)
-        istu = Mul(CI_St(istate)%ISm(itlev),CI_St(istate)%ISm(iulev))
+        istu = Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(iulev))
         issg1 = Mul(istu,issg2)
-        nsgm1 = CI_St(istate)%nCSF(issg1)
-        !it = CI_St(istate)%L2Act(itlev)
-        !iu = CI_St(istate)%L2Act(iulev)
+        nsgm1 = CI_Lib_Space(istate)%nCSF(issg1)
+        !it = CI_Lib_Space(istate)%L2Act(itlev)
+        !iu = CI_Lib_Space(istate)%L2Act(iulev)
         BUF2(1:nsgm1,1) = Zero
         call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
       end do
@@ -322,10 +275,10 @@ end if
 
 call mma_deallocate(BUFT)
 
-call mma_deallocate(ZVEC,safe='*')
-call mma_deallocate(XYVEC,safe='*')
-call mma_deallocate(XYtmp,safe='*')
-call mma_deallocate(XYcont,safe='*')
+call mma_deallocate(ZVEC)
+call mma_deallocate(XVEC)
+call mma_deallocate(Xtmp)
+call mma_deallocate(Xcont)
 
 call mma_deallocate(CI)
 

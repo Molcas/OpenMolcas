@@ -25,7 +25,7 @@ real(kind=wp), intent(inout) :: t1(n,n), t2(n,n), e(n,n,ndk), rer(n,n,ndk), or(n
 integer(kind=iwp), intent(inout) :: info
 real(kind=wp), intent(_OUT_) :: s1(n,n,*), s2(n,n,*), c(*)
 real(kind=wp), intent(out) :: t3(n,n), t4(n,n)
-integer(kind=iwp) :: m, i, j, k
+integer(kind=iwp) :: i, j, k, m
 
 m = ndk/ord
 s1(:,:,1) = t1(:,:)

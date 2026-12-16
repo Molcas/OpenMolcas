@@ -35,6 +35,7 @@ use Index_Functions, only: nTri_Elem
 use InfSCF, only: AccCon, C1DIIS, Energy, Iter, Iter_Start, IterSO, kOptim, kOV, mOV, MxOptm, TimFld
 use LnkLst, only: LLx
 use Interfaces_SCF, only: OptClc_X
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 #ifdef _NEW_
@@ -56,7 +57,6 @@ logical(kind=iwp) :: Case1, Case2, Case3
 character(len=80) :: Frmt, Text
 real(kind=wp), allocatable :: Bij(:,:), BijTri(:), Err1(:), Err2(:), EValue(:), EVector(:,:), GDiis(:), Scratch(:)
 real(kind=wp), parameter :: CThr = 0.05_wp, delta = 1.0e-4_wp, delta_E = 1.0e-4_wp, Fact_Decline = 15.0_wp, ThrCff = Ten
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -278,7 +278,7 @@ if (.not. c1Diis) then
   if (QNRStp) then
     AccCon = 'QNRc2DIIS'
   else
-    AccCon = 'c2DIIS   '
+    AccCon = 'c2DIIS'
   end if
 
   ! Form a unit eigenvector matrix
@@ -418,7 +418,7 @@ if (.not. c1Diis) then
     if ((sqrt(c2) > ThrCff) .and. (ee2 < 1.0e-5_wp) .and. (.not. QNRStp)) then
 #     ifdef _DEBUGPRINT_
       Frmt = '(A,i2,5x,g12.6)'
-      Text = '|c| is too large,     iVec, |c| = '
+      Text = '|c| is too large,     iVec, |c| ='
       write(u6,Frmt) Text(1:36),iVec,sqrt(c2)
 #     endif
       cycle
@@ -506,7 +506,7 @@ else
   if (QNRStp) then
     AccCon = 'QNRc1DIIS'
   else
-    AccCon = 'c1DIIS   '
+    AccCon = 'c1DIIS'
   end if
 
   ! Set up the missing part of the matrix in Eq. (5) and the
@@ -568,7 +568,5 @@ call RecPrt(Text,Frmt,CInter(1,1),1,kOptim)
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(6) = TimFld(6)+(Cpu2-Cpu1)
-
-return
 
 end subroutine DIIS_x

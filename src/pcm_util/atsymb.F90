@@ -14,9 +14,8 @@ function AtSymb(I)
 ! if I=0  Atsymb=Bq
 ! if I=-1 Atsymb=X
 
-use Definitions, only: iwp
-
 use isotopes, only: PTab
+use Definitions, only: iwp
 
 implicit none
 character(len=2) :: AtSymb
@@ -28,7 +27,5 @@ if (I > 0) then
 end if
 if (I == -1) AtSymb = ' X'
 if (I == 0) AtSymb = 'Bq'
-
-return
 
 end function AtSymb

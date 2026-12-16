@@ -15,6 +15,7 @@
 subroutine scalstruc2_cvb(orbs,cvb,iconfs,ifnss)
 
 use casvb_global, only: i2s_fr, nconf, nconfion_fr, nel, nfrag, noe, norb, nS_fr, nvb, sc
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(inout) :: cvb(nvb)
 integer(kind=iwp), intent(in) :: iconfs(noe,nconf), ifnss(0:nel,0:nel)
 integer(kind=iwp) :: i, iconf_off, ifrag, ion, iorb, iS, istr, nelsing, nss
 real(kind=wp) :: fac, fac1, fac2
-real(kind=wp), external :: ddot_
 
 if (sc) then
   fac = One
@@ -62,7 +62,5 @@ else
     end if
   end do
 end if
-
-return
 
 end subroutine scalstruc2_cvb

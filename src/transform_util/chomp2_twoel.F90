@@ -19,6 +19,7 @@ subroutine ChoMP2_TwoEl(iBatch,numV,LUINTM,iAddrIAD2M,iSymI,iSymJ,iSymA,iSymB)
 ! Modified for Cholesky-MP2 May 2005                                   *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Cho_Tra, only: IAD2M, nOsh, nSsh, nSym, SubBlocks
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -30,12 +31,12 @@ integer(kind=iwp), intent(inout) :: iAddrIAD2M
 integer(kind=iwp) :: iAddrIAD2Mij, iEndJ, iI, iIJAB, iJ, nA, nB, nN_AB, nN_Ex1, nN_Ex2, nN_IJ, nSymP
 real(kind=wp), allocatable :: AddEx1(:), AddEx2(:), AddEx2t(:)
 
-nSymP = (nSym**2+nSym)/2
+nSymP = nTri_Elem(nSym)
 call LenInt(iSymI,iSymJ,iSymA,iSymB,nN_IJ,nN_AB,nN_Ex1,nN_Ex2)
 
 !**** START GENERATION of EXCHANGE-1 INTEGRALS *************************
 if (nN_IJ*nN_Ex1 > 0) then
-  iIJAB = ((iSymI**2-iSymI)/2+iSymJ-1)*nSymP+(iSymA**2-iSymA)/2+iSymB
+  iIJAB = (nTri_Elem(iSymI-1)+iSymJ-1)*nSymP+nTri_Elem(iSymA-1)+iSymB
   SubBlocks(3,3) = .true.
   if (iBatch == 1) then
     IAD2M(2,iIJAB) = iAddrIAD2M
@@ -71,7 +72,7 @@ end if
 
 !**** START GENERATION of EXCHANGE-2 INTEGRALS *************************
 if (nN_IJ*nN_Ex2 > 0) then
-  iIJAB = ((iSymI**2-iSymI)/2+iSymJ-1)*nSymP+(iSymB**2-iSymB)/2+iSymA
+  iIJAB = (nTri_Elem(iSymI-1)+iSymJ-1)*nSymP+nTri_Elem(iSymB-1)+iSymA
   SubBlocks(3,3) = .true.
   if (iBatch == 1) then
     IAD2M(3,iIJAB) = iAddrIAD2M
@@ -110,7 +111,5 @@ if (nN_IJ*nN_Ex2 > 0) then
   iAddrIAD2M = iAddrIAD2Mij
 end if
 !**** END GENERATION of EXCHANGE-2 INTEGRALS ***************************
-
-return
 
 end subroutine ChoMP2_TwoEl

@@ -24,6 +24,4 @@ daddr(lun) = 0
 call idafile(lun,2,T3IntPos,maxorb,daddr(lun))
 call daclos(lun)
 
-return
-
 end subroutine GetIntPos

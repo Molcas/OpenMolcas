@@ -50,6 +50,4 @@ call contract(contrarray(:,4,l1),contrarray(:,1,l2),contrarray(:,4,l3),contrarra
 !write(u6,*) 'nstart ',nstart
 cont4SO(nstart:nstart+nprod-1) = scratch1(1:nprod)
 
-return
-
 end subroutine contcasaSO

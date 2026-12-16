@@ -20,7 +20,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NACT, NELEC, TWOMS, ISYM, ORBSYM(NACT), LINSIZE, NUM_TEI
 real(kind=wp), intent(in) :: ECONST, OEI(LINSIZE), TEI(NUM_TEI)
-integer(kind=iwp) :: i, ij, ijkl, j, k, l, kl, writeout
+integer(kind=iwp) :: i, ij, ijkl, j, k, kl, l, writeout
 real(kind=wp), parameter :: thr = 1.0e-16_wp
 integer(kind=iwp), external :: isFreeUnit
 
@@ -64,7 +64,5 @@ end do
 write(writeout,'(1x,es23.16e2,i4,i4,i4,i4)') ECONST,0,0,0,0
 
 close(writeout)
-
-return
 
 end subroutine FCIDUMP_OUTPUT

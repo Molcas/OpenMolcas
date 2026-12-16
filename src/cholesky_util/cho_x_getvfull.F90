@@ -152,6 +152,4 @@ end if
 
 irc = 0
 
-return
-
 end subroutine Cho_X_getVfull

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CHO_DRV_Inner(IRETURN)
-!
 ! Thomas Bondo Pedersen, 2003-2010.
 !
 ! Purpose: driver for the Cholesky decomposition of two-electron
@@ -30,8 +29,8 @@ subroutine CHO_DRV_Inner(IRETURN)
 !    2 -- memory has been out of bounds
 
 use Para_Info, only: Is_Real_Par, nProcs
-use Cholesky, only: Cho_DecAlg, Cho_Fake_Par, Cho_IntChk, Cho_Reord, Cho_SScreen, Diag, Diag_G, Diag_G_Hidden, Diag_Hidden, &
-                    Idle, INF_TIMING, IPRINT, LuPri, nnBstRT, RstCho, TIMSEC, XnPass
+use Cholesky, only: Cho_DecAlg, Cho_Fake_Par, Cho_IntChk, Cho_Reord, Cho_SScreen, Diag, Diag_G, Diag_G_Hidden, Diag_Hidden, Idle, &
+                    INF_TIMING, IPRINT, LuPri, nnBstRT, RstCho, TIMSEC, XnPass
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -41,8 +40,8 @@ integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: IRC, ISEC, LIRS1F, LWRK
 real(kind=wp) :: TC, TCPU0, TCPU1, TST, TW, TWALL0, TWALL1
 logical(kind=iwp) :: LCONV
-real(kind=wp), allocatable :: Check(:), KWRK(:)
 integer(kind=iwp), allocatable :: KIRS1F(:)
+real(kind=wp), allocatable :: Check(:), KWRK(:)
 real(kind=wp), parameter :: DUMTOL = 1.0e-15_wp, DUMTST = 0.123456789_wp
 logical(kind=iwp), parameter :: ALLOC_BKM = .true., SKIP_PRESCREEN = .false.
 character(len=*), parameter :: SECNAM = 'CHO_DRV_'

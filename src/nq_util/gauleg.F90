@@ -20,7 +20,7 @@ real(kind=wp), intent(in) :: x1, x2
 real(kind=wp), intent(out) :: xw(2,n)
 integer(kind=iwp) :: i, j, m
 real(kind=wp) :: p1, p2, p3, pp, xl, xm, z, z1
-real(kind=wp), parameter :: EPS = 3.e-14_wp
+real(kind=wp), parameter :: EPS = 3.0e-14_wp
 
 m = (n+1)/2
 xm = Half*(x2+x1)
@@ -50,7 +50,5 @@ do i=1,m
   if (abs(xw(2,i)) < EPS) xw(1,i) = Zero
   if (abs(xw(2,n+1-i)) < EPS) xw(1,n+1-i) = Zero
 end do
-
-return
 
 end subroutine gauleg

@@ -512,7 +512,7 @@ do IBTP=1,NOCTPB
       do IOBTP=1,NTPOB
         ! Allowed ?
         call NEWTYP(KBTP,2,IOBTP,JBTP)
-        if (JATP > 0) then
+        if (JBTP > 0) then
           MXIOB = max(0,maxval(NTSOB(IOBTP,:)))
           MXSXBL = max(MXSXBL,MXIOB*MXJOB*MXIB)
         end if

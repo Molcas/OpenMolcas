@@ -33,14 +33,12 @@ implicit none
 integer(kind=iwp), intent(in) :: nat
 real(kind=wp), intent(in) :: Q(0:3)
 real(kind=wp), intent(inout) :: Geom(3,nat)
-real(kind=wp) :: V(3)
 integer(kind=iwp) :: iat
+real(kind=wp) :: V(3)
 
 do iat=1,nat
   V(:) = Geom(:,iat)
   call QuaterRotation(Q,V,Geom(:,iat))
 end do
-
-return
 
 end subroutine rotategeom

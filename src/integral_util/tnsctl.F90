@@ -51,8 +51,8 @@ subroutine TnsCtl_Internal(Wrk,nWrk)
 
   integer(kind=iwp), intent(in) :: nWrk
   real(kind=wp), target, intent(inout) :: Wrk(nWrk)
-  real(kind=wp), pointer :: W2(:), W3(:), W_in(:), W_out(:)
   integer(kind=iwp) :: i_In, iW2, iW3, nab, ncd, nDim, ne, nf, nfijkl, nijklab
+  real(kind=wp), pointer :: W2(:), W3(:), W_in(:), W_out(:)
 
   ne = (mabMax-mabMin+1)
   nf = (mcdMax-mcdMin+1)

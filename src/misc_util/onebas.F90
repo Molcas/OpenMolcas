@@ -34,6 +34,4 @@ else
 end if
 nBas(1:nSym) = IntBas(1:nSym)
 
-return
-
 end subroutine OneBas

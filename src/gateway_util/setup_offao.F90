@@ -11,6 +11,7 @@
 
 subroutine Setup_OffAO()
 
+use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Definitions, only: iwp
 
@@ -30,14 +31,12 @@ do iCnttp=1,nCnttp
     if (Shells(kSh)%Prjct) then
       kComp = 2*lSh+1
     else
-      kComp = (lSh+1)*(lSh+2)/2
+      kComp = nTri_Elem1(lSh)
     end if
     Shells(kSh)%kOffAO = lComp
     if ((Shells(kSh)%nBasis_C /= 0) .and. (Shells(kSh)%nExp /= 0)) lComp = lComp+kComp
   end do
   dbsc(iCnttp)%lOffAO = lComp
 end do
-
-return
 
 end subroutine Setup_OffAO

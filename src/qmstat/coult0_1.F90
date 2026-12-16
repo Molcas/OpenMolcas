@@ -26,6 +26,4 @@ T3 = (Three/Four)*Rho**2
 T4 = (One/Six)*Rho**3
 CoulT0_1 = dSepInv*(One-(T1+T2+T3+T4)*Expo)
 
-return
-
 end function CoulT0_1

@@ -48,6 +48,4 @@ else
   call Isotope(isnx,nAtom,rMassx)
 end if
 
-return
-
 end function rMassx

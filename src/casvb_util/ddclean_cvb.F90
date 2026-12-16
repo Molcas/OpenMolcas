@@ -29,6 +29,4 @@ call mma_deallocate(rhsp,safe='*')
 call mma_deallocate(solp,safe='*')
 call mma_deallocate(solp_res,safe='*')
 
-return
-
 end subroutine ddclean_cvb

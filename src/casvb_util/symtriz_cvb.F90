@@ -23,6 +23,4 @@ real(kind=wp), intent(inout) :: orbs(norb,norb), cvb(nvb)
 call symtrizorbs_cvb(orbs)
 call symtrizcvb_cvb(cvb)
 
-return
-
 end subroutine symtriz_cvb

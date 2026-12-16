@@ -78,6 +78,4 @@ do ix=0,lmax
   end do
 end do
 
-return
-
 end subroutine qlm

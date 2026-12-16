@@ -59,7 +59,7 @@ subroutine o2v4(wrk,wrksize,NaGrp,NbeGrp,NaSGrp,NbeSgrp,mdGrpa,mdGrpbe,mdSGrpa,m
 !D list of most important variables
 
 use Index_Functions, only: nTri_Elem
-use chcc_global, only: ABID, DimGrpa, DimGrpbe, DimSGrpa, DimSGrpbe, GrpaLow, GrpbeLow, GrpaUp, GrpbeUp, intkey, L1Name, maxSGrp, &
+use chcc_global, only: ABID, DimGrpa, DimGrpbe, DimSGrpa, DimSGrpbe, GrpaLow, GrpaUp, GrpbeLow, GrpbeUp, intkey, L1Name, maxSGrp, &
                        nc, no, nv, PosFree, PosT1o, printkey, T2o2v4yes, Tmp3Name
 use Para_Info, only: MyRank
 use Constants, only: Zero
@@ -449,8 +449,6 @@ do aGrp=1,NaGrp
   end if
   adda = adda+dima
 end do
-
-return
 
 99 format(8(i3,1x))
 

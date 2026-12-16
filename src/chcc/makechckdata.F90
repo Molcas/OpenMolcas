@@ -19,15 +19,16 @@ subroutine MakeChckData(wrk,wrksize,LunAux)
 !             V3 - nc*nv*no
 
 use Index_Functions, only: nTri_Elem
-use chcc_global, only: I0Name, I1Name, I2Name, I3Name, L0Name, L1Name, L1k, L2Name, nc, no, nv, PosOE, Q21
+use chcc_global, only: I0Name, I1Name, I2Name, I3Name, L0Name, L1k, L1Name, L2Name, nc, no, nv, PosOE, Q21
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: wrksize, LunAux
 real(kind=wp), intent(inout) :: wrk(wrksize)
-character(len=6) :: LunName
 integer(kind=iwp) :: dim_1, PosT, PosV1, PosV2, PosV3
+character(len=6) :: LunName
 
 call DistMemChck(PosV1,PosV2,PosV3,PosT)
 
@@ -86,7 +87,5 @@ call MkL0(wrk(PosV3))
 call MkOE(wrk(PosOE))
 
 call MkT1T2()
-
-return
 
 end subroutine MakeChckData

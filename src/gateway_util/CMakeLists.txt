@@ -38,14 +38,17 @@ set (sources
      geonew_pc.F90
      getbs.F90
      getecp.F90
-     getpam.F90
      index_center.F90
      index_nosym.F90
      info2runfile.F90
      lbl2nr.F90
      merge_lists.F90
      mergebs.F90
-     misc.F90
+     misc_seward.F90
+     f12_on.F90
+     mk_abs_shells.F90
+     mk_ricd_shells_union.F90
+     mk_union_accd.F90
      mk_chdisp.F90
      name_to_lm.F90
      nrmlx.F90
@@ -92,6 +95,7 @@ set (modfile_list
      external_centers.F90
      gateway_global.F90
      gateway_info.F90
+     geolist.F90
      phase_info.F90
      pso_stuff.F90
      ricd_info.F90

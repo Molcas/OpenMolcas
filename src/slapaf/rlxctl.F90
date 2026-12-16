@@ -92,11 +92,11 @@ kIter = iter
 
 NmIter = 1
 ! Numerical only for some rows
-if (allocated(mRowH)) NmIter = size(mRowH)+1
+if (allocated(mRowH)) NmIter = size(mRowH,kind=iwp)+1
 if (lNmHss) NmIter = 2*mInt+1   ! Full numerical
 if (Cubic) NmIter = 2*mInt**2+1 ! Full cubic
 
-if (lTherm .and. (iter == 1)) call Put_dArray('Initial Coordinates',Coor,size(Coor))
+if (lTherm .and. (iter == 1)) call Put_dArray('Initial Coordinates',Coor,size(Coor,kind=iwp))
 
 ! Fix the definition of internal during numerical differentiation
 if (lNmHss .and. (iter < NmIter) .and. (iter /= 1)) nPrint(122) = 5
@@ -109,12 +109,12 @@ Numerical = lNmHss .and. (iter <= NmIter) .and. (iter /= 1)
 
 if (Numerical) nWndw = NmIter
 iRef = 0
-call BMtrx(size(Coor,2),Coor,iter,mTtAtm,nWndw)
-nQQ = size(qInt,1)
+call BMtrx(size(Coor,2,kind=iwp),Coor,iter,mTtAtm,nWndw)
+nQQ = size(qInt,1,kind=iwp)
 
 nPrint(30) = nPrint(30)-1
 
-call Put_dArray('BMtrx',BMx,size(Coor)*nQQ)
+call Put_dArray('BMtrx',BMx,size(Coor,kind=iwp)*nQQ)
 call Put_iScalar('No of Internal coordinates',nQQ)
 !                                                                      *
 !***********************************************************************
@@ -144,7 +144,7 @@ if ((allocated(mRowH) .and. (iter < NmIter)) .or. (lNmHss .and. (iter < NmIter))
     !------------------------------------------------------------------*
 
     call Freq1()
-    UpMeth = 'RowH  '
+    UpMeth = 'RowH'
   else
 
     !------------------------------------------------------------------*
@@ -155,9 +155,11 @@ if ((allocated(mRowH) .and. (iter < NmIter)) .or. (lNmHss .and. (iter < NmIter))
     UpMeth = 'NumHss'
   end if
 
+  ! The next geometry is a displacement: tell e.g. MCLR not to use the previous solution as a guess
+  call Put_iScalar('Slapaf NumDiff',1)
   call MxLbls(nQQ,dqInt(:,iter),Shift(:,iter),Lbl)
   iNeg(:) = -99
-  HUpMet = ' None '
+  HUpMet = ' None'
   nPrint(116) = nPrint(116)-3
   nPrint(52) = nPrint(52)-1  ! Status
   nPrint(53) = nPrint(53)-1
@@ -177,6 +179,7 @@ else
   !                                                                    *
   ! Compute updated geometry in Internal coordinates
 
+  call Put_iScalar('Slapaf NumDiff',0)
   Step_Trunc = ' '
   E_Delta = zero
   if (allocated(mRowH) .or. lNmHss) kIter = iter-(NmIter-1)
@@ -214,7 +217,7 @@ else
   PrQ = .false.
   Error = .false.
   iRef = 0
-  call NewCar(Iter,size(Coor,2),Coor,mTtAtm,Error)
+  call NewCar(Iter,size(Coor,2,kind=iwp),Coor,mTtAtm,Error)
 end if
 !                                                                      *
 !***********************************************************************
@@ -225,7 +228,7 @@ end if
 Do_ESPF = .false.
 call DecideOnESPF(Do_ESPF)
 if (Do_ESPF) then
-  call LA_Morok(size(Coor,2),Coor,2)
+  call LA_Morok(size(Coor,2,kind=iwp),Coor,2)
   Cx(:,:,Iter+1) = Coor(:,:)
 end if
 !                                                                      *
@@ -279,7 +282,7 @@ if (lNmHss .and. (iter >= NmIter)) then
   call f_Inquire('RUNBACK',Found)
   if (Found) then
     ! Read data
-    nGB = size(Coor)
+    nGB = size(Coor,kind=iwp)
     call mma_allocate(GB,nGB,Label='GB')
     call Get_dArray_chk('GRAD',GB,nGB)
 
@@ -306,7 +309,7 @@ if (lNmHss .and. (iter >= NmIter)) then
     call Put_dArray('KtB',KtB,nKtB)
     call Put_iScalar('No of Internal coordinates',nIntCoor)
     ! Pretend the Hessian is analytical
-    nHX2 = int(sqrt(real(nHX,kind=wp)))
+    nHX2 = int(sqrt(real(nHX,kind=wp)),kind=iwp)
     iOff = 0
     do i=1,nHX2
       do j=1,i
@@ -351,7 +354,5 @@ call Chkpnt_close()
 call Free_Slapaf()
 
 ! Terminate the calculations.
-
-return
 
 end subroutine RlxCtl

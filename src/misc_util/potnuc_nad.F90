@@ -33,7 +33,7 @@ real(kind=wp), intent(out) :: ZRE_nad
 integer(kind=iwp) :: iAll_Atom, iAt, iAtom, iChAtom, iCo, iCoSet(0:7,0:7), iGen(3), iOper(0:7), iStab(0:7), jAt, kAt, MaxDCR, &
                      nCoSet, nGen, nStab
 real(kind=wp) :: Charge_, pCharge, pq_rep, qCharge, Rpq, Xpq, Ypq, Zpq
-real(kind=wp), allocatable :: Coor(:,:), Charge(:)
+real(kind=wp), allocatable :: Charge(:), Coor(:,:)
 integer(kind=iwp), external :: iChxyz
 
 !----------------------------------------------------------------------*
@@ -140,7 +140,7 @@ end if
 write(u6,*)
 write(u6,'(6X,A)') 'Atoms cartesian coordinates in angstrom:'
 write(u6,'(6X,A)') '-----------------------------------------------'
-write(u6,'(6X,A)') 'No.  Charge A/B      X         Y         Z     '
+write(u6,'(6X,A)') 'No.  Charge A/B      X         Y         Z'
 write(u6,'(6X,A)') '-----------------------------------------------'
 do iAt=0,iAll_Atom-1
   kAt = mod(iAt+1,nAtoms)
@@ -156,7 +156,5 @@ write(u6,*)
 !----------------------------------------------------------------------*
 call mma_deallocate(Coor)
 call mma_deallocate(Charge)
-
-return
 
 end subroutine PotNuc_nad

@@ -60,8 +60,8 @@ else
     Disk_2 = Disk
     Disk_1 = Disk
     !write(u6,*) 'control read:',control
-    lbufold = nint(control(1))
-    nbufold = nint(control(2))
+    lbufold = nint(control(1),kind=iwp)
+    nbufold = nint(control(2),kind=iwp)
     thizeold = control(3)
     cutintold = control(4)
     if (lbufold < lbuf) then

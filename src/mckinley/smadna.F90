@@ -78,6 +78,4 @@ do iIrrep=0,nIrrep-1
   end if
 end do
 
-return
-
 end subroutine SmAdNa

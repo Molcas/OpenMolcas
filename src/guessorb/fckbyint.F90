@@ -34,6 +34,7 @@ use GuessOrb_Global, only: wfn_energy, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_t
 use mh5, only: mh5_put_dset
 #endif
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dgemm_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
@@ -348,7 +349,7 @@ do iSym=1,nSym
     end if
   end do
 end do
-nActEl = int(dActEl+Half)
+nActEl = int(dActEl+Half,kind=iwp)
 if (PrintMOs) then
   call PriMO('Start orbitals (virtuals shifted)',.true.,.true.,Zero,PrThr,nSym,nBas,nBas,Label,Eps,T1,CMO,iPrFmt)
   call xflush(u6)

@@ -18,8 +18,8 @@ use Definitions, only: wp, iwp
 implicit none
 character(len=72), intent(out) :: Title
 integer(kind=iwp), intent(out) :: iPrint, iDummy
-real(kind=wp), intent(out) :: ThrOcc, Dummy
 logical(kind=iwp), intent(out) :: PrOcc, PrEne, DensityBased
+real(kind=wp), intent(out) :: ThrOcc, Dummy
 
 iPrint = 2
 PrOcc = .true.
@@ -28,8 +28,6 @@ DensityBased = .true.
 ThrOcc = 1.0e-5_wp
 Dummy = One
 iDummy = 1
-Title = ' Untitled job. '
-
-return
+Title = ' Untitled job.'
 
 end subroutine Init_ave

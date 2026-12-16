@@ -72,7 +72,6 @@ set (sources
 set (modfile_list
      prgm.F90
      prgm_file_types.F90
-     text_file.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

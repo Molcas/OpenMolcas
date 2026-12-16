@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_ANASIZE(VEC,LVEC,BIN,LBIN,LUPRI)
-!
 ! Purpose: analyse vector (histogram).
 
 use Constants, only: Zero

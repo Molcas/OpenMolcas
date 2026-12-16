@@ -31,8 +31,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: KV, JROT, NPP, IWR, IT
 real(kind=wp), intent(in) :: E, EO, DSOC, VBZ(NPP), SDRDY(NPP), RVB(NPP), YH, BFCT
-integer(kind=iwp), intent(out) :: ITP2, ITP3, IQTST
 real(kind=wp), intent(out) :: VMX, GB, GI, SB, SI
+integer(kind=iwp), intent(out) :: ITP2, ITP3, IQTST
 integer(kind=iwp) :: I, II, J
 real(kind=wp) :: A1, A13, A2, A23, FBA, FIA, GBA, GIA, RH, SL, VMXPR
 logical(kind=iwp) :: Found
@@ -146,8 +146,6 @@ if (SB >= SI) then
   SI = One
   if (IWR /= 0) write(u6,606) KV,JROT,EO,IT
 end if
-
-return
 
 602 format(' *** QBOUND fails for   E(J=',i3,')=',f9.3,'  Find no turning point')
 604 format(' For J=',I3,'  ETRY=',F11.4,' > VMAX=',F11.4,'  find onee turn point:  R=',F6.2)

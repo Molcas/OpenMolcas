@@ -59,6 +59,4 @@ MaxFileSize = 0
 Trace = .false.
 Query = .false.
 
-return
-
 end subroutine FIOInit

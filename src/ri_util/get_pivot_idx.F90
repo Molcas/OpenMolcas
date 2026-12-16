@@ -45,15 +45,11 @@ d_NegInpDiag = Zero
 do i=1,n
   if (Diag(i) < Zero) then
     n_NegInpDiag = n_NegInpDiag+1
-    if (Diag(i) < d_NegInpDiag) then
-      d_NegInpDiag = Diag(i)
-    end if
+    if (Diag(i) < d_NegInpDiag) d_NegInpDiag = Diag(i)
   end if
 end do
 write(u6,'(A,I10,A,I10)') 'GET_PIVOT_IDX: number of negative input diagonals:',n_NegInpDiag,' out of ',n
-if (n_NegInpDiag > 0) then
-  write(u6,'(A,ES12.4)') 'GET_PIVOT_IDX: most negative diagonal:          ',d_NegInpDiag
-end if
+if (n_NegInpDiag > 0) write(u6,'(A,ES12.4)') 'GET_PIVOT_IDX: most negative diagonal:          ',d_NegInpDiag
 #endif
 
 Acc = min(1.0e-12_wp,thr*1.0e-2_wp)
@@ -65,7 +61,7 @@ end do
 lmax = lScr-2*n
 if (lmax < n) then
   call WarningMessage(2,'Error in Get_Pivot_idx')
-  write(u6,*) ' Get_Pivot_idx: too little scratch space!! '
+  write(u6,*) ' Get_Pivot_idx: too little scratch space!!'
   call Quit(_RC_CHO_LOG_)
 end if
 
@@ -134,7 +130,5 @@ else if (m > n) then
   call Abend()
 end if
 call mma_deallocate(List)
-
-return
 
 end subroutine get_pivot_idx

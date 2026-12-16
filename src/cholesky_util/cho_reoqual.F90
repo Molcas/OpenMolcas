@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_ReoQual(iQuAB,MxQ,nSym,iQScr,IDK,nK,nQ)
-!
 ! Purpose: reorder iQuAB array to IDK ordering.
 
 use Definitions, only: iwp

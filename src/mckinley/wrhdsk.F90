@@ -92,6 +92,4 @@ end if
 call mma_deallocate(HStat)
 call mma_deallocate(Temp)
 
-return
-
 end subroutine WrHDsk

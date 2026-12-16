@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp) :: IsStructure
 character(len=8) :: level, Val
 
-Val = ' '
+Val = ''
 call get_environment_variable('MOLCAS_STRUCTURE',Val)
 IsStructure = 0
 if (Val == '1') then
@@ -31,7 +31,5 @@ if (Val == '1') then
   if (level(1:1) /= '0') IsStructure = 1
 end if
 if (SuperName == 'last_energy') IsStructure = 1
-
-return
 
 end function IsStructure

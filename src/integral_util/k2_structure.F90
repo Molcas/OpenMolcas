@@ -61,7 +61,7 @@ module k2_structure
 
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -108,7 +108,6 @@ end subroutine Allocate_k2data
 subroutine Allocate_k2data_in(k2Data_1D,nZeta,ijCmp,nHm)
 
   use Symmetry_Info, only: nIrrep
-  use Definitions, only: u6
 
   type(k2_type), target, intent(inout) :: k2Data_1D
   integer(kind=iwp), intent(in) :: nZeta, ijCmp, nHm
@@ -155,7 +154,7 @@ subroutine Allocate_k2data_in(k2Data_1D,nZeta,ijCmp,nHm)
     k2Data_1D%abG(1:nZeta*ijCmp,1:2) => ZZZ_r(iS:iE)
   end if
   iZZZ_r = iE
-  if (iZZZ_r > size(ZZZ_r)) then
+  if (iZZZ_r > size(ZZZ_r,kind=iwp)) then
     write(u6,*) 'iZZZ_r out for range'
     call Abend()
   end if
@@ -166,7 +165,7 @@ subroutine Allocate_k2data_in(k2Data_1D,nZeta,ijCmp,nHm)
   iE = iE+nZeta+1
   k2Data_1D%IndZ(1:nZeta+1) => ZZZ_i(iS:iE)
   iZZZ_i = iE
-  if (iZZZ_i > size(ZZZ_i)) then
+  if (iZZZ_i > size(ZZZ_i,kind=iwp)) then
     write(u6,*) 'iZZZ_i out for range'
     call Abend()
   end if
@@ -177,8 +176,8 @@ subroutine Free_k2data()
 
   integer(kind=iwp) :: i, iIrrep
 
-  do i=1,size(k2data,2)
-    do iIrrep=1,size(k2data,1)
+  do i=1,size(k2data,2,kind=iwp)
+    do iIrrep=1,size(k2data,1,kind=iwp)
       call Free_k2data_Internal(k2data(iIrrep,i))
     end do
   end do

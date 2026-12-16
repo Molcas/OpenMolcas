@@ -35,12 +35,10 @@ if (mod(lsum,2) == 1) Lend = Lend-1
 !bs check the other parity
 lsum = Lanf+l2+l4
 if (mod(lsum,2) == 1) then
-  write(u6,*) ' error in getLIMIT: '
-  write(u6,*) ' parity inconsistency for '
+  write(u6,*) ' error in getLIMIT:'
+  write(u6,*) ' parity inconsistency for'
   write(u6,*) 'l1,l2,l3,l4= ',l1,l2,l3,l4
   call Abend()
 end if
-
-return
 
 end subroutine getLIMIT

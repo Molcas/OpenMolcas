@@ -23,6 +23,4 @@ call SysValueWarnMsg(Text1,N1)
 call SysPutsEnd()
 call Abend()
 
-return
-
 end subroutine SysValueMsg

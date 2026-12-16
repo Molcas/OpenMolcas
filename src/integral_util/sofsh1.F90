@@ -149,6 +149,5 @@ end do
 write(u6,'(A)') 'SO-index to shell map vector:'
 write(u6,'(50I4)') (iSO2Sh(iSO),iSO=1,nSOs)
 #endif
-return
 
 end subroutine SOFSh1

@@ -48,6 +48,4 @@ call mvbits(ibuf(ngrp),int(isp,kind=DefInt),int(nbit,kind=DefInt),ival,0)
 !write(u6,*) isp,nbit-1
 !write(u6,'(b64.64)') ival
 
-return
-
 end subroutine upacknod

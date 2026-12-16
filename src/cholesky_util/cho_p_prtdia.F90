@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_PrtDia(Diag,Sync,iSyLst,nSyLst,iLoc)
-!
 ! Purpose: print global diagonal. Diag is the local diagonal and
 !          if Sync=.True. the global diagonal is
 !          synchronized before printing. Array iSyLst(nSyLst)

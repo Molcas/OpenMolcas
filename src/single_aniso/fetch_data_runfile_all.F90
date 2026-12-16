@@ -11,6 +11,7 @@
 
 subroutine fetch_data_RunFile_all(nss,nstate,multiplicity,eso,esfs,U,MM,MS,ML,DM,angmom,eDmom,amfi,HSO,eso_au,esfs_au)
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm, gElectron
 use Definitions, only: wp, iwp
@@ -28,8 +29,8 @@ logical(kind=iwp) :: found_amfi, found_edmom, found_hsoi, found_hsor
 integer(kind=iwp), allocatable :: ibas(:,:), jbnum(:), mltplt(:), nstat(:)
 real(kind=wp), allocatable :: tmpI(:,:), tmpR(:,:), W(:)
 complex(kind=wp), allocatable :: M_tmp(:,:), tmp(:,:), u1(:,:)
-complex(kind=wp), external :: Spin
 real(kind=wp), parameter :: g_e = -gElectron, thr_deg = 0.2e-13_wp ! a.u. = 0.2e-13*auTocm = 4.38949263e-9 cm-1
+complex(kind=wp), external :: Spin
 
 ! get basic sizes:
 njob = 0
@@ -41,9 +42,9 @@ call mma_allocate(jbnum,nstate,'jbnum')
 call mma_allocate(mltplt,mxjob,'mltplt')
 call mma_allocate(nstat,mxjob,'nstat')
 ! get the information from RUNFILE:
-mltplt = 0
-jbnum = 0
-nstat = 0
+mltplt(:) = 0
+jbnum(:) = 0
+nstat(:) = 0
 call get_iArray('MLTP_SINGLE',MLTPLT,MXJOB)
 call get_iArray('JBNUM_SINGLE',JBNUM,NSTATE)
 call get_iArray('NSTAT_SINGLE',NSTAT,MXJOB)
@@ -211,7 +212,5 @@ call mma_deallocate(tmp)
 
 ! check the commutation rules of spin:
 call check_commutation(nss,MS,.false.)
-
-return
 
 end subroutine fetch_data_RunFile_all

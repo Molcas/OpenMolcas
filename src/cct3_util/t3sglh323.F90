@@ -35,18 +35,16 @@ if (ns == 1) then
   ! phase +1
 
   do a=1,dima
-    w(a,:,:) = w(a,:,:)+s1(a)*d1
+    w(a,:,:) = w(a,:,:)+s1(a)*d1(:,:)
   end do
 
 else
   ! phase -1
 
   do a=1,dima
-    w(a,:,:) = w(a,:,:)-s1(a)*d1
+    w(a,:,:) = w(a,:,:)-s1(a)*d1(:,:)
   end do
 
 end if
-
-return
 
 end subroutine t3sglh323

@@ -227,7 +227,7 @@ MemAlloc = MemMin+(nVec-1)*MemPerVec2+(nFVec-1)*LenCHFV
 if ((NumCho(iSymL) > 0) .and. (IfTest .or. (nVec /= NumCho(iSymL)) .or. (nFVec == 0))) then
 
   MaxNum = max(MemFree0,MemAlloc)
-  MaxSize = max(9,int(log10(real(MaxNum,kind=wp)))+1)
+  MaxSize = max(9,int(log10(real(MaxNum,kind=wp)),kind=iwp)+1)
   write(Frmt1,'(I16)') MaxSize
   Frmt1 = '(A,1X,I'//trim(adjustl(Frmt1))//')'
   write(Frmt3,'(I16)') MaxSize-5
@@ -268,8 +268,6 @@ if ((NumCho(iSymL) > 0) .and. (IfTest .or. (nVec /= NumCho(iSymL)) .or. (nFVec =
   end if
   call XFlush(u6)
 end if
-
-return
 
 105 format(A,1X,I1)
 120 format(A,1X,I6)

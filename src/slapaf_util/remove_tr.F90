@@ -13,6 +13,7 @@
 
 subroutine Remove_TR(nQ,nX,nQQ,KMat,nK,TRVec,nTR,BM,iBM,nqB,nB)
 
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -23,7 +24,6 @@ real(kind=wp), intent(inout) :: KMat(nQ,nK)
 real(kind=wp), intent(in) :: TRVec(nX,nTR), BM(nB)
 integer(kind=iwp) :: i, iB, iK, iQ, iTR, iV, iX
 real(kind=wp), allocatable :: TR(:), VecInt(:)
-real(kind=wp), external :: DDot_
 
 call mma_allocate(TR,nK)
 call mma_allocate(VecInt,nX)
@@ -58,7 +58,5 @@ end do
 
 call mma_deallocate(TR)
 call mma_deallocate(VecInt)
-
-return
 
 end subroutine Remove_TR

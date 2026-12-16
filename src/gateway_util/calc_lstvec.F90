@@ -17,6 +17,7 @@ subroutine calc_LSTvec(mynRP,Reac,Prod,TanVec,Invar)
 
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -30,7 +31,6 @@ real(kind=wp) :: norm, RMax, RMSD
 logical(kind=iwp) :: Found
 integer(kind=iwp), allocatable :: iStab(:)
 real(kind=wp), allocatable :: W(:), XYZ(:,:)
-real(kind=wp), external :: DDot_
 
 !***********************************************************************
 !                                                                      *
@@ -88,7 +88,7 @@ call mma_deallocate(W)
 ! And normalize it
 
 norm = DDot_(mynRP,TanVec,1,TanVec,1)
-TanVec(:) = TanVec/sqrt(norm)
+TanVec(:) = TanVec(:)/sqrt(norm)
 !call RecPrt('TanVec',' ',TanVec,3,nAt)
 
 end subroutine calc_LSTvec

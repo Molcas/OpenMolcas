@@ -24,14 +24,14 @@ function Fexp(rho,drho)
 !***********************************************************************
 !***********************************************************************
 
-use Constants, only: One, Three, Two, Pi
+use Constants, only: One, Two, Three, Pi
 use Definitions, only: wp
 
 implicit none
 real(kind=wp) :: Fexp
 real(kind=wp), intent(in) :: rho, drho(3)
 real(kind=wp) :: eir_rBmin, eis_sBmax, eis_sBmin, er_rBmin, es_sBmax, es_sBmin, fact, factinv, rhoinv, rhoinv13, sB, xnorm, xnorm_
-real(kind=wp), parameter :: lambda = 5.0e2_wp, One3 = One/Three, rBmin = 0.7_wp, sBmin = 0.3_wp, sBmax = 0.9_wp
+real(kind=wp), parameter :: lambda = 5.0e2_wp, One3 = One/Three, rBmin = 0.7_wp, sBmax = 0.9_wp, sBmin = 0.3_wp
 
 rhoinv = One/rho
 rhoinv13 = rhoinv**One3

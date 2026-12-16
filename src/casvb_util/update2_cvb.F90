@@ -86,6 +86,4 @@ ierr = 0
 call nize_cvb(orbs,norb,dum,norb,0,ierr)
 if (sym) call symtriz_cvb(orbs,cvb)
 
-return
-
 end subroutine update2_cvb

@@ -16,7 +16,7 @@ use PrintLevel, only: Colorize
 implicit none
 character(len=32) :: Str
 
-Str = ' '
+Str = ''
 Colorize = .true.
 call get_environment_variable('MOLCAS_COLOR',Str)
 if ((Str(1:1) == 'N') .or. (Str(1:1) == 'n')) Colorize = .false.

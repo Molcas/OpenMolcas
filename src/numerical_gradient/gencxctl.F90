@@ -25,6 +25,7 @@ use Slapaf_Info, only: BMx, BSet, Coor, Curvilinear, Free_Slapaf, HSet, iRef, it
                        nWndw, PrQ, qInt, Shift
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -34,8 +35,8 @@ integer(kind=iwp), intent(out) :: iStop
 logical(kind=iwp), intent(out) :: Cartesian
 real(kind=wp), intent(in) :: rDelta
 integer(kind=iwp) :: iDisp, iRow_c, jInter, Jter, LuSpool, mInt
-logical(kind=iwp) :: Found, TSC, Error
-real(kind=wp), allocatable :: DList(:), CList(:,:), du(:), TMx(:), RefCoor(:,:)
+logical(kind=iwp) :: Error, Found, TSC
+real(kind=wp), allocatable :: CList(:,:), DList(:), du(:), RefCoor(:,:), TMx(:)
 
 !                                                                      *
 !***********************************************************************
@@ -65,13 +66,13 @@ PrQ = .false.
 
 nWndw = iter
 iRef = 0
-call BMtrx(size(Coor,2),Coor,iter,mTtAtm,nWndw)
+call BMtrx(size(Coor,2,kind=iwp),Coor,iter,mTtAtm,nWndw)
 
 nPrint(30) = nPrint(30)-1
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-call Put_dArray('BMtrx',BMx,size(Coor)*mInt)
+call Put_dArray('BMtrx',BMx,size(Coor,kind=iwp)*mInt)
 call Put_iScalar('No of Internal coordinates',mInt)
 !                                                                      *
 !***********************************************************************
@@ -84,11 +85,11 @@ call Put_iScalar('No of Internal coordinates',mInt)
 ! Make lists for all Cartesian coordinates and the
 ! corresponding displacement in internal coordinates
 
-call mma_allocate(CList,size(Coor),2*mInt,Label='CList')
+call mma_allocate(CList,size(Coor,kind=iwp),2*mInt,Label='CList')
 CList(:,:) = Zero
 call mma_allocate(DList,mInt,Label='DList')
 DList(:) = Zero
-call mma_allocate(RefCoor,3,size(Coor,2),Label='RefCoor')
+call mma_allocate(RefCoor,3,size(Coor,2,kind=iwp),Label='RefCoor')
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -184,11 +185,11 @@ do iDisp=1+2*nLambda,2*mInt
   Error = .false.
   nWndw = Iter
   iRef = 0
-  call NewCar(Iter,size(Coor,2),Coor,mTtAtm,Error)
+  call NewCar(Iter,size(Coor,2,kind=iwp),Coor,mTtAtm,Error)
 
   ! Move the new Cartesian coordinate to the list.
 
-  call dcopy_(size(Coor),Coor,1,CList(:,iDisp),1)
+  call dcopy_(size(Coor,kind=iwp),Coor,1,CList(:,iDisp),1)
 end do
 
 call mma_deallocate(du)
@@ -200,8 +201,8 @@ call mma_deallocate(TMx)
 ! Save the lists on the runfile. To be used in the
 ! numerical gradient module.
 
-call Put_dArray('DList',DList,size(DList))
-call Put_dArray('CList',CList,size(CList))
+call Put_dArray('DList',DList,size(DList,kind=iwp))
+call Put_dArray('CList',CList,size(CList,kind=iwp))
 
 ! Deallocate temporary memory.
 
@@ -217,7 +218,5 @@ iStop = 3
 call Free_Slapaf()
 
 !-----Terminate the calculations.
-
-return
 
 end subroutine GenCxCTL

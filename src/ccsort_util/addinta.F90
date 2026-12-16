@@ -146,6 +146,4 @@ do a=1,nvb(syma)
 
 end do
 
-return
-
 end subroutine addinta

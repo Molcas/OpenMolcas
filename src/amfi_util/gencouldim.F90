@@ -112,6 +112,4 @@ Lstarter(4) = Lstarter(3)+nanz*Lblocks(3)
 
 icont4 = Lstarter(4)+nanz*Lblocks(4)
 
-return
-
 end subroutine gencoulDIM

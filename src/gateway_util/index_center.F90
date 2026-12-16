@@ -33,6 +33,4 @@ outer: do
   cIndex(2,iAtoms) = iR
 end do outer
 
-return
-
 end function Index_Center

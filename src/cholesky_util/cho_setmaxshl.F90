@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETMAXSHL(DIAG,DIASH,ISYSH,IRED)
-!
 ! Purpose: set max. shell pair data for selection procedure.
 
 use Cholesky, only: CHO_1CENTER, CHO_NO2CENTER, iAtomShl, iiBstR, iiBstRSh, IndRed, iSP2F, LuPri, nnBstRSh, nnShl, nSym

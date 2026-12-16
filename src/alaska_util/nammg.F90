@@ -33,6 +33,4 @@ iAng(4) = 0
 call MemRg1(iAng,nHer,Mem)
 Mem = Mem+2+nTri_Elem1(la)*nTri_Elem1(lb)
 
-return
-
 end subroutine NAMmG

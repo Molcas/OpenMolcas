@@ -43,6 +43,4 @@ do i=1,N
   end do
 end do
 
-return
-
 end subroutine DGETMI

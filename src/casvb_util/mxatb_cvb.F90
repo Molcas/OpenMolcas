@@ -14,6 +14,7 @@
 
 subroutine mxatb_cvb(a,b,n1,n2,n3,c)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -23,7 +24,5 @@ real(kind=wp), intent(in) :: a(n1,n2), b(n2,n3)
 real(kind=wp), intent(out) :: c(n1,n3)
 
 call DGEMM_('N','N',n1,n3,n2,One,a,n1,b,n2,Zero,c,n1)
-
-return
 
 end subroutine mxatb_cvb

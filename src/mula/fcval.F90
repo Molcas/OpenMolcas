@@ -11,17 +11,9 @@
 ! Copyright (C) 1995, Niclas Forsberg                                  *
 !***********************************************************************
 
-!module FCMod
-
-!  Contains:
-!    FCval     (C1,W1,det1,r01,C2,W2,det2,r02,FC,max_mOrd,max_nOrd,max_nOrd2,max_mInc,max_nInc,max_nInc2,mMat,nMat,mInc,nInc,mDec,
-!               nDec,C,W,det0,L,U,FC00,alpha1,alpha2,beta)
-!
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-!contains
 
 subroutine FCval(C1,W1,det1,r01,C2,W2,det2,r02,FC,max_mOrd,max_nOrd,max_nOrd2,max_mInc,max_nInc,max_nInc2,mMat,nMat,mInc,nInc, &
                  mDec,nDec,C,W,det0,L,U,FC00,alpha1,alpha2,beta,nOsc)
@@ -62,6 +54,8 @@ subroutine FCval(C1,W1,det1,r01,C2,W2,det2,r02,FC,max_mOrd,max_nOrd,max_nOrd2,ma
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
+use Linalg, only: Dool_MULA
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -78,7 +72,6 @@ integer(kind=iwp) :: i, iOrd, j, jOrd, kOrd, kOsc, kOsc_start, lOsc, nMaxMat, nT
 real(kind=wp) :: const, det, FC00_exp, rsum
 real(kind=wp), allocatable :: A1(:,:), A1B1T(:,:), A2(:,:), A2B2T(:,:), alpha(:,:), B1(:,:), B2(:,:), d1(:), d2(:), r_temp1(:), &
                               r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:)
-real(kind=wp), external :: Ddot_
 
 ! Initialize.
 nMaxMat = max(max_mord+1,max_nord+1)
@@ -97,8 +90,8 @@ end do
 call mma_allocate(alpha,nOsc,nOsc,label='alpha')
 call DGEMM_('T','N',nOsc,nOsc,nOsc,Half,C1,nOsc,C1,nOsc,Zero,alpha1,nOsc)
 call DGEMM_('T','N',nOsc,nOsc,nOsc,Half,C2,nOsc,C2,nOsc,Zero,alpha2,nOsc)
-temp(:,:) = alpha1+alpha2
-alpha(:,:) = Half*temp
+temp(:,:) = alpha1(:,:)+alpha2(:,:)
+alpha(:,:) = Half*temp(:,:)
 
 !call xxDgemul(C,nOsc,'T',C,nOsc,'N',alpha,nOsc,nOsc,nOsc,nOsc)
 !alpha(:,:) = Half*alpha
@@ -121,15 +114,15 @@ do i=1,nOsc
     temp(j,i) = C1(i,j)
   end do
 end do
-temp1(:,:) = alpha1
-temp(:,:) = Two*alpha
+temp1(:,:) = alpha1(:,:)
+temp(:,:) = Two*alpha(:,:)
 
 call Dool_MULA(temp,nOsc,nOsc,temp1,nOsc,nOsc,det)
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,alpha2,nOsc,temp1,nOsc,Zero,beta,nOsc)
 
 ! Calculate FC00.
-!r_temp1(:) = r02-r01
-r_temp1(:) = r01-r02
+!r_temp1(:) = r02(:)-r01(:)
+r_temp1(:) = r01(:)-r02(:)
 
 call DGEMM_('N','N',nOsc,1,nOsc,One,beta,nOsc,r_temp1,nOsc,Zero,r_temp2,nOsc)
 FC00_exp = Ddot_(nOsc,r_temp1,1,r_temp2,1)
@@ -144,13 +137,13 @@ call mma_allocate(d1,nOsc,label='d1')
 call mma_allocate(d2,nOsc,label='d2')
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,C1,nOsc,W,nOsc,Zero,A1,nOsc)
 call DGEMM_('T','T',nOsc,nOsc,nOsc,One,W1,nOsc,C,nOsc,Zero,temp,nOsc)
-B1(:,:) = A1-temp
+B1(:,:) = A1(:,:)-temp(:,:)
 
 const = sqr(8)
 call DGEMM_('T','N',nOsc,1,nOsc,const,W1,nOsc,r_temp2,nOsc,Zero,d1,nOsc)
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,C2,nOsc,W,nOsc,Zero,A2,nOsc)
 call DGEMM_('T','T',nOsc,nOsc,nOsc,One,W2,nOsc,C,nOsc,Zero,temp,nOsc)
-B2(:,:) = A2-temp
+B2(:,:) = A2(:,:)-temp(:,:)
 
 const = -sqr(8)
 call DGEMM_('T','N',nOsc,1,nOsc,const,W2,nOsc,r_temp2,nOsc,Zero,d2,nOsc)
@@ -186,9 +179,8 @@ if (max_mOrd > 0) then
       end do
       do kOsc=kOsc_start,nOsc
         do lOsc=1,nOsc
-          if (mMat(iOrd,lOsc) > 0) then
+          if (mMat(iOrd,lOsc) > 0) &
             L(mInc(iOrd,kOsc),0) = L(mInc(iOrd,kOsc),0)+sqr(mMat(iOrd,lOsc))*A1B1T(kOsc,lOsc)*L(mDec(iOrd,lOsc),0)
-          end if
         end do
         L(mInc(iOrd,kOsc),0) = (L(mInc(iOrd,kOsc),0)+d1(kOsc)*L(iOrd,0))/sqr(mMat(mInc(iOrd,kOsc),kOsc))
       end do
@@ -211,9 +203,8 @@ if (max_mOrd > 0) then
     end do
     do iOrd=0,max_mOrd
       do kOsc=1,nOsc
-        if (mMat(iOrd,kOsc) > 0) then
+        if (mMat(iOrd,kOsc) > 0) &
           L(iOrd,jOrd) = L(iOrd,jOrd)+sqr(mMat(iOrd,kOsc))/sqr(mMat(jOrd,lOsc))*A1(kOsc,lOsc)*L(mDec(iOrd,kOsc),mDec(jOrd,lOsc))
-        end if
       end do
     end do
   end do
@@ -236,10 +227,8 @@ if (max_nOrd > 0) then
       end do
       do kOsc=kOsc_start,nOsc
         do lOsc=1,nOsc
-          if (nMat(iOrd,lOsc) > 0) then
-
+          if (nMat(iOrd,lOsc) > 0) &
             U(nInc(iOrd,kOsc),0) = U(nInc(iOrd,kOsc),0)+sqr(nMat(iOrd,lOsc))*A2B2T(kOsc,lOsc)*U(nDec(iOrd,lOsc),0)
-          end if
         end do
 
         U(nInc(iOrd,kOsc),0) = (U(nInc(iOrd,kOsc),0)+d2(kOsc)*U(iOrd,0))/sqr(nMat(nInc(iOrd,kOsc),kOsc))
@@ -255,9 +244,8 @@ if (max_nOrd > 0) then
     end do
     do iOrd=0,max_nOrd
       do kOsc=1,nOsc
-        if (nMat(iOrd,kOsc) > 0) then
+        if (nMat(iOrd,kOsc) > 0) &
           U(iOrd,jOrd) = U(iOrd,jOrd)+sqr(nMat(iOrd,kOsc))/sqr(nMat(jOrd,lOsc))*A2(kOsc,lOsc)*U(nDec(iOrd,kOsc),nDec(jOrd,lOsc))
-        end if
       end do
     end do
   end do
@@ -287,5 +275,3 @@ end do
 call mma_deallocate(sqr)
 
 end subroutine FCval
-
-!end module FCMod

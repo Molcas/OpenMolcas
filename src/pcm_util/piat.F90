@@ -43,6 +43,4 @@ do J=1,NBond(IAT)
 end do
 if (ISPI > 0) PiAt = .true.
 
-return
-
 end function PiAt

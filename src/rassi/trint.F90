@@ -32,6 +32,7 @@ use rassi_data, only: CHFRACMEM, NASH, NASHT, NBASF, NBSQ, NBTRI, NCMO, NISH, NO
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: nProcs
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -50,7 +51,6 @@ real(kind=wp) :: SCX
 logical(kind=iwp) :: DoCholesky, FoundTwoEls, IfTest, ISQARX
 type(DSBA_Type) :: Ash(2), DInAO, DLT(1), FAO, FLT(1), KSQ, MO1(2), MO2(2), Temp_SQ
 real(kind=wp), allocatable :: Prod(:)
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 IfTest = .true.

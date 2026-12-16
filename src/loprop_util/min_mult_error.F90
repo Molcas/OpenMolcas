@@ -12,6 +12,7 @@
 subroutine Min_Mult_Error(EC,A,B,Ci,Cj,rMP,xrMP,xxrMP,xnrMP,lMax,nij,nElem,iAtom,jAtom,nAtoms,nPert,C_o_C,Scratch_New,Scratch_Org, &
                           iPlot,T_Value,iWarning,Num_Warnings)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -24,10 +25,10 @@ integer(kind=iwp), intent(inout) :: iWarning, Num_Warnings
 integer(kind=iwp) :: i, ij, iPrint_Errors, iSlope, iSlope_old, l, num_min
 real(kind=wp) :: ax, bx, cx, Delta, Delta_Error, Delta_Orig, Error, Error_Best, Error_old, fa, fb, fc, R_ij(3), t_best, t_final, &
                  t_max, t_min, t_temp
-real(kind=wp), parameter :: Error_Threshold = 1.0e-12_wp, Delta_Threshold = 1.0e-12_wp
+real(kind=wp), parameter :: Delta_Threshold = 1.0e-12_wp, Error_Threshold = 1.0e-12_wp
 real(kind=wp), external :: Error_for_t, Golden
 
-ij = iAtom*(iAtom-1)/2+jAtom
+ij = nTri_Elem(iAtom-1)+jAtom
 iPrint_Errors = 0
 l = lMax-1
 do i=1,3
@@ -74,9 +75,7 @@ do
   else
     iSlope = 1
   end if
-  if ((iSlope_Old < 0) .and. (iSlope >= 0)) then
-    num_min = num_min+1
-  end if
+  if ((iSlope_Old < 0) .and. (iSlope >= 0)) num_min = num_min+1
   if ((Error < Error_Best) .or. (Error_Best < Zero)) then
     Error_Best = Error
     t_best = t_temp
@@ -129,7 +128,5 @@ T_value = t_final
 B(1,ij) = EC(1,ij)+t_final*R_ij(1)
 B(2,ij) = EC(2,ij)+t_final*R_ij(2)
 B(3,ij) = EC(3,ij)+t_final*R_ij(3)
-
-return
 
 end subroutine Min_Mult_Error

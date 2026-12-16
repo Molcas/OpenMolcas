@@ -63,9 +63,7 @@ if (Trace) then
 end if
 LuP = 0
 do i=1,NProfFiles
-  if (LuNameProf(i) == LuName(Lu)) then
-    LuP = i
-  end if
+  if (LuNameProf(i) == LuName(Lu)) LuP = i
 end do
 #if defined (_HAVE_EXTRA_) && ! defined (_GA_)
 if (isFiM(Lu) == 0) then
@@ -118,10 +116,6 @@ if (Multi_File(Lu)) then
   Multi_File(Lu) = .false.
 end if
 
-if (Trace) then
-  write(u6,*) ' >>> Exit DaClos <<<'
-end if
-
-return
+if (Trace) write(u6,*) ' >>> Exit DaClos <<<'
 
 end subroutine DaClos

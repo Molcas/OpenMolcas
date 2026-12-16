@@ -126,8 +126,8 @@ contains
 subroutine DCOPIV_INTERNAL(S)
 
   real(kind=wp), target, intent(out) :: S(N)
-  integer(kind=iwp), pointer :: iS(:)
   integer(kind=iwp) :: I, J, K
+  integer(kind=iwp), pointer :: iS(:)
 
   call c_f_pointer(c_loc(S(1)),iS,[N])
   if ((N < 1) .or. (M < 1)) then
@@ -251,7 +251,6 @@ subroutine DCOPIV_INTERNAL(S)
   end if
 
   nullify(iS)
-  return
 
 end subroutine DCOPIV_INTERNAL
 

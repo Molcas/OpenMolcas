@@ -41,8 +41,6 @@ do I=1,ITM
 end do
 if (IPRINT >= 15) write(u6,19) (P(I),I=1,NCONF)
 
-return
-
 19 format(6X,'C(NEXT)',5F10.6)
 
 end subroutine NEXT

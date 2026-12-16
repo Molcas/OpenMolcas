@@ -12,6 +12,7 @@
 subroutine bss_ts1e(n,s,t,v,w,ul,us,clight)
 ! Evaluate the BSS Hamiltonian matrix and store the transform matrices
 
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp
@@ -22,9 +23,9 @@ integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: s(n,n), t(n,n), w(n,n), clight
 real(kind=wp), intent(inout) :: v(n,n)
 real(kind=wp), intent(out) :: ul(n,n), us(n,n)
-integer(kind=iwp) :: m, i, j, lwork, info
-real(kind=wp), allocatable :: Tr(:,:), Bk(:,:), EL(:,:), ES(:,:), OL(:,:), OS(:,:), Ep(:), E0(:), KC(:,:), tF(:,:), W1(:), tmp(:), &
-                              A(:,:), B(:,:), X(:,:), M1(:,:,:)
+integer(kind=iwp) :: i, info, j, lwork, m
+real(kind=wp), allocatable :: A(:,:), B(:,:), Bk(:,:), E0(:), EL(:,:), Ep(:), ES(:,:), KC(:,:), M1(:,:,:), OL(:,:), OS(:,:), &
+                              tF(:,:), tmp(:), Tr(:,:), W1(:), X(:,:)
 
 ! Transform to the free-particle Foldy-Wothuysen picture
 
@@ -120,7 +121,5 @@ call mma_deallocate(tF)
 call mma_deallocate(A)
 call mma_deallocate(B)
 call mma_deallocate(X)
-
-return
 
 end subroutine bss_ts1e

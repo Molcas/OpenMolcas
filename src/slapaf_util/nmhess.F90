@@ -138,6 +138,4 @@ if (Cubic) then
 
 end if
 
-return
-
 end subroutine NmHess

@@ -189,6 +189,23 @@ A list of these keywords is given below:
               entitled "Analytical gradients of the state-average complete active space self-consistent field method with density fitting", doi.org/10.1063/1.4927228.
               </KEYWORD>
 
+:kword:`NOCAche`
+  Only with :kword:`CHOFock`: do not cache the half-transformed inactive Cholesky vectors.
+  By default the first step of :program:`MCLR` stores these vectors on disk (unscreened) and every
+  later iteration reads them instead of computing them again. The cache takes
+  :math:`n_\text{inactive} \times n_\text{basis} \times n_\text{vectors}` words (about 0.5 GB for a
+  system with 40 inactive orbitals, 500 basis functions and 3000 Cholesky vectors). With
+  :kword:`NOCAche` nothing is stored, and the vectors are computed in every iteration: less disk,
+  somewhat more time. The results agree with those of the cached run to numerical precision.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NOCA" APPEAR="No cache of inactive vectors" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: NOCAche <advanced>
+              <HELP>
+              Only with CHOFock: do not cache the half-transformed inactive Cholesky vectors on disk;
+              they are computed in every iteration instead (less disk, somewhat more time).
+              </HELP>
+              </KEYWORD>
+
 :kword:`NAC`
   Like :kword:`SALA`, but for computing nonadiabatic couplings. It must
   be followed by two integers on the next line, specifying the states
@@ -211,16 +228,22 @@ A list of these keywords is given below:
 
 :kword:`EXPDimension`
   Here follows the dimension of the explicit Hamiltonian used as preconditioner
-  in the Preconditioned conjugate gradient algorithm. Default 100.
+  in the Preconditioned conjugate gradient algorithm, for single-state and
+  (unless :kword:`NODEfault` is given) state-averaged wave functions. The
+  subspace consists of the configurations with the lowest diagonal elements,
+  as in the Davidson procedure of RASSCF; 0 uses the diagonal only. Default 100.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="EXPD" APPEAR="Explicit Hamiltonian dimension" KIND="INT" DEFAULT_VALUE="100" LEVEL="BASIC">
               <HELP>
               Specify the dimension of the explicit Hamiltonian used as preconditioner
-              in the Preconditioned Conjugate Gradient algorithm.
+              in the Preconditioned Conjugate Gradient algorithm, for single-state and
+              (unless NODEfault is given) state-averaged wave functions. 0 uses the
+              diagonal only.
               </HELP>
               %%Keyword: EXPDimension <advanced>
               Here follows the dimension of the explicit Hamiltonian used as preconditioner
-              in the Preconditioned conjugate gradient algorithm. Default 100.
+              in the Preconditioned conjugate gradient algorithm, for single-state and
+              (unless NODEfault is given) state-averaged wave functions. Default 100.
               </KEYWORD>
 
 :kword:`ITERations`
@@ -409,6 +432,39 @@ A list of these keywords is given below:
               CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with conductor-like PCM),
               where the conventional PCG cannot be used.
               Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
+              </KEYWORD>
+
+:kword:`COLD`
+  Start the Z-vector equations from zero. By default, inside a geometry loop (:command:`Do while`) and in
+  molecular dynamics, :program:`MCLR` starts the SA-MCSCF and MC-PDFT Z-vector equations from the solution of the
+  previous geometry with the same target, which reduces the number of iterations. If no such solution is stored
+  (e.g. at the first geometry), a warning is printed and the equations start from zero.
+  Since :program:`MCLR` is usually called implicitly, the warm start can also be switched off with the
+  environment variable :variable:`MOLCAS_MCLR_WARM` set to ``0``.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="COLD" APPEAR="Cold start" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: COLD <advanced>
+              <HELP>
+              Start the Z-vector equations from zero instead of the solution at the previous geometry
+              (geometry loops and molecular dynamics).
+              </HELP>
+              </KEYWORD>
+
+:kword:`CILIbrary`
+  Select the CI library that computes the CI operations of :program:`MCLR` (sigma vectors, densities, the
+  CI diagonal and the explicit Hamiltonian of the preconditioner). The keyword is followed by one of
+  ``LUCIA`` (the copy of Lucia in :program:`MCLR`, default), ``SGUGA`` (the split-graph GUGA library) or
+  ``FAROALD``. All three give the same results within the convergence threshold; ``SGUGA`` and ``FAROALD``
+  are usually faster for larger active spaces. Since :program:`MCLR` is usually called implicitly, the
+  default can also be set with the environment variable :variable:`MCLR_CILIB` (``LUCIA``, ``SGUGA`` or
+  ``FAROALD``); the keyword takes precedence.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CILI" APPEAR="CI library" KIND="CHOICE" LIST="LUCIA,SGUGA,FAROALD" DEFAULT_VALUE="LUCIA" LEVEL="ADVANCED">
+              %%Keyword: CILIbrary <advanced>
+              <HELP>
+              Select the CI library of MCLR: LUCIA (MCLR's copy of Lucia, default), SGUGA or FAROALD.
+              The default can also be set with the environment variable MCLR_CILIB.
+              </HELP>
               </KEYWORD>
 
 :kword:`RFPErt`

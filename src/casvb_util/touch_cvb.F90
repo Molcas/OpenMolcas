@@ -54,6 +54,4 @@ do
   if (n_touched == 0) exit
 end do
 
-return
-
 end subroutine touch_cvb

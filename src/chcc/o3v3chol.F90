@@ -484,6 +484,4 @@ wrk(PosGvv:PosGvv+dim_1-1) = wrk(PosGvv:PosGvv+dim_1-1)-wrk(PosV1:PosV1+dim_1-1)
 !call Chck_Gvv(wrk(PosGvv))
 !@@
 
-return
-
 end subroutine o3v3chol

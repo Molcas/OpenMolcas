@@ -106,6 +106,4 @@ do lDCRT=0,nDCRT-1
 
 end do
 
-return
-
 end subroutine OAMInt

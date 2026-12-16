@@ -49,6 +49,4 @@ call Tw_corr(irc,Ecorr,CMO,Eov(:ipEVir-1),Eov(ipEVir:))
 
 call mma_deallocate(Eov)
 
-return
-
 end subroutine Tw_corr_drv

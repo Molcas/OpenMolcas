@@ -23,6 +23,7 @@ subroutine RFmltp()
 
 use Index_Functions, only: nTri3_Elem1, nTri_Elem1
 use rctfld_module, only: Eps, EpsInf, lMax, lRF, lRFCav, MM, NonEq_ref, PCM, rds
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,6 @@ implicit none
 integer(kind=iwp) :: i, iElem, iM, iOff, jM, l, nComp, nElem, nM
 real(kind=wp) :: dESolv, ESolv
 real(kind=wp), allocatable :: QTot(:), VTot(:)
-real(kind=wp), external :: DDot_
 
 if (.not. lRF) return
 nComp = nTri3_Elem1(lMax)
@@ -55,7 +55,7 @@ if (lRF .and. (.not. PCM) .and. lRFCav) then
   write(u6,*) '     Multipole analysis of the contributions to the dielectric solvation energy'
   write(u6,*)
   write(u6,*) '     --------------------------------------'
-  write(u6,*) '        l             dE '
+  write(u6,*) '        l             dE'
   write(u6,*) '     --------------------------------------'
   Esolv = Zero
   iOff = 1

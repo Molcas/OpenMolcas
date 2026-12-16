@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_QUALIFY_2(DIAG,ISYM,ISHLAB,MEM,MEM0,LEFT)
-!
 ! Purpose: qualify diagonals ("qualify until full, then largest").
 
 use Cholesky, only: DiaMin, iiBstR, iiBstRSh, IndRed, iOffq, iQuAB, MaxQual, nnBstR, nnBstRSh, nQual

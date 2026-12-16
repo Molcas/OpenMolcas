@@ -237,6 +237,4 @@ do iBond=1,nBonds
 end do
 #endif
 
-return
-
 end subroutine Find_Bonds

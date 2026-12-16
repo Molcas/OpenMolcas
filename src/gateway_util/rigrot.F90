@@ -30,9 +30,11 @@ subroutine RigRot(CoorIn,rM,nAtm)
 !             November '90                                             *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem1
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: CoM, PAX, Prin, rMI, TMass
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Eight, Half, auTocm, auToHz, uToau
 use Definitions, only: wp, iwp, u6
@@ -40,7 +42,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nAtm
 real(kind=wp), intent(in) :: CoorIn(3,nAtm), rM(nAtm)
-integer(kind=iwp) :: i, iAtom, iCar, iEn, ii, iPrint, iRout, j, jCar, k, k1, k2, kappa, kk, kk2, mDim, nEn, nHess, nTri
+integer(kind=iwp) :: i, iAtom, iCar, iEn, ii, iPrint, iRout, j, jCar, k, k1, kappa, kk, kk2, mDim, nEn, nHess, nTri
 real(kind=wp) :: A, B, C, keep, rKappa, XI(3)
 logical(kind=iwp) :: Linear, RR_Show
 character(len=80) :: Label
@@ -76,8 +78,8 @@ if (RR_Show) then
   write(u6,*)
   write(u6,'(19X,A,F10.5)') ' Total mass (a) :',TMass/uToau
   write(u6,*)
-  write(u6,'(19X,A)') ' Center of mass '
-  write(u6,'(19X,3A11)') '       X   ','       Y          Z   '
+  write(u6,'(19X,A)') ' Center of mass'
+  write(u6,'(19X,3A)') '       X   ','       Y   ','       Z'
   write(u6,'(19X,3F11.5)') (CoM(i),i=1,3)
   write(u6,*)
 end if
@@ -124,7 +126,7 @@ end do
 call mma_deallocate(Coor)
 if (RR_Show) then
   write(u6,'(19X,A)') ' The Moment of Inertia Tensor / au'
-  write(u6,'(19X,14X,3A)') '    X     ','     Y    ','    Z     '
+  write(u6,'(19X,14X,3A)') '    X     ','     Y    ','    Z'
   write(u6,'(19X,A,12X,3(ES11.4))') ' X',rMI(1)
   write(u6,'(19X,A,12X,3(ES11.4))') ' Y',rMI(2),rMI(3)
   write(u6,'(19X,A,12X,3(ES11.4))') ' Z',rMI(4),rMI(5),rMI(6)
@@ -157,7 +159,7 @@ call mma_deallocate(Hess)
 if (RR_Show) then
   write(u6,'(19X,A)') ' The Principal Axes and Moments of Inertia (au)'
   write(u6,'(19X,A,3(ES11.4))') ' Eigenvalues :',(Prin(i),i=1,3)
-  write(u6,'(19X,14X,3A)') '    X''    ','     Y''   ','    Z''    '
+  write(u6,'(19X,14X,3A)') "    X'    ","     Y'   ","    Z'"
   write(u6,'(19X,A)') ' Eigenvectors:'
   write(u6,'(19X,A,3(ES11.4))') ' X            ',Pax(1,:)
   write(u6,'(19X,A,3(ES11.4))') ' Y            ',Pax(2,:)
@@ -189,7 +191,7 @@ end if
 
 ! Order the three principal moments of inertia, Ia<=Ib<=Ic
 
-XI(:) = Prin
+XI(:) = Prin(:)
 call Order_Axis(XI,3)
 
 ! Asymmetry parameter, Tinkham formula 7-96
@@ -253,15 +255,15 @@ if (RR_Show) then
   write(u6,*)
 end if
 
-nEn = (S%jMax+1)*(S%jMax+2)*(S%jMax+3)/6
+nEn = nTri3_Elem1(S%jMax)
 call mma_Allocate(En,nEn)
 iEn = 1
-nHess = (2*S%jMax+1)*(2*S%jMax+2)/2
+nHess = nTri_Elem(2*S%jMax+1)
 call mma_allocate(Hess,nHess)
 call mma_Allocate(Vec,(2*S%jMax+1)**2)
 do j=0,S%jMax
   mDim = 2*j+1
-  nTri = mDim*(mDim+1)/2
+  nTri = nTri_Elem(mDim)
   Hess(1:nTri) = Zero
   call unitmat(Vec,mDim)
 # ifdef _DEBUGPRINT_
@@ -269,15 +271,14 @@ do j=0,S%jMax
 # endif
   k1 = 1
   do k=-j,j
-    kk = k1*(k1+1)/2
+    kk = nTri_Elem(k1)
 
     ! Formula 7-89a, (j,k|H|j,k), diagonal term
 
     Hess(kk) = B*real(j*(j+1),kind=wp)+(A-B)*real(k**2,kind=wp)
     if (Linear) Hess(kk) = B*real(j*(j+1),kind=wp)
     if ((k+2 <= j) .and. (.not. Linear)) then
-      k2 = k1+2
-      kk2 = k2*(k2-1)/2+k1
+      kk2 = nTri_Elem(k1+1)+k1
 
       ! Formula 7-89b, (j,k+2|H|j,k), the only off diagonal term.
 
@@ -293,7 +294,7 @@ do j=0,S%jMax
   call TriPrt(' Hessian',' ',Hess,mDim)
 # endif
   do i=1,mDim
-    En(iEn+I-1) = Hess(i*(i+1)/2)*auTocm
+    En(iEn+I-1) = Hess(nTri_Elem(i))*auTocm
   end do
   call Order_Axis(En(iEn),mDim)
   iEn = iEn+mDim

@@ -19,10 +19,10 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
 #ifdef _WFA_
-integer(kind=iwp) :: iLU, ist, ien
-character(len=180), external :: Get_Ln
-character(len=180) :: Line
+integer(kind=iwp) :: ien, iLU, ist
 character(len=900) :: Inp
+character(len=180) :: Line
+character(len=180), external :: Get_Ln
 #endif
 
 #include "warnings.h"
@@ -33,10 +33,10 @@ ireturn = _RC_NOT_AVAILABLE_
 ! Read the input file and parse as a string to libwfa
 ist = 1
 call SpoolInp(iLU)
-do while (Line(1:4) /= 'END ')
+do while (Line(1:4) /= 'END')
   Line = Get_ln(iLU)
 
-  ien = ist+len(trim(Line))
+  ien = ist+len(trim(Line),kind=iwp)
   Inp(ist:ien) = trim(Line)
   ist = ien+1
 

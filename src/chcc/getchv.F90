@@ -187,6 +187,4 @@ pL23 = Kde(i)
 i = Which(4)
 pL24 = Kde(i)
 
-return
-
 end subroutine GetChV

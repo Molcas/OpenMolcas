@@ -13,6 +13,7 @@ subroutine ContRASBas(nStatePrim,NonH,NonS,Eig2)
 
 use qmstat_global, only: ContrStateB, dLvlShift, HmatSOld, HmatState, iLvlShift, iPrint, nLvlShift, nState, ThrsCont
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, one
 use Definitions, only: wp, iwp, u6
@@ -61,7 +62,7 @@ if (ContrStateB) then
   nStateRed = iT
   write(u6,6199) '  ----- Contraction:',nStatePrim,' ---> ',nStateRed
 else
-  Eig2(:,:) = Eig1
+  Eig2(:,:) = Eig1(:,:)
   nStateRed = nStatePrim
 end if
 
@@ -121,9 +122,7 @@ call mma_deallocate(RedHTr)
 
 nState = nStateRed
 
-! No parasan!
-
-return
+! No pasaran!
 
 6199 format(A,I3,A,I3)
 

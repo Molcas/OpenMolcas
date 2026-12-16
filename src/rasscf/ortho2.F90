@@ -16,6 +16,7 @@ subroutine ORTHO2(S,U,V,N)
 !
 !      ****** IBM 3090 MOLCAS Release: 90 02 22 ******
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -26,7 +27,6 @@ real(kind=wp), intent(inout) :: U(N), V(N)
 integer(kind=iwp) :: I
 real(kind=wp) :: rSUM, X
 real(kind=wp), parameter :: THR = 1.0e-10_wp
-real(kind=wp), external :: DDot_
 #include "warnings.h"
 
 if (N == 0) return

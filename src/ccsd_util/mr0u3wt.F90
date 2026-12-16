@@ -13,6 +13,7 @@ subroutine mr0u3wt(ddx,ddy,nop,incx,incy,x,y,scal)
 ! scalar = sum (x(ix) * y(iy))
 
 use ccsd_global, only: mhkey
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -21,7 +22,6 @@ integer(kind=iwp), intent(in) :: ddx, ddy, nop, incx, incy
 real(kind=wp), intent(in) :: x(ddx), y(ddy)
 real(kind=wp), intent(out) :: scal
 integer(kind=iwp) :: i, ix, iy
-real(kind=wp), external :: ddot_
 
 if (mhkey == 1) then
   ! ESSL
@@ -59,7 +59,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine mr0u3wt

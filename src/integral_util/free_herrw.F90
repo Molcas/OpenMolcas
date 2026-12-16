@@ -21,6 +21,4 @@ call mma_deallocate(iHerW,safe='*')
 call mma_deallocate(HerR,safe='*')
 call mma_deallocate(HerW,safe='*')
 
-return
-
 end subroutine Free_HerRW

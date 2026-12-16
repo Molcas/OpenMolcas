@@ -55,6 +55,4 @@ do ib=1,ndb
   ixbpr(ib+1) = idetvb+1
 end do
 
-return
-
 end subroutine setiaprtot2_cvb

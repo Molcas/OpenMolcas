@@ -17,7 +17,6 @@
 #endif
 
 subroutine Cho_X_GetIP_InfVec(InfVcT)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: get pointer to InfVec array for all vectors.

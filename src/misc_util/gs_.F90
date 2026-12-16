@@ -11,6 +11,7 @@
 
 subroutine GS_(T,nInter,nVec,Thr)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -20,7 +21,6 @@ real(kind=wp), intent(inout) :: T(nInter,nVec)
 real(kind=wp), intent(in) :: Thr
 integer(kind=iwp) :: i, j
 real(kind=wp) :: XX, XY
-real(kind=wp), external :: DDot_
 
 do i=1,nVec
 
@@ -69,7 +69,5 @@ do i=1,nVec
   call RecPrt('GS_: T',' ',T,nInter,nInter)
 # endif
 end do
-
-return
 
 end subroutine GS_

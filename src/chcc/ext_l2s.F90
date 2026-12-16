@@ -27,6 +27,4 @@ do a=1,dima
   ab = ab+a
 end do
 
-return
-
 end subroutine Ext_L2s

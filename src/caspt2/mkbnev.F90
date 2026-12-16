@@ -13,7 +13,7 @@
 
 subroutine MKBNEV()
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: iPrGlb, LUSBT, LUSOLV
 use caspt2_module, only: NASHT_ => NASHT, NASUP, NG1, NG2, NG3, NINDEP, NSYM
@@ -21,6 +21,7 @@ use PrintLevel, only: debug, verbose
 use EQSOLV, only: IDBMAT, IDSMAT
 use SC_NEVPT2, only: Do_SC, ECORR_SC, IDBMAT_NEVPT2, OVLAPS_SC
 use NEVPT2_mod, only: NASHT
+use NEVPT2_E4, only: NEVPT2_E4_Ydelta
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, byte
@@ -102,6 +103,9 @@ if (nAshT /= 0) then
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
   end if
 
+  ! The Delta terms that replace the Y vectors in E4 need G1, G2 and G3, so they are built before these are released.
+  call NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
+
   call mma_deallocate(Hact)
   call mma_deallocate(Hbar)
   call mma_deallocate(Htilde)
@@ -110,7 +114,7 @@ if (nAshT /= 0) then
   call mma_deallocate(G3)
   call mma_deallocate(idxG3)
 
-  call MKBNEVAC_E4(nAshT,CI_St(iState)%nLev,Gact)
+  call MKBNEVAC_E4(nAshT,CI_Lib_Space(iState)%nLev,Gact)
 
   if (IPRGLB >= verbose) then
     call TIMING(CPTF10,CPE,TIOTF10,TIOE)

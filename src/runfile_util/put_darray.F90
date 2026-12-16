@@ -67,7 +67,7 @@ character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocDA) = ''
 !----------------------------------------------------------------------*
 call ffRun('dArray labels',nTmp,iTmp)
 if (nTmp == 0) then
-  RecLab(:) = LabelsDA
+  RecLab(:) = LabelsDA(:)
   RecIdx(:) = sNotUsed
   RecLen(:) = 0
   call cWrRun('dArray labels',RecLab,lw*nTocDA)
@@ -94,7 +94,7 @@ end do
 
 if (item == -1) then
   do i=1,nTocDA
-    if (RecLab(i) == ' ') item = i
+    if (RecLab(i) == '') item = i
   end do
   if (item /= -1) then
     RecLab(item) = Label
@@ -134,6 +134,5 @@ end if
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Put_dArray

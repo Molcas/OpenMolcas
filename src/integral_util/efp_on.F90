@@ -25,6 +25,4 @@ EFP_On = lEFP
 EFP_On = .false.
 #endif
 
-return
-
 end function EFP_On

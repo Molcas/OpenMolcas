@@ -35,6 +35,4 @@ else
   call ddafile(lun,1,vector,length,daddr(lun))
 end if
 
-return
-
 end subroutine dawri

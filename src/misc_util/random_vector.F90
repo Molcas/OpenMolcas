@@ -78,6 +78,4 @@ else
 end if
 Vec(:) = sm/sqrt(tot_m)*Vec(:)
 
-return
-
 end subroutine Random_Vector

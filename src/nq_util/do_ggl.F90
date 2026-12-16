@@ -43,7 +43,7 @@ real(kind=wp), allocatable :: Th(:,:)
 !   Gauss-Legendre Quadrature (L_Quad+1)/2 points
 !-- Phi (azimuthal angle): 0 <= phi <= 2*pi
 !   Gauss-Quadrature (L_Quad+1) points
-!
+
 nTheta = (L_Eff+1)/2
 nPhi = L_Eff+1
 
@@ -80,7 +80,5 @@ call mma_deallocate(Th)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Do_GGL

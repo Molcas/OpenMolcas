@@ -32,6 +32,4 @@ DltNTh = DltNTh_old
 FThr = FThr_old
 ThrInt = ThrInt_Old
 
-return
-
 end subroutine Reset_Thresholds

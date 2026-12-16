@@ -39,10 +39,8 @@ logical(kind=iwp), external :: EQ
 
 lGrad = idcar /= 0
 lHess = nHess /= 0
-coori(:,:) = coor
-if ((.not. EQ(coor(1,1),coor(1,2))) .or. (.not. EQ(coor(1,1),coor(1,3)))) then
-  Coori(1,1) = Coori(1,1)+One
-end if
+coori(:,:) = coor(:,:)
+if ((.not. EQ(coor(1,1),coor(1,2))) .or. (.not. EQ(coor(1,1),coor(1,3)))) Coori(1,1) = Coori(1,1)+One
 
 ip = 1
 ipK = ip
@@ -101,10 +99,10 @@ do iM1xp=1,dbsc(kCnttp)%nM1
 
   ! Compute integrals with the Rys quadrature.
 
-  jfg(:) = ifg
+  jfg(:) = ifg(:)
 
-  jfgrd(:,:) = ifgrd
-  jfhss(:,:,:,:) = ifhss
+  jfgrd(:,:) = ifgrd(:,:)
+  jfhss(:,:,:,:) = ifhss(:,:,:,:)
 
   jndgrd(:,:,0:nirrep-1) = indgrd(:,:,0:nirrep-1)
   jndhss(:,:,:,:,0:nirrep-1) = indhss(:,:,:,:,0:nirrep-1)
@@ -123,7 +121,5 @@ do iM1xp=1,dbsc(kCnttp)%nM1
   end if
 
 end do
-
-return
 
 end subroutine m1kernel

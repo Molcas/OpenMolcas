@@ -46,23 +46,23 @@ do ia=0,na
   do ib=0,nb
     if ((ia /= 0) .and. (ib /= 0)) then
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib,1) = real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib)-Alpha*Two*Sxyz(:,iCar,ia+1,ib)
-        Vxyz(:,iCar,ia,ib,2) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib,1) = real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib)-Alpha(:)*Two*Sxyz(:,iCar,ia+1,ib)
+        Vxyz(:,iCar,ia,ib,2) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     else if (ib /= 0) then
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib,1) = -Alpha*Two*Sxyz(:,iCar,ia+1,ib)
-        Vxyz(:,iCar,ia,ib,2) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib,1) = -Alpha(:)*Two*Sxyz(:,iCar,ia+1,ib)
+        Vxyz(:,iCar,ia,ib,2) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     else if (ia /= 0) then
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib,1) = real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib)-Alpha*Two*Sxyz(:,iCar,ia+1,ib)
-        Vxyz(:,iCar,ia,ib,2) = -Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib,1) = real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib)-Alpha(:)*Two*Sxyz(:,iCar,ia+1,ib)
+        Vxyz(:,iCar,ia,ib,2) = -Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     else
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib,1) = -Alpha*Two*Sxyz(:,iCar,ia+1,ib)
-        Vxyz(:,iCar,ia,ib,2) = -Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib,1) = -Alpha(:)*Two*Sxyz(:,iCar,ia+1,ib)
+        Vxyz(:,iCar,ia,ib,2) = -Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     end if
 
@@ -76,7 +76,5 @@ do ia=0,na
 #   endif
   end do
 end do
-
-return
 
 end subroutine CVelInt

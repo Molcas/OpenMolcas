@@ -57,6 +57,4 @@ call mma_deallocate(embInt,safe='*')
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine GMFree

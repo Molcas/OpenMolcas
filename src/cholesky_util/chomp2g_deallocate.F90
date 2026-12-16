@@ -14,7 +14,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_deallocate(irc)
-!
 ! Purpose: Deallocate memory needed for
 !          MP2-gradients or properties.
 

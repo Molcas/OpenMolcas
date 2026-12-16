@@ -34,10 +34,10 @@ implicit none
 integer(kind=iwp), intent(in) :: Mode
 #include "warnings.h"
 integer(kind=iwp) :: iGo, iRlxRootPT2, iRoot1Com, iRoot1Req, iRoot2Com, iRoot2Req, iStatus, LuINPUT, LuSpool2
+logical(kind=iwp) :: Exists, NeedGrdt
 character(len=128) :: FileName
 character(len=72) :: Line
 character(len=16) :: mstate1, StdIn
-logical(kind=iwp) :: Exists, NeedGrdt
 integer(kind=iwp), external :: isFreeUnit, isStructure
 
 iRlxRoot = 0
@@ -52,7 +52,7 @@ if (iGo == 3) call Get_iScalar('Relax original root',iRlxRootPT2)
 ! Check this is NAC or not
 isNAC = .false.
 call Get_cArray('MCLR Root',mstate1,16)
-if (index(mstate1,'@') /= 0) then
+if (index(mstate1,'@',kind=iwp) /= 0) then
   ! Requested root for NAC by ALASKA
   read(mstate1,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
   if (NACStates(1) /= 0) isNAC = .true.
@@ -175,7 +175,5 @@ write(LuInput,'(A)') '>ECHO ON'
 close(LuInput)
 
 call Finish(_RC_INVOKED_OTHER_MODULE_)
-
-return
 
 end subroutine check_caspt2

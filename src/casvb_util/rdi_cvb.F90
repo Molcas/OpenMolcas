@@ -27,8 +27,6 @@ nreals = n/RtoI
 nrem = n-nreals*RtoI
 call rdi_cvb_internal(ivec,ibuf)
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 

@@ -36,7 +36,7 @@ public :: LUCIA_ABTOR2_CUDA_RELEASE, LUCIA_ABTOR2_CUDA_ROUTE, LUCIA_GSBBD1_CUDA_
 
 interface
   function LUCIA_ABTOR2_CUDA_ROUTE(RHO2B,SKII,CKJJ,NKA,NKB,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB,IKORD,NIB,NJB) &
-    bind(C,name='lucia_abtor2_cuda_route')
+           bind(C,name='lucia_abtor2_cuda_route')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: LUCIA_ABTOR2_CUDA_ROUTE
     real(kind=c_double), intent(inout) :: RHO2B(*)
@@ -135,7 +135,7 @@ interface
   end subroutine LUCIA_GSBBD2A_CUDA_RELEASE
 
   function LUCIA_GSBBD2B_CUDA_BEGIN(SB,CB,RHO2,RHO2S,RHO2A,S2_TERM1,NIA,NIB,NJA,NJB,NORB,IPACK) &
-    bind(C,name='lucia_gsbbd2b_cuda_begin')
+           bind(C,name='lucia_gsbbd2b_cuda_begin')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: LUCIA_GSBBD2B_CUDA_BEGIN
     real(kind=c_double), intent(in) :: SB(*), CB(*)

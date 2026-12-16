@@ -48,6 +48,4 @@ else
   RotVec(:) = Zero
 end if
 
-return
-
 end subroutine mat2vec

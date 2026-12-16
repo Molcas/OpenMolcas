@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_DIAGINT(ISHLA,ISHLB,SCR,LSCR)
-!
 ! Purpose: call Seward to calculate diagonal shell (AB|AB).
 
 use Integral_interfaces, only: Int_PostProcess, int_wrout

@@ -11,8 +11,8 @@
 
 subroutine paras_calculate()
 
+use Index_Functions, only: nTri_Elem
 use gugaci_global, only: ibsm_ext, iesm_ext, iwt_orb_ext, iwt_sm_s_ext, jb_sys, jroute_sys, ng_sm, nlsm_dbl, nlsm_ext, spin
-                         !, n_electron, norb_all, norb_dbl, norb_dz, norb_ext
 use Symmetry_Info, only: Mul
 use Molcas, only: MxSym
 use Definitions, only: iwp
@@ -69,7 +69,7 @@ integer(kind=iwp) :: iaend, iaorb, iasta, ibend, iborb, ibsta, icnttmp, ijsm, is
 !                      indord_plptype(12) = [0,0,0,1,1,3,3,1,1,2,2,2]   !severe_new_error_1
 
 !ja_sys = int(n_electron*Half-spin)-norb_dz
-jb_sys = int(spin+spin)
+jb_sys = int(spin+spin,kind=iwp)
 !jc_sys = norb_all-ja_sys-jb_sys
 !jsm_sys = ns_sm
 !write(u6,'(a9,3(1x,i3))') 'ja,jb,jc ',ja_sys,jb_sys,jc_sys
@@ -138,9 +138,7 @@ if (jb_sys > 1) jroute_sys = 3
 !end do
 !iwt_dbl(ns_sm,6) = iwt_dbl(ns_sm,6)+norb_dbl
 
-do ismb=1,ng_sm
-  iwt_sm_sab(ismb) = 0
-end do
+iwt_sm_sab(:) = 0
 do ismb=1,ng_sm
   ni = nlsm_ext(ismb)
   ibsta = ibsm_ext(ismb)
@@ -148,7 +146,7 @@ do ismb=1,ng_sm
   do isma=1,ismb
     nj = nlsm_ext(isma)
     if (isma == ismb) then
-      nij = ni*(ni-1)/2
+      nij = nTri_Elem(ni-1)
     else
       nij = ni*nj
     end if
@@ -159,9 +157,7 @@ do ismb=1,ng_sm
 
     iasta = ibsm_ext(isma)
     iaend = iesm_ext(isma)
-    if (ismb == isma) then
-      ibsta = iasta+1
-    end if
+    if (ismb == isma) ibsta = iasta+1
     iwttmp = iwt_sm_sab(ijsm)
     do iborb=ibsta,ibend
       do iaorb=iasta,min(iaend,iborb-1)
@@ -204,9 +200,7 @@ end do
 !  end do
 !end do
 
-do ismb=1,ng_sm
-  iwt_sm_sab(ismb) = 0
-end do
+iwt_sm_sab(:) = 0
 do ismb=1,ng_sm
   ni = nlsm_dbl(ismb)
   !ibsta = ibsm_dbl(ismb)
@@ -214,7 +208,7 @@ do ismb=1,ng_sm
   do isma=1,ismb
     nj = nlsm_dbl(isma)
     if (isma == ismb) then
-      nij = ni*(ni-1)/2
+      nij = nTri_Elem(ni-1)
     else
       nij = ni*nj
     end if

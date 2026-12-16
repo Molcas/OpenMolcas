@@ -20,20 +20,17 @@ subroutine unpackk_ic_2(i,vint,ndimvi,ndimvj,Vic)
 ! ndimvj - (norb(symj)) (I)
 ! Vic    - incore expanded block of integrals (I)
 
+use Index_Functions, only: iTri, nTri_Elem
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: i, ndimvi, ndimvj
 real(kind=wp), intent(out) :: vint(ndimvj,ndimvi,ndimvj)
-real(kind=wp), intent(in) :: Vic(ndimvi*(ndimvi+1)/2,ndimvj*(ndimvj+1)/2)
+real(kind=wp), intent(in) :: Vic(nTri_Elem(ndimvi),nTri_Elem(ndimvj))
 integer(kind=iwp) :: ik, j, jl, k, l
 
 do k=1,ndimvi
-  if (i >= k) then
-    ik = i*(i-1)/2+k
-  else
-    ik = k*(k-1)/2+i
-  end if
+  ik = iTri(i,k)
   jl = 0
   do j=1,ndimvj
     do l=1,j
@@ -43,7 +40,5 @@ do k=1,ndimvi
     end do
   end do
 end do
-
-return
 
 end subroutine unpackk_ic_2

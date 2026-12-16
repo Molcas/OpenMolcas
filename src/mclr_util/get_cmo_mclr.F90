@@ -25,7 +25,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: Length
 real(kind=wp), intent(out) :: CMO(Length)
-integer(kind=iwp) :: iSym, ipF, ipO, nData
+integer(kind=iwp) :: ipF, ipO, iSym, nData
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: Full(:)
 

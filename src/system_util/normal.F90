@@ -15,11 +15,11 @@ use Definitions, only: iwp
 
 implicit none
 character(len=*), intent(inout) :: line
-character :: ch
-integer(kind=iwp), save :: ifirst = 1, inew(0:255)
 integer(kind=iwp) :: i, iflag, iold, ipos
-character(len=*), parameter :: upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', &
-                               lower = 'abcdefghijklmnopqrstuvwxyz'
+integer(kind=iwp), save :: ifirst = 1, inew(0:255)
+character :: ch
+character(len=*), parameter :: lower = 'abcdefghijklmnopqrstuvwxyz', &
+                               upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 if (ifirst == 1) then
   ifirst = 0
@@ -27,19 +27,19 @@ if (ifirst == 1) then
     inew(i) = i
   end do
   do i=1,26
-    iold = ichar(lower(i:i))
-    inew(iold) = ichar(upper(i:i))
+    iold = ichar(lower(i:i),kind=iwp)
+    inew(iold) = ichar(upper(i:i),kind=iwp)
   end do
 end if
 
 ipos = 0
 iflag = 1
-do i=1,len(line)
+do i=1,len(line,kind=iwp)
   ch = line(i:i)
   if (ch /= ' ') then
     ipos = ipos+1
     iflag = 0
-    line(ipos:ipos) = char(inew(ichar(ch)))
+    line(ipos:ipos) = char(inew(ichar(ch,kind=iwp)))
   else
     if (iflag == 0) then
       ipos = ipos+1
@@ -48,10 +48,8 @@ do i=1,len(line)
     end if
   end if
 end do
-do i=ipos+1,len(line)
+do i=ipos+1,len(line,kind=iwp)
   line(i:i) = ' '
 end do
-
-return
 
 end subroutine normal

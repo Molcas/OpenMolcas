@@ -68,7 +68,7 @@ Hess(:) = Zero
 ! Loop over out-of-plane angles.
 
 nCent = 4
-!
+
 !***********************************************************************
 !     Notes relevant to the out-of-plane implementation                *
 !                                                                      *
@@ -131,9 +131,9 @@ do jBond=1,nBonds
     call DCR(Lambda,jStab(0,iAtom),nStab(iAtom),jStab(0,jAtom),nStab(jAtom),iDCRR,nDCRR)
     kDCRR = iDCR(1)
 #   ifdef _DEBUGPRINT_
-    write(u6,'(10A)') 'U={',(ChOp(jStab(i,iAtom)),i=0,nStab(iAtom)-1),'}  '
-    write(u6,'(10A)') 'V={',(ChOp(jStab(i,jAtom)),i=0,nStab(jAtom)-1),'}  '
-    write(u6,'(10A)') 'R={',(ChOp(iDCRR(i)),i=0,nDCRR-1),'}  '
+    write(u6,'(10A)') 'U={',(ChOp(jStab(i,iAtom)),i=0,nStab(iAtom)-1),'}'
+    write(u6,'(10A)') 'V={',(ChOp(jStab(i,jAtom)),i=0,nStab(jAtom)-1),'}'
+    write(u6,'(10A)') 'R={',(ChOp(iDCRR(i)),i=0,nDCRR-1),'}'
     write(u6,'(2A)') 'R=',ChOp(kDCRR)
 #   endif
 
@@ -145,7 +145,7 @@ do jBond=1,nBonds
 
     call Inter(jStab(0,iAtom),nStab(iAtom),jStab(0,jAtom),nStab(jAtom),iStabM,nStabM)
 #   ifdef _DEBUGPRINT_
-    write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}  '
+    write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}'
 #   endif
 
     if (Help) then
@@ -240,9 +240,9 @@ do jBond=1,nBonds
         kDCRS = ieor(iDCR(2),iDCR(3))
 
 #       ifdef _DEBUGPRINT_
-        write(u6,'(10A)') 'W={',(ChOp(jStab(i,kAtom)),i=0,nStab(kAtom)-1),'}  '
-        write(u6,'(10A)') 'X={',(ChOp(jStab(i,lAtom)),i=0,nStab(lAtom)-1),'}  '
-        write(u6,'(10A)') 'S={',(ChOp(iDCRS(i)),i=0,nDCRS-1),'}  '
+        write(u6,'(10A)') 'W={',(ChOp(jStab(i,kAtom)),i=0,nStab(kAtom)-1),'}'
+        write(u6,'(10A)') 'X={',(ChOp(jStab(i,lAtom)),i=0,nStab(lAtom)-1),'}'
+        write(u6,'(10A)') 'S={',(ChOp(iDCRS(i)),i=0,nDCRS-1),'}'
         write(u6,'(2A)') 'S=',ChOp(kDCRS)
 #       endif
 
@@ -256,7 +256,7 @@ do jBond=1,nBonds
         call Inter(jStab(0,kAtom),nStab(kAtom),jStab(0,lAtom),nStab(lAtom),iStabN,nStabN)
 
 #       ifdef _DEBUGPRINT_
-        write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}  '
+        write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}'
 #       endif
 
         ! Form double coset representatives for
@@ -284,7 +284,7 @@ do jBond=1,nBonds
         kDCRTS = iDCR(3)
 
 #       ifdef _DEBUGPRINT_
-        write(u6,'(10A)') 'T={',(ChOp(iDCRT(i)),i=0,nDCRT-1),'}  '
+        write(u6,'(10A)') 'T={',(ChOp(iDCRT(i)),i=0,nDCRT-1),'}'
         write(u6,'(2A)') 'T=',ChOp(kDCRT)
 #       endif
 
@@ -304,9 +304,9 @@ do jBond=1,nBonds
         end if
 
 #       ifdef _DEBUGPRINT_
-        write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}  '
-        write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}  '
-        write(u6,'(10A)') 'O={',(ChOp(iStabO(i)),i=0,nStabO-1),'}  '
+        write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}'
+        write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}'
+        write(u6,'(10A)') 'O={',(ChOp(iStabO(i)),i=0,nStabO-1),'}'
         write(u6,*) 'jAtom,iAtom,kAtom,lAtom=',jAtom,iAtom,kAtom,lAtom
 #       endif
 
@@ -440,7 +440,7 @@ do jBond=1,nBonds
                                 Lbls(1)(iF1:iE1)
         write(u6,*) 'iDeg=',iDeg
 #       endif
-        Label = ' '
+        Label = ''
         write(Label,'(A,I3.3)') 'o',nqO
 
         if (Process) then
@@ -472,7 +472,5 @@ do jBond=1,nBonds
     end do              ! kNeighbor
   end do                ! iCase
 end do                  ! jBond
-
-return
 
 end subroutine OutOfPlane_List

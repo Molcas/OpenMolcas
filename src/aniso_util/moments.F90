@@ -19,7 +19,7 @@ implicit none
 integer(kind=iwp), intent(in) :: N, iprint
 complex(kind=wp), intent(in) :: MS(3,N,N), MM(3,N,N)
 integer(kind=iwp) :: I, i1, i2, iDir, J, L
-complex(kind=wp) :: Mf(3,3), Sf(3,3), Lf(3,3)
+complex(kind=wp) :: Lf(3,3), Mf(3,3), Sf(3,3)
 complex(kind=wp), allocatable :: AML(:,:,:), AMM(:,:,:), AMS(:,:,:), Z(:,:)
 real(kind=wp), parameter :: g_e = -gElectron
 !-----------------------------------------------------------------------
@@ -106,7 +106,5 @@ call mma_deallocate(Z)
 call mma_deallocate(AMS)
 call mma_deallocate(AML)
 call mma_deallocate(AMM)
-
-return
 
 end subroutine moments

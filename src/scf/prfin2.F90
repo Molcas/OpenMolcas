@@ -25,7 +25,7 @@ integer(kind=iwp), intent(in) :: nDT, nEO, nCMO
 real(kind=wp), intent(in) :: Ovlp(nDT)
 real(kind=wp), intent(inout) :: OccNo(nEO), CMO(nBB)
 character(len=80), intent(out) :: Note
-integer(kind=iwp) :: iBs, iCMO, i_Or, iSym, iVec
+integer(kind=iwp) :: i_Or, iBs, iCMO, iSym, iVec
 real(kind=wp), allocatable :: Scr2(:)
 
 ! Write orbitals on the file (the case InVec=3 and nIter=0
@@ -98,6 +98,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine PrFin2

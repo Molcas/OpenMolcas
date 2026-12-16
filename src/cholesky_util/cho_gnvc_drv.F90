@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_GnVc_Drv(irc,Diag)
-!
 ! Purpose: generate vectors from a known "map" and diagonal.
 !          First reduced set must have been set up, which is
 !          reasonable, since it is naturally done along with the
@@ -106,9 +105,7 @@ do iSym=1,nSym
     end if
     nTotVec = nTotVec+nVecRS(iSym,jRed)
   end do
-  if (nTotVec /= NumCho(iSym)) then
-    call Cho_Quit('Initialization error in '//SecNam,102)
-  end if
+  if (nTotVec /= NumCho(iSym)) call Cho_Quit('Initialization error in '//SecNam,102)
 end do
 
 ! Allocate RS-to-RS mapping array.
@@ -232,7 +229,7 @@ do while (iPass < nPass)
   call Cho_X_RSCopy(irc,1,3)
   if (irc /= 0) call Cho_Quit(SecNam//': non-zero return code from Cho_X_RSCopy',104)
   do iSym=1,nSym
-    call Cho_RS2RS(RS2RS(iSym)%A,size(RS2RS(iSym)%A),3,2,iPass1,iSym)
+    call Cho_RS2RS(RS2RS(iSym)%A,size(RS2RS(iSym)%A,kind=iwp),3,2,iPass1,iSym)
   end do
 
   ! Set up "qualified column" index arrays.
@@ -278,7 +275,7 @@ do while (iPass < nPass)
 
   if (iPrint >= INF_PASS) call CWTime(TlInt1,WlInt1)
   NumSP = 0
-  call Cho_GnVc_GetInt(xInt,size(xInt),nVecRS,iVecRS,ListSP,nSym,nPass,nnShl,iPass1,NumPass,NumSP)
+  call Cho_GnVc_GetInt(xInt,size(xInt,kind=iwp),nVecRS,iVecRS,ListSP,nSym,nPass,nnShl,iPass1,NumPass,NumSP)
   if (NumSP < 1) call Cho_Quit('No shell pairs calculated!',104)
   if (iPrint >= INF_PASS) call CWTime(TlInt2,WlInt2)
 
@@ -286,7 +283,7 @@ do while (iPass < nPass)
   ! -----------------
 
   if (iPrint >= INF_PASS) call CWTime(TlDec1,WlDec1)
-  call Cho_GnVc_GenVec(Diag,xInt,size(xInt),nVecRS,iVecRS,RS2RS,nSym,nPass,iPass1,NumPass)
+  call Cho_GnVc_GenVec(Diag,xInt,size(xInt,kind=iwp),nVecRS,iVecRS,RS2RS,nSym,nPass,iPass1,NumPass)
   if (iPrint >= INF_PASS) call CWTime(TlDec2,WlDec2)
 
   ! Deallocate memory.
@@ -324,8 +321,6 @@ end do ! integral pass loop
 ! -------------------------------
 
 call Finish_this()
-
-return
 
 contains
 

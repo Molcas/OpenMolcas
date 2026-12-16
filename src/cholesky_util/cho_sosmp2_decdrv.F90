@@ -22,7 +22,7 @@ subroutine Cho_SOSmp2_DecDrv(irc,DelOrig,Diag)
 
 use Cholesky, only: lBuf, nSym, NumCho, Span
 use Cho_interfaces, only: cdcol_kernel, cdvec_kernel
-use ChoMP2, only: ChkDecoMP2, Incore, MxQual_Def, MxQualMP2, nMP2Vec, NowSym, nT1am, lUnit_F, OldVec, SpanMP2, ThrMP2, Verbose
+use ChoMP2, only: ChkDecoMP2, Incore, lUnit_F, MxQual_Def, MxQualMP2, nMP2Vec, NowSym, nT1am, OldVec, SpanMP2, ThrMP2, Verbose
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Definitions, only: wp, iwp, u6
 
@@ -74,9 +74,7 @@ if (Verbose) then
   write(u6,'(/,1X,A)') 'Configuration of decomposition:'
   write(u6,'(1X,A,ES15.6)') 'Threshold: ',ThrMP2
   write(u6,'(1X,A,ES15.6)') 'Span     : ',SpanMP2
-  if (ChkDecoMP2) then
-    write(u6,'(1X,A)') 'Full decomposition check activated.'
-  end if
+  if (ChkDecoMP2) write(u6,'(1X,A)') 'Full decomposition check activated.'
 end if
 
 ! Start symmetry loop.
@@ -247,17 +245,13 @@ do iSym=1,nSym
 
   else
 
-    if (Verbose) then
-      write(u6,'(//,1X,A,I2,A)') '>>> Symmetry block',iSym,' is empty!'
-    end if
+    if (Verbose) write(u6,'(//,1X,A,I2,A)') '>>> Symmetry block',iSym,' is empty!'
 
   end if
 
 end do
 
 call finalize()
-
-return
 
 contains
 

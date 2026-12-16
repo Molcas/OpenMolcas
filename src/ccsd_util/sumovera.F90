@@ -1179,6 +1179,4 @@ if (yesb == 1) then
 end if
 !parend
 
-return
-
 end subroutine sumovera

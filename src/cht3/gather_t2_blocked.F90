@@ -74,6 +74,4 @@ do a=ngaf,ngal
   end do
 end do
 
-return
-
 end subroutine gather_t2_blocked

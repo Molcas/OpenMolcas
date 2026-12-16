@@ -56,6 +56,4 @@ end do
 
 write(u6,*) ' J done'
 
-return
-
 end subroutine Chck_mkJ

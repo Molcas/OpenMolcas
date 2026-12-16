@@ -213,9 +213,7 @@ do
       nTmp1 = 0
       do j=0,nIrrep-1
         do i1=1,iCmpa(jPam)
-          if (iAOtSO(iAO(jPam)+i1,j) > 0) then
-            nTmp1 = nTmp1+iiBas(jPam)
-          end if
+          if (iAOtSO(iAO(jPam)+i1,j) > 0) nTmp1 = nTmp1+iiBas(jPam)
         end do
       end do
       nGamma = nGamma*nTmp1

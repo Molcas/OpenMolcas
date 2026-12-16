@@ -44,6 +44,4 @@ jc(3,2) = sqrt(Half)*real(Onei*mz+Onei*pz)
 
 jc(3,3) = real(-zz)
 
-return
-
 end subroutine tensor2cart_minus

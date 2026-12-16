@@ -30,7 +30,8 @@ subroutine MkSrt0(iSquar,nIrrep,nBas,iSkip)
 !                                                                      *
 !*** M. Fuelscher and P.-Aa. Malmqvist, Univ. of Lund, Sweden, 1991 ****
 
-use sort_data, only: DimSyB, TriSyB, mxSyP, nBs, nSkip, nSyOp, Square
+use Index_Functions, only: iTri, nTri_Elem
+use sort_data, only: DimSyB, mxSyP, nBs, nSkip, nSyOp, Square, TriSyB
 use PrintLevel, only: nPrint
 use Definitions, only: iwp, u6
 
@@ -53,7 +54,7 @@ if (iSquar == 0) Square = .false.
 !----------------------------------------------------------------------*
 
 nSyOp = nIrrep
-mxSyP = nSyOp*(nSyOp+1)/2
+mxSyP = nTri_Elem(nSyOp)
 
 !----------------------------------------------------------------------*
 !     Gather data on the number of basis functions                     *
@@ -78,14 +79,14 @@ end do
 
 do iSymi=1,nSyOp
   iBsi = nBs(iSymi)
-  DimSyB(iSymi,iSymi) = iBsi*(iBsi+1)/2
-  TriSyB(iSymi,iSymi) = iSymi*(iSymi+1)/2
+  DimSyB(iSymi,iSymi) = nTri_Elem(iBsi)
+  TriSyB(iSymi,iSymi) = nTri_Elem(iSymi)
   do jSymj=1,iSymi-1
     jBsj = nBs(jSymj)
     DimSyB(iSymi,jSymj) = iBsi*jBsj
     DimSyB(jSymj,iSymi) = jBsj*iBsi
-    TriSyB(iSymi,jSymj) = jSymj+iSymi*(iSymi-1)/2
-    TriSyB(jSymj,iSymi) = jSymj+iSymi*(iSymi-1)/2
+    TriSyB(iSymi,jSymj) = iTri(iSymi,jSymj)
+    TriSyB(jSymj,iSymi) = iTri(iSymi,jSymj)
   end do
 end do
 

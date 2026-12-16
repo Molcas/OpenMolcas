@@ -73,6 +73,4 @@ Init_do_setup_e = 1
 Init_do_setup_d = 1
 Init_do_setup_l = 1
 
-return
-
 end subroutine INIPKR8

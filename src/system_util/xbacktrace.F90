@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine xbacktrace
+subroutine xbacktrace()
 !SVC: this routine tries to print a backtrace
 
 implicit none

@@ -218,7 +218,6 @@ call RecPrt('Normal mode',' ',Vectors_All,3*nAll_Atoms,nFreq)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 contains
 

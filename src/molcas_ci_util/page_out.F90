@@ -127,6 +127,4 @@ if (nStk == 0) then
   end if
 end if
 
-return
-
 end subroutine page_out

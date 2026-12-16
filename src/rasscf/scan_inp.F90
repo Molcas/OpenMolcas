@@ -18,9 +18,7 @@ subroutine Scan_Inp(iRc)
 ! Return codes are _RC_ALL_IS_WELL_ or _RC_INPUT_ERROR_
 ! ------------------------------------------------------------
 
-#ifdef _DMRG_
 use UnixInfo, only: ProgName
-#endif
 use input_ras, only: CMD, Key, KeyFlags, LuInput, nKeys
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
@@ -29,16 +27,12 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(inout) :: iRC
 integer(kind=iwp) :: iCMD, istatus
+logical(kind=iwp) :: qcmaquis_input ! inside RGINput
 character(len=180) :: Line
 character(len=4) :: Command
-#ifdef _DMRG_
-logical(kind=iwp) :: qcmaquis_input
-#endif
 #include "warnings.h"
 
-#ifdef _DMRG_
 qcmaquis_input = .false.
-#endif
 
 ! If the return code is already set to indicate an error, there will
 ! be an error trace written out.
@@ -58,28 +52,26 @@ if ((IPRLOC(1) < DEBUG) .and. (iRc == _RC_ALL_IS_WELL_)) then
     call UpCase(Command)
     do iCmd=1,NKeys
 
-#     ifdef _DMRG_
+      ! the RGINput block of the CI solver is not RASSCF input
       if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
         qcmaquis_input = .false.
       else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
         exit outer1
       end if
-#     endif
 
       if (Command == Cmd(iCmd)) then
 
-#       ifdef _DMRG_
-        !> check for QCMaquis input section
+        !> check for the input section of the CI solver
         if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
           qcmaquis_input = .true.
           KeyFlags(iCmd) = .true.
         end if
         if (qcmaquis_input) exit
-#       endif
 
         KeyFlags(iCmd) = .true.
-        ! Special case: Skip title line.
-        if (Command == 'TITL') read(LuInput,'(A)',iostat=istatus) Line
+        ! Special case: Skip title line, and the names after CISOlver and
+        ! OPTImizer (they may be the name of a keyword, e.g. Dice)
+        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI')) read(LuInput,'(A)',iostat=istatus) Line
         if (istatus /= 0) then
           call Error(istatus)
           return
@@ -119,30 +111,27 @@ else
     call UpCase(Command)
     do iCmd=1,NKeys
 
-#     ifdef _DMRG_
+      ! the RGINput block of the CI solver is not RASSCF input
       if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
         qcmaquis_input = .false.
       else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
         exit outer2
       end if
-#     endif
 
       if (Command == Cmd(iCmd)) then
 
-#       ifdef _DMRG_
-        !> check for QCMaquis input section
+        !> check for the input section of the CI solver
         if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
           qcmaquis_input = .true.
           KeyFlags(iCmd) = .true.
         end if
         if (qcmaquis_input) exit
-#       endif
 
         write(u6,*) ' Understood keyword '''//Cmd(iCmd)//''''
         KeyFlags(iCmd) = .true.
-        ! Special case: Skip title line.
-        if (Command == 'TITL') then
-          write(u6,*) ' Dummy read title line.'
+        ! Special case: Skip title line, and the names after CISOlver and OPTImizer
+        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI')) then
+          write(u6,*) ' Dummy read of the next line.'
           read(LuInput,'(A)',iostat=istatus) Line
           if (istatus /= 0) then
             call Error(istatus)

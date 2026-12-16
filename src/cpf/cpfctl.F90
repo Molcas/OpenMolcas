@@ -71,8 +71,6 @@ else
   if (IPRINT > 5) write(u6,34) (ENP(I),I=1,IRC(4))
 end if
 
-return
-
 30 format(/,5X,'FINAL CI ENERGY',6X,F17.8)
 31 format(5X,'FINAL CORRELATION ENERGY',F14.8,'  REFERENCE ENERGY',F17.8)
 32 format(5X,'DAVIDSON CORR. ENERGY',F17.8)

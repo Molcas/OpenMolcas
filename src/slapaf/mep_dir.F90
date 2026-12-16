@@ -39,6 +39,7 @@ subroutine MEP_Dir(Cx,Gx,nAtom,iMEP,iOff_iter,iPrint,IRCRestart,ResGrad,BadConst
 
 use Symmetry_Info, only: nIrrep
 use Slapaf_Info, only: dMEPStep, IRC, iter, MEP, MEP_Algo, MEP_Type, MEPNum, MF, nLambda, nMEP, RefGeo, rMEP, Weights
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, deg2rad
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ real(kind=wp) :: ConstraintAngle, Curvature, dd, dDir, dDisp, dGrad, dPostDir, d
                  dPrevDirPostDir, drd, Fact, PathAngle, PathLength, TWeight, xWeight
 real(kind=wp), allocatable :: Cen(:,:), Cur(:), Dir(:,:), Disp(:,:), drdx(:,:), Grad(:,:), PLn(:), PostDir(:,:), PrevDir(:,:)
 integer(kind=iwp), external :: iDeg
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -149,7 +149,7 @@ end if
 ! A negative curvature means there is no appropriate value
 Curvature = -1.0e-12_wp
 PathLength = dDisp/sqrt(TWeight)
-if (MEP .and. (MEP_Type == 'SPHERE    ')) then
+if (MEP .and. (MEP_Type == 'SPHERE')) then
   ! The curvature is the inverse radius of the circle tangent to
   ! both the current and previous MEP points
   ! The path length is the arc length between these points
@@ -327,8 +327,6 @@ call mma_deallocate(Disp)
 call mma_deallocate(Grad)
 call mma_deallocate(Dir)
 call mma_deallocate(Cen)
-
-return
 
 100 format(1X,A30,1X,F12.6,1X,A)
 

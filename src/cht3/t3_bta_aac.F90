@@ -13,6 +13,7 @@ subroutine t3_bta_aac(nuga,nugc,kab,kca,kac,kc,la,lxa,lxc,mi,mij,adim,cdim,N,noa
                       oepc,enx,vab,vca,t1aa,t1ba,t1ac,t1bc,t3a,t3b,ifvo)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -167,7 +168,5 @@ do k=1,noab_b
     end do !j
   end do !i
 end do !k
-
-return
 
 end subroutine t3_bta_aac

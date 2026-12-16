@@ -29,19 +29,19 @@ character(len=*), parameter :: LL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefg
 integer(kind=iwp), external :: Strnln
 interface
   subroutine PrgmTranslateC(InStr,l1,OutStr,l2,Par) bind(C,name='prgmtranslatec_')
-  use, intrinsic :: iso_c_binding, only: c_char
-  use Definitions, only: MOLCAS_C_INT
-# include "intent.fh"
-  character(kind=c_char), intent(in) :: InStr(*)
-  integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
-  character(kind=c_char), intent(_OUT_) :: OutStr(*)
-  integer(kind=MOLCAS_C_INT), intent(out) :: l2
+    use, intrinsic :: iso_c_binding, only: c_char
+    use Definitions, only: MOLCAS_C_INT
+#   include "intent.fh"
+    character(kind=c_char), intent(in) :: InStr(*)
+    integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
+    character(kind=c_char), intent(_OUT_) :: OutStr(*)
+    integer(kind=MOLCAS_C_INT), intent(out) :: l2
   end subroutine PrgmTranslateC
 end interface
 
 lin = Strnln(namein)
-nameout = ' '
-if (index(namein,'/') /= 0) then
+nameout = ''
+if (index(namein,'/',kind=iwp) /= 0) then
   ! just in case we process a translated name!
   nameout = namein
   lout = lin
@@ -52,21 +52,19 @@ nameout = nameout(1:lout)
 #ifdef _DEBUGPRINT_IO_
 !write(u6,*) 'Translate: >',namein(1:lin),'< to >',nameout(1:lout),'<'
 do i=1,lin
-  if (index(LL,namein(i:i)) == 0) then
+  if (index(LL,namein(i:i),kind=iwp) == 0) then
     write(u6,*) 'Translate: >',namein(1:lin),'< to >',nameout(1:lout),'<'
     write(u6,*) 'invalid namein:',namein(i:i),'<'
     call abend()
   end if
 end do
 do i=1,lout
-  if (index(LL,nameout(i:i)) == 0) then
+  if (index(LL,nameout(i:i),kind=iwp) == 0) then
     write(u6,*) 'Translate: >',namein(1:lin),'< to >',nameout(1:lout),'<'
     write(u6,*) 'invalid nameout:',nameout(i:i),'<'
     call abend()
   end if
 end do
 #endif
-
-return
 
 end subroutine prgmtranslate

@@ -11,13 +11,14 @@
 
 subroutine Lobatto(ndeg,trw)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: ndeg
-real(kind=wp), intent(out) :: trw(3*(ndeg+2)*(ndeg+3)/2)
+real(kind=wp), intent(out) :: trw(3*nTri_Elem(ndeg+2))
 integer(kind=iwp) :: ii, ir, jj, jr, k, n
 real(kind=wp) :: c, delta, dmax, f, fnew, fold, fp, fpnew, fpold, rk, x, xterm
 real(kind=wp), allocatable :: recurs(:), roots(:,:), wghts(:,:)
@@ -91,10 +92,10 @@ do k=1,ndeg
 end do
 
 do n=3,ndeg+2
-  trw(3*n*(n-1)/2+1) = -One                       ! (n-1,1,1)   n=nDeg+2
-  trw(3*n*(n-1)/2+2) = Two/real(n*(n-1),kind=wp)  ! (n-1,1,2)
-  trw(3*n*(n+1)/2-2) = One                        ! (n-1,n-1,1)
-  trw(3*n*(n+1)/2-1) = Two/real(n*(n-1),kind=wp)  ! (n-1,n-1,2)
+  trw(3*nTri_Elem(n-1)+1) = -One                       ! (n-1,1,1)   n=nDeg+2
+  trw(3*nTri_Elem(n-1)+2) = Two/real(n*(n-1),kind=wp)  ! (n-1,1,2)
+  trw(3*nTri_Elem(n)-2) = One                          ! (n-1,n-1,1)
+  trw(3*nTri_Elem(n)-1) = Two/real(n*(n-1),kind=wp)    ! (n-1,n-1,2)
 end do
 
 ! (1,1,1)
@@ -112,8 +113,8 @@ trw(1:9) = Zero
 do k=1,ndeg
   n = k+1
   do ir=1,k
-    ii = 3*n*(n+1)/2+ir*3+1  ! (n+1,ir,1)   n=nDeg+1, ir=2,nDeg
-    jj = 3*n*(n+1)/2+ir*3+2  ! (n+1,ir,2)
+    ii = 3*nTri_Elem(n)+ir*3+1  ! (n+1,ir,1)   n=nDeg+1, ir=2,nDeg
+    jj = 3*nTri_Elem(n)+ir*3+2  ! (n+1,ir,2)
     trw(ii) = roots(ir,k)
     trw(jj) = wghts(ir,k)
   end do
@@ -123,13 +124,13 @@ call mma_deallocate(roots)
 call mma_deallocate(wghts)
 
 !write(u6,*) 'Lobatto'
+!ij = 0
 !do i=1,ndeg+2
 !  write(u6,*) 'i=',i
 !  do j=1,i
-!    write(u6,*) trw(3*i*(i-1)/2+3*(j-1)+1),trw(3*i*(i-1)/2+3*(j-1)+2),trw(3*i*(i-1)/2+3*(j-1)+3)
+!    ij = ij+1
+!    write(u6,*) trw(3*ij-2),trw(3*ij-1),trw(3*ij)
 !  end do
 !end do
-
-return
 
 end subroutine Lobatto

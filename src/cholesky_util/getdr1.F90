@@ -41,6 +41,4 @@ end do
 
 GetDr1 = Dum-One/(X*X)
 
-return
-
 end function GetDr1

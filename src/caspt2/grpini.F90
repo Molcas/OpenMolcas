@@ -22,15 +22,15 @@ subroutine GRPINI(IGROUP,NGRP,JSTATE_OFF,HEFF,H0,U0,nState)
 ! The states in the group can be obtained from the ordered MSTATE array,
 ! for which a group offset JSTATE_OFF is passed in.
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_qmc_interface, only: DoFCIQMC
-#ifdef _DMRG_
 use qcmaquis_interface, only: qcmaquis_interface_set_param
-#endif
 use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use caspt2_global, only: CMO, CMO_Internal, CMOPT2, DMIX, DREF, FIFA, FIMO, iPrGlb, LUONEM, NCMO, TORB, Weight
 use caspt2_module, only: CIThr, CPUFMB, CPUGIN, CPUINT, DMRG, DoCumulant, HZERO, iAd1m, IEOF1M, IfChol, IfDW, IfsadRef, IfXMS, &
                          jState, mState, nConf, NoTri, TIOFMB, TIOGIN, TIOINT
+use Rank0_Sync, only: Rank0_Bcast
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -39,12 +39,12 @@ implicit none
 integer(kind=iwp), intent(in) :: IGROUP, NGRP, JSTATE_OFF, nState
 real(kind=wp), intent(inout) :: Heff(Nstate,Nstate), H0(Nstate,Nstate), U0(Nstate,Nstate)
 integer(kind=iwp) :: I, iDisk, iState, J, K
-! the CI state of the reference (CI_Info; iState counts the roots here)
-integer(kind=iwp), parameter :: iState_CI = 1
+! the CI state of the reference (CI_Lib_Info; iState counts the roots here)
 real(kind=wp) :: CPE, CPTF0, CPTF10, CPU, CPU0, CPU1, TIO, TIO0, TIO1, TIOE, TIOTF0, TIOTF10
 logical(kind=iwp) :: Initiate
 character(len=27) :: STLNE2
 real(kind=wp), allocatable :: CIRef(:,:), CIXMS(:), HONE(:)
+integer(kind=iwp), parameter :: iState_CI = 1
 
 ! ----------------------------------------------------------------------
 call TIMING(CPTF0,CPE,TIOTF0,TIOE)
@@ -118,7 +118,11 @@ do J=1,Ngrp
   end if
 
   ! Compute the Fock matrix in MO basis for state Jstate
-  call MkFock(CMO,nCMO,FIMO,size(FIMO),FIFA,size(FIFA),DREF,size(DREF),HONE,size(HONE),Initiate)
+  call MkFock(CMO,nCMO,FIMO,size(FIMO,kind=iwp),FIFA,size(FIFA,kind=iwp),DREF,size(DREF,kind=iwp),HONE,size(HONE,kind=iwp),Initiate)
+  ! Parallel runs: rank 0's Fock matrices on all processes; they are diagonalized rank-locally later (H0,
+  ! ORBCTL), and rank-local BLAS need not agree bitwise between processes
+  call Rank0_Bcast(FIMO)
+  call Rank0_Bcast(FIFA)
 
   ! NN.15, TODO:
   ! the following transformation are skipped in DMRG-CASPT2 run
@@ -132,7 +136,7 @@ do J=1,Ngrp
   do I=1,Ngrp
     Istate = I+JSTATE_OFF
     ! Compute matrix element and put it into H0
-    call FOPAB(FIFA,size(FIFA),Istate,Jstate,H0(Istate,Jstate))
+    call FOPAB(FIFA,size(FIFA,kind=iwp),Istate,Jstate,H0(Istate,Jstate))
   end do
 
   if (IPRGLB >= VERBOSE) then
@@ -144,11 +148,11 @@ do J=1,Ngrp
       write(u6,*) 'Fock matrix couplings'
       write(u6,*) '---------------------'
       write(u6,*)
-      write(u6,'(10X,6X,A3,I4,A3)') ' | ',MSTATE(Jstate),' > '
+      write(u6,'(10X,6X,A3,I4,A)') ' | ',MSTATE(Jstate),' >'
       do Istate=1,Nstate
         if (Istate /= Jstate) then
           ! Compute matrix element and print it out
-          call FOPAB(FIFA,size(FIFA),Istate,Jstate,H0(Istate,Jstate))
+          call FOPAB(FIFA,size(FIFA,kind=iwp),Istate,Jstate,H0(Istate,Jstate))
           write(u6,'(A3,I4,A3,F16.8)') ' < ',MSTATE(Istate),' | ',H0(Istate,Jstate)
           ! Then set it to zero because we are within the diagonal approximation
           H0(Istate,Jstate) = Zero
@@ -184,6 +188,8 @@ if ((Ngrp > 1) .and. IFXMS .and. (.not. IFDW) .and. (HZERO /= 'DYALL')) then
   end if
   ! Diagonalize H0 and save eigenvectors in U0
   call eigen(H0,U0,Ngrp)
+  ! parallel runs: rank 0's eigenvectors on all processes (degenerate H0 eigenvalues are possible)
+  call Rank0_Bcast(U0)
 
   ! Transform the Fock matrix in the new basis
   call transmat(H0,U0,Ngrp)
@@ -229,7 +235,7 @@ if ((Ngrp > 1) .and. IFXMS .and. (.not. IFDW) .and. (HZERO /= 'DYALL')) then
 
     if (IPRGLB >= VERBOSE) then
       write(u6,'(1x,a,i3)') ' The CI coefficients of rotated model state nr. ',MSTATE(J)
-      call PRWF_CP2(CI_St(iState_CI)%STSym,NCONF,CIXMS,CITHR)
+      call PRWF_CP2(CI_Lib_Space(iState_CI)%STSym,NCONF,CIXMS,CITHR)
     end if
   end do
 
@@ -252,7 +258,7 @@ subroutine GPRINI_FINISH()
   ! model functions, but using the new orbitals.
   ! Note that the matrices FIFA, FIMO, etc are transformed as well
 
-  call ORBCTL(CMO,NCMO,TORB,size(TORB),FIFA,size(FIFA),FIMO,size(FIMO))
+  call ORBCTL(CMO,NCMO,TORB,size(TORB,kind=iwp),FIFA,size(FIFA,kind=iwp),FIMO,size(FIMO,kind=iwp))
 
   ! In subroutine stini, the individual RHS, etc, arrays will be computed
   ! for the states. If this is a true XMS calculation (Ngrp > 1) then
@@ -279,7 +285,6 @@ subroutine GPRINI_FINISH()
   call mma_deallocate(CMO_Internal)
   nullify(CMO)
 
-# ifdef _DMRG_
   if (DMRG) then
     !*******************************************************************
     ! load back two-electron integrals (pu|vx)
@@ -293,7 +298,6 @@ subroutine GPRINI_FINISH()
     call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
     ! call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
   end if
-# endif
   ! --------------------------------------------------------------------
   call TIMING(CPTF10,CPE,TIOTF10,TIOE)
   CPUGIN = CPTF10-CPTF0

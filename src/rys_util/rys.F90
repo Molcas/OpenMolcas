@@ -39,7 +39,7 @@ use vRys_RW, only: nMxRys
 #endif
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
 use Breit, only: nOrdOp
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri3_Elem1
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -54,12 +54,12 @@ procedure(rys2d_kernel) :: Rys2D_k
 logical(kind=iwp), intent(in) :: NoSpecial
 integer(kind=iwp) :: iab, iabcd, icd, iEta, ij, ijkl, iOff, ip, ip_Array_Dummy, ipAC, ipAC_long, ipB00, ipB01, ipB10, ipDiv, &
                      ipEInv, ipEta, ipFact, ipP, ipPAQP, ipQ, ipQCPQ, iprKapab, iprKapcd, ipScr, ipTv, ipU2, ipWgh, ipxyz, ipxyzN, &
-                     ipZeta, ipZInv, iZeta, kl, la, labMax, lb, lB00, lB01, lB10, lc, ld, nabcd, nabcdN, nabMax, nabMin, ncdMax, &
-                     ncdMin, nRys, ntmp, nTR
+                     ipZeta, ipZInv, kl, la, labMax, lb, lB00, lB01, lB10, lc, ld, nabcd, nabcdN, nabMax, nabMin, ncdMax, ncdMin, &
+                     nRys, ntmp, nTR
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: mabcd
 #endif
-logical(kind=iwp) :: AeqB, CeqD, secondpass
+logical(kind=iwp) :: AeqB, CeqD, LowF, secondpass
 logical(kind=iwp), external :: EQ
 
 #ifdef _DEBUGPRINT_
@@ -104,6 +104,13 @@ else
   ncdMax = lc+ld+2
   ncdMin = max(lc,ld)
 end if
+
+! The caller may request f components below max(lc,ld), e.g. all
+! multipole orders of an external field in a single call.
+LowF = mcdMin < nTri3_Elem1(ncdMin-1)
+do while (mcdMin < nTri3_Elem1(ncdMin-1))
+  ncdMin = ncdMin-1
+end do
 
 nabcd = (nabMax+1)*(ncdMax+1)
 if (nOrdOp == 0) then
@@ -335,46 +342,34 @@ select case (ijkl)
           write(u6,*) 'Corrupted parameters!'
           call Abend()
         end if
-        iOff = 0
-        call dcopy_(nZeta,Zeta,1,Array(iOff+ipZeta),1)
-        call dcopy_(nZeta,ZInv,1,Array(iOff+ipZInv),1)
-        call dcopy_(nZeta,rKapab,1,Array(iOff+iprKapab),1)
-        call dcopy_(nZeta,P(1,1),1,Array(iOff+ipP),1)
-        iOff = iOff+nT
-        call dcopy_(nZeta,P(1,2),1,Array(iOff+ipP),1)
-        iOff = iOff+nT
-        call dcopy_(nZeta,P(1,3),1,Array(iOff+ipP),1)
-        iOff = 0
-        call dcopy_(nEta,Eta,1,Array(iOff+ipEta),1)
-        call dcopy_(nEta,EInv,1,Array(iOff+ipEInv),1)
-        call dcopy_(nEta,rKapcd,1,Array(iOff+iprKapcd),1)
-        call dcopy_(nEta,Q(1,1),1,Array(iOff+ipQ),1)
-        iOff = iOff+nT
-        call dcopy_(nEta,Q(1,2),1,Array(iOff+ipQ),1)
-        iOff = iOff+nT
-        call dcopy_(nEta,Q(1,3),1,Array(iOff+ipQ),1)
+        Array(ipZeta:ipZeta+nZeta-1) = Zeta(:)
+        Array(ipZInv:ipZInv+nZeta-1) = ZInv(:)
+        Array(iprKapab:iprKapab+nZeta-1) = rKapab(:)
+        Array(ipP:ipP+nZeta-1) = P(1:nZeta,1)
+        Array(ipP+nT:ipP+nT+nZeta-1) = P(1:nZeta,2)
+        Array(ipP+2*nT:ipP+2*nT+nZeta-1) = P(1:nZeta,3)
+        Array(ipEta:ipEta+nEta-1) = Eta(:)
+        Array(ipEInv:ipEInv+nEta-1) = EInv(:)
+        Array(iprKapcd:iprKapcd+nEta-1) = rKapcd(:)
+        Array(ipQ:ipQ+nEta-1) = Q(1:nEta,1)
+        Array(ipQ+nT:ipQ+nT+nEta-1) = Q(1:nEta,2)
+        Array(ipQ+2*nT:ipQ+2*nT+nEta-1) = Q(1:nEta,3)
       else
+        ! Expand to nT = nZeta*nEta, the zeta index running fastest
         do iEta=1,nEta
           iOff = (iEta-1)*nZeta
-          call dcopy_(nZeta,Zeta,1,Array(iOff+ipZeta),1)
-          call dcopy_(nZeta,ZInv,1,Array(iOff+ipZInv),1)
-          call dcopy_(nZeta,rKapab,1,Array(iOff+iprKapab),1)
-          call dcopy_(nZeta,P(1,1),1,Array(iOff+ipP),1)
-          iOff = iOff+nZeta*nEta
-          call dcopy_(nZeta,P(1,2),1,Array(iOff+ipP),1)
-          iOff = iOff+nZeta*nEta
-          call dcopy_(nZeta,P(1,3),1,Array(iOff+ipP),1)
-        end do
-        do iZeta=1,nZeta
-          iOff = iZeta-1
-          call dcopy_(nEta,Eta,1,Array(iOff+ipEta),nZeta)
-          call dcopy_(nEta,EInv,1,Array(iOff+ipEInv),nZeta)
-          call dcopy_(nEta,rKapcd,1,Array(iOff+iprKapcd),nZeta)
-          call dcopy_(nEta,Q(1,1),1,Array(iOff+ipQ),nZeta)
-          iOff = iOff+nZeta*nEta
-          call dcopy_(nEta,Q(1,2),1,Array(iOff+ipQ),nZeta)
-          iOff = iOff+nZeta*nEta
-          call dcopy_(nEta,Q(1,3),1,Array(iOff+ipQ),nZeta)
+          Array(ipZeta+iOff:ipZeta+iOff+nZeta-1) = Zeta(:)
+          Array(ipZInv+iOff:ipZInv+iOff+nZeta-1) = ZInv(:)
+          Array(iprKapab+iOff:iprKapab+iOff+nZeta-1) = rKapab(:)
+          Array(ipP+iOff:ipP+iOff+nZeta-1) = P(1:nZeta,1)
+          Array(ipP+nT+iOff:ipP+nT+iOff+nZeta-1) = P(1:nZeta,2)
+          Array(ipP+2*nT+iOff:ipP+2*nT+iOff+nZeta-1) = P(1:nZeta,3)
+          Array(ipEta+iOff:ipEta+iOff+nZeta-1) = Eta(iEta)
+          Array(ipEInv+iOff:ipEInv+iOff+nZeta-1) = EInv(iEta)
+          Array(iprKapcd+iOff:iprKapcd+iOff+nZeta-1) = rKapcd(iEta)
+          Array(ipQ+iOff:ipQ+iOff+nZeta-1) = Q(iEta,1)
+          Array(ipQ+nT+iOff:ipQ+nT+iOff+nZeta-1) = Q(iEta,2)
+          Array(ipQ+2*nT+iOff:ipQ+2*nT+iOff+nZeta-1) = Q(iEta,3)
         end do
       end if
 
@@ -469,6 +464,8 @@ select case (ijkl)
       if (nOrdOp == 0) ip = ip+nT*nRys
       AeqB = EQ(Coora(1,1),Coora(1,2))
       CeqD = EQ(Coora(1,3),Coora(1,4))
+      ! All components of f are needed, not only those of the highest order
+      if (LowF) CeqD = .false.
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -557,7 +554,5 @@ else
 # endif
 end if
 #endif
-
-return
 
 end subroutine Rys

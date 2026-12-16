@@ -10,15 +10,14 @@
 !***********************************************************************
 
 subroutine Cho_P_SetVecInf(nVec,iSym,iPass)
-!
 ! Purpose: set global and local info for vectors.
 
-use Cholesky, only: Cho_Real_Par, iQuAB, IndRed, NumCho, NumCho_G
+use Cholesky, only: Cho_Real_Par, IndRed, iQuAB, NumCho, NumCho_G
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nVec, iSym, iPass
-integer(kind=iwp) :: iV, iVec, iAB
+integer(kind=iwp) :: iAB, iV, iVec
 integer(kind=iwp), external :: Cho_P_IndxParentDiag
 
 if (Cho_Real_Par) then

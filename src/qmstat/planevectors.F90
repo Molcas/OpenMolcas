@@ -31,12 +31,12 @@ do
   p(2) = Shity+Half*const
   p(3) = Shitz-const
   Scal = p(1)*v(1)+p(2)*v(2)+p(3)*v(3)
-  u(:) = p-Scal*Rinv**2*v
-  if ((abs(u(1)) >= 1.0e-6_wp) .or. (abs(u(2)) >= 1.0e-6_wp) .or. (abs(u(3)) >= 1.0-6_wp)) exit
+  u(:) = p(:)-Scal*Rinv**2*v(:)
+  if ((abs(u(1)) >= 1.0e-6_wp) .or. (abs(u(2)) >= 1.0e-6_wp) .or. (abs(u(3)) >= 1.0e-6_wp)) exit
   const = const+One
 end do
 dLu = sqrt(u(1)**2+u(2)**2+u(3)**2)
-u(:) = u/dLu
+u(:) = u(:)/dLu
 
 ! Construct the final pi-vector, which is orthogonal to the v-vector
 ! and the recently constructed pi-vector.
@@ -44,7 +44,5 @@ u(:) = u/dLu
 w(1) = Rinv*(u(2)*v(3)-u(3)*v(2))
 w(2) = Rinv*(u(3)*v(1)-u(1)*v(3))
 w(3) = Rinv*(u(1)*v(2)-u(2)*v(1))
-
-return
 
 end subroutine PlaneVectors

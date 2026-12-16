@@ -14,8 +14,8 @@ subroutine PrB(dB,nq,nDim)
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: nq, nDim
-real(kind=wp) :: dB(nq,nDim,nDim)
+integer(kind=iwp), intent(in) :: nq, nDim
+real(kind=wp), intent(in) :: dB(nq,nDim,nDim)
 integer(kind=iwp) :: i_Dim, iq
 
 do iq=1,nQ
@@ -24,7 +24,5 @@ do iq=1,nQ
     write(u6,'(9F10.6)') dB(iq,i_Dim,:)
   end do
 end do
-
-return
 
 end subroutine PrB

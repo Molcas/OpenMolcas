@@ -16,10 +16,7 @@ subroutine TimesE2_(Kap,ipCId,isym,reco,jspin,ipS2,KapOut,ipCiOut)
 
 use ipPage, only: ipin, opout, W
 use MCLR_Data, only: n2Dens, nConf1, nDens, nDensC
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRs2
 use input_mclr, only: nRoots
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -27,7 +24,6 @@ implicit none
 real(kind=wp), intent(in) :: Kap(nDensC), ReCo
 integer(kind=iwp), intent(in) :: ipCId, isym, jspin, ipS2, ipCiOut
 real(kind=wp), intent(out) :: KapOut(nDensC)
-real(kind=wp) :: rdum(1)
 real(kind=wp), allocatable :: RMOAA(:), Sc1(:), Sc2(:), Sc3(:), Temp3(:), Temp4(:)
 
 call mma_allocate(RMOAA,n2Dens,Label='RMOAA')
@@ -37,13 +33,8 @@ call mma_allocate(Sc3,nDens,Label='Sc3')
 call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
 
-if (doDMRG) then ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
-
 call Uncompress(Kap,Sc1,isym)
-call RInt_generic(SC1,rmoaa,rdum,Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)
@@ -65,7 +56,5 @@ call mma_deallocate(Sc3)
 call mma_deallocate(Sc2)
 call mma_deallocate(Sc1)
 call mma_deallocate(RMOAA)
-
-if (doDMRG) nash(:) = LRras2(:) ! yma
 
 end subroutine TimesE2_

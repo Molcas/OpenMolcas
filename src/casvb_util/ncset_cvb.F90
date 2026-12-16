@@ -38,6 +38,4 @@ if (istkprobe_cvb(istackrep)) then
   call istkpush_cvb(istackrep,nc_zeroed)
 end if
 
-return
-
 end subroutine ncset_cvb

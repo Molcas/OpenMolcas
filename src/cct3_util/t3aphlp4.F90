@@ -27,6 +27,7 @@ subroutine t3aphlp4(a,b,dimp,dimpq,dimpqr,ns,szkey)
 !
 ! N.B. tie sumacie by sa mozno dali trochu vylepsit
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -44,11 +45,11 @@ if (ns == 1) then
   pqr = 0
 
   do p=3,dimp
-    pq0 = (p-1)*(p-2)/2
+    pq0 = nTri_Elem(p-2)
     qr = 0
     do q=2,p-1
       pq = pq0+q
-      pr = (p-1)*(p-2)/2
+      pr = pq0
       b(pqr+1:pqr+q-1) = b(pqr+1:pqr+q-1)+a(qr+1:qr+q-1,p)-a(pr+1:pr+q-1,q)+a(pq,1:q-1)
       qr = qr+q-1
       pqr = pqr+q-1
@@ -61,11 +62,11 @@ else
   pqr = 0
 
   do p=3,dimp
-    pq0 = (p-1)*(p-2)/2
+    pq0 = nTri_Elem(p-2)
     qr = 0
     do q=2,p-1
       pq = pq0+q
-      pr = (p-1)*(p-2)/2
+      pr = pq0
       b(pqr+1:pqr+q-1) = b(pqr+1:pqr+q-1)-a(qr+1:qr+q-1,p)+a(pr+1:pr+q-1,q)-a(pq,1:q-1)
       qr = qr+q-1
       pqr = pqr+q-1
@@ -73,7 +74,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine t3aphlp4

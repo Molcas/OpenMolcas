@@ -105,6 +105,4 @@ if (DoDeriv) then
   end if
 end if
 
-return
-
 end subroutine PCM_Cavity

@@ -25,6 +25,7 @@ subroutine ireorg(wrk,wrksize,symp,symq,symr,syms,typp,typq,typr,typs,pospv1,pos
 ! posv10,20  - initial positions of V1 and V2 in wrk (I)
 ! fact       - multiplication factors (usually +-1.0) (I)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,7 +52,7 @@ call ireorg2(symp,typp,nhelp,rc)
 call ireorg2(symq,typq,mhelp,rc)
 
 if (((typv2 == 1) .or. (typv2 == 4)) .and. (symp == symq)) then
-  dimpq = (nhelp*(nhelp-1))/2
+  dimpq = nTri_Elem(nhelp-1)
 else
   dimpq = nhelp*mhelp
 end if
@@ -60,7 +61,7 @@ call ireorg2(symr,typr,nhelp,rc)
 call ireorg2(syms,typs,mhelp,rc)
 
 if (((typv2 == 3) .or. (typv2 == 4)) .and. (symr == syms)) then
-  dimrs = (nhelp*(nhelp-1))/2
+  dimrs = nTri_Elem(nhelp-1)
 else
   dimrs = nhelp*mhelp
 end if
@@ -69,7 +70,5 @@ end if
 
 call ireorg1(symp,symq,symr,syms,typp,typq,typr,typs,pospv1,posqv1,posrv1,possv1,typpv1,typqv1,typrv1,typsv1,typv2,wrk(posv10), &
              wrk(posv20),fact,dimpq,dimrs,ind(1),ind(2),ind(3),ind(4))
-
-return
 
 end subroutine ireorg

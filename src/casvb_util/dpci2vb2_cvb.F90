@@ -15,6 +15,7 @@
 subroutine dpci2vb2_cvb(civec,cvbdet,dvbdet,evbdet,ic1,ret,ic)
 
 use casvb_global, only: ia12ind, iapr1, ib12ind, ixapr1, nda, nda_fr, ndb, ndb_fr, ndetvb, ndetvb_fr, nfrag
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -33,7 +34,6 @@ integer(kind=iwp), allocatable :: idetind(:), ipr_off(:), istack(:), ixapr_off(:
                                   ncindalf(:), ncindbet(:)
 real(kind=wp), allocatable :: coeff(:)
 integer(kind=iwp), parameter :: mxstack = 100
-real(kind=wp), external :: ddot_
 
 if (ic == 0) then
   cvbdet(:) = Zero
@@ -135,7 +135,7 @@ outer: do
     end do
   end do
   if (fail) then
-    write(u6,*) ' Error in DPCI2VB '
+    write(u6,*) ' Error in DPCI2VB'
     call abend_cvb()
   end if
   ib = iapr1(ixa+ipr_off(nestlevel))
@@ -277,7 +277,5 @@ if ((ic == 0) .and. (ic1 == 0)) then
     ndetvb_add = ndetvb_add+ndetvb_fr(ifr)
   end do
 end if
-
-return
 
 end subroutine dpci2vb2_cvb

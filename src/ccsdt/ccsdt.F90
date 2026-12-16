@@ -23,6 +23,4 @@ call Disable_Spool()
 call ccsd(ireturn,run_triples)
 if (run_triples) call cct3(ireturn)
 
-return
-
 end subroutine ccsdt

@@ -23,8 +23,7 @@ use Constants, only: Zero, One, Ten, Angstrom
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nCastMM
-integer(kind=iwp), intent(in) :: CastMM(nCastMM)
+integer(kind=iwp), intent(in) :: nCastMM, CastMM(nCastMM)
 integer(kind=iwp) :: iAtGMX, iAtNmbGMX, iAtOut, iCastMM, iFirst, iGrpGMX, iLast, iOk, LuXYZ, nAtGMX, nAtIn, nAtOut
 logical(kind=iwp) :: Exists
 character(len=LenIn) :: Symbol
@@ -84,7 +83,7 @@ ipGMS = mmslave_init(ipCR,LogFileName)
 
 ! Tell Gromacs to read tpr file
 TPRFileName = TPRDefName
-iLast = len_trim(TPRFileName)
+iLast = len_trim(TPRFileName,kind=iwp)
 call f_inquire(TPRFileName,Exists)
 if (.not. Exists) then
   Message = 'File '//TPRFileName(1:iLast)//' not found'
@@ -156,7 +155,7 @@ call mma_allocate(LabMMO,nAtOut)
 iAtOut = 1
 do iAtGMX=1,nAtGMX
   iAtNmbGMX = mmslave_get_atomnumber(ipGMS,int(iAtGMX-1,kind=c_int))
-  iFirst = index(PTab(iAtNmbGMX),' ')+1
+  iFirst = index(PTab(iAtNmbGMX),' ',kind=iwp)+1
   if (AT(iAtGMX) == QM) then
     Symbol = PTab(iAtNmbGMX)(iFirst:2)
   else
@@ -172,7 +171,7 @@ do iAtGMX=1,nAtGMX
 end do
 close(LuXYZ)
 call Put_iArray('Atom Types',AT,nAtGMX)
-CoordMMO(:,:) = CoordMMO/AuToNm
+CoordMMO(:,:) = CoordMMO(:,:)/AuToNm
 call Put_dArray('MMO Coords',CoordMMO,3*nAtOut)
 call Put_cArray('MMO Labels',LabMMO(1),LenIn*nAtOut)
 
@@ -183,16 +182,15 @@ call mma_deallocate(CoordMMO)
 call mma_deallocate(LabMMO)
 call mmslave_done(ipGMS)
 
-return
-
 contains
 
 function mmslave_copyx_wrapper(gms,natoms,x)
 
+# include "intent.fh"
+  type(c_ptr), intent(in) :: gms
+  integer(kind=c_int), intent(in) :: natoms
+  real(kind=wp), intent(_OUT_), target :: x(*)
   integer(kind=iwp) :: mmslave_copyx_wrapper
-  type(c_ptr) :: gms
-  integer(kind=c_int) :: natoms
-  real(kind=wp), target :: x(*)
   interface
     function mmslave_copyx(gms,natoms,x) bind(C,name='mmslave_copyx_')
       import :: c_int, c_ptr

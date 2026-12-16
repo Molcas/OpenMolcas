@@ -53,6 +53,4 @@ else if (ips == 2) then
   end do
 end if
 
-return
-
 end subroutine psym2_cvb

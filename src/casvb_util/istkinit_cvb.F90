@@ -20,8 +20,8 @@ subroutine istkinit_cvb(iarr,n)
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: n
 integer(kind=iwp), intent(out) :: iarr(2)
+integer(kind=iwp), intent(in) :: n
 
 if (n < 2) then
   write(u6,*) ' Too small dimension in ISTKINIT_CVB :',n
@@ -29,7 +29,5 @@ if (n < 2) then
 end if
 iarr(1) = n
 iarr(2) = 2
-
-return
 
 end subroutine istkinit_cvb

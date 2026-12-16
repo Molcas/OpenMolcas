@@ -56,7 +56,7 @@ FIFA(:) = Zero ! ued temporarily as FAMO
 NBUF = max(NOMX**2,notri)
 call mma_allocate(BUF,NBUF,Label='BUF')
 
-NDIM2M = (NSYM*(NSYM+1))/2
+NDIM2M = nTri_Elem(NSYM)
 IDISK = 0
 call IDAFILE(LUINTM,2,IAD2M,3*36*36,IDISK)
 

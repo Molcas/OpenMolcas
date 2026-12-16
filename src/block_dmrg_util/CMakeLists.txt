@@ -10,9 +10,10 @@
 #***********************************************************************
 
 set (sources
-     block_densi_rasscf.F90
-     blockctl.F90
-     mkxmat.F90
+     block_data.F90
+     block_interface.F90
+     block_solver.F90
+     block_stubs.F90
 )
 
 # Source files defining modules that should be available to other *_util directories

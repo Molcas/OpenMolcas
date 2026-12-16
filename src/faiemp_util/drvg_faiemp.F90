@@ -34,8 +34,9 @@ use Basis_Info, only: nBas, nBas_Frag
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: CutInt
 use Symmetry_Info, only: nIrrep
+use BLAS_wrappers, only: daxpy_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Eight, Half
+use Constants, only: Zero, One, Three, Eight, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -145,8 +146,8 @@ do
 
   ! Now do a quadruple loop over shells
 
-  ijS = int((One+sqrt(Eight*TskLw-Three))/Two)
-  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)/Two)
+  ijS = int((One+sqrt(Eight*TskLw-Three))*Half,kind=iwp)
+  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)*Half,kind=iwp)
   Cnt = TskLw
 
   Cnt = Cnt-One

@@ -70,6 +70,4 @@ ML(:,:,:) = -MM(:,:,:)-g_e*MS(:,:,:)
 
 close(LuAniso)
 
-return
-
 end subroutine read_formatted_new_aniso

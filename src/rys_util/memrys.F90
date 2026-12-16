@@ -18,7 +18,8 @@ subroutine MemRys(iAnga,MemPrm)
 
 use Gateway_global, only: FMM_shortrange
 use Index_Functions, only: nTri3_Elem1
-use Breit, only: nOrdOp, nComp
+use Breit, only: nComp, nOrdOp
+use Rys_interfaces, only: MemRys_Hook
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -27,7 +28,12 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: iAnga(4)
 integer(kind=iwp), intent(out) :: MemPrm
-integer(kind=iwp) :: la, labcd, labMax, labMin, lb, lB00, lB01, lB10, lc, lcdMax, lcdMin, ld, nabcd, nabMax, ncdMax, nRys, nabcdN
+integer(kind=iwp) :: la, labcd, labMax, labMin, lb, lB00, lB01, lB10, lc, lcdMax, lcdMin, ld, nabcd, nabcdN, nabMax, ncdMax, nRys
+
+if (associated(MemRys_Hook)) then
+  call MemRys_Hook(iAnga,MemPrm)
+  return
+end if
 
 la = iAnga(1)
 lb = iAnga(2)
@@ -116,7 +122,5 @@ write(u6,*) ' Roots               :',nRys
 write(u6,*) ' Inverse arguments   :',1
 write(u6,*) ' Arguments           :',1
 #endif
-
-return
 
 end subroutine MemRys

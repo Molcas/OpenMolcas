@@ -48,6 +48,4 @@ do b=1,a
 
 end do
 
-return
-
 end subroutine addintabc1

@@ -12,6 +12,7 @@
 subroutine CPLOT_DIAG(MATR,MATI,nDIM,EIGVECR,EIGVECI)
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: zhpev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

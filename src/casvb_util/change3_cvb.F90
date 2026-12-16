@@ -37,6 +37,4 @@ end if
 if (chpcmp_cvb(kmost)) changed = .true.
 if (changed) call touch_cvb('MEM3')
 
-return
-
 end subroutine change3_cvb

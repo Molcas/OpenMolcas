@@ -30,9 +30,7 @@ real(kind=wp), intent(in) :: Array(n1), Fact
 integer(kind=iwp) :: i2
 
 do i2=1,n2
-  Vector(:,i2) = Array*Fact
+  Vector(:,i2) = Array(:)*Fact
 end do
-
-return
 
 end subroutine Exp_1

@@ -77,14 +77,13 @@ CIRoot
 THRS
 1.0e-07 1.0e-03 1.0e-03
 
-DICE
-EPSilon
-  1.0d-4 1.0d-5
-DIOC
-  1
-2 0   2 0   2   0
-DITErations
- 30
+CISOlver = Dice
+RGINput
+  epsilon1 = 1.0d-4
+  epsilon2 = 1.0d-5
+  reference = 2 0   2 0   2   0
+  iterations = 30
+EndRG
 
 
 &RASSCF
@@ -107,20 +106,18 @@ CIRoot
 THRS
 1.0e-07 1.0e-03 1.0e-03
 
-DICE
-EPSilon
-  1.0d-4 1.0d-5
-DIOC
-  5
-2 0   2 0   2   0
-2 2   0 0   2   0
-2 0   2 0   0   2
-2 u   u 0   d   d
-u 0   2 u   d   d
-
-DITErations
- 30
-DIREstart
+CISOlver = Dice
+RGINput
+  epsilon1 = 1.0d-4
+  epsilon2 = 1.0d-5
+  reference = 2 0   2 0   2   0
+  reference = 2 2   0 0   2   0
+  reference = 2 0   2 0   0   2
+  reference = 2 u   u 0   d   d
+  reference = u 0   2 u   d   d
+  iterations = 30
+  restart = true
+EndRG
 
 >> FILE startorb
 #INPORB 2.2

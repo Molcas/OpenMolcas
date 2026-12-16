@@ -41,8 +41,8 @@ subroutine Eval_ijkl(iS,jS,kS,lS,TInt,nTInt)
 !***********************************************************************
 
 use Index_Functions, only: iTri, nTri_Elem
-use setup, only: nSOs, mSkal
-use k2_arrays, only: Create_BraKet, Destroy_Braket, iSOSym, Sew_Scr
+use setup, only: mSkal, nSOs
+use k2_arrays, only: Create_BraKet, Destroy_Braket, ipDijS, iSOSym, Sew_Scr
 use iSD_data, only: iSD, nSD
 use Breit, only: Do_BP_Integrals, nComp
 use Gateway_Info, only: CutInt
@@ -50,13 +50,14 @@ use Symmetry_Info, only: nIrrep
 use Int_Options, only: DoFock, DoIntegrals
 use Integral_interfaces, only: Int_PostProcess, twoel_kernel
 use RI_glob, only: jBas_, lBas_
-use eval_arrays, only: SOInt, AOInt, Scr, PSO, PAO
+use eval_arrays, only: AOInt, PAO, PSO, Scr, SOInt
 #ifdef _DEBUGBREIT_
 use Breit, only: nOrdOp
 use UnixInfo, only: SuperName
 #endif
-use Constants, only: Zero
+use BLAS_wrappers, only: idamax_
 use stdalloc, only: mma_allocate, mma_maxDBLE
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -69,10 +70,10 @@ integer(kind=iwp) :: iBasAO, iBasi, iBasn, iBsInc, ipDum, iSD4(0:nSD,4), jBasAO,
                      kBsInc, lBasAO, lBasl, lBasn, lBsInc, MemMax, n, nAO, nIJKL, nQuad, nSO
 real(kind=wp) :: Coor(3,4), Pmax, TMax
 logical(kind=iwp) :: NoInts
+integer(kind=iwp), parameter :: SCF = 1
 procedure(twoel_kernel) :: TwoEl_NoSym, TwoEl_Sym
 procedure(twoel_kernel), pointer :: Do_TwoEl
-integer(kind=iwp), parameter :: SCF = 1
-integer(kind=iwp), external :: iDAMax_, MemSO2
+integer(kind=iwp), external :: MemSO2
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -118,7 +119,7 @@ if (.not. allocated(Sew_Scr)) then
   call mma_allocate(Sew_Scr,MemMax,Label='Sew_Scr')
 else
   !write(u6,*) 'Eval_ints: Memory already allocated'
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
 end if
 !write(u6,*) 'Eval_ints: MemMax=',MemMax
 
@@ -224,9 +225,9 @@ do iBasAO=1,iBasi,iBsInc
         nijkl = iBasn*jBasn*kBasn*lBasn
         if (Do_BP_Integrals) then
           if (nIrrep == 1) then
-            call PGet0(nijkl,PAO,nAO,Scr,size(Scr),nQuad,PMax,iSD4)
+            call PGet0(nijkl,PAO,nAO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
           else
-            call PGet0(nijkl,PSO,nSO,Scr,size(Scr),nQuad,PMax,iSD4)
+            call PGet0(nijkl,PSO,nSO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
           end if
         end if
 
@@ -236,7 +237,7 @@ do iBasAO=1,iBasi,iBsInc
         ! Compute SO/AO-integrals
 
         ! *nComp is a fix for BP integrals
-        call Do_TwoEl(Coor,NoInts,SOInt,nijkl*nComp,nSO,AOInt,size(AOInt),iSD4)
+        call Do_TwoEl(Coor,NoInts,SOInt,nijkl*nComp,nSO,AOInt,size(AOInt,kind=iwp),iSD4)
 
 #       ifdef _DEBUGBREIT_
         if (nOrdOp /= 0) then
@@ -286,7 +287,7 @@ call Destroy_BraKet()
 !                                                                      *
 #ifdef _DEBUGBREIT_
 call Set_Breit(0)
-# endif
+#endif
 
 contains
 
@@ -294,7 +295,6 @@ subroutine Dens_Infos(nMethod)
 
   use Dens_stuff, only: ipDDij, ipDDik, ipDDil, ipDDjk, ipDDjl, ipDDkl, ipDij, ipDik, ipDil, ipDjk, ipDjl, ipDkl, mDCRij, mDCRik, &
                         mDCRil, mDCRjk, mDCRjl, mDCRkl
-  use k2_arrays, only: ipDijS
 
   integer(kind=iwp), intent(in) :: nMethod
   integer(kind=iwp) :: Dum1, Dum2, Dum3, ijS, ikS, ilS, ipTmp, iS, jkS, jlS, jS, klS, kS, lS

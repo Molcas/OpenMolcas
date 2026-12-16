@@ -25,6 +25,4 @@ do bepp=1,dimbepp
   H(:,bepp) = T1(addbepp+bepp,:)
 end do
 
-return
-
 end subroutine Mk_T1t

@@ -43,6 +43,4 @@ IADR10(1,1) = 0
 ! ARRAY ON LUDMAT AND UPDATE THE TOC.
 if (NLEV > 0) call MMA_DEALLOCATE(SGM1)
 
-return
-
 end subroutine POLY1_CLag

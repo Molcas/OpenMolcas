@@ -116,6 +116,5 @@ call Molden_Interface(iUHF,'TMPORB',filename)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Interf

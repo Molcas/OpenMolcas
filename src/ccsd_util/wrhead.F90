@@ -193,8 +193,6 @@ end if
 write(u6,*)
 write(u6,*)
 
-return
-
 16 format(' NUMBER OF IRREPS             :',i3)
 17 format(' MATRIX MULTIPLICATION TABLE')
 18 format(' IRREP #',9x,8(i3,2x))
@@ -207,12 +205,12 @@ return
 63 format(' FIRST ITERATION OF EXT.     :',i3)
 64 format(' EXTRAPOLATION CYCLE         :',i3)
 !FUE 71 format (' ENERGY CONVERGENCE CRITER.  : ',f10.5)
-81 format(' SPIN ADAPTATION             : NONE ')
-82 format(' SPIN ADAPTATION             : T2 DDVV ')
-83 format(' SPIN ADAPTATION             : T2 DDVV + T1 DV ')
-84 format(' SPIN ADAPTATION             : T1 AND T2 FULL ')
+81 format(' SPIN ADAPTATION             : NONE')
+82 format(' SPIN ADAPTATION             : T2 DDVV')
+83 format(' SPIN ADAPTATION             : T2 DDVV + T1 DV')
+84 format(' SPIN ADAPTATION             : T1 AND T2 FULL')
 85 format(' SPIN ADAPTATION             : T2 FULL WITHOUT SDVS')
-91 format(' RESTART STATUS              : NONE ')
+91 format(' RESTART STATUS              : NONE')
 92 format(' RST. INF. WILL BE SAVED IN  : ',a6)
 93 format(' RST. INF. WILL BE LOAD FROM : ',a6)
 101 format(' PREFERENCE MATRIX MULT.     : NORMAL')
@@ -225,9 +223,9 @@ return
 132 format(' LEVEL OF OUTPUT PRINTING    : MEDIUM')
 133 format(' LEVEL OF OUTPUT PRINTING    : MAXIMAL')
 134 format(' LEVEL OF OUTPUT PRINTING    : DEBUG')
-141 format(' INPUT/OUTPUT HANDLING       : Standard SQ ')
-142 format(' INPUT/OUTPUT HANDLING       : Molcas4  DA ')
-151 format(' MATRIX OPERATIONS           : ESSL        ')
+141 format(' INPUT/OUTPUT HANDLING       : Standard SQ')
+142 format(' INPUT/OUTPUT HANDLING       : Molcas4  DA')
+151 format(' MATRIX OPERATIONS           : ESSL')
 152 format(' MATRIX OPERATIONS           : Fortran code')
 
 end subroutine wrhead

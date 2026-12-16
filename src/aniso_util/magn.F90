@@ -39,6 +39,4 @@ else ! zJ /= 0.0
 
 end if
 
-return
-
 end subroutine MAGN

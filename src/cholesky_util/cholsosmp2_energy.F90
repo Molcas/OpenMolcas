@@ -13,7 +13,6 @@
 
 !#define _DEBUGPRINT_
 subroutine ChoLSOSMP2_Energy(irc,EMP2,EOcc,EVir,Sorted,DelOrig)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Compute Laplace-SOS-MP2 energy.
@@ -30,9 +29,9 @@ real(kind=wp), intent(out) :: EMP2
 real(kind=wp), intent(inout) :: EOcc(*), EVir(*)
 logical(kind=iwp), intent(in) :: Sorted, DelOrig
 integer(kind=iwp) :: i, iSym, l_w
-logical(kind=iwp) :: FermiShift
 real(kind=wp) :: EFermi, EHOMO, EHUMO, ELOMO, ELUMO, xmax, xmin
-real(kind=wp), allocatable :: W(:), T(:)
+logical(kind=iwp) :: FermiShift
+real(kind=wp), allocatable :: T(:), W(:)
 character(len=*), parameter :: SecNam = 'ChoLSOSMP2_Energy'
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: CheckDenomRange

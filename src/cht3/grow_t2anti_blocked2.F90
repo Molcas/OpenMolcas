@@ -35,6 +35,4 @@ do i=2,no
   end do
 end do
 
-return
-
 end subroutine grow_t2anti_blocked2

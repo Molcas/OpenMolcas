@@ -55,6 +55,4 @@ do ga=1,nv
   end do
 end do
 
-return
-
 end subroutine Calc_Bc

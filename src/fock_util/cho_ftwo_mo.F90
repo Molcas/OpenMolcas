@@ -58,9 +58,10 @@ subroutine CHO_FTWO_MO(rc,nSym,nBas,nDen,DoCoulomb,DoExchange,lOff1,FactC,FactX,
 
 use Cholesky, only: timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: Deco, DensityCheck, Lunit
 use Data_Structures, only: Deallocate_DT, DSBA_Type, Integer_Pointer, SBA_Type
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -85,7 +86,7 @@ logical(kind=iwp) :: Debug
 #endif
 character(len=50) :: CFmt
 character(len=6) :: Fname
-type(SBA_Type), target :: Wab, LqJs
+type(SBA_Type), target :: LqJs, Wab
 real(kind=wp), allocatable :: Dchk(:)
 real(kind=wp), pointer :: LrJs(:,:,:), VJ(:), XdJb(:), XgJk(:), XkJs(:)
 real(kind=wp), parameter :: Thr = 1.0e-12_wp
@@ -181,31 +182,38 @@ do jSym=1,MaxSym
   ! ------------------
   call mma_maxDBLE(LWORK)
 
-  if (MinMem(jSym) > 0) then
-    nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+  if (MinMem(jSym) == 0) then
+    ! REORD: no symmetry block of the vectors of compound symmetry jSym pairs with an occupied irrep
+    ! (CHOSCF_MEM: MinMem = 2*Nab = 0); they contribute nothing, so none are read
+    nVec = 0
+    nBatch = 0
   else
-    ! ***QUIT*** bad initialization
-    write(u6,*) 'Cho_FTwo_MO: bad initialization'
-    rc = 99
-    call Abend()
-    nVec = -9999 ! dummy assignment - avoid compiler warnings
-  end if
+    if (MinMem(jSym) > 0) then
+      nVec = min(LWORK/MinMem(jSym),NumCho(jSym))
+    else
+      ! ***QUIT*** bad initialization
+      write(u6,*) 'Cho_FTwo_MO: bad initialization'
+      rc = 99
+      call Abend()
+      nVec = -9999 ! dummy assignment - avoid compiler warnings
+    end if
 
-  !...this is ONLY for debug:
-  !nVec = min(nVec,1)
+    !...this is ONLY for debug:
+    !nVec = min(nVec,1)
 
-  if (nVec > 0) then
-    nBatch = (NumCho(jSym)-1)/nVec+1
-  else
-    ! ***QUIT*** insufficient memory
-    write(u6,*) 'Cho_FTwo_MO: Insufficient memory for batch'
-    write(u6,*) 'LWORK= ',LWORK
-    write(u6,*) 'min. mem. need= ',MinMem(jSym)
-    write(u6,*) 'NumCho= ',NumCho(jsym)
-    write(u6,*) 'jsym= ',jsym
-    rc = 205
-    call Abend()
-    nBatch = -9999 ! dummy assignment
+    if (nVec > 0) then
+      nBatch = (NumCho(jSym)-1)/nVec+1
+    else
+      ! ***QUIT*** insufficient memory
+      write(u6,*) 'Cho_FTwo_MO: Insufficient memory for batch'
+      write(u6,*) 'LWORK= ',LWORK
+      write(u6,*) 'min. mem. need= ',MinMem(jSym)
+      write(u6,*) 'NumCho= ',NumCho(jsym)
+      write(u6,*) 'jsym= ',jsym
+      rc = 205
+      call Abend()
+      nBatch = -9999 ! dummy assignment
+    end if
   end if
 
   ! *************** BATCHING  *****************
@@ -243,9 +251,7 @@ do jSym=1,MaxSym
     ! Max dimension of a symmetry block
     Nmax = 0
     do iSym=1,nSym
-      if ((NBAS(iSym) > Nmax) .and. (iSkip(iSym) /= 0)) then
-        Nmax = NBAS(iSym)
-      end if
+      if ((NBAS(iSym) > Nmax) .and. (iSkip(iSym) /= 0)) Nmax = NBAS(iSym)
     end do
 
     call CWTIME(TCR1,TWR1)
@@ -263,7 +269,7 @@ do jSym=1,MaxSym
       Wab%ipOff(iSymp) = iS
 
       if ((iSymp == ksym) .and. (iSkip(iSymp) /= 0)) then
-        NumB = nk*(nk+1)/2
+        NumB = nTri_Elem(nk)
         ! Special trick for the vector L11 ; used to store X(a,Jb)
         if ((ksym == 1) .and. (jSym == 1) .and. DoSomeX) then
           iE = iE+lOff1*NumV
@@ -285,7 +291,7 @@ do jSym=1,MaxSym
     do kSym=1,nSym
       iSymp = Mul(ksym,jSym)
       if (.not. associated(Wab%SB(iSymp)%A2)) cycle
-      NumB = size(Wab%SB(iSymp)%A2,1)
+      NumB = size(Wab%SB(iSymp)%A2,1,kind=iwp)
       call RdChoVec(Wab%SB(iSymp)%A2,NumB,NumV,iVec,Lunit(iSymp))
     end do
 
@@ -324,7 +330,7 @@ do jSym=1,MaxSym
         do iSymr=1,nSym
           if ((nBas(iSymr) /= 0) .and. (pNocc(jDen)%I1(iSymr) /= 0)) then
 
-            Naa = nBas(iSymr)*(nBas(iSymr)+1)/2
+            Naa = nTri_Elem(nBas(iSymr))
 
             call DGEMV_('T',Naa,NumV,ONE,Wab%SB(iSymr)%A2,Naa,DLT(jDen)%SB(iSYMR)%A1,1,ONE,VJ,1)
 
@@ -339,7 +345,7 @@ do jSym=1,MaxSym
         do iSyms=1,nSym
           if (nBas(iSyms) /= 0) then
 
-            Naa = nBas(iSyms)*(nBas(iSyms)+1)/2
+            Naa = nTri_Elem(nBas(iSyms))
 
             call DGEMV_('N',Naa,NumV,FactC(jDen),Wab%SB(iSyms)%A2,Naa,VJ,1,ONE,FLT(jDen)%SB(ISYMS)%A1,1)
 
@@ -642,7 +648,7 @@ if (timings) then
   write(u6,CFmt) '------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/REORDER VECTORS                      ',tread(1),tread(2)
@@ -661,7 +667,7 @@ end if
 if (Debug) then ! to avoid double printing in SCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM CHO_FTWO_MO.'
-  write(u6,'(6X,A)') '***** EXCHANGE MATRIX ***** '
+  write(u6,'(6X,A)') '***** EXCHANGE MATRIX *****'
   do jDen=1,nDen
     write(u6,'(6X,A,I2)') 'DENSITY TYPE: ',jDen
     write(u6,'(6X,A,I2)') 'DoExchange: ',DoExchange(jDen)
@@ -681,7 +687,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FTWO_MO

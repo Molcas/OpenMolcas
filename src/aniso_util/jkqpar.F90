@@ -281,6 +281,4 @@ call mma_deallocate(Jcs)
 call mma_deallocate(Jsc)
 call mma_deallocate(Jss)
 
-return
-
 end subroutine JKQPar

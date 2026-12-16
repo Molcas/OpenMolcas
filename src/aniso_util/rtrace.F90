@@ -25,6 +25,4 @@ AS = sum(A(:))/real(N,kind=wp)
 ! translate each of the elements
 B(:) = A(:)-AS
 
-return
-
 end subroutine rtrace

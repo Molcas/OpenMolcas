@@ -38,7 +38,7 @@ subroutine SaveBin(iBin,iOpt)
 !*** M. Fuelscher and P.-Aa. Malmqvist, Univ. of Lund, Sweden, 1991 ****
 
 use sort_data, only: iDaTmp, iDATwo, iDIBin, iDVBin, IndBin, lIndx, lInts, LuTmp, LuTwo, lwIBin, lwVBin, mDaTmp, mDaTwo, mInt, &
-                     nRec, n_Int, ValBin
+                     n_Int, nRec, ValBin
 use TwoDat, only: lDaRec, lStRec, lTop, nSect
 use Pack_mod, only: isPack
 use Constants, only: Zero
@@ -92,7 +92,7 @@ if (lIBin > mxIRec) then
   write(u6,*)
   write(u6,'(2X,A,I3.3,A)') '*** Error in SAVEBIN ***'
   write(u6,'(2X,A)') 'An inconsistency has been deteced'
-  write(u6,'(2X,A)') 'lIRec > mxIRec '
+  write(u6,'(2X,A)') 'lIRec > mxIRec'
   write(u6,*)
   call xFlush(u6)
   call Abend()
@@ -113,7 +113,7 @@ if (lVBin > mxVRec) then
   write(u6,*)
   write(u6,'(2X,A,I3.3,A)') '*** Error in SAVEBIN ***'
   write(u6,'(2X,A)') 'An inconsistency has been deteced'
-  write(u6,'(2X,A)') 'lVRec > mxVRec '
+  write(u6,'(2X,A)') 'lVRec > mxVRec'
   write(u6,*)
   call xFlush(u6)
   call Abend()
@@ -180,7 +180,5 @@ n_Int(iBin) = nKeep
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine SaveBin

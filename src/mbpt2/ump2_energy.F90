@@ -11,30 +11,20 @@
 ! Copyright (C) 2026, Okan Koeksal                                     *
 !***********************************************************************
 
-subroutine UMP2_Energy(La,Lb,Eoa,Eva,Eob,Evb, &
-                       nOA,nVA,nOB,nVB,nCho,DenTol, &
-                       Eaa,Ebb,Eab,ierr)
+subroutine UMP2_Energy(La,Lb,Eoa,Eva,Eob,Evb,nOA,nVA,nOB,nVB,nCho,DenTol,Eaa,Ebb,Eab,ierr)
 
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp
-use Constants, only: Zero
-use Para_Info, only: nProcs, MyRank, Is_Real_Par
 
 implicit none
-
-integer(kind=iwp), intent(in) :: nOA,nVA,nOB,nVB,nCho
-
-real(kind=wp), intent(in) :: La(nVA,nOA,nCho)
-real(kind=wp), intent(in) :: Lb(nVB,nOB,nCho)
-real(kind=wp), intent(in) :: Eoa(nOA),Eva(nVA)
-real(kind=wp), intent(in) :: Eob(nOB),Evb(nVB)
-real(kind=wp), intent(in) :: DenTol
-
-real(kind=wp), intent(out) :: Eaa,Ebb,Eab
+integer(kind=iwp), intent(in) :: nOA, nVA, nOB, nVB, nCho
+real(kind=wp), intent(in) :: La(nVA,nOA,nCho), Lb(nVB,nOB,nCho), Eoa(nOA), Eva(nVA), Eob(nOB), Evb(nVB), DenTol
+real(kind=wp), intent(out) :: Eaa, Ebb, Eab
 integer(kind=iwp), intent(out) :: ierr
-
-integer(kind=iwp) :: i,j,a,b,PairIndex,LocalErr
-real(kind=wp) :: Coul,Den,WorkE(3)
-logical :: Parallel
+integer(kind=iwp) :: a, b, i, j, LocalErr, PairIndex
+real(kind=wp) :: Coul, Den, WorkE(3)
+logical(kind=iwp) :: Parallel
 
 Eaa = Zero
 Ebb = Zero
@@ -43,16 +33,9 @@ ierr = 0
 LocalErr = 0
 Parallel = (nProcs > 1) .and. Is_Real_Par()
 
-! A positive denominator tolerance must be supplied.
-if (DenTol <= Zero) LocalErr = 1
+call SameSpin(La,Eoa,Eva,nOA,nVA,Eaa,LocalErr)
 
-if (LocalErr == 0) then
-  call SameSpin(La,Eoa,Eva,nOA,nVA,Eaa,LocalErr)
-end if
-
-if (LocalErr == 0) then
-  call SameSpin(Lb,Eob,Evb,nOB,nVB,Ebb,LocalErr)
-end if
+if (LocalErr == 0) call SameSpin(Lb,Eob,Evb,nOB,nVB,Ebb,LocalErr)
 
 ! Opposite-spin contribution: no exchange term.
 !
@@ -62,10 +45,10 @@ end if
 ! occupied alpha/beta pair.  This preserves the exact serial Cholesky
 ! contraction while distributing the expensive excitation loops.
 if (LocalErr == 0) then
-AB_Occupied: do i=1,nOA
+  AB_Occupied: do i=1,nOA
     do j=1,nOB
 
-      PairIndex = (i-1)*nOB + (j-1)
+      PairIndex = (i-1)*nOB+(j-1)
       if (Parallel) then
         if (mod(PairIndex,nProcs) /= MyRank) cycle
       end if
@@ -95,7 +78,9 @@ ierr = LocalErr
 if (Parallel) call gaIgOP_SCAL(ierr,'max')
 
 if (ierr /= 0) then
-  call ClearEnergies()
+  Eaa = Zero
+  Ebb = Zero
+  Eab = Zero
   return
 end if
 
@@ -115,25 +100,23 @@ contains
 
 subroutine SameSpin(L,Eo,Ev,nO,nV,Ess,Err)
 
-  integer(kind=iwp), intent(in) :: nO,nV
-  real(kind=wp), intent(in) :: L(nV,nO,nCho)
-  real(kind=wp), intent(in) :: Eo(nO),Ev(nV)
+  integer(kind=iwp), intent(in) :: nO, nV
+  real(kind=wp), intent(in) :: L(nV,nO,nCho), Eo(nO), Ev(nV)
   real(kind=wp), intent(out) :: Ess
   integer(kind=iwp), intent(inout) :: Err
-
-  integer(kind=iwp) :: ii,jj,aa,bb,Pair
-  real(kind=wp) :: Jint,Kint,Delta,Anti
+  integer(kind=iwp) :: aa, bb, ii, jj, Pair
+  real(kind=wp) :: Anti, Delta, Jint, Kint
 
   Ess = Zero
 
   ! No same-spin double excitations in these cases.
   if ((nO < 2) .or. (nV < 2)) return
 
-SS_Occupied: do ii=1,nO
+  SS_Occupied: do ii=1,nO
     do jj=1,nO
       if (ii == jj) cycle
 
-      Pair = (ii-1)*nO + (jj-1)
+      Pair = (ii-1)*nO+(jj-1)
       if (Parallel) then
         if (mod(Pair,nProcs) /= MyRank) cycle
       end if
@@ -154,7 +137,7 @@ SS_Occupied: do ii=1,nO
           Anti = Jint-Kint
 
           ! Full ordered sums require the factor 1/4.
-          Ess = Ess+0.25_wp*Anti*Anti/Delta
+          Ess = Ess+Quart*Anti*Anti/Delta
 
         end do
       end do
@@ -162,13 +145,5 @@ SS_Occupied: do ii=1,nO
   end do SS_Occupied
 
 end subroutine SameSpin
-
-subroutine ClearEnergies()
-
-  Eaa = Zero
-  Ebb = Zero
-  Eab = Zero
-
-end subroutine ClearEnergies
 
 end subroutine UMP2_Energy

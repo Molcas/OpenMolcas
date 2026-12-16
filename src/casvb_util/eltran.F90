@@ -89,6 +89,4 @@ do mm=1,kl
 
 end do
 
-return
-
 end subroutine eltran

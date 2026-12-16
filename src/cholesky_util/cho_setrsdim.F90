@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETRSDIM(NDIMRS,MSYM,MRED,IRED,ILOC)
-!
 ! Purpose: set reduced set dimension.
 
 use Cholesky, only: MaxRed, nnBstR, nSym

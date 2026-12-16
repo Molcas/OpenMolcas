@@ -70,6 +70,4 @@ call mma_deallocate(BUFOUT)
 call mma_deallocate(INDCAT)
 call mma_deallocate(IBUFL)
 
-return
-
 end subroutine DIAGCT_CPF

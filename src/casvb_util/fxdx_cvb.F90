@@ -59,6 +59,4 @@ else
   end if
 end if
 
-return
-
 end subroutine fxdx_cvb

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_DBGINT_A()
-!
 ! Purpose: regenerate and check all integrals (or the number
 !          of columns specified in input).
 !
@@ -137,7 +136,7 @@ do ISHLAB=ISAB1,ISAB2
     ! -------------
 
     if (NCMP < 1) then
-      write(LUPRI,'(4(I5,1X),5X,A)') ISHLC,ISHLD,ISHLA,ISHLB,' !!! nothing compared !!! '
+      write(LUPRI,'(4(I5,1X),5X,A)') ISHLC,ISHLD,ISHLA,ISHLB,' !!! nothing compared !!!'
     else
       RMS = sqrt(ERRRMS/real(NCMP,kind=wp))
       write(LUPRI,'(4(I5,1X),3(ES12.4,1X))') ISHLC,ISHLD,ISHLA,ISHLB,ERRMIN,ERRMAX,RMS
@@ -157,7 +156,7 @@ end do
 
 write(LUPRI,'(A)') '--------------------------------------------------------------'
 if (XTCMP < One) then
-  write(LUPRI,'(A,23X,A)') 'Total:',' !!! nothing compared !!! '
+  write(LUPRI,'(A,23X,A)') 'Total:',' !!! nothing compared !!!'
 else
   GLRMS = sqrt(GLRMS/XTCMP)
   write(LUPRI,'(A,18X,3(ES12.4,1X))') 'Total:',GLMIN,GLMAX,GLRMS

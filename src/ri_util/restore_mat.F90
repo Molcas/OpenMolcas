@@ -25,7 +25,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: n, m, lu_A0, lu_A, iD_A(n), lScr
 real(kind=wp), intent(out) :: Scr(lScr)
-logical(kind=iwp) :: Add0s
+logical(kind=iwp), intent(in) :: Add0s
 integer(kind=iwp) :: i, iAddr, iCol, ij, iOff, iScr, jCol, kAddr, kCol, lmax, mNeed, nMem_Col
 
 #include "warnings.h"
@@ -33,7 +33,7 @@ integer(kind=iwp) :: i, iAddr, iCol, ij, iOff, iScr, jCol, kAddr, kCol, lmax, mN
 lmax = lScr-n
 if (lmax < n) then
   call WarningMessage(2,'Error in Restore_mat')
-  write(u6,*) ' Restore_mat: too little scratch space!! '
+  write(u6,*) ' Restore_mat: too little scratch space!!'
   call Quit(_RC_CHO_LOG_)
 end if
 
@@ -91,7 +91,5 @@ if (Add0s) then
     call dDaFile(lu_A,1,Scr,n,iAddr)
   end do
 end if
-
-return
 
 end subroutine Restore_mat

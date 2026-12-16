@@ -42,6 +42,4 @@ call span2_cvb(tconstr,nconstr,dum,nvb,0)
 call mma_deallocate(repm)
 iconstruc = iconstruc_kp
 
-return
-
 end subroutine construc2_cvb

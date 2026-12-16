@@ -27,6 +27,4 @@ do i=1,no
   Ap(i,:) = A(ii,:)
 end do
 
-return
-
 end subroutine ExA_X4

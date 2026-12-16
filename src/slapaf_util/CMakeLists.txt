@@ -102,6 +102,7 @@ set (sources
      mk_g.F90
      mk_hss_q.F90
      mkrotmat.F90
+     monoatomic_thermo.F90
      moveit.F90
      nacint.F90
      ncobond.F90

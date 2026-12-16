@@ -27,8 +27,8 @@ subroutine SOrb(LuOrb,SIntTh,iTerm)
 !                                                                      *
 !***********************************************************************
 
-use InfSCF, only: CMO, DoCholesky, EOrb, FockAO, InVec, KSDFT, nBas, nBB, nBB, nBT, nD, nnB, nOrb, nSym, OccNo, One_Grid, OneHam, &
-                  Ovrlp, SCF_FileOrb, ScrFac, Scrmbl, StVec, TrM
+use InfSCF, only: CMO, DoCholesky, EOrb, FockAO, InVec, KSDFT, nBas, nBB, nBB, nBO, nBT, nD, nDel, nnB, nOcc, nOrb, nSym, OccNo, &
+                  One_Grid, OneHam, Ovrlp, SCF_FileOrb, ScrFac, Scrmbl, StVec, TrM
 #ifdef _HDF5_
 use mh5, only: mh5_close_file
 use InfSCF, only: FileOrb_ID, IsHDF5
@@ -146,7 +146,7 @@ do
     case (6)
 
       write(u6,*)
-      write(u6,*) '     Constrained SCF calculation '
+      write(u6,*) '     Constrained SCF calculation'
       write(u6,*)
       StVec = 'Constrained orbitals'
       One_Grid = .true.
@@ -212,8 +212,6 @@ subroutine Start0()
 !                                                                      *
 !***********************************************************************
 
-  use InfSCF, only: nBO, nOcc, nnB
-
   integer(kind=iwp) :: iD
 
   !--------------------------------------------------------------------*
@@ -232,7 +230,6 @@ subroutine Start0()
   !--------------------------------------------------------------------*
   !     Exit                                                           *
   !--------------------------------------------------------------------*
-  return
 
 end subroutine Start0
 
@@ -243,10 +240,8 @@ subroutine Start0x(CMO,mBB,nD,E_Or,mmB)
 !                                                                      *
 !***********************************************************************
 
-  use InfSCF, only: nDel
-
-  integer(kind=iwp) :: mBB, nD, mmB
-  real(kind=wp) :: CMO(mBB,nD), E_Or(mmB,nD)
+  integer(kind=iwp), intent(in) :: mBB, nD, mmB
+  real(kind=wp), intent(out) :: CMO(mBB,nD), E_Or(mmB,nD)
   integer(kind=iwp) :: iD, iRC, nSum
 
   !--------------------------------------------------------------------*
@@ -313,7 +308,6 @@ subroutine Start0x(CMO,mBB,nD,E_Or,mmB)
   !--------------------------------------------------------------------*
   ! Done                                                               *
   !--------------------------------------------------------------------*
-  return
 
 end subroutine Start0x
 
@@ -324,10 +318,8 @@ subroutine Start0y(CMO,mBB,nD,E_Or,mmB)
 !                                                                      *
 !***********************************************************************
 
-  use InfSCF, only: nDel
-
-  integer(kind=iwp) :: mBB, nD, mmB
-  real(kind=wp) :: CMO(mBB,nD), E_Or(mmB,nD)
+  integer(kind=iwp), intent(in) :: mBB, nD, mmB
+  real(kind=wp), intent(out) :: CMO(mBB,nD), E_Or(mmB,nD)
   integer(kind=iwp) :: iD, nSum
 
   !--------------------------------------------------------------------*
@@ -366,14 +358,14 @@ subroutine Start0y(CMO,mBB,nD,E_Or,mmB)
   !--------------------------------------------------------------------*
   ! Done                                                               *
   !--------------------------------------------------------------------*
-  return
 
 end subroutine Start0y
 
 subroutine SOrbChk(OneHam,Fock,mBT,nD)
 
-  integer(kind=iwp) :: mBT, nD
-  real(kind=wp) :: OneHam(mBT), Fock(mBT,nD)
+  integer(kind=iwp), intent(in) :: mBT, nD
+  real(kind=wp), intent(in) :: OneHam(mBT)
+  real(kind=wp), intent(out) :: Fock(mBT,nD)
   integer(kind=iwp) :: iD
   real(kind=wp) :: Whatever
 
@@ -384,8 +376,6 @@ subroutine SOrbChk(OneHam,Fock,mBT,nD)
     ! Form the first Fock matrix
     Fock(:,iD) = OneHam(:)
   end do
-
-  return
 
 end subroutine SOrbChk
 

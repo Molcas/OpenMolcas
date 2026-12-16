@@ -14,14 +14,14 @@
 
 subroutine OutofP0(xyz,nCent,Teta,ldB)
 
-use Constants, only: deg2rad
-use Constants, only: Zero, One, Half, Pi
+use Constants, only: Zero, One, Half, Pi, deg2rad
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: nCent
-real(kind=wp) :: xyz(3,nCent), Teta
-logical(kind=iwp) :: ldB
+integer(kind=iwp), intent(in) :: nCent
+real(kind=wp), intent(in) :: xyz(3,nCent)
+real(kind=wp), intent(out) :: Teta
+logical(kind=iwp), intent(in) :: ldB
 integer(kind=iwp) :: mCent
 real(kind=wp) :: BR14X(3,3), C14X(3,3), CosFi1, CosFi2, CosFi3, dBR14X(3,3,3,3), dFi1, dFi2, dFi3, e41x, e41y, e41z, e42x, e42y, &
                  e42z, e43x, e43y, e43z, Fi1, Fi2, Fi3, Q41, Q42, Q43, R41KV, R42(3), R42KV, R43(3), R43KV, RX1, RX2, RX3, RY1, &
@@ -137,7 +137,6 @@ Teta = Teta-Half*Pi
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine OutofP0
 

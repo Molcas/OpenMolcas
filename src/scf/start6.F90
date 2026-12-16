@@ -70,51 +70,51 @@ end do
 
 write(u6,*) ' -------------------------------------------------'
 if (Do_SpinAV) then
-  write(u6,*) ' Spin-averaged wavelets (+/-) '
+  write(u6,*) ' Spin-averaged wavelets (+/-)'
 else
-  write(u6,*) ' Configuration of the constrained spins (up/down) '
+  write(u6,*) ' Configuration of the constrained spins (up/down)'
 end if
 write(u6,*) ' -------------------------------------------------'
 do iSym=1,nSym
   write(u6,'(1X,A,I1)') ' sym: ',iSym
-  Line(1:14) = '         (+) '
+  Line(1:14) = '         (+)'
   k = 15
   do j=1,nConstr(iSym)
     if (indxC(j,1,iSym) == 1) then
       if (Do_SpinAV) then
-        Line(k:k+2) = ' + '
+        Line(k:k+2) = ' +'
       else
-        Line(k:k+2) = ' u '
+        Line(k:k+2) = ' u'
       end if
     else if (indxC(j,1,iSym) == 2) then
       if (Do_SpinAV) then
-        Line(k:k+2) = ' - '
+        Line(k:k+2) = ' -'
       else
-        Line(k:k+2) = ' d '
+        Line(k:k+2) = ' d'
       end if
     else
-      Line(k:k+2) = '   '
+      Line(k:k+2) = ''
     end if
     k = k+3
   end do
   write(u6,*) Line(1:k-1)
-  Line(1:14) = '         (-) '
+  Line(1:14) = '         (-)'
   k = 15
   do j=1,nConstr(iSym)
     if (indxC(j,2,iSym) == 1) then
       if (Do_SpinAV) then
-        Line(k:k+2) = ' + '
+        Line(k:k+2) = ' +'
       else
-        Line(k:k+2) = ' u '
+        Line(k:k+2) = ' u'
       end if
     else if (indxC(j,2,iSym) == 2) then
       if (Do_SpinAV) then
-        Line(k:k+2) = ' - '
+        Line(k:k+2) = ' -'
       else
-        Line(k:k+2) = ' d '
+        Line(k:k+2) = ' d'
       end if
     else
-      Line(k:k+2) = '   '
+      Line(k:k+2) = ''
     end if
     k = k+3
   end do
@@ -357,7 +357,7 @@ Label = 'Mltpl  0'
 iComp = 1
 call RdOne(irc,iOpt,Label,iComp,SLT,isymlbl)
 if (irc /= 0) then
-  write(u6,*) ' Start6 : error in getting overlap matrix '
+  write(u6,*) ' Start6 : error in getting overlap matrix'
   call Abend()
 end if
 call s2calc(CMO(:,1),CMO(:,2),SLT,nOcc(:,1),nOcc(:,2),nBas,nOrb,nSym,s2CNO)
@@ -392,7 +392,7 @@ call mma_allocate(ID_vir,nnB,Label='ID_vir')
 call Cho_ov_Loc(irc,Thrd,nSym,nBas,nOcc(:,1),nZero,nZero,nSsh,CMO(:,1),SQ,ID_vir)
 
 if (irc /= 0) then
-  write(u6,*) ' Start6 : error in getting alpha virt MOs '
+  write(u6,*) ' Start6 : error in getting alpha virt MOs'
   call Abend()
 end if
 
@@ -407,7 +407,7 @@ end do
 call Cho_ov_Loc(irc,Thrd,nSym,nBas,nOcc(1,2),nZero,nZero,nSsh_ab,CMO(:,2),SQ,iD_vir)
 
 if (irc /= 0) then
-  write(u6,*) ' Start6 : error in getting beta virt MOs '
+  write(u6,*) ' Start6 : error in getting beta virt MOs'
   call Abend()
 end if
 
@@ -427,7 +427,5 @@ end if
 call mma_deallocate(ID_vir)
 call mma_deallocate(SQ)
 call mma_deallocate(SLT)
-
-return
 
 end subroutine Start6

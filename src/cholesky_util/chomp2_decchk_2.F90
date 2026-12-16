@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk_2(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
-!
 ! Thomas Bondo Pedersen, Jan. 2008.
 !
 ! Purpose: check MP2 decomposition of the MP2 amplitudes
@@ -32,6 +31,7 @@ subroutine ChoMP2_DecChk_2(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: EOcc, EVir, Incore, iOcc, iT1am, iVir, lUnit_F, nMP2Vec, nOcc, nT1am, nVir, OldVec
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -44,7 +44,6 @@ integer(kind=iwp) :: a, b, i, iai, iai0, iBatCol, ibj, ibj0, ibj1, iCol, iSyma, 
                      nBatCol, Nbj, NumCol, NumVec
 real(kind=wp) :: DE, Ebj, Fac, xdim
 character(len=*), parameter :: SecNam = 'ChoMP2_DecChk_2'
-real(kind=wp), external :: ddot_
 
 irc = 0
 

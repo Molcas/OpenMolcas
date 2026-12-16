@@ -22,6 +22,4 @@ real(kind=wp), intent(inout) :: b(dimp)
 
 b(:) = b(:)+fact*a(:)
 
-return
-
 end subroutine add10

@@ -18,7 +18,9 @@
 
 module fcidump_dump
 
-use fcidump_tables, only: FockTable, length, mma_allocate, mma_deallocate, OrbitalTable, TwoElIntTable
+use CI_Input, only: iSpin, nActEl, stSym
+use Orbital_Spaces, only: nAsh, nSym
+use fcidump_tables, only: cutoff_default, FockTable, length, mma_allocate, mma_deallocate, OrbitalTable, TwoElIntTable
 use Definitions, only: wp, iwp
 
 implicit none
@@ -47,9 +49,6 @@ contains
 !>  @param[in] orbsym
 subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
-  use Orbital_Spaces, only: nAsh
-  use CI_Input, only: nActEl, iSpin, stSym
-
   character(len=*), intent(in) :: path
   real(kind=wp), intent(in) :: EMY
   type(OrbitalTable), intent(in) :: orbital_table
@@ -63,7 +62,7 @@ subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
   call molcas_open(LuFCI,path)
 
   write(LuFCI,'(1X,A11,I3,A7,I3,A5,I3,A)') ' &FCI NORB=',sum(nAsh),',NELEC=',nActEl,',MS2=',ISPIN-1,','
-  write(LuFCI,'(A,500(I2,","))') '  ORBSYM=',(orbsym(i),i=1,size(orbsym))
+  write(LuFCI,'(A,500(I2,","))') '  ORBSYM=',(orbsym(i),i=1,size(orbsym,kind=iwp))
   write(LuFCI,'(2X,A5,I1)') 'ISYM=',STSYM-1
   write(LuFCI,'(A)') ' &END'
 
@@ -94,8 +93,6 @@ subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
   call FastIO('STATUS')
 
-  return
-
 end subroutine dump_ascii
 
 !>  @brief
@@ -118,11 +115,10 @@ end subroutine dump_ascii
 subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
 # ifdef _HDF5_
-  use Orbital_Spaces, only: nSym, nAsh
-  use CI_Input, only: nActEl, multiplicity => iSpin, stSym
-  use CI_Info, only: CI_St
-  use CI_Input, only: iDoGAS
-  use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_file, mh5_create_dset_int, mh5_create_dset_real, mh5_init_attr, &
+  use Orbital_Spaces, only: nAsh, nSym
+  use CI_Input, only: iDoGAS, multiplicity => iSpin, nActEl, stSym
+  use CI_Lib_Info, only: CI_Lib_Space
+  use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_int, mh5_create_dset_real, mh5_create_file, mh5_init_attr, &
                  mh5_put_dset
 # endif
 
@@ -142,13 +138,13 @@ subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
   ! symmetry information
   call Get_cArray('Irreps',lIrrep,24)
   call mh5_init_attr(file_id,'IRREP_LABELS',1,[nSym],lIrrep,3)
-  call mh5_init_attr(file_id,'ORBSYM',1,[size(orbsym)],orbsym)
+  call mh5_init_attr(file_id,'ORBSYM',1,[size(orbsym,kind=iwp)],orbsym)
   call mh5_init_attr(file_id,'NORB',sum(nAsh(:nSym)))
 
   ! Set wavefunction type
   if (iDoGAS) then
     call mh5_init_attr(file_id,'CI_TYPE','GAS')
-  else if (CI_St(istate)%nRsPrt == 1) then
+  else if (CI_Lib_Space(istate)%nRsPrt == 1) then
     ! one partition: CAS (IFRAS also counts the irreps with active orbitals)
     call mh5_init_attr(file_id,'CI_TYPE','CAS')
   else
@@ -222,11 +218,8 @@ end subroutine dump_hdf5
 !>  orbital energies are omitted.
 subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
 
-  use Orbital_Spaces, only: nAsh, nSym
-  use CI_Input, only: nActEl
   use Symmetry_Info, only: lIrrep, SymLab, Symmetry_Info_Get
   use Index_Functions, only: iTri, nTri_Elem
-  use fcidump_tables, only: cutoff_default, length
   use Constants, only: Zero
 
   character(len=*), intent(in) :: path
@@ -243,7 +236,7 @@ subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
 
   call Symmetry_Info_Get()
 
-  do i=1,size(orbsym)
+  do i=1,size(orbsym,kind=iwp)
     label = adjustl(trim(lIrrep(orbsym(i)-1)))
     call LoCase(label)
     mrcc_orbsym(i) = molcas_irrep_to_mrcc(orbsym(i),trim(adjustl(SymLab)),label)
@@ -256,8 +249,8 @@ subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
 
   write(LuFCI,'(I0,1X,I0)') nmo,nActEl
 
-  if (size(mrcc_orbsym) > 0) then
-    do i=1,size(mrcc_orbsym)-1
+  if (size(mrcc_orbsym,kind=iwp) > 0) then
+    do i=1,size(mrcc_orbsym,kind=iwp)-1
       write(LuFCI,'(I0,1X)',advance='NO') mrcc_orbsym(i)
     end do
     write(LuFCI,'(I0)') mrcc_orbsym(i)
@@ -312,7 +305,7 @@ subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
   if (n_twoel_written > 0) call Add_Info('fort55 TwoEl Integral element',twoel_written(1:n_twoel_written),n_twoel_written,8)
   if (length(fock_table) > 0) call Add_Info('fort55 Fock element',fock_table%values(1),1,8)
   call Add_Info('fort55 Core energy',[EMY],1,8)
-  if (size(mrcc_orbsym) > 0) call Add_Info('fort55 Orbsym',real(mrcc_orbsym,kind=wp),size(mrcc_orbsym),8)
+  if (size(mrcc_orbsym,kind=iwp) > 0) call Add_Info('fort55 Orbsym',real(mrcc_orbsym,kind=wp),size(mrcc_orbsym,kind=iwp),8)
   ! ========== For testing purposes TO HERE ===============
 
   close(LuFCI)

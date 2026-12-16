@@ -76,6 +76,4 @@ MemPrm = MemPrm+10
 !  write(u6,*) ' Arguments           :',1
 !end if
 
-return
-
 end subroutine MemRg1

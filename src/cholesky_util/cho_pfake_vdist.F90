@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_PFake_VDist()
-!
 ! Author: Thomas Bondo Pedersen, April 2007.
 ! Purpose: fake parallel distribution of vectors.
 
@@ -53,7 +52,7 @@ do iSym=1,nSym
   iV = 0
   do while (iV < nV)
     nRead = 0
-    call Cho_PFake_GetVec(Wrk,size(Wrk),IDV(iV+1),nV-iV,InfV(:,iV+1),iSym,nRead,iRedC)
+    call Cho_PFake_GetVec(Wrk,size(Wrk,kind=iwp),IDV(iV+1),nV-iV,InfV(:,iV+1),iSym,nRead,iRedC)
     if (nRead < 1) call Cho_Quit('Insufficient memory in '//SecNam,101)
     call Cho_PFake_PutVec(Wrk,InfV,nRead,iSym,iV+1)
     iV = iV+nRead

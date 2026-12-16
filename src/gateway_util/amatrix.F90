@@ -18,7 +18,9 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: lp1 = 5, lp12 = lp1**2, lp13 = lp1*(lp1+1)/2
+! Note that Index_Functions cannot be used for parameters
+#define _nTri_Elem(x) (x)*(x+1)/2
+integer(kind=iwp), parameter :: lp1 = 5, lp12 = lp1**2, lp13 = _nTri_Elem(lp1)
 integer(kind=iwp) :: KOSUU(lp13), NYU(lp1,lp13)
 real(kind=wp) :: DFAC(lp12), RCA(lp1,lp13)
 

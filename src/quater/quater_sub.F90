@@ -13,7 +13,8 @@
 
 subroutine quater_sub(nAtoms,G1,G2,ireturn)
 
-use Quater_globals, only: debug, rotate, translate, ngeoms, list
+use Quater_globals, only: debug, list, ngeoms, rotate, translate
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -22,7 +23,7 @@ integer(kind=iwp), intent(in) :: nAtoms
 real(kind=wp), intent(in) :: G1(3*nAtoms)
 real(kind=wp), intent(inout) :: G2(3*nAtoms)
 integer(kind=iwp), intent(out) :: ireturn
-real(kind=wp) :: U1(3), U2(3), V1(3), V2(3), V1best(3), V2best(3), Q(0:3), Vtrans(3)
+real(kind=wp) :: Q(0:3), U1(3), U2(3), V1(3), V1best(3), V2(3), V2best(3), Vtrans(3)
 integer(kind=iwp), parameter :: XYZ(3) = [1,2,3]
 
 #ifdef _DEBUGPRINT_
@@ -86,9 +87,7 @@ call RotateGeoms(Q)
 call SetVectTrans(list(1)%nat,list(1)%geo,XYZ,list(3)%nat,list(3)%geo,XYZ,Vtrans)
 call TranslateGeoms(Vtrans)
 
-if (debug) then
-  call PrintGeom(-1_iwp,list(3)%nat,list(3)%title,list(3)%geo,list(3)%geolbl)
-end if
+if (debug) call PrintGeom(-1,list(3)%nat,list(3)%title,list(3)%geo,list(3)%geolbl)
 
 call dcopy_(3*nAtoms,list(3)%geo,1,G2,1)
 
@@ -100,7 +99,5 @@ call mma_deallocate(list(3)%geo)
 call mma_deallocate(list(3)%geolbl)
 
 ireturn = 0
-
-return
 
 end subroutine quater_sub

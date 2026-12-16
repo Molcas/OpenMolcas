@@ -56,6 +56,4 @@ do i=1,nT+nTempMagn
   if (abs(T(i)) <= tiny(T)) T(i) = 1.0e-4_wp
 end do
 
-return
-
 end subroutine set_T

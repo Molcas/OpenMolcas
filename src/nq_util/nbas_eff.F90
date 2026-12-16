@@ -35,6 +35,4 @@ do iBas=1,NrBas
 
 end do
 
-return
-
 end function nBas_Eff

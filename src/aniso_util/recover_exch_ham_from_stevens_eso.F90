@@ -76,6 +76,4 @@ call mma_deallocate(OW)
 call mma_deallocate(WO)
 call mma_deallocate(WW)
 
-return
-
 end subroutine recover_exch_HAM_from_Stevens_ESO

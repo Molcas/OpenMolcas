@@ -34,6 +34,4 @@ end do
 
 write(u6,*) ' Tjedna   Chck :',bad
 
-return
-
 end subroutine Chck_Tjedna

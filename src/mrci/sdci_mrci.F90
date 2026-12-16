@@ -11,6 +11,7 @@
 
 subroutine SDCI_MRCI()
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: CISEL, CSPCK, DMO, FIJKL, FOCK, INDX, INTSY, IREFCI, ISAB, ITRANS, JREFX, LN, MBUF, NBAST, NBTRI, NCONF, &
                        NREF, TDMO
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -32,10 +33,10 @@ call READIN_MRCI()
 call mma_allocate(FOCK,NBTRI,label='FOCK')
 call DIAGCT()
 ! CREATE REFERENCE CI HAMILTONIAN:
-NHREF = (NREF*(NREF+1))/2
+NHREF = nTri_Elem(NREF)
 call mma_allocate(HREF,NHREF,label='HREF')
-NIJ = (LN*(LN+1))/2
-NIJKL = (NIJ*(NIJ+1))/2
+NIJ = nTri_Elem(LN)
+NIJKL = nTri_Elem(NIJ)
 call mma_allocate(FIJKL,NIJKL,label='FIJKL')
 call MKHREF(HREF,FOCK,FIJKL,JREFX)
 ! SOLVE REFERENCE CI EQUATIONS:
@@ -80,7 +81,5 @@ call mma_deallocate(ISAB)
 call mma_deallocate(INDX)
 call mma_deallocate(INTSY)
 call mma_deallocate(CSPCK)
-
-return
 
 end subroutine SDCI_MRCI

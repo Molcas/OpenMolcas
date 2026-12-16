@@ -31,6 +31,4 @@ else if (nData /= mData) then
 end if
 call Get_dArray(Label,rData,nData)
 
-return
-
 end subroutine Get_dArray_chk

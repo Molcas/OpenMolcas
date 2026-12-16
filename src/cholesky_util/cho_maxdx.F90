@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_MaxDX(Diag,Dmax)
-!
 ! Purpose: get max. diagonal elements in each sym. block,
 !          qualified diagonals excluded.
 

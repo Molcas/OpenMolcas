@@ -79,6 +79,4 @@ LuCVec(2) = -1
 
 pq1 = 0
 
-return
-
 end subroutine INIT_GETINT

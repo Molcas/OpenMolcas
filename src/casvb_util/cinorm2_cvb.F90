@@ -15,15 +15,15 @@
 subroutine cinorm2_cvb(cvec,cnrm)
 
 use casvb_global, only: iform_ci, ndet
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: cvec(0:ndet)
 real(kind=wp), intent(out) :: cnrm
 integer(kind=iwp) :: iformat, ivec
-real(kind=wp), external :: dnrm2_
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   cnrm = dnrm2_(ndet,cvec(1:),1)
@@ -31,7 +31,5 @@ else
   write(u6,*) ' Unsupported format in CINORM2 :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine cinorm2_cvb

@@ -22,7 +22,7 @@ real(kind=wp), intent(out) :: Byte
 character(len=2), intent(out) :: Unt
 
 Byte = Word*Eight
-Unt = 'b '
+Unt = 'b'
 if (abs(Byte) > 1.0e3_wp) then
   Byte = Byte/1.024e3_wp
   Unt = 'kb'

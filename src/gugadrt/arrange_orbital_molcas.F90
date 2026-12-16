@@ -71,7 +71,7 @@ do lrd=1,norb_inn
   !ipwt(lrd) = iccount
   iccount = iccount+2
 end do
-lsmorbcount = 0
+lsmorbcount(:) = 0
 do lrd=norb_dz,1,-1
   lsmid = lsm_inn(lrd)
   lsmorbcount(lsmid) = lsmorbcount(lsmid)+1
@@ -96,7 +96,6 @@ call mma_deallocate(map_orb_order)
 
 !write(u6,*) 'map_order_orbit'
 !write(u6,1001) map_orb_order(1:norb_all)
-return
 
 !1001 format(20(1x,i3))
 

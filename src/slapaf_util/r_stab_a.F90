@@ -26,6 +26,4 @@ do iS=1,nS
   end if
 end do
 
-return
-
 end function R_Stab_A

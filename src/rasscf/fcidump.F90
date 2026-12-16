@@ -17,12 +17,12 @@
 !>   Master module for fcidump.
 module fcidump
 
-use rasscf_global, only: nacpar
-use Orbital_Spaces, only: nTot, nTot1, nTot2
+use rasscf_global, only: Do_CC_CI, nacpar
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use fcidump_tables, only: fill_2ElInt, fill_fock, fill_orbitals, FockTable, mma_allocate, mma_deallocate, OrbitalTable, &
                           TwoElIntTable
 use fcidump_transformations, only: fold_Fock, get_orbital_E
-use fcidump_reorder, only: reorder
+use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
 use Definitions, only: wp, iwp
 
@@ -38,8 +38,6 @@ contains
 
 subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,core_energy,permutation,fort55_path)
 
-  use Orbital_Spaces, only: nSym, nAsh
-
   character(len=*), intent(in) :: ascii_path, h5_path
   real(kind=wp), intent(in) :: orbital_energies(:), folded_Fock(:), TUVX(:), core_energy
   integer(kind=iwp), intent(in), optional :: permutation(:)
@@ -52,7 +50,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
 
   call mma_allocate(orbsym,sum(nAsh(:nSym)))
   call mma_allocate(fock_table,nacpar)
-  call mma_allocate(two_el_table,size(TUVX))
+  call mma_allocate(two_el_table,size(TUVX,kind=iwp))
   call mma_allocate(orbital_table,sum(nAsh))
 
   call fill_orbitals(orbital_table,orbital_energies)
@@ -64,21 +62,22 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
     orbsym(n:n+nAsh(j)-1) = j
     n = n+nAsh(j)
   end do
+  if (Do_CC_CI .or. (DmpMode == 1)) then
+    if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
 
-  if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
-
-  if (present(fort55_path) .and. (DmpMode == 1)) then
-    call mma_allocate(energy_perm,sum(nAsh(1:nSym)),Label='energy_perm')
-    call mma_allocate(inv_perm,sum(nAsh(1:nSym)),Label='inv_perm')
-    call energy_sort_permutation(orbital_energies,energy_perm)
-    call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
-    call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
-    do i=1,size(energy_perm)
-      inv_perm(energy_perm(i)) = i
-    end do
-    call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)
-    call mma_deallocate(energy_perm)
-    call mma_deallocate(inv_perm)
+    if (present(fort55_path) .and. (DmpMode == 1)) then
+      call mma_allocate(energy_perm,sum(nAsh(1:nSym)),Label='energy_perm')
+      call mma_allocate(inv_perm,sum(nAsh(1:nSym)),Label='inv_perm')
+      call energy_sort_permutation(orbital_energies,energy_perm)
+      call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
+      call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
+      do i=1,size(energy_perm,kind=iwp)
+        inv_perm(energy_perm(i)) = i
+      end do
+      call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)
+      call mma_deallocate(energy_perm)
+      call mma_deallocate(inv_perm)
+    end if
   end if
 
   if (DmpMode == 0) then
@@ -103,9 +102,6 @@ end subroutine make_fcidumps
 !>   the active orbital energies and returns a permutation array
 !>   permutation(i) = new position (1-based) of original orbital i.
 subroutine energy_sort_permutation(orbital_energies,permutation)
-
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym
-  use Definitions, only: wp, iwp
 
   real(kind=wp), intent(in) :: orbital_energies(:)
   integer(kind=iwp), intent(out) :: permutation(:)
@@ -167,8 +163,6 @@ subroutine transform(actual_iter,CMO,DIAF,D1I_AO,D1A_AO,D1S_MO,F_IN,orbital_E,fo
 end subroutine transform
 
 subroutine cleanup()
-
-  use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup
 
   call fcidump_reorder_cleanup()
 

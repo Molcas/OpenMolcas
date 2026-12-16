@@ -14,6 +14,7 @@
 
 subroutine kotani_cvb(bikcof,ndet,ifns)
 
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -27,7 +28,5 @@ call schmidtn_cvb(bikcof,ifns,dum,ndet,0)
 do k=1,ifns/2
   call dswap_(ndet,bikcof(:,k),1,bikcof(:,ifns+1-k),1)
 end do
-
-return
 
 end subroutine kotani_cvb

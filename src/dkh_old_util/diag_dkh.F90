@@ -11,12 +11,13 @@
 
 subroutine DIAG_DKH(A,N,EIG,EW,SINV,AUX,IC)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N, IC
-real(kind=wp), intent(in) :: A(N*(N+1)/2), SINV(N,N)
+real(kind=wp), intent(in) :: A(nTri_Elem(N)), SINV(N,N)
 real(kind=wp), intent(out) :: EIG(N,N), EW(N), AUX(N,N)
 integer(kind=iwp) :: I, IJ, J, K, L
 real(kind=wp) :: TOL
@@ -49,7 +50,5 @@ end do
 
 TOL = 1.0e-80_wp
 call JACOB_REL(AUX,EIG,EW,N,TOL,IC)
-
-return
 
 end subroutine DIAG_DKH

@@ -24,9 +24,8 @@ use Definitions, only: iwp, u6
 
 implicit none
 character, intent(in) :: ORI
-integer(kind=iwp), intent(in) :: NROW, NCOL
+integer(kind=iwp), intent(in) :: NROW, NCOL, LG_M
 character(len=*), intent(in) :: LABEL
-integer(kind=iwp), intent(in) :: LG_M
 integer(kind=iwp) :: I, IOFF, NBASE, NBLOCK, NDIM, NPROCS, NREST
 logical(kind=iwp) :: BSTAT
 integer(kind=iwp), allocatable :: MAP(:)

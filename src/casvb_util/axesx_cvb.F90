@@ -27,6 +27,4 @@ integer(kind=iwp), intent(out) :: ioptc, iter
 
 call axesx2_cvb(asonc,ddres2upd,vec,resthr_inp,ioptc,iter,fx_exp,sxc,.false.,solp_res)
 
-return
-
 end subroutine axesx_cvb

@@ -24,7 +24,9 @@
 !***********************************************************************
 
 subroutine RHS_FPRINT(CTYPE,IVEC)
+! Print the norms of the blocks of vector IVEC, cases iVecCaseLo..iVecCaseHi (EQSOLV) only.
 
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: NASUP, NINDEP, NISUP, NSYM
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -38,7 +40,7 @@ real(kind=wp), external :: RHS_DDOT
 
 !-SVC: print out DNRM2 of the all RHS components
 NROW = 0 ! dummy initialize
-do ICASE=1,13
+do ICASE=iVecCaseLo,min(13,iVecCaseHi)
   do ISYM=1,NSYM
 
     NAS = NASUP(ISYM,ICASE)

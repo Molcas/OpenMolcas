@@ -38,7 +38,7 @@ subroutine RdInpPN(run_triples,run_sort)
 use ccsort_global, only: cckey, clopkey, fullprint, IADR15, iokey, IPT2, ISCF, ISPIN, JOBIPH, LROOT, LSYM, luna1, luna2, luna3, &
                          luna4, lunab, lunda1, lunda2, lunpublic, lunt3, NACTEL, NASH, NASHT, NBAS, NCONF, NDEL, ndelr, nDelX, &
                          NELE3, NFRO, nfror, nFroX, NHOLE1, NISH, NISHT, noop, NORB, NROOTS, NSSH, NSSHT, NSYM, t3key, zrkey
-use spool, only: SpoolInp, Close_LuSpool
+use spool, only: Close_LuSpool, SpoolInp
 use Molcas, only: LenIn, MxOrb, MxRoot
 use RASDim, only: MxTit
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -127,7 +127,7 @@ end do
 Command = Line(1:4)
 call UpCase(Command)
 jCmd = 0
-do iCmd=1,size(Cmd)
+do iCmd=1,size(Cmd,kind=iwp)
   if (Command == Cmd(iCmd)) jCmd = iCmd
 end do
 if (jCmd == 0) call Error(2)
@@ -142,7 +142,7 @@ do
         call UpCase(Command)
         if (Command(1:1) == '*') cycle
         jCmd = 0
-        do iCmd=1,size(Cmd)
+        do iCmd=1,size(Cmd,kind=iwp)
           if (Command == Cmd(iCmd)) jCmd = iCmd
         end do
         if (jCmd /= 0) exit
@@ -253,15 +253,12 @@ if ((LROOT == 0) .and. (NROOTS == 1)) LROOT = IROOT(1)
 
 call Close_LuSpool(LuSpool)
 
-!---  Exit ------------------------------------------------------------*
-return
-
 contains
 
 !---  Error exits -----------------------------------------------------*
 subroutine Error(code)
 
-  integer(kind=iwp) :: code
+  integer(kind=iwp), intent(in) :: code
 
   write(u6,*)
   select case (code)

@@ -300,8 +300,6 @@ call deallocate_arrays()
 
 ireturn = 0
 
-return
-
 91 format(a12,1x,i3,1x,f15.12,1x)
 92 format(a17,1x,f15.12)
 93 format(a12,1x,i3,1x,2(f15.12,1x))

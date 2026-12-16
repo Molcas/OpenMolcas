@@ -124,6 +124,5 @@ call Sphere_Free()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_RICD_Shells

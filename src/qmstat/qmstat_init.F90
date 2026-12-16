@@ -190,6 +190,4 @@ lExtr(:) = .false.
 lSlater = .true.
 lQuad = .false.
 
-return
-
 end subroutine Qmstat_Init

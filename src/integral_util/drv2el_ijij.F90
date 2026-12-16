@@ -29,11 +29,10 @@ subroutine Drv2El_ijij(Pair_Index,nPairs,TMax,nSkal)
 
 use iSD_data, only: iSD
 use setup, only: mSkal
-use Basis_Info, only: dbsc
+use Basis_Info, only: dbsc, Shells
 use Gateway_Info, only: CutInt
 use Integral_interfaces, only: Int_PostProcess, int_wrout
 use Int_Options, only: Disc_Mx, DoFock, DoIntegrals
-use Basis_Info, only: Shells
 use k2_arrays, only: Sew_Scr
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero

@@ -13,7 +13,8 @@
 
 module SOAO_Info
 
-use Definitions, only: iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -37,9 +38,7 @@ contains
 
 subroutine SOAO_Info_Init(nSize,mIrrep)
 
-  use stdalloc, only: mma_allocate
-
-  integer(kind=iwp), intent(in) :: mIrrep, nSize
+  integer(kind=iwp), intent(in) :: nSize, mIrrep
 
   if (allocated(iSOInf) .or. allocated(iAOtSO)) call SOAO_Info_Free()
   nSOInf = nSize
@@ -54,11 +53,6 @@ end subroutine SOAO_Info_Init
 !***********************************************************************
 
 subroutine SOAO_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i, j
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -89,10 +83,6 @@ end subroutine SOAO_Info_Dmp
 !***********************************************************************
 
 subroutine SOAO_Info_Get()
-
-  use Definitions, only: u6
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i, j
   logical(kind=iwp) :: Found
@@ -145,8 +135,6 @@ end subroutine SOAO_Info_Get
 !***********************************************************************
 
 subroutine SOAO_Info_Free()
-
-  use stdalloc, only: mma_deallocate
 
   call mma_deallocate(iSOInf,safe='*')
   call mma_deallocate(iAOtSO,safe='*')

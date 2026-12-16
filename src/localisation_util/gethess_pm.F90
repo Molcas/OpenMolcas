@@ -14,6 +14,7 @@
 subroutine GetHess_PM(nAtoms,nOrb2Loc,PA,fsdim,Hessian,CMO,nBasis)
 ! Purpose: compute the full Hessian of the Pipek-Mezey functional w.r.t. elements of the kappa matrix
 
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,6 @@ integer(kind=iwp) :: a, ab, b, c, cd, d, iAtom
 real(kind=wp) :: d_ac, d_ad, d_bc, d_bd, diffnorm, Q_aa, Q_ab, Q_ac, Q_ad, Q_bb, Q_bc, Q_bd, Q_cc, Q_dd, sumOff
 real(kind=wp), allocatable :: NumHess(:,:)
 logical(kind=iwp), parameter :: DebugHess = .false.
-real(kind=wp), external :: DDot_
 
 Q_aa = Zero
 Q_bb = Zero

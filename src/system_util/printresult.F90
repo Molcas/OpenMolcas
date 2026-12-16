@@ -31,7 +31,7 @@ if (Colorize) then
   else
     write(TMP,FRMT) STR,iCount,STR2,Val(1:iRank)
   end if
-  if (TMP(1:3) == '   ') TMP = TMP(3:)
+  if (TMP(1:3) == '') TMP = TMP(3:)
   write(iUnit,'(a,a)') Marker,trim(TMP)
 else
   if (iCount == 0) then
@@ -40,7 +40,5 @@ else
     write(iUnit,FRMT) STR,iCount,STR2,Val(1:iRank)
   end if
 end if
-
-return
 
 end subroutine PrintResult

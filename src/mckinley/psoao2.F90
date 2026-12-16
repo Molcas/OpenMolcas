@@ -83,7 +83,7 @@ use Symmetry_Info, only: nIrrep
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nSO, MemM, nAco, nSD, MemBuffer
+integer(kind=iwp), intent(in) :: nSO, MemM, nAco, MemBuffer, nSD
 integer(kind=iwp), intent(out) :: Mem1, Mem2, Mem3, Mem4, MemX, MemFck, nFT, MemFin
 integer(kind=iwp), intent(inout) :: iSD4(0:nSD,4)
 integer(kind=iwp) :: i1, iAngV(4), iAO(4), iBas, iBsInc, iCmp, iCmpa(4), iFac, iiBas(4), iPrim, iPrInc, iTmp1, j, jBas, jBsInc, &

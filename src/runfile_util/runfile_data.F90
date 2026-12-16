@@ -46,12 +46,12 @@ end type RunHdr_type
 
 type Toc_item
   character(len=lw) :: Lab = 'Empty'
-  integer(kind=iwp) :: Ptr = NulPtr, Len = 0, MaxLen = 0, Typ = TypUnk
+  integer(kind=iwp) :: Ptr = NulPtr, Length = 0, MaxLen = 0, Typ = TypUnk
 end type Toc_item
 
 integer(kind=iwp) :: i_run_CA_used(nTocCA), i_run_DA_used(nTocDA), i_run_DS_used(nTocDS), i_run_IA_used(nTocIA), &
                      i_run_IS_used(nTocIS), num_DS_init, num_IS_init
-character(len=8) :: RunName, RnNmStk(4)
+character(len=8) :: RnNmStk(4), RunName
 type(DS_cache_item) :: DS_cache(nTocDS)
 type(IS_cache_item) :: IS_cache(nTocIS)
 type(RunHdr_type) :: RunHdr
@@ -104,7 +104,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``DLMO``'
 !> - '``Effective nuclear charge``' Effective nuclear charge for each unique atom.
 !> - '``FockO_ab``'
-!> - '``FockOcc``'                  Generalized Fock matrix, AO basis.
+!> - '``FoekOcc``'                  Generalized Fock matrix, AO basis.
 !> - '``GeoNew``'                   Next guess for Cartesian coordinates for the unique atoms.
 !> - '``GeoNewPC``'                 Next guess for Cartesian coordinates for the unique point charges.
 !> - '``GRAD``'                     Gradient with respect to nuclear displacements, for all unique atoms.
@@ -160,6 +160,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``ExtFuncParams``'            External Libxc parameters (EXPM keyword of MCPDFT): number of functions, parameters per function, values.
 !> - '``D1ao_PCM``'                 One particle density matrix in AO that polarizes ASCs during RASSCF
 !> - '``SolventWeight``'            Weight of the density matrix used for generating reaction-field
+!> - '``LPDFT RCTFLD``'             Slow reaction-field component saved by an equilibrium L-PDFT run.
 
 character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'Analytic Hessian','Center of Charge','Center of Mass  ','CMO_ab          ', & !   1-  4
@@ -213,7 +214,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'P2INTER         ','D1AO_MS         ','D1SAO_MS        ','MS_FINAL_ROT    ', & ! 193-196
                                 'F1_PDFT         ','F2_PDFT         ','FxyMS           ','SH_Ovlp_Save    ', & ! 297-200
                                 'Old_Phase       ','<rhoB|VnucA>    ','D1ao_PCM        ','SolventWeight   ', & ! 201-204
-                                'ExtFuncParams   ','                ','                ','                ', & ! 205-208
+                                'ExtFuncParams   ','LPDFT RCTFLD    ','                ','                ', & ! 205-208
                                 '                ','                ','                ','                ', & ! 209-212
                                 '                ','                ','                ','                ', & ! 213-216
                                 '                ','                ','                ','                ', & ! 217-220
@@ -237,7 +238,11 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
 !> - '``Last energy``'               Last energy computed.
 !> - '``PC Self Energy``'            Self energy for point charges.
 !> - '``PotNuc``'                    Nuclear repusion energy.
-!> - '``RF Self Energy``'            Self energy in the Kirkwood model.
+!> - '``RF Self Energy``'            Self energy in the solvent model.
+!> - '``RF Pot Energy``'             Interaction energy with the reaction field.
+!> - '``LPDFT W_or_el``'             ``W_or_el`` saved by an equilibrium L-PDFT run (PCM non-equilibrium).
+!> - '``LPDFT W_or_Inf``'            ``W_or_Inf`` saved by an equilibrium L-PDFT run (PCM non-equilibrium).
+!> - '``LPDFT E_0_NN``'              ``E_0_NN`` saved by an equilibrium L-PDFT run (Kirkwood non-equilibrium).
 !> - '``SCF energy``'                Energy for the last SCF calculation.
 !> - '``EThr``'                      Energy convergence threshold.
 !> - '``Thrs``'
@@ -248,6 +253,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
 !> - '``Total Nuclear Charge``'
 !> - '``Numerical Gradient rDelta``'
 !> - '``Total Charge``'              total number of electrons.
+!> - '``FDET energy``'               Total FDET (orbital-free embedding) energy E(A+B) of the last RASSCF calculation.
 
 character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'CASDFT energy   ','CASPT2 energy   ','CASSCF energy   ','Ener_ab         ', & !  1- 4
@@ -259,8 +265,8 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'MD_Time         ','NAD dft energy  ','GradLim         ','Average energy  ', & ! 25-28
                                 'Timestep        ','MD_Etot         ','Max error       ','Total Charge    ', & ! 29-32
                                 'DFT exch coeff  ','DFT corr coeff  ','Value_l         ','R_WF_HMC        ', & ! 33-36
-                                '                ','                ','                ','                ', & ! 37-40
-                                '                ','                ','                ','                ', & ! 41-44
+                                'RF Pot Energy   ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ', & ! 37-40
+                                'FDET energy     ','F12 Gamma       ','                ','                ', & ! 41-44
                                 '                ','                ','                ','                ', & ! 45-48
                                 '                ','                ','                ','                ', & ! 49-52
                                 '                ','                ','                ','                ', & ! 53-56
@@ -352,12 +358,16 @@ character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
 !> - '``Invert constraints``'
 !> - '``Keep old gradient``'
 !> - '``embpot``'                     Flag whether an embedding potential is present
+!> - '``FDET SC flag``'               OFE/FDET (RASSCF): 0 embedding potential not self-consistent with the wave function
+!>                                    (CIONLY, or fixed potential from PRERFIL), 1 self-consistent, one root,
+!>                                    2 self-consistent, state average
 !> - '``EFP``'                        Flag Effective fragment potentials
 !> - '``Coor_Type``'                  EFP fragment coordinate format
 !> - '``nEFP_Coor``'                  Associated number of coordinates per fragment
 !> - '``Relax Original root``'
 !> - '``NCONF``'                      For MS-PDFT gradient
 !> - '``nPtDisp``'                    Number of displaced geometries per degree of freedom in numerical gradients
+!> - '``Slapaf NumDiff``'             1 if the current geometry is a displacement of a numerical differentiation in Slapaf
 
 character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'Multiplicity    ','nMEP            ','No of Internal c','nSym            ', & !   1-  4
@@ -380,7 +390,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'nEFP_Coor       ','Relax Original r','Unique centers  ','nXF             ', & !  69- 72
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
-                                '                ','                ','                ','                ', & !  81- 84
+                                'Slapaf NumDiff  ','FDET SC flag    ','F12 NGauss      ','F12 Exact       ', & !  81- 84
                                 '                ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96

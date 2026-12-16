@@ -19,8 +19,7 @@ subroutine CNHCN(ICNL,ITPL,ICNR,ITPR,CNHCNM,SCR,NAEL,NBEL,ECORE,ONEBOD,IPRODT,DT
 !              IREOTS added August 2003
 
 use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
-use lucia_data, only: PSSIGN
-use lucia_data, only: NCSFTP, NDTFTP
+use lucia_data, only: NCSFTP, NDTFTP, PSSIGN
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -45,9 +44,9 @@ contains
 
 subroutine CNHCN_INTERNAL(SCR)
 
-  real(kind=wp), target :: SCR(*)
-  integer(kind=iwp), pointer :: iSCRla(:), iSCRlb(:), iSCRra(:), iSCRrb(:), iSCRf(:)
+  real(kind=wp), target, intent(_OUT_) :: SCR(*)
   integer(kind=iwp) :: JTYP
+  integer(kind=iwp), pointer :: iSCRf(:), iSCRla(:), iSCRlb(:), iSCRra(:), iSCRrb(:)
 
   ! 1 : Obtain determinants corresponding to configurations
 
@@ -134,8 +133,6 @@ subroutine CNHCN_INTERNAL(SCR)
   write(u6,*) ' CSF-Hamiltonian matrix between two configurations'
   call WRTMAT(CNHCNM,NCSFL,NCSFR,NCSFL,NCSFR)
 # endif
-
-  return
 
 end subroutine CNHCN_INTERNAL
 

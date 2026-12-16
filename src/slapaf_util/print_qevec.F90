@@ -12,6 +12,7 @@
 subroutine Print_qEVec(EVec,nH,EVal,nq,rK,qEVec,LuTmp)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -24,7 +25,6 @@ integer(kind=iwp) :: iiQQ, IncQQ, iq, iQQ, mQQ
 real(kind=wp) :: temp
 character(len=14), allocatable :: qLbl(:)
 real(kind=wp), parameter :: Thr = 1.0e-4_wp
-real(kind=wp), external :: DDot_
 
 call mma_allocate(qLbl,nq,Label='qLbl')
 
@@ -49,7 +49,5 @@ do iiQQ=1,nH,IncQQ
 end do
 
 call mma_deallocate(qLbl)
-
-return
 
 end subroutine Print_qEVec

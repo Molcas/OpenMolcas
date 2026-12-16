@@ -17,13 +17,14 @@ subroutine Even3r(N,V,G,E,A,R,TT,AUXF,AUXH,VEXTT,PVPT,RE1R,W1W1)
 !VEXTT, PVPT  Input
 !AUXH, W1W1   Input/Scratch
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(out) :: V(N*(N+1)/2), G(N*(N+1)/2), AUXF(N,N), RE1R(N,N)
-real(kind=wp), intent(in) :: E(N), A(N), R(N), TT(N), VEXTT(N*(N+1)/2), PVPT(N*(N+1)/2)
+real(kind=wp), intent(out) :: V(nTri_Elem(N)), G(nTri_Elem(N)), AUXF(N,N), RE1R(N,N)
+real(kind=wp), intent(in) :: E(N), A(N), R(N), TT(N), VEXTT(nTri_Elem(N)), PVPT(nTri_Elem(N))
 real(kind=wp), intent(inout) :: AUXH(N,N), W1W1(N,N)
 integer(kind=iwp) :: I, IE, IJ, J, M
 
@@ -147,7 +148,5 @@ do I=1,N
     G(IJ) = Half*(AUXH(I,J)+AUXH(J,I))
   end do
 end do
-
-return
 
 end subroutine Even3r

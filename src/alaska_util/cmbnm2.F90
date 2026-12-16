@@ -21,23 +21,23 @@ subroutine CmbnM2(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Beta,IfGrad,Fact,mV
 !             October '91.                                             *
 !***********************************************************************
 
-use Index_Functions, only: C_Ind
+use Index_Functions, only: C_Ind, nTri_Elem1
 use Constants, only: Two, Three
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nZeta, la, lb
-integer(kind=iwp), intent(out) :: mVec
-logical(kind=iwp), intent(in) :: IfGrad(3,2)
 real(kind=wp), intent(in) :: Rnxyz(nZeta,3,0:la+1,0:lb+1), Zeta(nZeta), Alpha(nZeta), Beta(nZeta), Fact
 real(kind=wp), intent(inout) :: rKappa(nZeta)
-real(kind=wp), intent(out) :: rFinal(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2,6)
+real(kind=wp), intent(out) :: rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),6)
+logical(kind=iwp), intent(in) :: IfGrad(3,2)
+integer(kind=iwp), intent(out) :: mVec
 integer(kind=iwp) :: ipa, ipb, ixa, ixb, iya, iyaMax, iyb, iybMax, iza, izb, iZeta
 real(kind=wp) :: xa, xb, ya, yb, za, zb
 real(kind=wp), parameter :: exp32 = -Three/Two
 
-!ii = la*(la+1)*(la+2)/6
-!jj = lb*(lb+1)*(lb+2)/6
+!ii = nTri3_Elem(la)
+!jj = nTri3_Elem(lb)
 do iZeta=1,nZeta
   rKappa(iZeta) = Fact*rKappa(iZeta)*Zeta(iZeta)**exp32
 end do
@@ -187,7 +187,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnM2

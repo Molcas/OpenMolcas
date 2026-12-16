@@ -12,6 +12,7 @@
 subroutine LnSrch(Energy,q,dq,g,nInter,nIter,dqHdq)
 
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Three, Four, Half
 use Definitions, only: wp, iwp, u6
 
@@ -24,7 +25,6 @@ real(kind=wp) :: A(0:4), B(4,0:3), dqdq, ENew, Fact, FVal(4), gdq, Projg(2), Tes
                  XHi, XLow, XMin, XStart
 logical(kind=iwp) :: Cubic, RC
 real(kind=wp), parameter :: Thr = 1.0e-12_wp
-real(kind=wp), external :: DDot_
 
 iRout = 200
 iPrint = nPrint(iRout)

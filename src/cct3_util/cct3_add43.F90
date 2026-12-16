@@ -32,6 +32,4 @@ do r=q+1,dimr
   b(:,rq) = b(:,rq)-fact*a(:,r)
 end do
 
-return
-
 end subroutine cct3_add43

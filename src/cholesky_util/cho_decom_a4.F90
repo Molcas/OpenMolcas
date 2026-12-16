@@ -10,10 +10,9 @@
 !***********************************************************************
 
 subroutine Cho_Decom_A4(Diag,LstQSP,NumSP,iPass)
-!
 ! Purpose: decompose qualified columns ("parallel" algorithm).
 
-use Cholesky, only: Cho_Real_Par, INF_PASS, INF_PROGRESS, IPRINT, LQ_Tot, LQ, LuPri, LuSel, nnBstR, nQual, nSym, NumCho, NumChT, &
+use Cholesky, only: Cho_Real_Par, INF_PASS, INF_PROGRESS, IPRINT, LQ, LQ_Tot, LuPri, LuSel, nnBstR, nQual, nSym, NumCho, NumChT, &
                     nVec_in_Buf, TDECOM
 use Cholesky_procedures, only: Cho_P_GetLQ
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -102,7 +101,7 @@ tDecom(2,2) = tDecom(2,2)+W2-W1
 call CWTime(C1,W1)
 
 call mma_allocate(MQ,l_KVec,Label='MQ')
-call Cho_P_GetMQ(MQ,size(MQ),LstQSP,NumSP)
+call Cho_P_GetMQ(MQ,size(MQ,kind=iwp),LstQSP,NumSP)
 
 ! Decompose qualified diagonal block.
 ! The qualified diagonals are returned in QDiag.

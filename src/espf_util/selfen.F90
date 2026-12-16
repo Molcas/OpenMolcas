@@ -55,6 +55,4 @@ end do
 SelfEn = E
 if ((nChg > 0) .and. (iPL >= 2)) write(u6,'(A,F16.10)') ' (For info only) Self Energy of the charges =',SelfEn
 
-return
-
 end function SelfEn

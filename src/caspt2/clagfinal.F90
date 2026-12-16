@@ -16,6 +16,7 @@ subroutine CLagFinal(nConf,nRoots,nState,CLag,SLag)
 use PrintLevel, only: VERBOSE
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: ISCF, REFENE
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,6 @@ real(kind=wp), intent(inout) :: CLag(nConf,nRoots), SLag(nState**2)
 integer(kind=iwp) :: ijst, ilStat, jlStat
 real(kind=wp) :: Ovl, Scal
 real(kind=wp), allocatable :: CI1(:), CI2(:)
-real(kind=wp), external :: DDOT_
 
 call mma_allocate(CI1,nConf,Label='CI1')
 call mma_allocate(CI2,nConf,Label='CI2')
@@ -84,7 +84,5 @@ end do
 
 call mma_deallocate(CI1)
 call mma_deallocate(CI2)
-
-return
 
 end subroutine CLagFinal

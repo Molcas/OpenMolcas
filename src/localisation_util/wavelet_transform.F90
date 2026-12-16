@@ -18,22 +18,22 @@ subroutine Wavelet_Transform(irc,CMO,nSym,nBas,nFro,nOrb2Loc,inv,Silent,xNrm)
 !          "       backtransform (inv=1)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nOrb2Loc(nSym), inv
 real(kind=wp), intent(inout) :: CMO(*)
-real(kind=wp), intent(out) :: xNrm
+integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nOrb2Loc(nSym), inv
 logical(kind=iwp), intent(in) :: Silent
+real(kind=wp), intent(out) :: xNrm
 integer(kind=iwp) :: iSym, kOff1, kOff2, l_Scr, njOrb
 type(DSBA_Type) :: C
 real(kind=wp), allocatable :: Scr(:)
 character(len=*), parameter :: SecNam = 'Wavelet_Transform'
 integer(kind=iwp), external :: Log2
-real(kind=wp), external :: ddot_
 
 irc = 0
 xNrm = Zero
@@ -110,8 +110,6 @@ else
 end if
 
 call FreeMem()
-
-return
 
 contains
 

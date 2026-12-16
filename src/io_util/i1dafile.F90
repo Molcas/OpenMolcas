@@ -20,7 +20,7 @@ implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
 integer(kind=byte), intent(inout) :: Buf(lBuf_)
 integer(kind=iwp), intent(inout) :: iDisk_
-integer(kind=iwp) :: lBuf, iDisk
+integer(kind=iwp) :: iDisk, lBuf
 
 call i1DaFile_Internal(Buf)
 
@@ -42,8 +42,6 @@ subroutine i1DaFile_Internal(Buf)
   nullify(cBuf)
 
   iDisk_ = (iDisk+MBL(Lu)-1)/MBL(Lu)
-
-  return
 
 end subroutine i1DaFile_Internal
 

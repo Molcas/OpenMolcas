@@ -30,6 +30,4 @@ do iOrd=0,max_nOrd
   end if
 end do
 
-return
-
 end subroutine MkVibWind2

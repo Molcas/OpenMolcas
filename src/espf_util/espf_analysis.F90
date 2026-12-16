@@ -20,7 +20,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: lSave
-integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iPL, IPotFl, iRMax, jAt, MltOrd, natom, nAtMM, nAtQM, nChg, nGrdPt, nMult
+integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iPL, IPotFl, iRMax, jAt, MltOrd, nAtMM, natom, nAtQM, nChg, nGrdPt, nMult
 real(kind=wp) :: DeltaR
 logical(kind=iwp) :: DoDirect, DoGromacs, DoTinker, Exists, lMorok
 character(len=180) :: ESPFLine
@@ -58,30 +58,30 @@ if (Exists) then
   do
     ESPFLine = Get_Ln(IPotFl)
     ESPFKey = ESPFLine(1:10)
-    if (ESPFKey == 'MLTORD    ') then
+    if (ESPFKey == 'MLTORD') then
       call Get_I1(2,MltOrd)
       ibla = 0
       do ii=0,MltOrd
         ibla = ibla+nTri_Elem1(ii)
       end do
       MltOrd = ibla
-    else if (ESPFKey == 'IRMAX     ') then
+    else if (ESPFKey == 'IRMAX') then
       call Get_I1(2,iRMax)
-    else if (ESPFKey == 'DELTAR    ') then
+    else if (ESPFKey == 'DELTAR') then
       call Get_F1(2,DeltaR)
-    else if (ESPFKey == 'GRIDTYPE  ') then
+    else if (ESPFKey == 'GRIDTYPE') then
       call Get_I1(2,iGrdTyp)
-    else if (ESPFKey == 'GRID      ') then
+    else if (ESPFKey == 'GRID') then
       call Get_I1(2,nGrdPt)
-    else if (ESPFKey == 'TINKER    ') then
+    else if (ESPFKey == 'TINKER') then
       DoTinker = .true.
-    else if (ESPFKey == 'GROMACS   ') then
+    else if (ESPFKey == 'GROMACS') then
       DoGromacs = .true.
-    else if (ESPFKey == 'LA_MOROK  ') then
+    else if (ESPFKey == 'LA_MOROK') then
       lMorok = .true.
-    else if (ESPFKey == 'DIRECT    ') then
+    else if (ESPFKey == 'DIRECT') then
       DoDirect = .true.
-    else if (ESPFKey == 'ENDOFESPF ') then
+    else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do
@@ -163,7 +163,5 @@ call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
 
 call ClsSew()
-
-return
 
 end subroutine espf_analysis

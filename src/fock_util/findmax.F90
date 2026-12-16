@@ -30,6 +30,4 @@ end do
 
 FindMax = XMax
 
-return
-
 end function FindMax

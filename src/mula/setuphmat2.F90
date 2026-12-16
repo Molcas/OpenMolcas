@@ -24,6 +24,7 @@ subroutine SetUpHmat2(energy1,C,W,det,r1,max_mOrd,max_nOrd,max_mInc,max_nInc,mMa
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
+use MatElMod, only: MatrixElements
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -74,8 +75,8 @@ r_diff(:) = Zero
 call MatrixElements(L,U,FC00,Hij,C0,W0,r_diff,nMat,nInc,nDec,max_nOrd,max_mOrd,nOsc,energy1,grad,Hess,D3,D4,G0,Gprime,Gdbleprime, &
                     alpha1,alpha2,beta,max_term,Base)
 
-H(1:max_mOrd+1,1:max_nOrd+1) = Hij
-S(1:max_mOrd+1,1:max_nOrd+1) = Sij
+H(1:max_mOrd+1,1:max_nOrd+1) = Hij(:,:)
+S(1:max_mOrd+1,1:max_nOrd+1) = Sij(:,:)
 
 call mma_deallocate(Hij)
 call mma_deallocate(Sij)

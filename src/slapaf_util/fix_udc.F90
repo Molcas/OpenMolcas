@@ -34,8 +34,8 @@ character(len=180) :: Label1, Label2, Label3, Label4, Line, Line2
 character(len=16) :: FilNam
 integer(kind=iwp), allocatable :: FragZMat(:,:)
 character(len=180), allocatable :: FragLabels(:), Lines(:), SoftLabels(:)
-character(len=180), external :: Get_Ln
 integer(kind=iwp), external :: IsFreeUnit
+character(len=180), external :: Get_Ln
 
 !                                                                      *
 !***********************************************************************
@@ -86,14 +86,14 @@ do
 
   nLines = 1
   Lines(nLines) = Line
-  do while (index(Lines(nLines),'&') > 0)
+  do while (index(Lines(nLines),'&',kind=iwp) > 0)
     nLines = nLines+1
     Lines(nLines) = Get_Ln(LU_UDC)
     call UpCase(Lines(nLines))
   end do
   iLine = 1
   Line = Lines(iLine)
-  iEq = index(Line,'=')
+  iEq = index(Line,'=',kind=iwp)
 
   ! If there are already some ZMAT constraints in the file,
   ! start numbering from the next one
@@ -110,7 +110,7 @@ do
     iFrst = iEq+1
     call NxtWrd(Line,iFrst,iEnd)
     if ((Line(iFrst:iFrst+3) == 'SPHE') .or. (Line(iFrst:iFrst+3) == 'TRAN') .or. (Line(iFrst:iFrst+3) == 'EDIF') .or. &
-        (Line(iFrst:iFrst+3) == 'NAC ')) then
+        (Line(iFrst:iFrst+3) == 'NAC')) then
       nSoft = nSoft+1
       iFrst = 1
       call NxtWrd(Line,iFrst,iEnd)
@@ -131,7 +131,7 @@ do
       iFrst = 1
       call NxtWrd(Line,iFrst,iEnd)
       FragLabels(nFrag) = Line(iFrst:iEnd)
-      iFrst = index(Line,'FRAGMENT')
+      iFrst = index(Line,'FRAGMENT',kind=iwp)
       call NxtWrd(Line,iFrst,iEnd)
 
       ! Pick up the first atom label
@@ -310,15 +310,15 @@ do
     end do
     ! Some constraints default to soft unless marked as hard
     iSoft = 0
-    if (index(Lines(nLines),'HARD') <= iEq) then
+    if (index(Lines(nLines),'HARD',kind=iwp) <= iEq) then
       do i=1,nSoft
         if (Line(iFrst:iEnd) == trim(SoftLabels(i))) iSoft = i
       end do
     end if
-    iEq = index(Lines(nLines),'=')
+    iEq = index(Lines(nLines),'=',kind=iwp)
     ! Ignore soft in num. grad., phantom in slapaf
-    if ((SuperName == 'numerical_gradient') .and. ((index(Lines(nLines),'SOFT') > iEq) .or. (iSoft > 0))) Ignore = Remove
-    if ((SuperName == 'slapaf') .and. (index(Lines(nLines),'PHANTOM') > iEq)) Ignore = Remove
+    if ((SuperName == 'numerical_gradient') .and. ((index(Lines(nLines),'SOFT',kind=iwp) > iEq) .or. (iSoft > 0))) Ignore = Remove
+    if ((SuperName == 'slapaf') .and. (index(Lines(nLines),'PHANTOM',kind=iwp) > iEq)) Ignore = Remove
     ! Ignore if this is a fragment constraint
     if (iFrag > 0) then
       ! if it is already ignored, ignore all replacement constraints
@@ -373,7 +373,7 @@ do
   !write(u6,*) Line
 
   write(Lu_UDC,'(A)') trim(Line)
-  if (Line(1:4) == 'END ') exit
+  if (Line(1:4) == 'END') exit
 end do
 !write(u6,*) 'iRow_C,nLambda=',iRow_C,nLambda
 
@@ -387,6 +387,5 @@ close(Lu_UDC)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Fix_UDC

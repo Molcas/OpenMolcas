@@ -139,14 +139,9 @@ do ijS=1,nijS
   iAng = iSD(1,iS)
   jAng = iSD(1,jS)
 
-  if (Label(1:3) == 'MAG') then
-    mFinal = nIC*S%MaxPrm(iAng)*S%MaxPrm(jAng)*nTri_Elem1(iAng)*nTri_Elem1(jAng)
-  else
-    mFinal = nIC*iPrim*jPrim*nTri_Elem1(iAng)*nTri_Elem1(jAng)
-  end if
+  mFinal = nIC*iPrim*jPrim*nTri_Elem1(iAng)*nTri_Elem1(jAng)
   lFinal = max(lFinal,mFinal)
 
-  if (Label(1:3) == 'MAG') cycle
   mScrt1 = nIC*max(iPrim,jBas)*max(iBas,jPrim)*nTri_Elem1(iAng)*nTri_Elem1(jAng)
   lScrt1 = max(mScrt1,lScrt1)
 
@@ -155,7 +150,7 @@ do ijS=1,nijS
 
   call KrnlMm(nOrder,MemKer,iAng,jAng,nOrdOp)
 
-  if (PLabel /= ' ') then
+  if (PLabel /= '') then
     la0 = iAng
     lb0 = jAng
     MemAux = 1+3*nTri_Elem1(la0)*nTri_Elem1(lb0+1)*nIC
@@ -239,8 +234,19 @@ do
 
       rHrmt_in = rHrmt
 
-      if ((Label(1:5) == 'EMFR ') .or. (Label(1:5) == 'TMOM ')) then
+      if ((Label(1:5) == 'EMFR') .or. (Label(1:5) == 'TMOM')) then
         if (mod((iComp+5),6) < 3) then
+          rHrmt_in = One
+        else
+          rHrmt_in = -One
+        end if
+      end if
+
+      ! Hyperfine magnetic integrals: components 1-9 are the symmetric
+      ! and components 10-18 the antisymmetric parts of the operator.
+
+      if (Label(1:5) == 'MAGSA') then
+        if (iComp <= 9) then
           rHrmt_in = One
         else
           rHrmt_in = -One
@@ -270,7 +276,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine OneEl_Inner

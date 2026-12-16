@@ -38,6 +38,4 @@ else if (.not. share) then
   aikcof(:,:) = bikcof(:,:)
 end if
 
-return
-
 end subroutine aikcof_cvb

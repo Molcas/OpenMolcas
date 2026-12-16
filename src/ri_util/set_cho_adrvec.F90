@@ -30,6 +30,4 @@ else
   call Abend()
 end if
 
-return
-
 end function Set_CHO_ADRVEC

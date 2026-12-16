@@ -22,7 +22,7 @@ integer(kind=iwp) :: i, ii, ix, nsAtom
 logical(kind=iwp) :: Auto
 
 Auto = .not. User_Def
-nsAtom = size(Smmtrc,2)
+nsAtom = size(Smmtrc,2,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -51,6 +51,5 @@ call RecPrt('G-1 (cartesian)',' ',GInv,nDimBC,nDimBC)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine mk_G

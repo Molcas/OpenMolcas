@@ -29,13 +29,9 @@ do i=1,ndj
   iexcit(i) = 0
   do m=1,8
     iex = lsym(m)-locu(m,i)
-    if (iex > 0) then
-      iexcit(i) = iexcit(i)+iex
-    end if
+    if (iex > 0) iexcit(i) = iexcit(i)+iex
   end do
 end do
 inb = minval(iexcit)+ja(jk)*2+jb(jk)
-
-return
 
 end subroutine gugadrt_check_rcas3

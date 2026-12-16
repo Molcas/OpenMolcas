@@ -35,7 +35,7 @@ integer(kind=iwp) :: I, IBADR, IBMADR, IBPADR, ID, IDIAG, IDISK, IDSM, IDSP, IDT
                      ITGTU, ITU, ITUABS, IUABS, IXABS, IXGEY, IXGEYABS, IXGTY, IXT, IXY, IXYABS, IYABS, IYU, IYX, NAS, NASM, NASP, &
                      NBB, NBBM, NBBP, NINP
 real(kind=wp) :: ATUX, ATUXY, ATUY, ATYU, ATYX, BTUXY, BTUYX, ET, EU, EX, EY, Val
-real(kind=wp), allocatable :: BB(:), BBP(:), SP(:), SDP(:), BBM(:), SM(:), SDM(:)
+real(kind=wp), allocatable :: BB(:), BBM(:), BBP(:), SDM(:), SDP(:), SM(:), SP(:)
 
 ! Set up the matrices BBP(tu,xy) and BBM(tu,xy)
 ! Formulae used:

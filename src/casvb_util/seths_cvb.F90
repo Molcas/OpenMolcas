@@ -22,13 +22,11 @@ character(len=*), intent(in) :: arr(n)
 integer(kind=iwp) :: i, j, lenarr
 
 call seth_cvb([n],1)
-lenarr = len(arr)
+lenarr = len(arr,kind=iwp)
 do i=1,n
   do j=1,lenarr
-    call seth_cvb([ichar(arr(i)(j:j))],1)
+    call seth_cvb([ichar(arr(i)(j:j),kind=iwp)],1)
   end do
 end do
-
-return
 
 end subroutine seths_cvb

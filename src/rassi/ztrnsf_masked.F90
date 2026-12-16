@@ -13,6 +13,7 @@
 
 subroutine ZTRNSF_MASKED(N,UR,UI,AR,AI,IJ,IST,INUM,JST,JNUM)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -91,7 +92,5 @@ call mma_deallocate(VR)
 call mma_deallocate(VI)
 call mma_deallocate(MR)
 call mma_deallocate(MI)
-
-return
 
 end subroutine ZTRNSF_MASKED

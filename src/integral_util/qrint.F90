@@ -18,7 +18,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp) :: qRINT
 integer(kind=iwp), intent(in) :: N
-real(kind=wp) :: A, C, EXPA
+real(kind=wp), intent(in) :: A, C, EXPA
 integer(kind=iwp) :: I, J, K, NN, nT
 real(kind=wp) :: ALF, ARG, BP, Dac, F(kmax+1), FACT, FACT2, GAL, GINT, HINT, PRSUM, START, TAL
 
@@ -57,7 +57,5 @@ do I=0,N
 
   qRINT = GINT*PRSUM
 end do
-
-return
 
 end function qRINT

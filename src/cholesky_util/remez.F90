@@ -62,11 +62,11 @@ real(kind=wp), parameter :: RList(MxList) = [2.0e0_wp,5.0e0_wp,1.0e1_wp,2.0e1_wp
                                              8.0e1_wp,9.0e1_wp,1.0e2_wp,2.0e2_wp,3.0e2_wp,4.0e2_wp,5.0e2_wp,6.0e2_wp,7.0e2_wp, &
                                              8.0e2_wp,9.0e2_wp,1.0e3_wp,2.0e3_wp,3.0e3_wp,4.0e3_wp,5.0e3_wp,6.0e3_wp,7.0e3_wp, &
                                              8.0e3_wp,9.0e3_wp,1.0e4_wp], &
-                            RMin(20) = [Two,Two,Two,Two,Two,Two,Two,Ten,Ten,Ten,Ten,Ten,Ten,Ten,Ten,Ten,2.0e1_wp,4.0e1_wp, &
-                                        5.0e1_wp,6.0e1_wp], &
                             RMax(20) = [8.667e0_wp,4.154e1_wp,1.468e2_wp,4.361e2_wp,1.154e3_wp,2.802e3_wp,6.373e3_wp,1.375e4_wp, &
                                         2.839e4_wp,5.650e4_wp,1.090e5_wp,2.045e5_wp,3.738e5_wp,6.692e5_wp,1.175e6_wp,2.080e6_wp, &
-                                        3.450e6_wp,5.754e6_wp,9.494e6_wp,1.550e7_wp]
+                                        3.450e6_wp,5.754e6_wp,9.494e6_wp,1.550e7_wp], &
+                            RMin(20) = [Two,Two,Two,Two,Two,Two,Two,Ten,Ten,Ten,Ten,Ten,Ten,Ten,Ten,Ten,2.0e1_wp,4.0e1_wp, &
+                                        5.0e1_wp,6.0e1_wp]
 real(kind=wp), external :: FindMx
 
 call Untested('Laplace quadrature generation (subroutine remez)')
@@ -80,19 +80,19 @@ Verbose = Vrbse .or. Dbg
 
 call Remez_SetupPrint(Verbose)
 
-write(IW,'(/A)') ' Remez: minimax approximation for Laplace grid '
-write(IW,'(A/)') ' ============================================= '
+write(IW,'(/A)') ' Remez: minimax approximation for Laplace grid'
+write(IW,'(A/)') ' ============================================='
 
 ! ===== Check input variables =====
 
 if (EMin > EMax) then
-  write(IW,'(/A/)') ' Input values of energy are unsuitable. '
+  write(IW,'(/A/)') ' Input values of energy are unsuitable.'
   write(IW,*) 'EMin, EMax',EMin,EMax
   K_Lap = -1
   call Remez_ShutDownPrint(Verbose)
   return
 else if ((K_Lap < 0) .or. (K_Lap > 20)) then
-  write(IW,'(/A)') ' Input value of K is unsuitable. '
+  write(IW,'(/A)') ' Input value of K is unsuitable.'
   write(IW,*) 'K_Lap',K_Lap
   K_Lap = -2
   call Remez_ShutDownPrint(Verbose)
@@ -283,14 +283,12 @@ write(IW,'()')
 ! ===== Multiply the scaling parameter (EMinIv = 1/EMin) =====
 
 Coeff(1:I_Dim) = EMinIV*Coeff(1:I_Dim)
-write(IW,'(/A/)') ' Final solution '
+write(IW,'(/A/)') ' Final solution'
 do I=1,K_Lap
   Idx = 2*I-1
   write(IW,'(A,I3,A,F21.18,2X,A,I3,A,F20.17)') ' Omega(',I,') = ',Coeff(Idx),'Alpha(',I,') = ',Coeff(Idx+1)
 end do
 
 call Remez_ShutDownPrint(Verbose)
-
-return
 
 end subroutine Remez

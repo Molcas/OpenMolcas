@@ -20,6 +20,7 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: CMO, DspVec, F0SQMO, Hss, ipCM, ipMat, lDisp, nDens
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas, nOrb, nTPert
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -33,7 +34,6 @@ integer(kind=iwp), intent(in) :: idSym, jDisp, iDisp
 integer(kind=iwp) :: IndX, iOp, iOpt, iP, iRC, iS, jS, kDisp, mDisp, nIn, nNJ
 real(kind=wp) :: Fact
 character(len=8) :: Label
-real(kind=wp), external :: DDot_
 
 Temp3(:) = FockX(:)
 if (btest(ntpert(idisp),3)) then

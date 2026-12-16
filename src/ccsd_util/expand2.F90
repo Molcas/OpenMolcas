@@ -42,6 +42,4 @@ do q=1,dimq
   b(:,q,q,:) = Zero
 end do
 
-return
-
 end subroutine expand2

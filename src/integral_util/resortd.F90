@@ -23,6 +23,4 @@ do jB=1,jBas
   D_New(:,:,jB,:) = D_Old(:,jB,:,:)
 end do
 
-return
-
 end subroutine ResortD

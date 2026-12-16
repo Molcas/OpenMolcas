@@ -32,7 +32,7 @@ subroutine RHS_td(Temp1,Temp2,Temp3,Temp4,Temp5,Temp6,rKappa,ipst,iDisp,lOper,CM
 !         Theoretical Chemistry, University of Lund                    *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use ipPage, only: ipin, W
@@ -40,12 +40,12 @@ use MCLR_Data, only: DspVec, G1t, G2sq, ipCI, ipCM, ipMat, ipMatBA, ipMatLT, n2D
 use MCLR_procedures, only: CISigma_td
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: Debug, iMethod, nBas, nTPert
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(out) :: Temp1(nDens), Temp2(nDens), Temp3(nDens), Temp4(nDens), Temp5(nDens), Temp6(nDens), rKappa(nDens)
 integer(kind=iwp), intent(in) :: ipst, iDisp, lOper, jdisp
 real(kind=wp), intent(in) :: CMO(nCMO)
@@ -54,6 +54,7 @@ integer(kind=iwp) :: iAsh, iDSym, ii, ij, iOp, iOpt, ip, iRC, iS, jAsh, jS
 real(kind=wp) :: Dij, E2_TD, Ena, rDum(1)
 character(len=8) :: Label
 real(kind=wp), allocatable :: FiX(:), MOT(:), MOT2(:), MOX(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !                                                                      *
 !***********************************************************************
@@ -190,9 +191,11 @@ if ((iMethod == 2) .and. btest(ntpert(idisp),2)) call ABXpY(MOT,MOX,idsym)
 
 if (CI) then
   if (btest(ntPert(idisp),3)) then
-    call CiSigma_td(0,CI_St(iState)%STSym,Mul(CI_St(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX),rdum,1,ipCI,ipst,'N',.true.)
+    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX,kind=iwp),rdum,1, &
+                    ipCI,ipst,'N',.true.)
   else
-    call CiSigma_td(0,CI_St(iState)%STSym,Mul(CI_St(iState)%STSym,idsym),Fix,nDens,rdum,1,rdum,1,ipCI,ipst,'N',.false.)
+    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,rdum,1,rdum,1,ipCI,ipst,'N', &
+                    .false.)
   end if
 
   call ipin(ipST)

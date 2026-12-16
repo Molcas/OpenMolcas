@@ -18,12 +18,12 @@ subroutine o5b_cvb( &
                   )
 
 use casvb_global, only: hh, maxize, odx, ograd, scalesmall
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp
 
 implicit none
 #include "optb_interface.fh"
 integer(kind=iwp) :: ipu
-real(kind=wp), external :: dnrm2_
 
 #include "macros.fh"
 unused_var(grdnrm)
@@ -40,7 +40,5 @@ if ((dxnrm > hh) .or. scalesmall(ipu)) then
   odx(1:nparm) = hh/dxnrm*odx(1:nparm)
   dxnrm = hh
 end if
-
-return
 
 end subroutine o5b_cvb

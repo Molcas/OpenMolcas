@@ -103,6 +103,4 @@ do i=2,nread
 end do
 nread = min(ncnt,nread)
 
-return
-
 end subroutine intchk_cvb

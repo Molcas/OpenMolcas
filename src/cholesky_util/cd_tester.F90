@@ -40,6 +40,7 @@ subroutine CD_Tester(irc,PDM,n,Verbose)
 use Index_Functions, only: nTri_Elem
 use Cho_interfaces, only: cdcol_kernel, cdvec_kernel
 use CD_Tester_mod, only: Mat, Vec
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -52,8 +53,8 @@ logical(kind=iwp), intent(in) :: Verbose
 integer(kind=iwp) :: irc_sav, jrc, l_Buf, l_ES, l_iQual, l_Pivot, l_Qual, MxQual, NumCho
 real(kind=wp) :: Span, Thr
 logical(kind=iwp) :: Restart
-real(kind=wp), allocatable :: Buf(:), Diag(:), ES(:), Qual(:)
 integer(kind=iwp), allocatable :: iQual(:), Pivot(:)
+real(kind=wp), allocatable :: Buf(:), Diag(:), ES(:), Qual(:)
 character(len=*), parameter :: SecNam = 'CD_Tester'
 procedure(cdcol_kernel) :: CD_Tester_Col
 procedure(cdvec_kernel) :: CD_Tester_Vec

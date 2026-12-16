@@ -59,6 +59,4 @@ lH5Restart = .false.
 
 !Etot0 = Zero
 
-return
-
 end subroutine Init_Dynamix

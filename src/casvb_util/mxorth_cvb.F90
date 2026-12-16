@@ -53,6 +53,4 @@ outer: do j=1,n
 end do outer
 call mma_deallocate(c)
 
-return
-
 end function mxorth_cvb

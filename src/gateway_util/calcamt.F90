@@ -19,6 +19,7 @@ subroutine CalcAMt(iOpt,LUQRP,MPLbl,lMax,iSRShll,nProj,iCoShll,rcharge)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: Shells
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Four, Pi
@@ -47,9 +48,9 @@ maxprim = 0
 do i=1,lmax+1
   nnExp = Shells(iSRShll+i-1)%nExp
   maxprim = max(maxprim,nnExp)
-  lpq = lpq+nnExp*(nnExp+1)/2
+  lpq = lpq+nTri_Elem(nnExp)
 end do
-maxprimt = maxprim*(maxprim+1)/2
+maxprimt = nTri_Elem(maxprim)
 Nrel = max(4*lpq,maxprimt)
 nscr = 3*maxprimt+5*maxprim*maxprim+5*maxprim
 #ifdef _DEBUGPRINT_
@@ -59,7 +60,7 @@ do i=1,lmax+1
   write(u6,*) ' number of exponents',nnExp
   write(u6,*) ' exponents, symmetry',i
   do j=1,nnExp
-    write(u6,*) Shells(iSRShll+i-1)%Exp(j)
+    write(u6,*) Shells(iSRShll+i-1)%Expn(j)
   end do
 end do
 #endif
@@ -91,7 +92,7 @@ do lP1=1,lMax+1
   Rel(:) = Zero
   if (btest(iOpt,iMVPot) .and. btest(iOpt,iDWPot)) then
     ! Mass-velocity and/or Darwin potentials
-    call Vqr(LUQRP,MPLbl,lP1,Shells(iSRSh)%Exp,nP,rel)
+    call Vqr(LUQRP,MPLbl,lP1,Shells(iSRSh)%Expn,nP,rel)
   else if (btest(iOpt,iMVPot) .or. btest(iOpt,iDWPot)) then
     write(u6,*) 'Mass-Velocity and Darwin potentials must be'
     write(u6,*) 'active simultaneosly.'
@@ -99,11 +100,11 @@ do lP1=1,lMax+1
   end if
 
   if (btest(iOpt,iNPPot)) then   ! Zero
-    nP1 = 3*nP*(nP+1)/2
+    nP1 = 3*nTri_Elem(nP)
     nP2 = nP1+5*nP*nP
-    call oeisg(rel,srel,trel,urel,Shells(iSRSh)%Exp,rCharge,lp1,nP,unrel,tnrel,hcorr,iprint,VEXTT,PVPT,EVN1,RE1R,AUXI,W1W1, &
+    call oeisg(rel,srel,trel,urel,Shells(iSRSh)%Expn,rCharge,lp1,nP,unrel,tnrel,hcorr,iprint,VEXTT,PVPT,EVN1,RE1R,AUXI,W1W1, &
                iScratch,Scratch(1:nP1),Scratch(nP1+1:nP2),Scratch(nP2+1:))
-    nmat = nP*(nP+1)/2
+    nmat = nTri_Elem(nP)
     if (iprint >= 10) then
       write(u6,*) ' relativistic integrals'
       write(u6,'(4es19.12)') (hcorr(i),i=1,nmat)
@@ -114,10 +115,10 @@ do lP1=1,lMax+1
   ! Overlap and, if neccesary, exchange.
   IJ = 0
   do I=1,NP
-    ZI = Shells(iSRSh)%Exp(I)
+    ZI = Shells(iSRSh)%Expn(I)
     do J=1,I
       IJ = IJ+1
-      ZJ = Shells(iSRSh)%Exp(J)
+      ZJ = Shells(iSRSh)%Expn(J)
       COREK(I,J,1) = rel(ij)
       if (btest(iOpt,iNPPot)) COREK(I,J,2) = hcorr(ij)
       if (btest(iOpt,iExch)) then
@@ -140,7 +141,7 @@ do lP1=1,lMax+1
   Shells(ISRSh)%nAkl = NP
   do iq=1,2
     do I=1,NP
-      ZI = Shells(iSRSh)%Exp(I)
+      ZI = Shells(iSRSh)%Expn(I)
       do L=1,NP
         rel(L) = Zero
         do K=1,NP
@@ -148,7 +149,7 @@ do lP1=1,lMax+1
         end do
       end do
       do J=1,I
-        ZJ = Shells(iSRSh)%Exp(J)
+        ZJ = Shells(iSRSh)%Expn(J)
         ADUM = Zero
         do L=1,NP
           ADUM = ADUM+rel(L)*OVL(L,J)
@@ -185,7 +186,5 @@ call mma_deallocate(OVL)
 call mma_deallocate(COREK)
 call mma_deallocate(iScratch)
 call mma_deallocate(Scratch)
-
-return
 
 end subroutine CalcAMt

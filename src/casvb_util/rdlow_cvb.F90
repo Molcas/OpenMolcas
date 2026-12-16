@@ -34,6 +34,4 @@ if (newfile) call ioopn_cvb(filename(ibf),lu)
 ioffs = ioffset
 call dDaFile(lu,2,vec,n,ioffs)
 
-return
-
 end subroutine rdlow_cvb

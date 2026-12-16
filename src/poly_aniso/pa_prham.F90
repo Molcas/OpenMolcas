@@ -14,6 +14,7 @@ subroutine pa_prham(exch,npair,i_pair,nneq,neq,nexch,nmax,lmax,eso,HLIN1,HLIN3,H
 ! this function prints the exchange Hamiltonian
 ! it does not compute any new infromation
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp, u6, CtoB
@@ -29,7 +30,6 @@ integer(kind=iwp) :: i, i1, i2, ibas(exch,lmax), ibuf, icoord(lmax), intc(lmax),
                      mem_local, nb, nb1, nb2, nind(lmax,2)
 complex(kind=wp), allocatable :: H1(:), H2(:), H3(:), H4(:), HTOT(:)
 integer(kind=iwp), external :: norder
-real(kind=wp), external :: dznrm2_
 
 !=======================================================================
 if (npair == 0) then
@@ -67,11 +67,11 @@ if (exch >= 0) then
   call mma_allocate(h2,exch,'h2')
   call mma_allocate(h3,exch,'h3')
   call mma_allocate(h4,exch,'h4')
-  mem_local = mem_local+size(htot)*CtoB
-  mem_local = mem_local+size(h1)*CtoB
-  mem_local = mem_local+size(h2)*CtoB
-  mem_local = mem_local+size(h3)*CtoB
-  mem_local = mem_local+size(h4)*CtoB
+  mem_local = mem_local+size(htot,kind=iwp)*CtoB
+  mem_local = mem_local+size(h1,kind=iwp)*CtoB
+  mem_local = mem_local+size(h2,kind=iwp)*CtoB
+  mem_local = mem_local+size(h3,kind=iwp)*CtoB
+  mem_local = mem_local+size(h4,kind=iwp)*CtoB
 end if
 
 !do lp=1,nPair
@@ -113,61 +113,61 @@ write(u6,'(A)') 'Only matrix elements with non-zero absolute value are listed be
 
 if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. KE .and. (.not. JITO_exchange)) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Dipolar Magnetic Interaction   | ', &
-                   '|      Kinetic Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+                   '|      Kinetic Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 4
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. (.not. KE) .and. (.not. JITO_exchange)) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Dipolar Magnetic Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. (.not. Dipol) .and. KE .and. (.not. JITO_exchange)) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Kinetic Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. Dipol .and. KE .and. (.not. JITO_exchange)) then
   write(u6,'(6A)') '                 ','|      Dipolar Magnetic Interaction   | ','|      Kinetic Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. (.not. Dipol) .and. (.not. KE) .and. (.not. JITO_exchange)) then
-  write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+  write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 2
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. Dipol .and. (.not. KE) .and. (.not. JITO_exchange)) then
-  write(u6,'(6A)') '                 ','|      Dipolar Magnetic Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+  write(u6,'(6A)') '                 ','|      Dipolar Magnetic Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 2
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. (.not. Dipol) .and. KE .and. (.not. JITO_exchange)) then
-  write(u6,'(6A)') '                 ','|      Kinetic Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+  write(u6,'(6A)') '                 ','|      Kinetic Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 2
 ! JITO is active below:
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. (.not. Dipol) .and. (.not. KE) .and. JITO_exchange) then
-  write(u6,'(6A)') '                 ','|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+  write(u6,'(6A)') '                 ','|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 2
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. Dipol .and. (.not. KE) .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|      Dipolar Magnetic Interaction   | ','|          ITO Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. (.not. Dipol) .and. KE .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|      Kinetic Exchange Interaction   | ','|          ITO Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9)) .and. Dipol .and. KE .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|      Dipolar Magnetic Interaction   | ','|      Kinetic Exchange Interaction   | ', &
-                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 4
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. (.not. Dipol) .and. (.not. KE) .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|          ITO Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 3
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. (.not. KE) .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Dipolar Magnetic Interaction   | ', &
-                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 4
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. (.not. Dipol) .and. KE .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Kinetic Exchange Interaction   | ', &
-                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   | '
+                   '|          ITO Exchange Interaction   | ','|       TOTAL  Magnetic Interaction   |'
   lpr = 4
 else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. KE .and. JITO_exchange) then
   write(u6,'(6A)') '                 ','|       Lines  Model of Interaction   | ','|      Dipolar Magnetic Interaction   | ', &
                    '|      Kinetic Exchange Interaction   | ','|          ITO Exchange Interaction   | ', &
-                   '|       TOTAL  Magnetic Interaction   | '
+                   '|       TOTAL  Magnetic Interaction   |'
   lpr = 5
 
 end if
@@ -323,7 +323,5 @@ if (exch >= 0) then
   call mma_deallocate(h3)
   call mma_deallocate(h4)
 end if
-
-return
 
 end subroutine pa_prham

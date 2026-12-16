@@ -78,8 +78,8 @@ LBLOCK = MXSOOB
 LBLOCK = max(LBLOCK,LCSBLK)
 ! JESPER : Should reduce I/O
 !if (ENVIRO == 'RASSCF') then
-LBLOCK = max(int(XISPSM(IREFSM,1)),MXSOOB)
-if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1))
+LBLOCK = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1),kind=iwp)
 
 call mma_allocate(CI_VEC,LBLOCK,Label='CI_VEC')
 call mma_allocate(SIGMA_VEC,LBLOCK,Label='SIGMA_VEC')

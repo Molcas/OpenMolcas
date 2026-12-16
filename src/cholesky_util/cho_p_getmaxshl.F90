@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_GetMaxShl(DiaSh,Smax,iShlAB)
-!
 ! Purpose: get max shell pair and update DiaSh.
 
 use Cholesky, only: Cho_Real_Par

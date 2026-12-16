@@ -20,7 +20,7 @@ implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
 character, intent(inout) :: Buf(lBuf_)
 integer(kind=iwp), intent(inout) :: iDisk_
-integer(kind=iwp) :: lBuf, iDisk
+integer(kind=iwp) :: iDisk, lBuf
 
 lBuf = lBuf_
 iDisk = iDisk_*MBL(Lu)
@@ -28,7 +28,5 @@ iDisk = iDisk_*MBL(Lu)
 call bDaFile(Lu,iOpt,Buf,lBuf,iDisk)
 
 iDisk_ = (iDisk+MBL(Lu)-1)/MBL(Lu)
-
-return
 
 end subroutine cDaFile

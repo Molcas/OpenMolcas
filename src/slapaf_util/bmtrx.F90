@@ -13,10 +13,11 @@
 subroutine BMtrx(nsAtom,Coor,nIter,mTtAtm,nWndw)
 
 use Index_Functions, only: nTri_Elem
-use Slapaf_Info, only: BMx, BSet, Cx, Curvilinear, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
+use Slapaf_Info, only: BMx, BSet, Curvilinear, Cx, dqInt, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
                        Redundant, Shift, Smmtrc, User_Def
 use Slapaf_procedures, only: Box, Hidden
 use UnixInfo, only: SuperName
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -84,6 +85,28 @@ end if
 call Put_dArray('TR',TRnew,3*nsAtom*mTR)
 call mma_deallocate(TRnew)
 
+! A monatomic system has no internal coordinates.
+if (mTtAtm == 1) then
+  call mma_deallocate(qInt,safe='*')
+  call mma_deallocate(dqInt,safe='*')
+  call mma_allocate(qInt,0,MaxItr,Label='qInt')
+  call mma_allocate(dqInt,0,MaxItr,Label='dqInt')
+
+  call mma_deallocate(BMx,safe='*')
+  call mma_allocate(BMx,3*nsAtom,0,Label='BMx')
+
+  call mma_deallocate(KtB,safe='*')
+  if (HSet .and. (.not. lOld)) call mma_allocate(KtB,nDimBC,0,Label='KtB')
+
+  if (BSet) then
+    call mma_deallocate(Shift,safe='*')
+    call mma_allocate(Shift,0,MaxItr,Label='Shift')
+  end if
+
+  call mma_deallocate(TR)
+  return
+end if
+
 #ifdef _DEBUGPRINT_
 call RecPrt('TR',' ',TR,nDimBC,mTR)
 #endif
@@ -123,8 +146,8 @@ call mma_allocate(EVal,nTri_Elem(3*mTtAtm),Label='EVal')
 call mma_Allocate(Hss_X,(3*mTtAtm)**2,Label='Hss_X')
 call mma_allocate(Scr2,(3*mTtAtm)**2,Label='Scr2')
 
-if (HSet .or. (.not. (Curvilinear .or. User_Def))) call LNM(Coor2,mTtAtm,EVal,Hss_X,Scr2,Vec,nsAtom,nDimBC,AN,nIter,TabB,TabA, &
-                                                            nBonds,nMax,nHidden)
+if (HSet .or. (.not. (Curvilinear .or. User_Def))) &
+  call LNM(Coor2,mTtAtm,EVal,Hss_X,Scr2,Vec,nsAtom,nDimBC,AN,nIter,TabB,TabA,nBonds,nMax,nHidden)
 
 call mma_deallocate(Scr2)
 !                                                                      *
@@ -291,6 +314,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine BMtrx

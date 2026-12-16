@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RDBUF(LENGTH,BUF,IBUF,LENBUF,IUNIT)
-!
 ! Purpose: read buffer from disk.
 
 use Definitions, only: wp, iwp

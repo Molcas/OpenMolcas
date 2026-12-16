@@ -16,6 +16,7 @@ subroutine Move_Prop(rMP,EC,lMax,nElem,nAtoms,nPert,nij,iANr,Bond_Threshold)
 !
 ! Polarizabilities are moved in the Move_Polar subroutine!
 
+use Index_Functions, only: iTri, nTri_Elem
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
 
@@ -27,12 +28,12 @@ integer(kind=iwp) :: iAtom, iElem, ii, ij, iPert, jAtom, jj
 logical(kind=iwp) :: Bond_OK, Check_Bond
 
 do iAtom=2,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   do jAtom=1,iAtom-1
-    jj = jAtom*(jAtom+1)/2
+    jj = nTri_Elem(jAtom)
     Bond_Ok = Check_Bond(EC(1,ii),EC(1,jj),iANr(iAtom),iANr(jAtom),Bond_Threshold)
     if (.not. Bond_OK) then
-      ij = iAtom*(iAtom-1)/2+jAtom
+      ij = iTri(iAtom,jAtom)
       do iPert=0,nPert-1
 
         ! First move half of the bond properties to iAtom
@@ -62,7 +63,5 @@ do iAtom=2,nAtoms
     end if
   end do
 end do
-
-return
 
 end subroutine Move_Prop

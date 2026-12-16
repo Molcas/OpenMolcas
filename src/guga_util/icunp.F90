@@ -22,6 +22,4 @@ INTW = ICSPCK((L+14)/15)
 IPOW = 2**(28-2*mod(L-1,15))
 ICUNP = mod(INTW/IPOW,4)
 
-return
-
 end function ICUNP

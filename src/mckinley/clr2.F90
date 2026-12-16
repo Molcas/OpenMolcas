@@ -23,6 +23,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Basis_Info, only: nBas
 use Disp, only: lDisp
 use Etwas, only: nASh
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
@@ -151,12 +152,12 @@ subroutine Clr2_inner(XrIn,Temp)
                 if (nash(jirr) /= 0) &
                   call DGEMM_('N','N',ni,nAsh(jIrr),nj, &
                               One,rIn(:,:,iIrr,kl,id),ni, &
-                                  Temp6(ipj+(ja-1)*jcmp*jBas:nX),nj, &
+                              Temp6(ipj+(ja-1)*jcmp*jBas:nX),nj, &
                               Zero,Temp1,ni)
                 if (nash(iirr) /= 0) &
                   call DGEMM_('T','N',nash(iIrr),nAsh(jIrr),ni, &
                               One,Temp6(ipi+(ia-1)*icmp*ibas:nX),ni, &
-                                  Temp1,ni, &
+                              Temp1,ni, &
                               Zero,Temp2,nash(iirr))
 
                 do iC=1,iCmp
@@ -196,12 +197,12 @@ subroutine Clr2_inner(XrIn,Temp)
                   if (nash(jirr) /= 0) &
                     call DGEMM_('T','N',nj,nAsh(jIrr),ni, &
                                 One,rIn(:,:,jIrr,kl,id),ni, &
-                                    Temp6(ipi+(ja-1)*icmp*ibas:nX),ni, &
+                                Temp6(ipi+(ja-1)*icmp*ibas:nX),ni, &
                                 Zero,Temp3,nj)
                   if (nash(iirr) /= 0) &
                     call DGEMM_('T','N',nAsh(iirr),nAsh(jirr),nj, &
                                 One,Temp6(ipj+(ia-1)*jcmp*jBas:nX),nj, &
-                                    Temp3,nj, &
+                                Temp3,nj, &
                                 One,Temp2,nAsh(iirr))
 
                   do jC=1,jCmp

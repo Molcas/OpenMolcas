@@ -38,6 +38,4 @@ end if
 
 iPD = ij
 
-return
-
 end function iPD

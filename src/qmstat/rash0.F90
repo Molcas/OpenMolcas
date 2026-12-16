@@ -15,6 +15,7 @@ subroutine RasH0(nB)
 use qmstat_global, only: AddExt, AvRed, BigT, ExtLabel, HmatState, iCompExt, iPrint, MoAveRed, nExtAddOns, nRedMo, nState, ScalExt
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ integer(kind=iwp) :: i, iExt, iopt, irc, iS1, iS2, iSmLbl, kaunter, Lu_One, nBTr
 real(kind=wp) :: Element
 real(kind=wp), allocatable :: AOG(:), AOx(:), AUX(:,:), DiagH0(:), MOG(:), MOx(:), SqAO(:,:), SqMO(:,:)
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: Ddot_
 
 #include "warnings.h"
 
@@ -51,7 +51,7 @@ else
     iopt = ibset(ibset(0,sNoOri),sNoNuc)
     iSmLbl = 0
     call RdOne(irc,iopt,ExtLabel(iExt),iCompExt(iExt),AOx,iSmLbl)
-    AOx(:) = AOx*ScalExt(iExt)
+    AOx(:) = AOx(:)*ScalExt(iExt)
     if (irc /= 0) then
       write(u6,*)
       write(u6,*) 'ERROR when reading ',ExtLabel(iExt),'.'
@@ -112,8 +112,6 @@ else
     call TriPrt('H_0+External perturbation',' ',HmatState,nState)
   end if
 end if
-
-return
 
 99 format('            ',9(F12.7,'  '))
 

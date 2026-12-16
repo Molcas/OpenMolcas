@@ -54,6 +54,4 @@ end do
 
 !? end if
 
-return
-
 end subroutine grow_t2neq

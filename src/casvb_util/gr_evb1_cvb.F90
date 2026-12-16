@@ -43,6 +43,4 @@ call make_cvb('ORBFREE')
 call make_cvb('CIFREE')
 call all2free_cvb(vec1,grad,1)
 
-return
-
 end subroutine gr_evb1_cvb

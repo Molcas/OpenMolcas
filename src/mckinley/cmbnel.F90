@@ -37,7 +37,7 @@ logical(kind=iwp), intent(in) :: IfGrad(3,2)
 integer(kind=iwp) :: iComp, ipa, ipb, ir, ix, ixa, ixb, iy, iya, iyaMax, iyb, iybMax, iz, iza, izb
 real(kind=wp) :: xa, xb, ya, yb, za, zb
 
-Fact(:) = rKappa*Zeta**(-OneHalf)
+Fact(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 
 ! Loop over angular components of the basis set
 
@@ -171,7 +171,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnEl

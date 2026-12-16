@@ -33,6 +33,4 @@ do ITEM=1,NITEM
   CVEC(ITEM) = SCL*real(ICVEC(ITEM),kind=wp)
 end do
 
-return
-
 end subroutine UPKVEC

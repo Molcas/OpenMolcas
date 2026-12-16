@@ -20,13 +20,14 @@ subroutine one2h5_ovlmat(fileid,nSym,nBas)
 ! Datasets:
 !   AO_OVERLAP_MATRIX
 
+use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_init_attr, mh5_put_dset
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: fileid, nSym, nBas(nSym)
+integer(kind=iwp), intent(in) :: fileid, nSym, nBas(nSym)
 integer(kind=iwp) :: dsetid, iComp, iOff1, iOff2, iOpt, iRc, iSyLbl, iSym, nb, nbast, nbast1, nbast2
 character(len=8) :: Label
 real(kind=wp), allocatable :: SAO(:), Scr(:,:)
@@ -37,7 +38,7 @@ nbast2 = 0
 do iSym=1,nSym
   nb = nBas(iSym)
   nbast = nbast+nb
-  nbast1 = nbast1+(nb*(nb+1))/2
+  nbast1 = nbast1+nTri_Elem(nb)
   nbast2 = nbast2+nb**2
 end do
 
@@ -63,7 +64,7 @@ do iSym=1,nSym
     call mh5_put_dset(dsetid,Scr,[nb*nb],[iOff2])
     call mma_deallocate(Scr)
   end if
-  iOff1 = iOff1+nb*(nb+1)/2
+  iOff1 = iOff1+nTri_Elem(nb)
   iOff2 = iOff2+nb**2
 end do
 call mma_deallocate(SAO)

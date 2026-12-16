@@ -17,7 +17,7 @@ use Definitions, only: wp
 implicit none
 real(kind=wp), intent(in) :: v(3), Rinv
 real(kind=wp), intent(out) :: Rotte(3,3)
-real(kind=wp) :: u(3), w(3), t(3)
+real(kind=wp) :: t(3), u(3), w(3)
 
 ! Obtain base-vectors for the plane to which v in the normal vector.
 
@@ -25,14 +25,12 @@ call PlaneVectors(u,w,v,Rinv)
 
 ! Normalize v.
 
-t(:) = Rinv*v
+t(:) = Rinv*v(:)
 
 ! Assemble rotation matrix
 
-Rotte(1,:) = u
-Rotte(2,:) = w
-Rotte(3,:) = t
-
-return
+Rotte(1,:) = u(:)
+Rotte(2,:) = w(:)
+Rotte(3,:) = t(:)
 
 end subroutine Revolution

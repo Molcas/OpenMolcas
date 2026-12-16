@@ -444,8 +444,6 @@ subroutine Fck1(AOInt,Dij,Fij,Cij,Dkl,Fkl,Ckl)
     end do
   end do
 
-  return
-
 end subroutine Fck1
 
 subroutine Fck2(AOInt,Dik,Fik,Cik,Djl,Fjl,Cjl)
@@ -471,8 +469,6 @@ subroutine Fck2(AOInt,Dik,Fik,Cik,Djl,Fjl,Cjl)
       end do
     end do
   end do
-
-  return
 
 end subroutine Fck2
 
@@ -507,8 +503,6 @@ subroutine Fck3(AOInt,Dij,Fij,Cij,Dkl,Fkl,Ckl,Dik,Fik,Cik,Djl,Fjl,Cjl)
     end do
   end do
 
-  return
-
 end subroutine Fck3
 
 subroutine Fck4(AOInt,Dil,Fil,Cil,Djk,Fjk,Cjk)
@@ -534,8 +528,6 @@ subroutine Fck4(AOInt,Dil,Fil,Cil,Djk,Fjk,Cjk)
       end do
     end do
   end do
-
-  return
 
 end subroutine Fck4
 
@@ -570,8 +562,6 @@ subroutine Fck5(AOInt,Dij,Fij,Cij,Dkl,Fkl,Ckl,Dil,Fil,Cil,Djk,Fjk,Cjk)
     end do
   end do
 
-  return
-
 end subroutine Fck5
 
 subroutine Fck6(AOInt,Dik,Fik,Cik,Djl,Fjl,Cjl,Dil,Fil,Cil,Djk,Fjk,Cjk)
@@ -604,8 +594,6 @@ subroutine Fck6(AOInt,Dik,Fik,Cik,Djl,Fjl,Cjl,Dil,Fil,Cil,Djk,Fjk,Cjk)
       end do
     end do
   end do
-
-  return
 
 end subroutine Fck6
 
@@ -645,8 +633,6 @@ subroutine Fck7(AOInt,Dij,Fij,Cij,Dkl,Fkl,Ckl,Dik,Fik,Cik,Djl,Fjl,Cjl,Dil,Fil,Ci
       Fkl(k,l) = Fkl(k,l)+Ckl*F_kl
     end do
   end do
-
-  return
 
 end subroutine Fck7
 

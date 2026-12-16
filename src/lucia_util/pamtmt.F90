@@ -30,8 +30,8 @@ subroutine PAMTMT(X,T,NORB)
 !
 ! JEPPE OLSEN OCTOBER 1988
 
-use stdalloc, only: mma_allocate, mma_deallocate
 use Index_Functions, only: nTri_Elem
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -39,12 +39,11 @@ implicit none
 integer(kind=iwp), intent(in) :: nOrb
 real(kind=wp), intent(in) :: X(NORB,NORB)
 real(kind=wp), intent(out) :: T(NORB,NORB)
-
 integer(kind=iwp) :: I, ISING, J, KLL, KLU
-real(kind=wp), allocatable:: SCR(:)
+real(kind=wp), allocatable :: SCR(:)
 
 ! Allocate local memory
-Call mma_allocate(SCR,nOrb**2+nTri_Elem(nOrb),Label='SCR')
+call mma_allocate(SCR,nOrb**2+nTri_Elem(nOrb),Label='SCR')
 KLL = 1
 KLU = KLL+nTri_Elem(NORB)
 ! LU factorize X
@@ -64,6 +63,6 @@ do I=1,NORB
     T(I,J) = -SCR(KLL-1+nTri_Elem(I-1)+J)
   end do
 end do
-Call mma_deallocate(SCR)
+call mma_deallocate(SCR)
 
 end subroutine PAMTMT

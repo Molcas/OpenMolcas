@@ -34,7 +34,7 @@ VMol = SolvData(IDSolv)%VMol
 !CMF = SolvData(IDSolv)%CMF
 ! Atomic parameters for dispersion and repulsion
 !Rho = SolvData(IDSolv)%Rho
-if (size(SolvData(IDSolv)%Atoms) > MxA) then
+if (size(SolvData(IDSolv)%Atoms,kind=iwp) > MxA) then
   call WarningMessage(2,'DataSol: num. solv. atoms > MxA')
   call Abend()
 end if
@@ -53,7 +53,5 @@ end if
 
 if (Eps_User /= -One) Eps = Eps_User
 if (EpsInf_User /= Zero) EpsInf = EpsInf_User
-
-return
 
 end subroutine DataSol

@@ -20,6 +20,7 @@ subroutine Ortho_Orb(Xmo,Smat,nBas,nOrb2Loc,nPass,Test)
 !          After this routine, X will satisfy X^T*S*X=1.
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -34,7 +35,6 @@ real(kind=wp) :: xNrm
 real(kind=wp), allocatable :: Scr(:), V(:,:), VISqrt(:,:), VSqrt(:,:)
 real(kind=wp), parameter :: Tol = 1.0e-10_wp
 character(len=*), parameter :: SecNam = 'Ortho_Orb'
-real(kind=wp), external :: ddot_
 
 ! Check for quick return.
 ! -----------------------
@@ -104,7 +104,5 @@ call mma_deallocate(V)
 call mma_deallocate(VSqrt)
 call mma_deallocate(VISqrt)
 call mma_deallocate(Scr)
-
-return
 
 end subroutine Ortho_Orb

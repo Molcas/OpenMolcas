@@ -23,6 +23,7 @@ subroutine MKWWOPG(IVEC,JVEC,OP1)
 
 use EQSOLV, only: MODVEC
 use caspt2_module, only: NAES, NASHT, NASUP, NINDEP, NISUP, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

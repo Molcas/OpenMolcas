@@ -11,6 +11,7 @@
 
 subroutine Compute_d2Odx2(ZA,nAtoms,O,EVal,iAtom,iCar,dTdRAi,dMdx,Px,jAtom,jCar,dMdy,Py,d2Odx2)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -60,7 +61,7 @@ c23 = Beta1*Gamma2+Beta2*Gamma1   ! Pxy(2,3)+Pxy(3,2)
 
 call DGEMM_('T','N',3,3,3,One,O,3,d2Mdx2,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,O,3,Zero,Scr2,3)
-RHS(:,:) = -Scr2
+RHS(:,:) = -Scr2(:,:)
 
 Scr3(:,:) = Zero
 Scr3(1,1) = Eval(1)
@@ -71,41 +72,41 @@ Scr3(3,3) = Eval(3)
 
 call DGEMM_('N','N',3,3,3,One,Px,3,Scr3,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,Py,3,Zero,Scr2,3)
-RHS(:,:) = RHS+Scr2
+RHS(:,:) = RHS(:,:)+Scr2(:,:)
 
 ! + P^y Lambda P^x
 
 call DGEMM_('N','N',3,3,3,One,Py,3,Scr3,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,Px,3,Zero,Scr2,3)
-RHS(:,:) = RHS+Scr2
+RHS(:,:) = RHS(:,:)+Scr2(:,:)
 
 ! + P^x O^T M^y O
 
 call DGEMM_('N','T',3,3,3,One,Px,3,O,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,dMdy,3,Zero,Scr2,3)
 call DGEMM_('N','N',3,3,3,One,Scr2,3,O,3,Zero,Scr1,3)
-RHS(:,:) = RHS+Scr1
+RHS(:,:) = RHS(:,:)+Scr1(:,:)
 
 ! + P^y O^T M^x O
 
 call DGEMM_('N','T',3,3,3,One,Py,3,O,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,dMdx,3,Zero,Scr2,3)
 call DGEMM_('N','N',3,3,3,One,Scr2,3,O,3,Zero,Scr1,3)
-RHS(:,:) = RHS+Scr1
+RHS(:,:) = RHS(:,:)+Scr1(:,:)
 
 ! - O^T M^x O P^y
 
 call DGEMM_('T','N',3,3,3,One,O,3,dMdx,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,O,3,Zero,Scr2,3)
 call DGEMM_('N','N',3,3,3,One,Scr2,3,Py,3,Zero,Scr1,3)
-RHS(:,:) = RHS-Scr1
+RHS(:,:) = RHS(:,:)-Scr1(:,:)
 
 ! - O^T M^y O P^x
 
 call DGEMM_('T','N',3,3,3,One,O,3,dMdy,3,Zero,Scr1,3)
 call DGEMM_('N','N',3,3,3,One,Scr1,3,O,3,Zero,Scr2,3)
 call DGEMM_('N','N',3,3,3,One,Scr2,3,Px,3,Zero,Scr1,3)
-RHS(:,:) = RHS-Scr1
+RHS(:,:) = RHS(:,:)-Scr1(:,:)
 #ifdef _DEBUGPRINT_
 call RecPrt('RHS',' ',RHS,3,3)
 #endif
@@ -133,7 +134,5 @@ call DGEMM_('N','N',3,3,3,One,O,3,Pxy,3,Zero,d2Odx2,3)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Compute_d2Odx2

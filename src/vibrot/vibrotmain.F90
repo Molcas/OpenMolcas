@@ -28,9 +28,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: ncase, ngrid, nvib, i
-real(kind=wp) :: Umin, Umax, E0, dE0, Redm, Teas, Req, sc, temp
-real(kind=wp) :: R(npoint+4), PotR(npoint+4)
+integer(kind=iwp) :: i, ncase, ngrid, nvib
+real(kind=wp) :: dE0, E0, PotR(npoint+4), R(npoint+4), Redm, Req, sc, Teas, temp, Umax, Umin
 
 ! Logical units
 ! Vibwvs can be saved for later Transition moment calculations
@@ -59,8 +58,6 @@ call Daclos(Vibwvs)
 call Daclos(Vibwvs1)
 call Daclos(Vibwvs2)
 ireturn = 0
-
-return
 
 1000 format(/1x,'No ROVIbrational or TRANsition keywordsspecified in input.')
 

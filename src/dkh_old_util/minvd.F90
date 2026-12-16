@@ -160,6 +160,4 @@ end do
 
 call mma_deallocate(MX)
 
-return
-
 end subroutine MINVD

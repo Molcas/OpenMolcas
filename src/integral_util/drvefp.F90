@@ -24,15 +24,15 @@ use Definitions, only: wp, iwp, u6
 implicit none
 logical(kind=iwp), intent(in) :: First
 integer(kind=iwp) :: i, iFrag, iLast, j
-integer(c_int) :: irc
-integer(c_size_t) :: frag_idx
-integer(c_size_t), target :: n_atoms
+integer(kind=c_int) :: irc
+integer(kind=c_size_t) :: frag_idx
+integer(kind=c_size_t), target :: n_atoms
 character(len=180) :: CurrDir, MolDir
 character(kind=c_char,len=180) :: FragName, PATH
 type(c_ptr) :: cptr1
-integer(c_int), external :: Molcas_ELECTRON_DENSITY_FIELD_FN
+integer(kind=c_int), external :: Molcas_ELECTRON_DENSITY_FIELD_FN
 #ifdef _DEBUGPRINT_
-integer(c_int) :: do_gradient
+integer(kind=c_int) :: do_gradient
 type(efp_energy), target :: Energy
 #endif
 
@@ -64,14 +64,14 @@ if (First) then
 
     ! At this point we have a unique potential label in FRAG_TYPE(i)
 
-    if (index(FRAG_TYPE(i),'_l') /= 0) then
+    if (index(FRAG_TYPE(i),'_l',kind=iwp) /= 0) then
 
       ! .efg file found in the library directory
 
-      iLast = index(FRAG_TYPE(i),'_l')
+      iLast = index(FRAG_TYPE(i),'_l',kind=iwp)
       FragName = FRAG_TYPE(i)(1:iLast-1)
       call get_environment_variable('MOLCAS',MolDir)
-      iLast = index(MolDir,' ')
+      iLast = index(MolDir,' ',kind=iwp)
       if (MolDir(iLast-1:iLast-1) /= '/') then
         MolDir(iLast:iLast) = '/'
         iLast = iLast+1
@@ -81,16 +81,16 @@ if (First) then
 
       ! .efg file found in the $CurrDir directory
 
-      iLast = index(FRAG_TYPE(i),' ')
+      iLast = index(FRAG_TYPE(i),' ',kind=iwp)
       FragName = FRAG_TYPE(i)(1:iLast-1)
       call get_environment_variable('CurrDir',CurrDir)
-      iLast = index(CurrDir,' ')
+      iLast = index(CurrDir,' ',kind=iwp)
       Path = CurrDir(1:iLast-1)//'/'
     end if
 
-    iLast = index(Path,' ')
+    iLast = index(Path,' ',kind=iwp)
     Path = Path(1:iLast-1)//FragName
-    iLast = index(Path,' ')
+    iLast = index(Path,' ',kind=iwp)
     Path = Path(1:iLast-1)//'.efp'//char(0)
 
     irc = EFP_ADD_POTENTIAL(EFP_Instance,Path)
@@ -104,9 +104,9 @@ if (First) then
     ! Loop over all fragment again an add those that are of the
     ! current type
 
-    iLast = index(FRAG_TYPE(i),' ')
+    iLast = index(FRAG_TYPE(i),' ',kind=iwp)
     FragName = FRAG_TYPE(i)(1:iLast-1)
-    iLast = index(FragNAME,' ')
+    iLast = index(FragNAME,' ',kind=iwp)
     FragName = FragName(1:iLast-1)//char(0)
     do j=1,i
       if (FRAG_TYPE(j) /= FRAG_TYPE(i)) cycle
@@ -165,8 +165,6 @@ do frag_idx=1,nEFP_fragments
   !irc = EFP_GET_FRAG_ATOMS(EFP_Instance,...
 
 end do
-
-return
 
 end subroutine DrvEFP
 

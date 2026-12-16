@@ -19,8 +19,10 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nBtch, nBtches, nIsh, nOrb, nOSqT, nSsh, nSym
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -121,23 +123,23 @@ do ISYM=1,NSYM
     NV = NVEC(IBGRP,ISYM)
     if (NV == 0) exit
     ! Inactive-Inactive
-    call Get_Cholesky_Vectors(Inac,Acti,ISYM,BRABUF,size(BRABUF),NBUF,IB1,IB2)
-    call Accum(Inac,Inac,BRABUF,size(BRABUF),BRABUF,size(BRABUF),ICI,ICI)
+    call Get_Cholesky_Vectors(Inac,Acti,ISYM,BRABUF,size(BRABUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Inac,BRABUF,size(BRABUF,kind=iwp),BRABUF,size(BRABUF,kind=iwp),ICI,ICI)
     ! Inactive-Active
-    call Get_Cholesky_Vectors(Acti,Acti,ISYM,KETBUF,size(KETBUF),NBUF,IB1,IB2)
-    call Accum(Inac,Acti,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICI,ICA)
+    call Get_Cholesky_Vectors(Acti,Acti,ISYM,KETBUF,size(KETBUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Acti,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICI,ICA)
     ! Active-Active
-    call Accum(Acti,Acti,KETBUF,size(KETBUF),KETBUF,size(KETBUF),ICA,ICA)
+    call Accum(Acti,Acti,KETBUF,size(KETBUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICA,ICA)
     ! Inactive-Virtual
-    call Get_Cholesky_Vectors(Virt,Acti,ISYM,KETBUF,size(KETBUF),NBUF,IB1,IB2)
-    call Accum(Inac,Virt,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICI,ICV)
+    call Get_Cholesky_Vectors(Virt,Acti,ISYM,KETBUF,size(KETBUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Virt,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICI,ICV)
     ! Virtual-Virtual
-    call Accum(Virt,Virt,KETBUF,size(KETBUF),KETBUF,size(KETBUF),ICV,ICV)
+    call Accum(Virt,Virt,KETBUF,size(KETBUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICV,ICV)
     ! Active-Virtual
     ! We could have saved these Cholesky vectors,
     ! but there's joy in repetition
-    call Get_Cholesky_Vectors(Acti,Acti,ISYM,BRABUF,size(BRABUF),NBUF,IB1,IB2)
-    call Accum(Acti,Virt,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICA,ICV)
+    call Get_Cholesky_Vectors(Acti,Acti,ISYM,BRABUF,size(BRABUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Acti,Virt,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICA,ICV)
   end do
 end do
 
@@ -159,14 +161,12 @@ contains
 
 subroutine Accum(bBlock,kBlock,bBuf,nbBuf,kBuf,nkBuf,IB,IK)
 
-  integer(kind=iwp), intent(in) :: bBlock, kBlock, IB(NSYM), IK(NSYM)
-  integer(kind=iwp), intent(in) :: nbBuf, nkBuf
+  integer(kind=iwp), intent(in) :: bBlock, kBlock, nbBuf, nkBuf, IB(NSYM), IK(NSYM)
   real(kind=wp), intent(in) :: bBuf(nbBuf), kBuf(nkBuf)
   integer(kind=iwp) :: B1, bOff(NSYM), BS, BSWCH, I, II, IJ, IJT, J, JA, JJ, K1, kOff(NSYM), KS, KSWCH, NA, NB(NSYM), NK(NSYM), &
                        PQSYM, TUSYM
   logical(kind=iwp) :: diag
   real(kind=wp), pointer, contiguous :: INT2(:,:)
-  real(kind=wp), external :: dDot_
 
   ! NB,NK = number of orbitals in bra/ket (not including NA factor)
   ! bOff,kOff = offset or starting orbital in bra/ket

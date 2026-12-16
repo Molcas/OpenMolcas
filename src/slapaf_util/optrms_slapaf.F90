@@ -46,6 +46,4 @@ else
   RMS = sqrt(RMS/real(nAt,kind=wp))
 end if
 
-return
-
 end subroutine OptRMS_Slapaf

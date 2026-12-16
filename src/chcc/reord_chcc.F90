@@ -976,8 +976,6 @@ if (JoinLkey == 3) then
   end if
 end if
 
-return
-
 92 format(a12,1x,f15.12)
 
 end subroutine Reord_chcc

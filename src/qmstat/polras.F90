@@ -20,7 +20,7 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: iQ_Atoms, iCStart, iTriState, icnum
+integer(kind=iwp), intent(in) :: iCStart, iTriState, icnum, iQ_Atoms
 real(kind=wp), intent(in) :: Dist(nCent,nCent,nTri_Elem(nPart-icnum-1)), DistIm(nCent,nPart-icnum,nCent,nPart-icnum), &
                              FP(3,nPol*nPart), Fil(nPol*nPart,3,nTri_Elem(iQ_Atoms),10), VMat(iTriState), Smat(iTriState), DiFac, &
                              Ract
@@ -88,7 +88,7 @@ do
 
   ! Assemble the Hamiltonian matrix.
 
-  HmatState(:) = HmatSOld+Vmat+VpolMat+SMat
+  HmatState(:) = HmatSOld(:)+Vmat(:)+VpolMat(:)+SMat(:)
   Energy = Half*Energy
 
   ! Diagonalize the bastard. Eigenvalues are sorted and the relevant eigenvalue is added to total energy.
@@ -125,7 +125,5 @@ call mma_deallocate(Gri)
 if (lExtr(6)) call Expectus('RASSI',HmatSOld,Vmat,VpolMat,Smat,STC,nState,lExtr(4),iExtr_Eig,ExpVal)
 
 ! Is it dead? It's terminated!
-
-return
 
 end subroutine PolRas

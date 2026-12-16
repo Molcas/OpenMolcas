@@ -20,8 +20,6 @@ integer(kind=iwp), intent(in) :: q, dimp, dimq, dimr
 real(kind=wp), intent(in) :: a(dimp,dimr), fact
 real(kind=wp), intent(inout) :: b(dimp,dimq,dimr)
 
-b(:,q,:) = b(:,q,:)+fact*a
-
-return
+b(:,q,:) = b(:,q,:)+fact*a(:,:)
 
 end subroutine cct3_add32

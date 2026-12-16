@@ -21,6 +21,4 @@ implicit none
 call touch_cvb('MEM0')
 release(1) = .false.
 
-return
-
 end subroutine change0_cvb

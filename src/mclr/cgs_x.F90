@@ -19,16 +19,14 @@ subroutine CGS_x(nDensC,nConf1,nRoots,iSym,jspin,iter,ipCI,ipDia,ipS1,ipS2,ipST,
 use ipPage, only: ipIn, opOut, W
 use ISRotation, only: DMInvISR, InvSCF, ISR
 use cgs_mod, only: CGSvec, PCGS
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
-
-integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, jspin, iPre(*)
+integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, jspin, ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2, iPre(*)
 integer(kind=iwp), intent(inout) :: iSym, iter
-integer(kind=iwp), intent(in) :: ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2
 real(kind=wp), intent(inout) :: reco, Fancy(*), Kappa(*), dKappa(*), Sigma(*), Temp4(*), Sc1(*), delta, resk, resci, deltak, deltac
 real(kind=wp) :: ralpha, rAlphaC, rAlphaK, rbeta
-real(kind=wp), external :: ddot_
 
 select case (PCGS)
   case (4)

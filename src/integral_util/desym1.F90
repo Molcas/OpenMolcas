@@ -22,7 +22,7 @@ subroutine Desym1(lOper,iCmp,jCmp,iShell,jShell,iAO,jAO,DAO,iBas,jBas,DSO,nDSO,n
 !             October '91                                              *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChTbl
+use Symmetry_Info, only: iChTbl, nIrrep
 use SOAO_Info, only: iAOtSO
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -85,7 +85,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt(' In Desym1: DAO',' ',DAO,iBas*jBas,iCmp*jCmp)
 #endif
-
-return
 
 end subroutine Desym1

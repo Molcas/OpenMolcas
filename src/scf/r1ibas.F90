@@ -57,6 +57,4 @@ call mma_allocate(BType,lthBas,Label='BType')
 Atom(:) = BName(1:lthBas)(1:LenIn)
 BType(:) = BName(1:lthBas)(LenIn+1:LenIn+8)
 
-return
-
 end subroutine R1IBas

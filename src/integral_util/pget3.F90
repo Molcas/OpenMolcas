@@ -108,16 +108,16 @@ do i1=1,iCmp(1)
         nijkl = 0
         do lAOl=0,lBas-1
           lSOl = lSO+lAOl
-          k4 = int(MapPam(4,lSOl))
+          k4 = int(MapPam(4,lSOl),kind=iwp)
           do kAOk=0,kBas-1
             kSOk = kSO+kAOk
-            k3 = int(MapPam(3,kSOk))
+            k3 = int(MapPam(3,kSOk),kind=iwp)
             do jAOj=0,jBas-1
               jSOj = jSO+jAOj
-              k2 = int(MapPam(2,jSOj))
+              k2 = int(MapPam(2,jSOj),kind=iwp)
               do iAOi=0,iBas-1
                 iSOi = iSO+iAOi
-                k1 = int(MapPam(1,iSOi))
+                k1 = int(MapPam(1,iSOi),kind=iwp)
                 nijkl = nijkl+1
 
                 PMax = max(PMax,abs(PAOPam(k1,k2,k3,k4)))
@@ -141,7 +141,5 @@ if (iPAO /= nPAO) then
   call WarningMessage(2,' Error in PGet3!')
   call Abend()
 end if
-
-return
 
 end subroutine PGet3

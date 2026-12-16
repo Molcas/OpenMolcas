@@ -29,6 +29,4 @@ do i=1,N
 end do
 isunit = (i > N)
 
-return
-
 end function isUnit

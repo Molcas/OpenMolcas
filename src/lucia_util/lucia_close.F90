@@ -25,7 +25,7 @@ use Definitions, only: iwp
 
 implicit none
 #ifdef _CUDA_BLAS_
-integer(c_int64_t) :: CudaStatus
+integer(kind=c_int64_t) :: CudaStatus
 #endif
 logical(kind=iwp), external :: is_opened
 

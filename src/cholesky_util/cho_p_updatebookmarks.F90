@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_P_UpdateBookmarks(iRS)
-!
 ! Thomas Bondo Pedersen, August 2012.
 !
 ! Update bookmarks for reduced set (integral pass) iRS:

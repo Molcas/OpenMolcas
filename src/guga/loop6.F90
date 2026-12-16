@@ -158,6 +158,4 @@ else
   if (IWAYKM == 6) ISTOP = 1
 end if
 
-return
-
 end subroutine LOOP6

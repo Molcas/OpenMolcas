@@ -17,9 +17,9 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(c_int), parameter :: XYZABC_Type = 0, Points_Type = 1, RotMat_Type = 2
+integer(kind=c_int), parameter :: XYZABC_Type = 0, Points_Type = 1, RotMat_Type = 2
 integer(kind=iwp) :: nEFP_Coor, nEFP_fragments
-integer(c_int) :: Coor_Type
+integer(kind=c_int) :: Coor_Type
 logical(kind=iwp) :: lEFP
 type(c_ptr) :: efp_instance
 real(kind=wp), allocatable, target :: EFP_COORS(:,:)

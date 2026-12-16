@@ -19,10 +19,11 @@ subroutine StdSewInput(LuRd,ifnr,mdc,iShll,BasisTypes,STDINP,lSTDINP,iErr)
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc, n_dc
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: UnNorm, Do_FckInt
+use Gateway_Info, only: Do_FckInt, UnNorm
 use Gateway_global, only: ExtBasDir
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Angstrom
 use Definitions, only: wp, iwp, u6
@@ -34,13 +35,12 @@ integer(kind=iwp), intent(out) :: BasisTypes(4), iErr
 character(len=180), intent(in) :: STDINP(mxAtom*2)
 integer(kind=iwp) :: i, ib, iend, Indx, iOff, iSh, iSTDINP, itype, jShll, lAng, Last, LenBSL, LuWr, n, nCnt
 character(len=256) :: Basis_lib, Fname
-character(len=180) :: Key, KWord, Line
+character(len=180) :: Key, KWord, Line, Ref(2)
 character(len=80) :: BsLbl
-character(len=180) :: Ref(2)
 character(len=4) :: dbas
-character(len=*), parameter :: DefNm = 'basis_library' !CGGd
-integer(kind=iwp), parameter :: nBuff = 10000
 real(kind=wp), allocatable :: Buffer(:)
+integer(kind=iwp), parameter :: nBuff = 10000
+character(len=*), parameter :: DefNm = 'basis_library' !CGGd
 integer(kind=iwp), external :: iCLast
 
 !                                                                      *
@@ -75,13 +75,13 @@ do
   Key = STDINP(iSTDINP)
   BSLbl = Key(1:80)
   !call UpCase(BSLbl)
-  LenBSL = len(BSLbl)
+  LenBSL = len(BSLbl,kind=iwp)
   Last = iCLast(BSLbl,LenBSL)
-  Indx = index(BSLbl,'/')
+  Indx = index(BSLbl,'/',kind=iwp)
   if (Indx == 0) then
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
-      ib = index(Basis_lib,' ')-1
+      ib = index(Basis_lib,' ',kind=iwp)-1
       if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS',' ')
       Fname = Basis_lib(1:ib)//'/basis_library'
     else
@@ -91,7 +91,7 @@ do
     dbsc(nCnttp)%Bsl = BSLbl
   else
     Fname(1:Last-(Indx+2)+1) = BSLbl(Indx+2:Last)
-    if (Fname == ' ') then
+    if (Fname == '') then
       call WarningMessage(2,' No basis set library specified for;BSLbl='//BSLbl//';Fname='//Fname)
       call Quit_OnUserError()
     end if
@@ -99,14 +99,14 @@ do
     dbsc(nCnttp)%Bsl = BSLbl(1:Indx-1)
   end if
 
-  n = index(dbsc(nCnttp)%Bsl,' ')
+  n = index(dbsc(nCnttp)%Bsl,' ',kind=iwp)
   dbsc(nCnttp)%Bsl(n:n+5) = '.....'
 
   if (Show .and. (nPrint(2) >= 6)) then
     write(LuWr,*)
     write(LuWr,*)
     write(LuWr,'(1X,A,I5,A,A)') 'Basis Set ',nCnttp,' Label: ',BSLbl(1:Indx-1)
-    write(LuWr,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' '))
+    write(LuWr,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' ',kind=iwp))
   end if
 
   jShll = iShll
@@ -119,9 +119,7 @@ do
     if ((BasisTypes(3) == 1) .or. (BasisTypes(3) == 2)) iType = BasisTypes(3)
   else
     if ((BasisTypes(3) == 1) .or. (BasisTypes(3) == 2)) then
-      if (BasisTypes(3) /= iType) then
-        BasisTypes(3) = -1
-      end if
+      if (BasisTypes(3) /= iType) BasisTypes(3) = -1
       iType = BasisTypes(3)
     end if
   end if
@@ -160,7 +158,7 @@ do
   KWord = ''
   KWord(1:Indx-1) = BSLbl(1:Indx-1)
   call UpCase(KWord)
-  if (index(KWord,'6-31G') /= 0) then
+  if (index(KWord,'6-31G',kind=iwp) /= 0) then
     iSh = jShll+3
     if (iSh <= iShll) then
       Shells(iSh)%Transf = .false.
@@ -175,7 +173,7 @@ do
     Line = STDINP(iSTDINP)
     KWord = Line
     call UpCase(KWord)
-    if (KWord(1:4) == 'END ') then
+    if (KWord(1:4) == 'END') then
       if (nCnt == 0) then
         call WarningMessage(2,' Input error, no center specified!')
         call Quit_OnUserError()
@@ -197,10 +195,8 @@ do
       write(LuWr,*) '        MxAtom=',MxAtom
       call Quit_OnUserError()
     end if
-    iend = index(KWord,' ')
-    if (iEnd > LENIN+1) then
-      write(u6,*) 'Warning: the label ',KWord(1:iEnd),' will be truncated to ',LENIN,' characters!'
-    end if
+    iend = index(KWord,' ',kind=iwp)
+    if (iEnd > LENIN+1) write(u6,*) 'Warning: the label ',KWord(1:iEnd),' will be truncated to ',LENIN,' characters!'
     dc(mdc+nCnt)%LblCnt = KWord(1:min(LENIN,iend-1))
     dbas = trim(dc(mdc+nCnt)%LblCnt(1:LENIN))
     call Upcase(dbas)
@@ -212,8 +208,8 @@ do
     iOff = 1+(nCnt-1)*3
     !write(u6,*) line
     read(Line,*)
-    read(Line(6:),*)(Buffer(iOff+i),i=0,2) ! CGGn
-    if (index(KWord,'ANGSTROM') /= 0) then
+    read(Line(6:),*) (Buffer(iOff+i),i=0,2) ! CGGn
+    if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
       do i=0,2
         Buffer(iOff+i) = Buffer(iOff+i)/Angstrom
       end do
@@ -232,7 +228,5 @@ if (S%iAngMx < 0) then
   iErr = 1
   return
 end if
-
-return
 
 end subroutine StdSewInput

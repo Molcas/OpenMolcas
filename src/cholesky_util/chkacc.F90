@@ -235,6 +235,4 @@ if (.not. Skip) then
   end if
 end if
 
-return
-
 end subroutine ChkAcc

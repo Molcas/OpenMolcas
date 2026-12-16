@@ -61,6 +61,4 @@ end if
 !----------------------------------------------------------------------*
 iNuclearChargeFromSymbol = idx
 
-return
-
 end function iNuclearChargeFromSymbol

@@ -37,6 +37,7 @@ subroutine SphCar(Win,nab,nijx,Scrt,nScrt,Coeff1,n1,Tr1,Pr1,Coeff2,n2,Tr2,Pr2,Wo
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -88,7 +89,5 @@ else
 
   call DGeTmO(Scrt,l1*l2,l1*l2,nijx,Wout,nijx)
 end if
-
-return
 
 end subroutine SphCar

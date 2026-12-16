@@ -11,7 +11,8 @@
 
 module abdata
 
-use Definitions, only: wp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -24,12 +25,9 @@ contains
 
 subroutine read_abdata()
 
-  use Definitions, only: iwp
-  use stdalloc, only: mma_allocate
-
   integer(kind=iwp) :: i, k, lu_abdata, maxdeg, ntab1, ntab2
-  character(len=8) :: key
   logical(kind=iwp) :: found_abdata
+  character(len=8) :: key
   character(len=*), parameter :: ABDATA_NAME = 'ABDATA'
   integer(kind=iwp), external :: isFreeUnit
 
@@ -67,13 +65,9 @@ subroutine read_abdata()
 
   close(lu_abdata)
 
-  return
-
 end subroutine read_abdata
 
 subroutine close_abdata()
-
-  use stdalloc, only: mma_deallocate
 
   call mma_deallocate(atab,safe='*')
   call mma_deallocate(btab,safe='*')

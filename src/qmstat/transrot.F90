@@ -23,7 +23,7 @@ real(kind=wp), intent(in) :: Cordst(3,3), Ax, Ay, Az
 integer(kind=iwp), intent(in) :: i
 real(kind=wp), intent(out) :: Rot(3,3), xt, yt, zt
 integer(kind=iwp) :: IFLAG
-real(kind=wp) :: A, ANORM, DELR, DEL(3), TAL, XA(3), XH(3), XO(3)
+real(kind=wp) :: A, ANORM, DEL(3), DELR, TAL, XA(3), XH(3), XO(3)
 
 #include "warnings.h"
 
@@ -36,7 +36,7 @@ XH(3) = CORDST(3,2)-AZ
 XA(1) = CORDST(1,3)-AX
 XA(2) = CORDST(2,3)-AY
 XA(3) = CORDST(3,3)-AZ
-DEL = (XH+XA)*Half-XO
+DEL(:) = (XH(:)+XA(:))*Half-XO(:)
 DELR = DEL(1)**2+DEL(2)**2+DEL(3)**2
 DELR = DELR-1.225449_wp
 !This is a check of the water geometry.
@@ -55,7 +55,7 @@ ZT = XO(3)+0.3_wp/1.107_wp*DEL(3)
 ROT(1,3) = (XO(1)-XT)/0.3_wp
 ROT(2,3) = (XO(2)-YT)/0.3_wp
 ROT(3,3) = (XO(3)-ZT)/0.3_wp
-ROT(:,2) = (XH-XA)/2.86_wp
+ROT(:,2) = (XH(:)-XA(:))/2.86_wp
 ANORM = One/sqrt(ROT(1,3)**2+ROT(2,3)**2+ROT(3,3)**2)
 ROT(:,3) = ROT(:,3)*ANORM
 ANORM = One/sqrt(ROT(1,2)**2+ROT(2,2)**2+ROT(3,2)**2)
@@ -85,7 +85,5 @@ do
   end if
   if (A <= Ten) exit
 end do
-
-return
 
 end subroutine TransRot

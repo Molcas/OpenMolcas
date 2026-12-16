@@ -111,6 +111,4 @@ if ((nv == 3) .or. (nv == 4) .or. (nv == 5)) then
   civb8 => civb4
 end if
 
-return
-
 end subroutine chop4_cvb

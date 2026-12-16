@@ -1,0 +1,251 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+! Tests of SGUGA groups of states in one graph (heads with different
+! numbers of electrons and spins, added and freed one by one) and of the
+! doublet operator a~_p|Psi> (SG_ap_Psi) against the determinant expansions
+! of the CSFs.
+module test_sguga_mod
+
+use fruit, only: assert_equals, assert_true
+use SGUGA, only: CIS, EXS, SG_Check_ap_Psi, SG_CSF_StepVec, SG_Epq_Psi, SG_Free, SG_Free_Group, SG_Init_Group, SG_Init_Light, &
+                 SG_Xpq_Psi, SGS
+use Symmetry_Info, only: Mul
+use Molcas, only: MxLev, MxSym
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+public :: test_group_c1, test_group_sym
+
+! the states (electrons, multiplicity): (4,1), (3,2), (4,3), (3,4)
+integer(kind=iwp), parameter :: nState = 4, StEl(nState) = [4,3,4,3], StSpin(nState) = [1,2,3,4]
+! the group of the states, and the states with the full tables
+integer(kind=iwp), parameter :: iGroup = 1
+logical(kind=iwp), parameter :: Full(nState) = [.true.,.false.,.true.,.false.]
+
+integer(kind=iwp) :: nLev_, nRas_(MxSym,1), nRasEl_(1), NSM_(MxLev), nSym_
+
+contains
+
+subroutine test_group_c1()
+  call run_group(5,1,[1,1,1,1,1])
+end subroutine test_group_c1
+
+subroutine test_group_sym()
+  call run_group(5,2,[1,2,1,2,1])
+end subroutine test_group_sym
+
+!> Add the four states to one group one by one, free the first and add it
+!> again: the CSF order of every state stays the same during its lifetime
+!> (the first state has the order of its graph alone), the CSF counts are
+!> those of the graphs alone, and a~_p, E_pq are right after every rebuild.
+subroutine run_group(nLev,nSym,ISm)
+  integer(kind=iwp), intent(in) :: nLev, nSym, ISm(nLev)
+  integer(kind=iwp) :: iS, nCSF(MxSym,nState), p
+  logical(kind=iwp) :: Active(nState)
+  integer(kind=iwp), allocatable :: Alone1(:), Ref(:,:)
+
+  nLev_ = nLev
+  nSym_ = nSym
+  nRas_(:,:) = 0
+  do p=1,nLev
+    nRas_(ISm(p),1) = nRas_(ISm(p),1)+1
+  end do
+  nRasEl_(1) = 0
+  NSM_(:) = 0
+  NSM_(1:nLev) = ISm(:)
+
+  ! each state alone: its CSF counts, and the CSF order of the first one
+  nCSF(:,:) = 0
+  do iS=1,nState
+    call SG_Init_Light(1,nSym,StEl(iS),StSpin(iS),nRas_,nRasEl_,1,xNLEV=nLev,xNSM=NSM_)
+    nCSF(1:nSym,iS) = CIS(1)%NCSF(1:nSym)
+    if (iS == 1) call Step_Keys(1,Alone1)
+    call SG_Free(1)
+  end do
+
+  call mma_allocate(Ref,size(Alone1)+sum(nCSF),nState,Label='Ref')
+  Ref(:,:) = -1
+  Active(:) = .false.
+  ! add the states one by one
+  do iS=1,nState
+    call Add_State(iS,Ref,Active,nCSF)
+    if (iS == 1) call assert_true(all(Ref(1:size(Alone1),1) == Alone1(:)),'the first state has the order of its graph alone')
+  end do
+  call Check_Ops(Active)
+  ! free the first state, then add it again
+  call SG_Free_Group(1)
+  Active(1) = .false.
+  call Check_Orders(Ref,Active)
+  call Check_Ops(Active)
+  call Add_State(1,Ref,Active,nCSF)
+  call Check_Ops(Active)
+
+  do iS=1,nState
+    call SG_Free_Group(iS)
+  end do
+  call mma_deallocate(Ref)
+  call mma_deallocate(Alone1)
+
+end subroutine run_group
+
+!> Add state iS to the group, check its CSF counts, record its CSF order and
+!> check that those of the other states did not change.
+subroutine Add_State(iS,Ref,Active,nCSF)
+  integer(kind=iwp), intent(in) :: iS, nCSF(MxSym,nState)
+  integer(kind=iwp), intent(inout) :: Ref(:,:)
+  logical(kind=iwp), intent(inout) :: Active(nState)
+  integer(kind=iwp), allocatable :: Keys(:)
+
+  call SG_Init_Group(iS,iGroup,Full(iS),nSym_,StEl(iS),StSpin(iS),nRas_,nRasEl_,1,nLev_,NSM_)
+  call assert_equals(nCSF(1:nSym_,iS),CIS(iS)%NCSF(1:nSym_),nSym_,'CSF counts of a state of the group')
+  call Step_Keys(iS,Keys)
+  Ref(:,iS) = -1
+  Ref(1:size(Keys),iS) = Keys(:)
+  call mma_deallocate(Keys)
+  Active(iS) = .true.
+  call Check_Orders(Ref,Active)
+end subroutine Add_State
+
+!> The CSF orders of the active states are those recorded when they were
+!> added.
+subroutine Check_Orders(Ref,Active)
+  integer(kind=iwp), intent(in) :: Ref(:,:)
+  logical(kind=iwp), intent(in) :: Active(nState)
+  integer(kind=iwp) :: iS
+  integer(kind=iwp), allocatable :: Keys(:)
+  do iS=1,nState
+    if (.not. Active(iS)) cycle
+    call Step_Keys(iS,Keys)
+    call assert_true(all(Ref(1:size(Keys),iS) == Keys(:)),'the CSF order of a state does not change')
+    call mma_deallocate(Keys)
+  end do
+end subroutine Check_Orders
+
+!> The step vectors of all CSFs of state iS (symmetry by symmetry), packed.
+subroutine Step_Keys(iS,Keys)
+  integer(kind=iwp), intent(in) :: iS
+  integer(kind=iwp), allocatable, intent(out) :: Keys(:)
+  integer(kind=iwp) :: I, ISY, k, n, Step(MxLev)
+  call mma_allocate(Keys,sum(CIS(iS)%NCSF(1:nSym_)),Label='Keys')
+  n = 0
+  do ISY=1,nSym_
+    do I=1,CIS(iS)%NCSF(ISY)
+      call SG_CSF_StepVec(SGS(iS),CIS(iS),ISY,I,Step(1:nLev_))
+      n = n+1
+      Keys(n) = ISY
+      do k=1,nLev_
+        Keys(n) = 4*Keys(n)+Step(k)
+      end do
+    end do
+  end do
+end subroutine Step_Keys
+
+!> a~_p and its adjoint between all active pairs (N, S) -> (N-1, S+-1/2),
+!> and E_pq of the states with the full tables (split-graph tables against
+!> the ASTA walk generation), for every level and symmetry.
+subroutine Check_Ops(Active)
+  logical(kind=iwp), intent(in) :: Active(nState)
+  integer(kind=iwp) :: iB, iF, iK, ISY, ISYS, J, nNZ, nNZ_Tot, p, q
+  real(kind=wp) :: dE, Dev, Dev_Max
+  real(kind=wp), allocatable :: C(:), S1(:), S2(:)
+
+  Dev_Max = Zero
+  nNZ_Tot = 0
+  do iK=1,nState
+    do iB=1,nState
+      if ((.not. Active(iK)) .or. (.not. Active(iB))) cycle
+      if ((StEl(iB) /= StEl(iK)-1) .or. (abs(StSpin(iB)-StSpin(iK)) /= 1)) cycle
+      do p=1,nLev_
+        do ISY=1,nSym_
+          ! a~_p: N (iK) -> N-1 (iB), and the adjoint
+          call SG_Check_ap_Psi(iK,iB,p,ISY,.false.,1000,Dev,nNZ)
+          Dev_Max = max(Dev_Max,Dev)
+          nNZ_Tot = nNZ_Tot+nNZ
+          call SG_Check_ap_Psi(iB,iK,p,ISY,.true.,1000,Dev,nNZ)
+          Dev_Max = max(Dev_Max,Dev)
+          nNZ_Tot = nNZ_Tot+nNZ
+        end do
+      end do
+    end do
+  end do
+  call assert_true(Dev_Max < 1.0e-12_wp,'SG_ap_Psi agrees with the determinant expansions')
+  call assert_true(nNZ_Tot > 0,'nonzero a~_p elements were tested')
+  write(u6,'(a,i0,a,es9.2)') ' a~_p: ',nNZ_Tot,' nonzero elements, largest deviation ',Dev_Max
+
+  do iF=1,nState
+    if ((.not. Active(iF)) .or. (.not. Full(iF))) cycle
+    dE = Zero
+    do ISY=1,nSym_
+      if (CIS(iF)%NCSF(ISY) == 0) cycle
+      call mma_allocate(C,CIS(iF)%NCSF(ISY),Label='C')
+      do J=1,size(C)
+        C(J) = sin(real(7*J+3*ISY,kind=wp))
+      end do
+      do p=1,nLev_
+        do q=1,nLev_
+          ISYS = Mul(Mul(SGS(iF)%ISm(p),SGS(iF)%ISm(q)),ISY)
+          if (CIS(iF)%NCSF(ISYS) == 0) cycle
+          call mma_allocate(S1,CIS(iF)%NCSF(ISYS),Label='S1')
+          call mma_allocate(S2,CIS(iF)%NCSF(ISYS),Label='S2')
+          S1(:) = Zero
+          call SG_Xpq_Psi(iF,p,q,One,ISY,C,S1,.false.)
+          S2(:) = Zero
+          call SG_Epq_Psi(SGS(iF),CIS(iF),EXS(iF),p,q,One,ISY,C,S2)
+          dE = max(dE,maxval(abs(S1-S2)))
+          call mma_deallocate(S1)
+          call mma_deallocate(S2)
+        end do
+      end do
+      call mma_deallocate(C)
+    end do
+    call assert_true(dE < 1.0e-12_wp,'E_pq from the tables of a state of the group')
+    write(u6,'(a,i0,a,es9.2)') ' E_pq of state ',iF,' (full tables): largest deviation ',dE
+  end do
+end subroutine Check_Ops
+
+end module test_sguga_mod
+
+program test_sguga
+
+use fruit, only: fruit_finalize, fruit_summary, get_failed_count, init_fruit, run_test_case
+use Definitions, only: iwp
+
+implicit none
+integer(kind=iwp) :: n_failed
+
+call init_fruit()
+call inimem()
+! with LINALG=Runtime the BLAS/LAPACK routines are bound here (start() does this in programs)
+call Init_LinAlg()
+
+call test_driver()
+
+call fruit_summary()
+call fruit_finalize()
+call get_failed_count(n_failed)
+if (n_failed /= 0) error stop
+
+contains
+
+subroutine test_driver()
+  use test_sguga_mod, only: test_group_c1, test_group_sym
+  call run_test_case(test_group_c1,'test_group_c1')
+  call run_test_case(test_group_sym,'test_group_sym')
+end subroutine test_driver
+
+end program test_sguga

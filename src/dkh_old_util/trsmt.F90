@@ -12,13 +12,14 @@
 subroutine TRSMT(A,B,C,N,H,W)
 ! B*A*BT
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(in) :: A(N*(N+1)/2), B(N,N)
-real(kind=wp), intent(out) :: C(N*(N+1)/2), H(N,N), W(N,N)
+real(kind=wp), intent(in) :: A(nTri_Elem(N)), B(N,N)
+real(kind=wp), intent(out) :: C(nTri_Elem(N)), H(N,N), W(N,N)
 integer(kind=iwp) :: I, IJ, J, K, L
 
 IJ = 0
@@ -48,7 +49,5 @@ do I=1,N
     end do
   end do
 end do
-
-return
 
 end subroutine TRSMT

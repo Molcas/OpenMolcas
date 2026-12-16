@@ -17,18 +17,19 @@ subroutine PtDipo(H0,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nBas, nSym, ComStk, ComVal
+use FFPT_Global, only: ComStk, ComVal, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
+use BLAS_wrappers, only: daxpy_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(inout) :: H0(nSize), Temp(nTemp)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-logical(kind=iwp) :: Exec
-integer(kind=iwp) :: idum(1), iCmp, iComp, iOpt1, iOpt2, iRc, iSyLbl, nInts
+integer(kind=iwp) :: iCmp, iComp, idum(1), iOpt1, iOpt2, iRc, iSyLbl, nInts
 real(kind=wp) :: Alpha
+logical(kind=iwp) :: Exec
+character(len=20) :: PriLbl
+character(len=8) :: Label
 logical(kind=iwp), parameter :: Debug = .false.
 
 !----------------------------------------------------------------------*
@@ -42,9 +43,7 @@ Exec = .false.
 Exec = Exec .or. ComStk(2,1,1,1)
 Exec = Exec .or. ComStk(2,1,1,2)
 Exec = Exec .or. ComStk(2,1,1,3)
-if (.not. Exec) then
-  return
-end if
+if (.not. Exec) return
 
 !----------------------------------------------------------------------*
 !     Loop over all components and add contributions to the            *
@@ -68,7 +67,7 @@ do iComp=1,3
     call CmpInt(Temp,nInts,nBas,nSym,iSyLbl)
     if (Debug) then
       write(u6,'(6X,A,F8.6)') 'weight =',Alpha
-      PriLbl = 'MltPl  1; Comp =    '
+      PriLbl = 'MltPl  1; Comp ='
       write(PriLbl(19:20),'(I2)') iComp
       call PrDiOp(PriLbl,nSym,nBas,Temp)
       write(u6,*) 'Nuclear contribution=',Temp(nInts+4)
@@ -81,8 +80,6 @@ end do
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

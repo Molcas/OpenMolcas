@@ -493,6 +493,4 @@ do jj=low,n
   end do
 end do
 
-return
-
 end subroutine hqr2

@@ -96,7 +96,7 @@ end do
 write(u6,*)
 write(u6,'(6X,A)') 'Cartesian coordinates in angstrom:'
 write(u6,'(6X,A)') '-----------------------------------------------------'
-write(u6,'(6X,A)') 'No.  Label        X            Y            Z        '
+write(u6,'(6X,A)') 'No.  Label        X            Y            Z'
 write(u6,'(6X,A)') '-----------------------------------------------------'
 do iAt=1,iAll_Atom
   write(u6,'(4X,I4,3X,A,2X,3F13.8)') iAt,AtomLbl(iAt),Angstrom*W1(:,iAt)
@@ -109,6 +109,5 @@ call mma_deallocate(W1)
 !----------------------------------------------------------------------*
 ! Normal exit                                                          *
 !----------------------------------------------------------------------*
-return
 
 end subroutine PrCoor

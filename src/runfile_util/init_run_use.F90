@@ -21,6 +21,4 @@ i_run_DS_used(:) = 0
 i_run_IA_used(:) = 0
 i_run_IS_used(:) = 0
 
-return
-
 end subroutine init_run_use

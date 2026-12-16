@@ -22,6 +22,7 @@ use k2_arrays, only: DeDe, ipDijS
 use nq_Grid, only: Dens_AO, dRho_dR, GradRho, Grid_AO, iBfn_Index, kAO, Lapl, List_G, Rho, TabAO, TabAO_Short, Tau
 use nq_Info, only: Functional_type, GGA_Type, LDA_Type, meta_GGA_Type1, meta_GGA_Type2
 use Index_Functions, only: iTri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half
 use Definitions, only: wp, iwp, u6
@@ -39,20 +40,20 @@ integer(kind=iwp) :: Dum1, Dum2, Dum3, i1, i2, i_R, iAO, iBas, iBas_Eff, iBfn, i
 integer(kind=iwp) :: nGrad_Eff
 #endif
 real(kind=wp) :: DAij, Factor
-integer(kind=iwp), parameter :: Index_d2(3,3) = reshape([5,6,7,6,8,9,7,9,10],[3,3]), &
-                                Index_d3(3,3) = reshape([11,14,16,12,17,19,13,18,20],[3,3])
 integer(kind=iwp), allocatable :: Ind_Grd(:,:)
-integer(kind=iwp), parameter :: SCF = 1
+integer(kind=iwp), parameter :: Index_d2(3,3) = reshape([5,6,7,6,8,9,7,9,10],[3,3]), &
+                                Index_d3(3,3) = reshape([11,14,16,12,17,19,13,18,20],[3,3]), &
+                                SCF = 1
 integer(kind=iwp), external :: NrOpr
 
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nD = size(Dens_AO,3)
-nAO = size(Dens_AO,1)
+nD = size(Dens_AO,3,kind=iwp)
+nAO = size(Dens_AO,1,kind=iwp)
 Dens_AO(:,:,:) = Zero
-mAO = size(TabAO,1)
-mGrid = size(TabAO,2)
+mAO = size(TabAO,1,kind=iwp)
+mGrid = size(TabAO,2,kind=iwp)
 
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
@@ -76,7 +77,7 @@ if (Do_Grad) then
   Ind_Grd(:,:) = 0
 end if
 
-nBfn = size(iBfn_Index,2)
+nBfn = size(iBfn_Index,2,kind=iwp)
 if (nBfn /= nAO) then
   write(u6,*) 'mk_Rho: internal error!'
   call Abend()
@@ -153,7 +154,7 @@ write(u6,*) ' Sparsity analysis of D(i,j)'
 write(u6,*) ' Threshold: ',Thr
 write(u6,*) ' Grid size: ',mGrid
 write(u6,*) ' Dimension: ',n,' x ',n
-n = size(Dens_AO,1)
+n = size(Dens_AO,1,kind=iwp)
 n2 = n**2
 do iD=1,nD
   m = 0
@@ -541,7 +542,7 @@ write(u6,*) 'Rho Sparsity in %: ',100.0_wp*real(n,kind=wp)/real(mGrid,kind=wp)
 !***********************************************************************
 !                                                                      *
 !      Scale Tau to compy with the Libxc definition.
-!
+
 if (allocated(Tau)) Tau(:,1:mGrid) = Half*Tau(:,1:mGrid)
 !                                                                      *
 !***********************************************************************
@@ -553,8 +554,8 @@ do iD=1,nD
   call RecPrt('Grid_AO',' ',Grid_AO(:,:,:,iD),mAO*mGrid,nAO)
 end do
 if (Do_Grad) then
-  nGrad_Eff = size(dRho_dR,3)
-  call RecPrt('dRho_dR_LDA: dRho_dR',' ',dRho_dR,size(dRho_dR,1)*mGrid,nGrad_Eff)
+  nGrad_Eff = size(dRho_dR,3,kind=iwp)
+  call RecPrt('dRho_dR_LDA: dRho_dR',' ',dRho_dR,size(dRho_dR,1,kind=iwp)*mGrid,nGrad_Eff)
 end if
 #endif
 !                                                                      *
@@ -562,7 +563,5 @@ end if
 !***********************************************************************
 !                                                                      *
 call mma_deAllocate(Ind_Grd,safe='*')
-
-return
 
 end subroutine Mk_Rho

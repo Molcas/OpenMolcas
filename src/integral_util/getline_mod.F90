@@ -18,8 +18,8 @@ private
 
 integer(kind=iwp), parameter :: Len_Line = 180, mxn = Len_Line/2+1
 integer(kind=iwp) :: iend(mxn), igetline, istrt(mxn), myunit, ncol
-character(len=Len_Line) :: Line
 logical(kind=iwp) :: Quit_On_Error
+character(len=Len_Line) :: Line
 
 public :: iend, igetline, istrt, Line, myunit, ncol, Quit_On_Error
 

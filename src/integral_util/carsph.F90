@@ -29,6 +29,7 @@ subroutine CarSph(Win,nab,nijx,Scrt,nScrt,Coeff1,n1,Tr1,Pr1,Coeff2,n2,Tr2,Pr2,Wo
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -36,9 +37,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nab, nijx, nScrt, n1, n2, mab
 real(kind=wp), intent(in) :: Win(nab*nijx), Coeff1(nTri_Elem1(n1),nTri_Elem1(n1)), Coeff2(nTri_Elem1(n2),nTri_Elem1(n2))
 real(kind=wp), intent(inout) :: Scrt(nScrt)
+logical(kind=iwp), intent(in) :: Tr1, Pr1, Tr2, Pr2
 real(kind=wp), intent(out) :: Wout(mab*nijx)
-logical(kind=iwp) :: Tr1, Pr1, Tr2, Pr2
-integer(kind=iwp) :: l1, l2, k1, k2
+integer(kind=iwp) :: k1, k2, l1, l2
 
 l1 = nTri_Elem1(n1)
 k1 = l1
@@ -78,7 +79,5 @@ else
   call DGeTmO(Scrt,k1*l2,k1*l2,nijx,Wout,nijx)
 
 end if
-
-return
 
 end subroutine CarSph

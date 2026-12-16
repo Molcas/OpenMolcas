@@ -81,6 +81,4 @@ end do
 
 Error = .true.
 
-return
-
 end subroutine SlvEqs

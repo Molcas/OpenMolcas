@@ -19,9 +19,9 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: unt, length
+character(len=128), intent(in) :: line
 logical(kind=iwp), intent(in) :: isBinLuscus
-character(len=128) :: line
-integer(kind=iwp) :: ll, li
+integer(kind=iwp) :: li, ll
 interface
   subroutine prt_lusc(lid,line,len_,isBin) bind(C,name='prt_lusc_')
     use, intrinsic :: iso_c_binding, only: c_char
@@ -43,7 +43,5 @@ else
     write(unt,'(A)') line(1:length)
   end if
 end if
-
-return
 
 end subroutine PrintLine

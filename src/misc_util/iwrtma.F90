@@ -29,8 +29,6 @@ do I=1,NROW
   write(u6,1110) IMAT(I,1:NCOL)
 end do
 
-return
-
 1110 format(/,1X,8I10,/,(1X,8I10))
 
 end subroutine IWRTMA

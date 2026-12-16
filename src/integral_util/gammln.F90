@@ -67,6 +67,4 @@ do j=1,n-1
 end do
 gammln = tmp+log(stp*ser/x)
 
-return
-
 end function gammln

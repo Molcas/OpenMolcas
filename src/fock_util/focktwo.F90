@@ -21,8 +21,10 @@
 !--------------------------------------------*
 subroutine FOCKTWO(NSYM,NBAS,NFRO,KEEP,W_DLT,W_DSQ,W_FLT,nFlt,W_FSQ,LBUF,X1,X2,ExFac)
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use Data_Structures, only: Allocate_DT, DSBA_Type, Deallocate_DT
+use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: daxpy_, ddot_, dgemv_
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -37,7 +39,6 @@ integer(kind=iwp) :: IB, IJ, IJB, IJS, IK, IOPT, IP, IPQ, IRC, IS, ISX, ISYM, JB
                      LSMAX, NB, NFI, NFJ, NFK, NFL, NPQ
 real(kind=wp) :: TEMP
 type(DSBA_Type) :: DLT, DSQ, FLT, FSQ
-real(kind=wp), external :: DDOT_
 
 !***********************************************************************
 !
@@ -72,7 +73,7 @@ do IS=1,NSYM
     NFJ = NFRO(JS)
     IJS = MUL(IS,JS)
     IJB = IB*JB
-    if (IS == JS) IJB = (IB*(IB+1))/2
+    if (IS == JS) IJB = nTri_Elem(IB)
     do KS=1,IS
       KB = NBAS(KS)
       KK = KEEP(KS)
@@ -85,7 +86,7 @@ do IS=1,NSYM
       LK = KEEP(LS)
       NFL = NFRO(LS)
       KLB = KB*LB
-      if (KS == LS) KLB = (KB*(KB+1))/2
+      if (KS == LS) KLB = nTri_Elem(KB)
       ! INTEGRAL BLOCK EXCLUDED BY SETTING KEEP PARAMETERS?
       if ((IK+JK+KK+LK) /= 0) cycle
       ! NO FROZEN ORBITALS?
@@ -118,9 +119,7 @@ do IS=1,NSYM
             FLT%SB(IS)%A1(LPQ) = FLT%SB(IS)%A1(LPQ)+TEMP
             call SQUARE(X1(ISX),X2(1),1,KB,LB)
             call DGEMV_('N',KB,LB,-Half*ExFac,X2(1),KB,DSQ%SB(IS)%A2(1:,IP),1,One,FSQ%SB(IS)%A2(1:,JQ),1)
-            if (IP /= JQ) then
-              call DGEMV_('N',KB,LB,-Half*ExFac,X2(1),KB,DSQ%SB(IS)%A2(1:,JQ),1,One,FSQ%SB(IS)%A2(1:,IP),1)
-            end if
+            if (IP /= JQ) call DGEMV_('N',KB,LB,-Half*ExFac,X2(1),KB,DSQ%SB(IS)%A2(1:,JQ),1,One,FSQ%SB(IS)%A2(1:,IP),1)
           end do
         end do
       else if ((IS == JS) .and. (IS /= KS)) then
@@ -169,12 +168,8 @@ do IS=1,NSYM
               IPQ = 1
             end if
             ISX = (IPQ-1)*KLB+1
-            if (NFI /= 0) then
-              call DGEMV_('N',LB,KB,-Half*ExFac,X1(ISX),LB,DSQ%SB(IS)%A2(1:,IP),1,One,FSQ%SB(JS)%A2(1:,JQ),1)
-            end if
-            if (NFJ /= 0) then
-              call DGEMV_('T',LB,KB,-Half*ExFac,X1(ISX),LB,DSQ%SB(JS)%A2(1:,JQ),1,One,FSQ%SB(IS)%A2(1:,IP),1)
-            end if
+            if (NFI /= 0) call DGEMV_('N',LB,KB,-Half*ExFac,X1(ISX),LB,DSQ%SB(IS)%A2(1:,IP),1,One,FSQ%SB(JS)%A2(1:,JQ),1)
+            if (NFJ /= 0) call DGEMV_('T',LB,KB,-Half*ExFac,X1(ISX),LB,DSQ%SB(JS)%A2(1:,JQ),1,One,FSQ%SB(IS)%A2(1:,IP),1)
           end do
         end do
       end if
@@ -185,9 +180,10 @@ end do
 ! Accumulate the contributions
 do ISYM=1,NSYM
   NB = NBAS(ISYM)
+  IJ = 0
   do IB=1,NB
     do JB=1,IB
-      IJ = IB*(IB-1)/2+JB
+      IJ = IJ+1
       FLT%SB(ISYM)%A1(IJ) = FLT%SB(ISYM)%A1(IJ)+FSQ%SB(ISYM)%A2(IB,JB)
     end do
   end do
@@ -209,8 +205,6 @@ call Deallocate_DT(FSQ)
 call Deallocate_DT(DSQ)
 call Deallocate_DT(FLT)
 call Deallocate_DT(DLT)
-
-return
 
 contains
 

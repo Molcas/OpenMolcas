@@ -18,10 +18,10 @@ use Symmetry_Info, only: nIrrep
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: i, j, nSD, iSD4(0:nSD,4)
+integer(kind=iwp), intent(in) :: nSD, iSD4(0:nSD,4), i, j
 integer(kind=iwp) :: i1, i2, i3, iBasAO, iBasi, iBasn, iBsInc, iCmpi, ii1, ii2, ii3, iPrimi, iShell, j1, j2, j3, jBasAO, jBasj, &
                      jBasn, jBsInc, jCmpj, jj1, jj2, jj3, jPrimj, jShell
-integer(kind=iwp), pointer :: ipDD_ij, ipD_ij, mDCR_ij, mD_ij
+integer(kind=iwp), pointer :: ipD_ij, ipDD_ij, mD_ij, mDCR_ij
 
 iCmpi = iSD4(2,i)
 iBasi = iSD4(3,i)
@@ -117,7 +117,5 @@ if (mDCR_ij /= 0) then
   end if
 end if
 mD_ij = (ii3*jj3+1)*iCmpi*jCmpj+iPrimi*jPrimj+1
-
-return
 
 end subroutine Picky

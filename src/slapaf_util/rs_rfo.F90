@@ -30,6 +30,7 @@ subroutine RS_RFO(H,g,nInter,dq,UpMeth,dqHdq,StepMax,Step_Trunc,Thr_RS)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -44,12 +45,11 @@ character, intent(out) :: Step_Trunc
 integer(kind=iwp) :: i, ij, iRoot, iStatus, Iter, IterMx, iVal, j, NumVal
 real(kind=wp) :: A_RFO, A_RFO_long, A_RFO_short, Dist, dqdq, dqdq_long, dqdq_short, EigVal, Fact, VV, ZZ
 logical(kind=iwp) :: Iterate, Restart
-real(kind=wp), allocatable :: Matrix(:), Val(:), Vec(:,:), Tmp(:)
+real(kind=wp), allocatable :: Matrix(:), Tmp(:), Val(:), Vec(:,:)
 #define _CHECK_UPDATE_
 #ifdef _CHECK_UPDATE_
 real(kind=wp), parameter :: Thr_Check = 1.0e2_wp
 #endif
-real(kind=wp), external :: DDot_
 
 UpMeth = 'RS-RFO'
 !#define _DEBUGPRINT_
@@ -277,7 +277,5 @@ call mma_deallocate(Matrix)
 !write(u6,*) 'StepMax=',StepMax,StepMax**2
 !write(u6,*) 'StepMax-dqdq=',StepMax-dqdq
 !write(u6,*) dqdq < StepMax
-
-return
 
 end subroutine RS_RFO

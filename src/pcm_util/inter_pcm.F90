@@ -57,6 +57,4 @@ do
   end if
 end do
 
-return
-
 end subroutine Inter_PCM

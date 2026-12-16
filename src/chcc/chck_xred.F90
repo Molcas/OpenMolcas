@@ -20,7 +20,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: dimbe, addbe, dimga, addga
 real(kind=wp), intent(in) :: X(dimbe,no,dimga,no)
-integer(kind=iwp) :: a, be, bad, ga, i, j, u, v
+integer(kind=iwp) :: a, bad, be, ga, i, j, u, v
 real(kind=wp) :: s, s1
 
 bad = 0
@@ -96,7 +96,5 @@ do v=1,no
 end do
 
 write(u6,*) ' Chck X :',bad
-
-return
 
 end subroutine Chck_Xred

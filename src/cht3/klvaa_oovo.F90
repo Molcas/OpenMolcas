@@ -191,8 +191,8 @@ do A1=1,NUAB(ISP),vblock
   call mma_deallocate(t2_exp)
   !mp
 end do     ! A1
-  !mp write(u6,*) 'cast 1 ok'
-  !mpn
+!mp write(u6,*) 'cast 1 ok'
+!mpn
 
 IS2 = 3-ISP
 ! lmat
@@ -383,9 +383,7 @@ do nga=1,nug
     end do             ! a1
     !!write(u6,'(A,4I5,4x,5ES15.8)') 'block-m: a1,b1,IAS,ddot',a1,b1,ias,maxdim2,ddot_(nnoab(isp)*maxdim2,G(IX),1,G(IX),1), &
     !!                               (G(I),I=IX,IX+3)
-    if (maxdim2 == 0) then
-      maxdim2 = 1
-    end if
+    if (maxdim2 == 0) maxdim2 = 1
     !mp call multi_wridir(G(IX),nnoab(isp)*maxdim2,LU,IAS,last)
     !mp
     !mpn do jjj=1,nnoab(isp)*maxdim2
@@ -599,7 +597,5 @@ if (printkey > 1) write(u6,*) 'VVOO integrals regenerated from MOLCAS'
 !mpn
 call xflush(u6)
 !!stop
-
-return
 
 end subroutine klvaa_oovo

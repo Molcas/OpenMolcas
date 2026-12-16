@@ -11,6 +11,7 @@
 
 subroutine gugaci(ireturn)
 
+use Index_Functions, only: nTri_Elem
 use gugaci_global, only: iw_downwei, iw_sta, lenvec, logic_calpro, logic_grad, LuCiDia, max_node, max_orb, max_vector, mroot, &
                          nci_dim, nci_h0, norb_all, vcm, vector1, vector2
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -44,8 +45,8 @@ call ext_downwalk()       ! add by wyb 01.9.5
 call active_drt()         ! add by wyb 01.9.5
 call value_of_pl_in_dbl()
 
-nc0 = norb_all*(norb_all+1)/2
-nc1 = nc0*(nc0+1)/2
+nc0 = nTri_Elem(norb_all)
+nc1 = nTri_Elem(nc0)
 if (nc1 > 2*max_vector) then
   write(u6,*) 'Not enough space to store MO integrals! number of orbitals should be less than ',max_orb
 # ifndef MOLPRO
@@ -101,15 +102,15 @@ call allocate_vplp_memory()
 call allocate_int_memory()
 
 nc = nci_h0 !iw_sta(2,1)
-nc1 = nc*(nc+1)/2
+nc1 = nTri_Elem(nc)
 
 call mma_allocate(vcm,mroot*nci_h0,label='vcm')
 if (nc1 <= lenvec) then
   call mma_allocate(vector2,lenvec,label='vector2')
 else
   call mma_deallocate(vector1)
-  call mma_allocate(vector1,nc*(nc+1)/2,label='vector1')
-  call mma_allocate(vector2,nc*(nc+1)/2,label='vector2')
+  call mma_allocate(vector1,nTri_Elem(nc),label='vector1')
+  call mma_allocate(vector2,nTri_Elem(nc),label='vector2')
   vector1(:) = Zero
   call read_ml(Lucidia,vector1,nci_dim,1)
 end if
@@ -159,8 +160,8 @@ if (logic_calpro) then
   logic_grad = .true.
   call memdengrad_alloc()
 
-  nc0 = norb_all*(norb_all+1)/2
-  nc1 = nc0*(nc0+1)/2
+  nc0 = nTri_Elem(norb_all)
+  nc1 = nTri_Elem(nc0)
   call mma_allocate(vector1,nci_dim,label='vector1')
   call mma_allocate(vector2,nc1,label='vector2')
   vector1(:) = Zero
@@ -185,8 +186,6 @@ call mem_intinnindex_dealloc()
 call gugafinalize()
 
 ireturn = 0
-
-return
 
 910 format(/,1x,'end of ci energy calculation, takes ',f10.2,1x,'seconds'/)
 

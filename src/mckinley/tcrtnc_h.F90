@@ -29,6 +29,7 @@ subroutine Tcrtnc_h(Coef1,n1,m1,Coef2,n2,m2,Coef3,n3,m3,Coef4,n4,m4,ACInt,mabcd,
 !***********************************************************************
 
 use Molcas, only: lCache
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6

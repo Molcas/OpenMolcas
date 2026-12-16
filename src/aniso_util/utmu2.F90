@@ -12,6 +12,7 @@
 subroutine utmu2(exch,n,z,m)
 ! the same as utmu, except being that the input m is being transformed.
 
+use BLAS_wrappers, only: dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne
 use Definitions, only: wp, iwp, u6
@@ -23,7 +24,6 @@ complex(kind=wp), intent(inout) :: m(3,exch,exch)
 integer(kind=iwp) :: i, i1, j, j1, l
 real(kind=wp) :: r1, r2
 complex(kind=wp), allocatable :: mtmp(:,:,:), tmp(:,:), tmp2(:,:)
-real(kind=wp), external :: dznrm2_
 
 if ((n <= 0) .or. (exch <= 0)) then
   write(u6,'(a)') 'in utmu2:   exch or n<=0 !!!'
@@ -123,7 +123,5 @@ call mma_deallocate(tmp2)
 write(u6,*) 'at the end of utmu2'
 call prmom('utmu2, moment',m,n)
 #endif
-
-return
 
 end subroutine utmu2

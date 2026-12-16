@@ -50,6 +50,4 @@ do iTs=1,nTs
   Der1(iTs) = -dN_Its/Tessera(4,iTs)-Der_1
 end do
 
-return
-
 end subroutine Der_Norm

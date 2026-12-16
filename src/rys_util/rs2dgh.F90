@@ -1190,6 +1190,4 @@ ng(1) = nx
 ng(2) = ny
 ng(3) = nz
 
-return
-
 end subroutine Rs2Dgh

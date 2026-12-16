@@ -19,6 +19,4 @@ implicit none
 call mma_deallocate(ipOffD)
 call mma_deallocate(DeDe)
 
-return
-
 end subroutine Free_DeDe_Funi

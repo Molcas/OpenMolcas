@@ -47,7 +47,7 @@ implicit none
 real(kind=wp), intent(inout) :: cvb(nvb), cvbdet(ndetvb)
 integer(kind=iwp) :: idetvb_add, ifrag, ioffs_cvb, ioffs_cvbdet, kbs
 
-kbs = nint(aikcof(0))
+kbs = nint(aikcof(0),kind=iwp)
 if (kbs /= kbasiscvb) then
   call mkbiks_cvb()
   kbs = kbasiscvb
@@ -62,7 +62,5 @@ do ifrag=1,nfrag
   ioffs_cvb = ioffs_cvb+nvb_fr(ifrag)
   ioffs_cvbdet = ioffs_cvbdet+ndetvb_fr(ifrag)
 end do
-
-return
 
 end subroutine str2vbg_cvb

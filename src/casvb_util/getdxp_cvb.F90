@@ -24,6 +24,4 @@ real(kind=wp), intent(in) :: gradp(npr), heigval(npr), alfa
 dxp(1:nnegeig) = -gradp(1:nnegeig)/(heigval(1:nnegeig)-alfa)
 dxp(nnegeig+1:) = -gradp(nnegeig+1:)/(heigval(nnegeig+1:)+alfa)
 
-return
-
 end subroutine getdxp_cvb

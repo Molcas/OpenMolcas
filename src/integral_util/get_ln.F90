@@ -25,6 +25,4 @@ if (Quit_On_Error) then
   call Quit_OnUserError()
 end if
 
-return
-
 end function get_ln

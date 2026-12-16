@@ -75,6 +75,4 @@ call mma_deallocate(D1ao)
 call mma_deallocate(FactOp)
 call mma_deallocate(lOper)
 
-return
-
 end subroutine Mlt_PCM

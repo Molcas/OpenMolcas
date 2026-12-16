@@ -12,6 +12,7 @@
 subroutine ZEEM_SA(N,H,dX,dY,dZ,W,M,sM,S,zJ,WM,ZM,DBG,RWORK,HZEE,WORK,W_c)
 
 use Index_Functions, only: iTri, nTri_Elem
+use LAPACK_wrappers, only: zhpev_
 use Constants, only: Zero, cZero, cOne, cm_s, hPlanck, mBohr
 use Definitions, only: wp, iwp, u6
 
@@ -110,7 +111,5 @@ if (DBG) then
     write(u6,'(A,i3,A,F20.13,A,i2,A,99(2F16.10,1x))') 'WM(',i,')=',WM(i)!,' ZM(j,',i,'):',(ZM(j,i),j=1,N)
   end do
 end if
-
-return
 
 end subroutine ZEEM_SA

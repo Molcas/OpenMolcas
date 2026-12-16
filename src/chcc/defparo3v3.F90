@@ -33,13 +33,13 @@ rdim = real(nv,kind=wp)/real(NvGrp,kind=wp)
 do i=1,NvGrp
 
   if (i == 1) then
-    Up(i) = int(rdim*i)
+    Up(i) = int(rdim*i,kind=iwp)
     Low(i) = 1
   else if (i == NvGrp) then
     Up(i) = nv
     Low(i) = Up(i-1)+1
   else
-    Up(i) = int(rdim*i)
+    Up(i) = int(rdim*i,kind=iwp)
     Low(i) = Up(i-1)+1
   end if
 
@@ -73,7 +73,5 @@ do i=1,MaxGrp
   call DefParo3v3Hlp2(i,'L1vc',L1Name(i))
   call DefParo3v3Hlp2(i,'I1in',I1Name(i))
 end do
-
-return
 
 end subroutine DefParo3v3

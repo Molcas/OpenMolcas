@@ -157,6 +157,4 @@ end if
 
 loopcntr_iterate_cvb = (ioptim <= noptim)
 
-return
-
 end function loopcntr_iterate_cvb

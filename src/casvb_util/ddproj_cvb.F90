@@ -26,6 +26,4 @@ if (.not. ((imethod == 4) .or. (imethod == 12))) call orthcvb_cvb(c,nparm1)
 ioffs = nparm1-nprvb+1
 call symtrizcvb_cvb(c(ioffs))
 
-return
-
 end subroutine ddproj_cvb

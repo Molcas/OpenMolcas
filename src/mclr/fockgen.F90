@@ -27,11 +27,11 @@ subroutine FockGen(d_0,rDens1,rdens2,Fock,FockOut,idSym)
 use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Cho_MCLR_Fock, only: MCLR_FockAct_LK
 use MCLR_Data, only: CMO, FIMO, ipCM, ipMat, isNAC, nA, nDens, nNA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: LuAChoVec, nBas, NewCho, nOrb
 use PCM_grad, only: do_RF, DSCFMO, iStpPCM, PCMPT2MO, PCMSCFMO, PCMSSMO, PT2_solv
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
@@ -43,8 +43,8 @@ integer(kind=iwp), intent(in) :: idSym
 integer(kind=iwp) :: iA, iAA, iAsh, iB, iij, ijS, ikl, iOff, iOff2, iOff3, ip1, ip2, ipF, ipGx, ipM, ipS, iS, iSym, jA, jAA, jAsh, &
                      jS, jSym, kA, kAsh, kS, lAsh, lS, n1, n2, nAG2, nG2
 real(kind=wp) :: rd
-type(DSBA_type) :: CVa
-real(kind=wp), allocatable :: G2x(:), MO(:), Scr(:), Scr1(:,:)
+type(DSBA_type) :: CVa, DAs, WCMO, WFock
+real(kind=wp), allocatable :: G2x(:), MO(:), Scr(:)
 
 !                                                                      *
 !***********************************************************************
@@ -53,8 +53,6 @@ Fock(:) = Zero
 
 n1 = max(0,maxval(nBas(1:nSym)))
 n2 = n1**2
-
-if (doDMRG) nash(:) = RGras2(:)  ! yma
 
 !                                                                      *
 !***********************************************************************
@@ -187,16 +185,19 @@ else  ! Cho-Fock
     ioff = ioff+(nIsh(iS)+nAsh(iS))*nOrb(iS)
   end do
 
-  call mma_allocate(Scr1,n2,2,Label='Scr1')
-  Scr1(:,:) = Zero
+  ! (Fock is summed over the processes inside)
+  ! (Cho-Fock runs without symmetry, checked in MCLR_FockAct_LK: one block, nna = nAsh(1))
+  call Allocate_DT(DAs,nAsh,nAsh,nSym)
+  DAs%SB(1)%A2(:,:) = rDens1(1:nAsh(1),1:nAsh(1))
+  call Allocate_DT(WCMO,nBas,nBas,nSym,Ref=CMO)
+  call Allocate_DT(WFock,nBas,nBas,nSym,Ref=Fock)
+  call MCLR_FockAct_LK(DAs,CVa,WCMO,G2x,nIsh,nAsh,LuAChoVec,WFock)
 
-  call cho_fock_mclr(rdens1,G2x,Scr1(:,1),Scr1(:,2),Fock,CVa,CMO,nIsh,nAsh,LuAChoVec)
-
-  call mma_deallocate(Scr1)
+  call Deallocate_DT(WFock)
+  call Deallocate_DT(WCMO)
+  call Deallocate_DT(DAs)
   call Deallocate_DT(CVa)
   call mma_deallocate(G2x)
-
-  call GADGOp(Fock,nDens,'+')
 
 end if
 
@@ -283,7 +284,6 @@ end do
 FockOut(:) = Two*FockOut(:)
 if (idSym == 1) call AddGrad2(FockOut,d_0)
 
-if (doDMRG) nash(:) = LRras2(:)  ! yma
 !                                                                      *
 !***********************************************************************
 !                                                                      *

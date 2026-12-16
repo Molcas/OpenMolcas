@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function Cho_P_IndxParentDiag(iQ,iSym)
-!
 ! Purpose: return index in global 1st reduced set of qualified iQ,
 !          sym. iSym.
 

@@ -50,6 +50,7 @@
 
 subroutine OrbRot2(Rot,Cmo,iQ,iOrb,nBas,lMax,nCnC)
 
+use BLAS_wrappers, only: dgemv_, dspr_, dspr2_
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
 
@@ -77,35 +78,35 @@ call dGeMV_('N',3,3,One,Rot,3,Pz,1,Zero,Resz,1)
 
 ! Construct the p-block. Easy since they are linear polynomials in the cartesian R-matrix.
 
-PBlock(:,1) = Resx
-PBlock(:,2) = Resy
-PBlock(:,3) = Resz
+PBlock(:,1) = Resx(:)
+PBlock(:,2) = Resy(:)
+PBlock(:,3) = Resz(:)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_xy.
 
 Dxy(:) = Zero
-call Dspr2('L',3,One,Resx,1,Resy,1,Dxy)
+call Dspr2_('L',3,One,Resx,1,Resy,1,Dxy)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_xz.
 
 Dxz(:) = Zero
-call Dspr2('L',3,One,Resx,1,Resz,1,Dxz)
+call Dspr2_('L',3,One,Resx,1,Resz,1,Dxz)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_yz.
 
 Dyz(:) = Zero
-call Dspr2('L',3,One,Resy,1,Resz,1,Dyz)
+call Dspr2_('L',3,One,Resy,1,Resz,1,Dyz)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_xx-yy.
 
 Dxmin(:) = Zero
-call Dspr('L',3,One,Resx,1,Dxmin)
-call Dspr('L',3,-One,Resy,1,Dxmin)
+call Dspr_('L',3,One,Resx,1,Dxmin)
+call Dspr_('L',3,-One,Resy,1,Dxmin)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_3zz-1.
 
-Dzz(:) = dUnit
-call Dspr('L',3,Three,Resz,1,Dzz)
+Dzz(:) = dUnit(:)
+call Dspr_('L',3,Three,Resz,1,Dzz)
 
 ! Construct the d-block. This requires knowledge of how Molcas
 ! handles d-orbitals, especially their normalization, which is the
@@ -194,7 +195,5 @@ do i=1,iOrb
     end select
   end do
 end do
-
-return
 
 end subroutine OrbRot2

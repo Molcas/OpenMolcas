@@ -16,17 +16,17 @@ subroutine hamdens()
 ! the initial density matrix, which are currently present
 ! in CSF basis
 
-use rhodyn_data, only: alpha, basis, CSF2SO, d, density0, densityt, dipole, dipole_basis, DM0, dysamp_bas, E_SF, &
-                       flag_dyson, flag_so, hamiltonian, HTOT_CSF, initialtime, ipglob, Nstate, SO_CI, tmp, U_CI, U_CI_compl
-use rhodyn_utils, only: transform, dashes
+use rhodyn_data, only: alpha, basis, CSF2SO, d, density0, densityt, dipole, dipole_basis, DM0, dysamp_bas, E_SF, flag_dyson, &
+                       flag_so, hamiltonian, HTOT_CSF, initialtime, ipglob, Nstate, SO_CI, tmp, U_CI, U_CI_compl
+use rhodyn_utils, only: dashes, transform
 use linalg_mod, only: mult
 use Constants, only: Zero, cZero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, j, k, ii
+integer(kind=iwp) :: i, ii, j, k
 
-U_CI_compl(:,:) = cmplx(U_CI,kind=wp)
+U_CI_compl(:,:) = cmplx(U_CI(:,:),kind=wp)
 hamiltonian(:,:) = cZero
 density0(:,:) = cZero
 
@@ -35,8 +35,8 @@ density0(:,:) = cZero
 write(u6,*) 'Basis: ',trim(basis)
 if (initialtime == Zero) then
   if (basis == 'CSF') then
-    hamiltonian(:,:) = HTOT_CSF
-    density0(:,:) = DM0
+    hamiltonian(:,:) = HTOT_CSF(:,:)
+    density0(:,:) = DM0(:,:)
   else if (basis == 'SF') then
     ! Hamiltonian CSF->SF
     call transform(HTOT_CSF,U_CI_compl,hamiltonian)
@@ -63,19 +63,19 @@ else if (initialtime /= Zero) then
   ! in density matrix.
   if (basis == 'CSF') then
     ! Hamiltonian CSF
-    hamiltonian(:,:) = HTOT_CSF
+    hamiltonian(:,:) = HTOT_CSF(:,:)
     ! density SF->CSF
     call transform(DM0,U_CI_compl,density0,.false.)
   else if (basis == 'SF') then
     ! Hamiltonian CSF->SF
     call transform(HTOT_CSF,U_CI_compl,hamiltonian)
     ! density SF
-    density0(:,:) = DM0
+    density0(:,:) = DM0(:,:)
   else if (basis == 'SO') then
     ! Hamiltonian CSF->SO
     call transform(HTOT_CSF,CSF2SO,hamiltonian)
     ! density SO
-    density0(:,:) = DM0
+    density0(:,:) = DM0(:,:)
   end if
 end if
 
@@ -92,13 +92,13 @@ if (flag_so) then
       call transform(dipole(:,:,i),SO_CI,dipole_basis(:,:,i),.false.)
     end do
   else if (basis == 'SO') then
-    dipole_basis(:,:,:) = dipole
+    dipole_basis(:,:,:) = dipole(:,:,:)
     if (flag_dyson) then
       call mult(SO_CI,dysamp_bas,tmp,.true.,.false.)
       call mult(tmp,SO_CI,dysamp_bas)
     end if
   else if (basis == 'SPH') then
-    dipole_basis(:,:,:) = dipole
+    dipole_basis(:,:,:) = dipole(:,:,:)
   end if
 else ! flag_so is off
   if (basis == 'CSF') then
@@ -106,13 +106,13 @@ else ! flag_so is off
       call transform(dipole(:,:,i),U_CI_compl,dipole_basis(:,:,i),.false.)
     end do
   else if (basis == 'SF') then
-    dipole_basis(:,:,:) = dipole
+    dipole_basis(:,:,:) = dipole(:,:,:)
   end if
 end if
 
 if (flag_dyson) then
   do i=1,3
-    dipole_basis(:,:,i) = dipole_basis(:,:,i)+alpha*dysamp_bas
+    dipole_basis(:,:,i) = dipole_basis(:,:,i)+alpha*dysamp_bas(:,:)
   end do
 end if
 

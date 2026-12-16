@@ -34,8 +34,8 @@ real(kind=wp) :: XYZ(3)
 logical(kind=iwp) :: Do_ESPF, Exists
 character(len=180) :: Line
 character(len=2) :: Symbol
-real(kind=wp), allocatable :: Coor_h(:,:), h_xyz(:,:)
 integer(kind=iwp), allocatable :: AN_h(:), h_AN(:)
+real(kind=wp), allocatable :: Coor_h(:,:), h_xyz(:,:)
 character(len=LenIn), allocatable :: LabMMO(:)
 integer(kind=iwp), external :: iPrintLevel, IsFreeUnit
 character(len=180), external :: Get_Ln
@@ -43,7 +43,7 @@ character(len=180), external :: Get_Ln
 nHidden = 0
 if (rHidden < Two) return
 iPL = iPrintLevel(-1)
-mTtAtm = size(Coor,2)
+mTtAtm = size(Coor,2,kind=iwp)
 
 !#define _DEBUGPRINT_
 
@@ -64,13 +64,13 @@ if (Do_ESPF) then
   if (Exists) then
     ITkQMMM = IsFreeUnit(25)
     call Molcas_Open(ITkQMMM,'QMMM')
-    Line = ' '
-    do while (index(Line,'TheEnd ') == 0)
+    Line = ''
+    do while (index(Line,'TheEnd ',kind=iwp) == 0)
       Line = Get_Ln(ITkQMMM)
 
       ! Read the maximum number of MM atoms + some temporary arrays allocation
 
-      if (index(Line,'NMM') /= 0) then
+      if (index(Line,'NMM',kind=iwp) /= 0) then
         call Get_I1(2,nHidden)
         if (iPL > 3) write(u6,'(A,I5,A)') 'Found ',nHidden,' hidden atoms.'
         if (nHidden > 0) then
@@ -78,7 +78,7 @@ if (Do_ESPF) then
           call mma_allocate(h_AN,nHidden,Label='h_AN')
           do iHidden=1,nHidden
             Line = Get_Ln(ITkQMMM)
-            if (index(Line,'MMCoord') == 0) then
+            if (index(Line,'MMCoord',kind=iwp) == 0) then
               write(u6,*) 'Error in hidden. Last line does not start with MMCoord:'
               write(u6,*) Line
               call Quit_onUserError()
@@ -173,7 +173,4 @@ nHidden = nKept
 call mma_deallocate(h_AN)
 call mma_deallocate(h_xyz)
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine Hidden

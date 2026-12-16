@@ -70,7 +70,7 @@ select case (Kword(1:4))
     end if
 
   case ('AVER')
-    AvElcPot(:,:) = SumElcPot/real(NCountField,kind=wp)
+    AvElcPot(:,:) = SumElcPot(:,:)/real(NCountField,kind=wp)
 
     ! Charges (1),Dipoles(3),Quadrupoles(6)
 
@@ -80,7 +80,7 @@ select case (Kword(1:4))
     call mma_allocate(AvTemp,iCi,label='AvTemp')
     AvTemp(:) = AvElcPot(:,8)
     AvElcPot(:,8) = AvElcPot(:,7)
-    AvElcPot(:,8) = AvTemp
+    AvElcPot(:,8) = AvTemp(:)
     call mma_deallocate(AvTemp)
 
     !*******************************
@@ -235,7 +235,7 @@ select case (Kword(1:4))
 
     if (iPrint >= 10) call TriPrt('PertNElcInt-e',' ',PertNElcInt,nBas)
 
-    H1(:) = H1+PertNElcInt
+    H1(:) = H1(:)+PertNElcInt(:)
 
     if (iPrint >= 9) call TriPrt('H0+Elec+nonEl One-e',' ',H1,nBas)
 
@@ -254,7 +254,5 @@ select case (Kword(1:4))
     call mma_deallocate(H1)
 
 end select
-
-return
 
 end subroutine AverMEP

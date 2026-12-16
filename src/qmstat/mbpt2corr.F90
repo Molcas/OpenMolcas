@@ -14,6 +14,7 @@ subroutine Mbpt2Corr(nBas,Cmo)
 
 use qmstat_global, only: DenCorrD, iOrb, iPrint, Trace_MP2
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -68,9 +69,7 @@ Trace_MP2 = Zero
 do iB1=1,nBas
   Trace_MP2 = Trace_MP2+RedSq(iB1,iB1)
 end do
-if (iPrint >= 10) then
-  write(u6,*) 'Trace: ',Trace_MP2
-end if
+if (iPrint >= 10) write(u6,*) 'Trace: ',Trace_MP2
 ! Make things a bit more tidy.
 kaunt1 = 0
 do i=1,iOrb(1)
@@ -102,7 +101,5 @@ call mma_deallocate(SqE)
 call mma_deallocate(TEMP)
 call mma_deallocate(Inv)
 call mma_deallocate(RedSq)
-
-return
 
 end subroutine Mbpt2Corr

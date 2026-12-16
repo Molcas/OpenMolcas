@@ -9,8 +9,6 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-! NOT TESTED (used for OFEmbed below)
-!#define _OFEmbed_
 subroutine ADD1HAM(H1EFF,nH1Eff)
 ! ----------------------------------------------------------------
 ! Purpose: Reads and adds one-electron naked Hamiltonian into H1EFF.
@@ -18,13 +16,12 @@ subroutine ADD1HAM(H1EFF,nH1Eff)
 ! Also get POTNUC at the same time.
 
 use Index_Functions, only: nTri_Elem
-#ifdef _OFEmbed_
 use RunFile_procedures, only: Get_dExcdRa
-use OFembed, only: Do_OFemb, FMAux, OFE_First
-#endif
+use OFembed, only: Do_OFemb, FMaux, OFE_First, Rep_EN
 use OneDat, only: sNoNuc, sNoOri
 use caspt2_module, only: ERFSelf, nBas, NBTRI, nSym, PotNuc, RFpert
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -33,16 +30,10 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: nH1EFF
 real(kind=wp), intent(inout) :: H1EFF(nH1Eff)
-integer(kind=iwp) :: ICOMP, IOPT, IRC, ISYLBL, nTemp
-#ifdef _DEBUGPRINT_
-integer(kind=iwp) :: ISTLT, iSym
-#endif
+integer(kind=iwp) :: ICOMP, IOPT, IRC, ISYLBL, nTemp, nVxc
 logical(kind=iwp) :: Found
 character(len=8) :: Label
-real(kind=wp), allocatable :: ONEHAM(:), Temp(:)
-#ifdef _OFEmbed_
-real(kind=wp), allocatable :: Coul(:)
-#endif
+real(kind=wp), allocatable :: Coul(:), ONEHAM(:), Temp(:), Vxc(:)
 
 ! Add naked one-el Hamiltonian in AO basis to H1EFF:
 call mma_allocate(ONEHAM,NBTRI,Label='OneHam')
@@ -79,22 +70,17 @@ if (RFpert) then
 end if
 
 #ifdef _DEBUGPRINT_
-write(u6,*) ' 1-EL HAMILTONIAN (MAY INCLUDE REACTION FIELD)'
-ISTLT = 0
-do ISYM=1,NSYM
-  if (NBAS(ISYM) > 0) then
-    write(u6,'(6X,A,I2)') ' SYMMETRY SPECIES:',ISYM
-    call TRIPRT(' ',' ',H1EFF(1+ISTLT),NBAS(ISYM))
-    ISTLT = ISTLT+nTri_Elem(NBAS(ISYM))
-  end if
-end do
+call Print_H1EFF(' 1-EL HAMILTONIAN (MAY INCLUDE REACTION FIELD)')
 #endif
 
-#ifdef _OFEmbed_
-! If this is a perturbative Orbital-Free Embedding (OFE) calculation
-! then modify the one-electron Hamiltonian by the OFE potential and
-! the nuclear attraction by the Rep_EN
-if (Do_OFEmb) then
+! Orbital-free embedding (OFE): add the fixed embedding potential of
+! the environment B to the one-electron Hamiltonian of subsystem A,
+! i.e. the Coulomb potential of rho_B (FMaux) plus dExcdRa from the
+! AUXRFIL runfile (non-additive xc and kinetic potential and the
+! nuclear attraction of B). Only E(A) is perturbed; the A-B Coulomb
+! repulsion Rep_EN is not needed here (cf. OFE_print in RASSCF).
+! Requires Cholesky/RI (checked in ProcInp_CASPT2).
+if (Do_OFemb) then
   nTemp = sum(nTri_Elem(nBas(1:nSym)))
   call mma_allocate(Coul,nTemp,Label='Coul')
   Coul(:) = Zero
@@ -109,15 +95,24 @@ if (Do_OFEmb) then
   call NameRun('AUXRFIL') ! switch the RUNFILE name
   call Get_dExcdRa(Vxc,nVxc)
   H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1:nTemp)
-  if (nVxc == 2*nTemp) then ! but fix for Nuc Attr added twice
-    H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1+nTemp:2*nTemp)
-    call Get_dArray('Nuc Potential',Vxc,nTemp)
-    H1EFF(1:nTemp) = H1EFF(1:nTemp)-Vxc(1:nTemp)
-  end if
+  ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
+  if (nVxc == 2*nTemp) H1EFF(1:nTemp) = H1EFF(1:nTemp)+Half*(Vxc(1+nTemp:2*nTemp)-Vxc(1:nTemp))
   call mma_deallocate(Vxc)
   call NameRun('#Pop')    ! switch back to old RUNFILE
 # ifdef _DEBUGPRINT_
-  write(u6,*) ' 1-EL HAMILTONIAN INCLUDING OFE POTENTIAL'
+  call Print_H1EFF(' 1-EL HAMILTONIAN INCLUDING OFE POTENTIAL')
+# endif
+end if
+
+#ifdef _DEBUGPRINT_
+contains
+
+subroutine Print_H1EFF(Title)
+
+  character(len=*), intent(in) :: Title
+  integer(kind=iwp) :: ISTLT, iSym
+
+  write(u6,*) Title
   ISTLT = 0
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
@@ -126,8 +121,8 @@ if (Do_OFEmb) then
       ISTLT = ISTLT+nTri_Elem(NBAS(ISYM))
     end if
   end do
-# endif
-end if
+
+end subroutine Print_H1EFF
 #endif
 
 end subroutine ADD1HAM

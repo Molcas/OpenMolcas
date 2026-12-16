@@ -45,6 +45,4 @@ end do
 
 write(u6,*) ' L2   ',bad,ntot
 
-return
-
 end subroutine Chck_L2

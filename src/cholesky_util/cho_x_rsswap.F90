@@ -40,7 +40,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp), intent(in) :: iRS, jRS
-integer(kind=iwp) :: N, iTemp
+integer(kind=iwp) :: iTemp, N
 
 if ((iRS < 1) .or. (iRS > 3) .or. (jRS < 1) .or. (jRS > 3)) then
   irc = 1

@@ -174,6 +174,4 @@ else
 
 end if
 
-return
-
 end subroutine ireorg1

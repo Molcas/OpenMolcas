@@ -65,24 +65,24 @@ end if
 if (Exists .and. DoTinker .and. (.not. isNAC)) then
   ITkQMMM = IsFreeUnit(15)
   call Molcas_Open(ITkQMMM,'QMMM')
-  Line = ' '
-  do while (index(Line,'TheEnd ') == 0)
+  Line = ''
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'NMM') /= 0) then
+    if (index(Line,'NMM',kind=iwp) /= 0) then
       call Get_I1(2,nAtMM)
-    else if (index(Line,'MMGradient') /= 0) then
+    else if (index(Line,'MMGradient',kind=iwp) /= 0) then
       call Get_I1(2,iAtom)
       call Get_F(3,FX,3)
       MMGrd(:,iAtom,2) = FX(1:3)*Angstrom/auTokcalmol
       Grad(:,iAtom) = Grad(:,iAtom)+MMGrd(:,iAtom,2)
-    else if (index(Line,'MMHDiag') /= 0) then
+    else if (index(Line,'MMHDiag',kind=iwp) /= 0) then
       lMMHess = .true.
       call Get_I1(2,iAtom)
       call Get_F(3,FX,3)
       do iXYZ=1,3
         HC(LHR(iXYZ,iAtom,iXYZ,iAtom)) = FX(iXYZ)*Angstrom**2/auTokcalmol
       end do
-    else if (index(Line,'MMHOff') /= 0) then
+    else if (index(Line,'MMHOff',kind=iwp) /= 0) then
       lMMHess = .true.
       call Get_I1(2,iAtom)
       call Get_I1(3,iXYZ)
@@ -114,7 +114,7 @@ if (Exists .and. DoTinker .and. (.not. isNAC)) then
 end if
 
 if (DoGromacs .and. (.not. isNAC)) then
-  MMGrd(:,:,2) = GradCl
+  MMGrd(:,:,2) = GradCl(:,:)
   Grad(:,:) = Grad(:,:)+MMGrd(:,:,2)
 end if
 
@@ -128,7 +128,7 @@ if (((Exists .and. DoTinker) .or. DoGromacs) .and. (.not. isNAC)) then
 end if
 
 if (Exists .and. DoTinker .and. (.not. isNAC)) then
-  if (lMMHess .and. iPL >= 4) call TriPrt(' In ESPF_grad: MM Hessian','(12f12.7)',HC,3*natom)
+  if (lMMHess .and. (iPL >= 4)) call TriPrt(' In ESPF_grad: MM Hessian','(12f12.7)',HC,3*natom)
   if (lMMHess) call Put_dArray('MMHessian',HC,nTri_Elem(3*natom))
   call mma_deallocate(HC)
 end if
@@ -181,13 +181,13 @@ call mma_deallocate(Temp)
 ! Here I need the integrals contracted with the density matrix and weighted
 ! by the derivatives of B: dB/dq * Sum_mu,nu P_mu,nu*(<mu|1/R_grid|nu>)
 
-opnuc = Zero
+opnuc(1) = Zero
 ncmp = 1
 iAddPot = -1
 call mma_allocate(D2,nGrdPt,label='D2')
 call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot)
 if (iPL >= 4) then
-  write(u6,'(/,A,/)') ' PV = '
+  write(u6,'(/,A,/)') ' PV ='
   do iPnt=1,nGrdPt
     write(u6,*) D2(iPnt)
   end do
@@ -213,7 +213,5 @@ call mma_deallocate(D2)
 if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF',Grad,lDisp(0))
 call Add_Info('Grad',Grad,3*natom,6)
 call mma_deallocate(Grad)
-
-return
 
 end subroutine espf_grad

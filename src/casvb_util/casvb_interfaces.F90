@@ -64,6 +64,6 @@ abstract interface
   end subroutine optb_sub
 end interface
 
-public :: ddasonc_sub, ddsol_sub, ddres_sub, ddres2upd_sub, opta_sub, optb_sub
+public :: ddasonc_sub, ddres2upd_sub, ddres_sub, ddsol_sub, opta_sub, optb_sub
 
 end module casvb_interfaces

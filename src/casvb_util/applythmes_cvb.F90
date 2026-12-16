@@ -29,6 +29,4 @@ call proj_cvb(civbh)
 call applyh_cvb(civbh,-ww/ovraa)
 call applyt_cvb(civbh,gjorb2)
 
-return
-
 end subroutine applythmes_cvb

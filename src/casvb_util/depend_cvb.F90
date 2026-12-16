@@ -31,6 +31,4 @@ if (iprint >= 10) then
   write(u6,*) ' J_DEP_ON_I :',(j_dep_on_i(ii),ii=1,ndep_ji)
 end if
 
-return
-
 end subroutine depend_cvb

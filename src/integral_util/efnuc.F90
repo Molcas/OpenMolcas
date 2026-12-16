@@ -89,6 +89,4 @@ call mma_deallocate(C_ESIT)
 call RecPrt(' The Electrostatic Interaction Tensor',' ',ESIT,nTri_Elem1(nOrdOp),1)
 #endif
 
-return
-
 end subroutine EFNuc

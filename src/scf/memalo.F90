@@ -142,6 +142,4 @@ call mma_allocate(HDiag,lthH,Label='HDiag')
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine MemAlo

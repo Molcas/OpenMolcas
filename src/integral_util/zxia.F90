@@ -42,6 +42,4 @@ ZInv(:,:) = One/Zeta(:,:)
 call RecPrt(' In ZXia: Zeta',' ',Zeta,N,M)
 #endif
 
-return
-
 end subroutine ZXia

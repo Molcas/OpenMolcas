@@ -14,6 +14,7 @@ subroutine TODSC(A,NDIM,MBLOCK,IFIL)
 ! RECORDS WITH LENGTH NBLOCK.
 
 use lucia_data, only: IDISK
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -24,7 +25,6 @@ integer(kind=iwp), intent(in) :: NDIM, MBLOCK, IFIL
 real(kind=wp), intent(_IN_) :: A(NDIM)
 integer(kind=iwp) :: IDUMMY(1), IMZERO, IPACK, ISCR(2), ISTOP, MMBLOCK, NBACK, NBLOCK, NLABEL, NTRANS, START
 real(kind=wp) :: XNORM
-real(kind=wp), external :: dDot_
 
 IPACK = 1
 if (IPACK /= 0) then

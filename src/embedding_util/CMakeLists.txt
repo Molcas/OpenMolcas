@@ -12,7 +12,8 @@
 set (sources
      embedding_global.F90
      embpotdensgrid.F90
-     embpotene.F90
+     embpotenemodensities.F90
+     embpotenescf.F90
      embpotfreemem.F90
      embpotinit.F90
      embpotkernel.F90

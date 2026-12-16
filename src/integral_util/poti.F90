@@ -26,6 +26,4 @@ do i=1,k
 end do
 ipot3(k+1) = isum
 
-return
-
 end subroutine poti

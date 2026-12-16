@@ -27,7 +27,7 @@ real(kind=wp), intent(in) :: x0_(ndimx)
 real(kind=wp), intent(out) :: dy_(ndimx,nSet)
 #ifdef _Grad_Test
 integer(kind=iwp) :: i
-real(kind=wp) :: Delta, tpred, thpred
+real(kind=wp) :: Delta, thpred, tpred,
 real(kind=wp), parameter :: GradT = 1.0e-6_wp
 #endif
 
@@ -78,7 +78,5 @@ do i=1,nInter
   end if
 end do
 #endif
-
-return
 
 end subroutine Gradient_Kriging

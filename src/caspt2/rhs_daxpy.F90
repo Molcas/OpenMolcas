@@ -29,6 +29,7 @@ subroutine RHS_DAXPY(NAS,NIS,ALPHA,lg_V1,lg_V2)
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
+use BLAS_wrappers, only: daxpy_
 #endif
 use fake_GA, only: GA_Arrays
 use Definitions, only: wp, iwp

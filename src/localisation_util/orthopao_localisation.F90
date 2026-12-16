@@ -28,6 +28,7 @@ subroutine OrthoPAO_Localisation(X,nBas,nFro,nOrb2Loc,nSym,nPass,Test)
 
 use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -46,7 +47,6 @@ real(kind=wp), allocatable, target :: Vt(:,:)
 real(kind=wp), pointer :: V(:,:), VISqrt(:,:), VSqrt(:,:)
 real(kind=wp), parameter :: Tol = 1.0e-10_wp
 character(len=*), parameter :: SecNam = 'OrthoPAO_Localisation'
-real(kind=wp), external :: ddot_
 
 ! Check for quick return.
 ! -----------------------

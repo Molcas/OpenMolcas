@@ -60,7 +60,7 @@ character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocIS) = ''
 !----------------------------------------------------------------------*
 call ffRun('iScalar labels',nData,iTmp)
 if (nData == 0) then
-  RecLab(:) = LabelsIS
+  RecLab(:) = LabelsIS(:)
   RecVal(:) = 0
   RecIdx(:) = sNotUsed
   call cWrRun('iScalar labels',RecLab,lw*nTocIS)
@@ -87,7 +87,7 @@ end do
 
 if (item == -1) then
   do i=1,nTocIS
-    if (RecLab(i) == ' ') item = i
+    if (RecLab(i) == '') item = i
   end do
   if (item /= -1) then
     RecLab(item) = Label
@@ -129,7 +129,5 @@ do i=1,num_IS_init
     exit
   end if
 end do
-
-return
 
 end subroutine Put_iScalar

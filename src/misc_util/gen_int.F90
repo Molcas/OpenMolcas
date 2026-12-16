@@ -51,6 +51,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use GetInt_mod, only: LuCVec, nBas, NumCho, pq1
 use TwoDat, only: rcTwo
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -253,7 +254,5 @@ if (iSymp /= iSymr) call mma_deallocate(Vec3)
 
 rc = rcTwo%good
 pq1 = pq1_save
-
-return
 
 end subroutine GEN_INT

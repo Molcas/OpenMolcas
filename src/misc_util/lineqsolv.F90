@@ -53,6 +53,7 @@
 
 subroutine LinEqSolv(irc,TransA,A,ldA,B,ldB,nDim,nEq)
 
+use LAPACK_wrappers, only: dgecon_, dgetrf_, dgetrs_, dlange_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -67,7 +68,6 @@ real(kind=wp) :: AN, RC
 character :: myTransA
 integer(kind=iwp), allocatable :: iPivot(:), iScr(:)
 real(kind=wp), allocatable :: Scr(:)
-real(kind=wp), external :: DLANGE_
 
 ! Test input.
 ! -----------
@@ -82,7 +82,7 @@ end if
 ! Translate TransA to integer Job to be used by DGESL.
 ! ----------------------------------------------------
 
-lTransA = len(TransA)
+lTransA = len(TransA,kind=iwp)
 if (lTransA > 0) then
   myTransA = TransA(1:1)
 else

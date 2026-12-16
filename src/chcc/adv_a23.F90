@@ -45,6 +45,4 @@ do v=1,no
   end do
 end do
 
-return
-
 end subroutine AdV_A23

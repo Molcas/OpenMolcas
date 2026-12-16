@@ -72,6 +72,4 @@ TD(4,6) = Rotte(2,3)*Rotte(2,3)
 TD(5,6) = Rotte(2,3)*Rotte(3,3)
 TD(6,6) = Rotte(3,3)*Rotte(3,3)
 
-return
-
 end subroutine M2Trans

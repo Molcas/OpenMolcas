@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Copy(Vec,nVec,iSym)
-!
 ! Purpose: copy as many vectors as fit directly into buffer using
 !          current reduced set dimension for symmetry iSym. nVec
 !          is the number of vectors in array Vec.

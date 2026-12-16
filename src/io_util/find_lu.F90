@@ -30,6 +30,4 @@ do n=1,MxFile
   end if
 end do
 
-return
-
 end function find_Lu

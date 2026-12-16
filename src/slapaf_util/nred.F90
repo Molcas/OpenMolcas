@@ -34,6 +34,4 @@ end if
 !call RecPrt('ArrIn',' ',ArrIn,nX,1)
 !call RecPrt('ArrOut',' ',ArrOut,nDim,1)
 
-return
-
 end subroutine NRed

@@ -31,6 +31,7 @@ subroutine ts_bfgs(dq,y,H,nH)
 !     f,a,b :  Multi-used variables       (real)
 !     v,u   :  Multi-used vectors         (nH)
 
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -46,7 +47,6 @@ real(kind=wp), intent(inout) :: H(nH,nH)
 integer(kind=iwp) :: i
 real(kind=wp) :: a, b, f, WorkR
 real(kind=wp), allocatable :: u(:), v(:), WorkM(:,:), WorkV(:)
-real(kind=wp), external :: ddot_
 
 call mma_allocate(WorkM,nH,nH,label='WorkM')
 call mma_allocate(WorkV,nH,label='WorkV')
@@ -145,7 +145,5 @@ call mma_deallocate(WorkM)
 call mma_deallocate(WorkV)
 call mma_deallocate(v)
 call mma_deallocate(u)
-
-return
 
 end subroutine ts_bfgs

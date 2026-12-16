@@ -31,6 +31,4 @@ ipD00 = 1
 ! ipDijS is controlled in the calling routine
 call mk_DeDe(FD,nFD,nr_of_Densities,ipOffD,nOffD,ipDeDe,ipD00,MaxDe,mDeDe,mIndij,Special_NoSym,DFT_Storage,DDen,lDDen)
 
-return
-
 end subroutine DeDe_Mck

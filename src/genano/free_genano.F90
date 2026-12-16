@@ -11,8 +11,8 @@
 
 subroutine Free_GenANO()
 
+use Genano_globals, only: BasName, Cmo, Cmo2, Eps, Occ, Occ2, pDSym, Ssym, tDsym, wSet
 use stdalloc, only: mma_deallocate
-use Genano_globals, only: wSet, pDSym, tDsym, Ssym, Cmo, Occ, Cmo2, Occ2, Eps, BasName
 
 implicit none
 

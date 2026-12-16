@@ -37,7 +37,7 @@ character(len=6) :: Typ
 integer(kind=iwp), allocatable :: Ind(:,:)
 real(kind=wp), allocatable :: Mass(:,:), Temp2(:,:), xyz(:,:)
 
-nTemp = len(Temp)
+nTemp = len(Temp,kind=iwp)
 write(Frmt,'(A,I3.3,A)') '(F',nTemp,'.0)'
 
 Lu_UDIC = 91
@@ -64,11 +64,11 @@ call UpCase(Temp)
 
 ! Move the label of the internal coordinate
 
-neq = index(Line,'=')
+neq = index(Line,'=',kind=iwp)
 if (neq == 0) then
   call WarningMessage(2,'Error in Def_CTOF')
   write(u6,'(A)') '***********************************'
-  write(u6,'(A)') ' Syntax error in line :            '
+  write(u6,'(A)') ' Syntax error in line :'
   write(u6,'(A)') Line(1:33),'...'
   write(u6,'(A)') '***********************************'
   call Quit_OnUserError()
@@ -80,7 +80,7 @@ else
   if (jEnd-iFrst+1 > 8) then
     call WarningMessage(2,'Error in Def_CTOF')
     write(u6,'(A)') '***********************************'
-    write(u6,'(A)') ' Syntax error in line :            '
+    write(u6,'(A)') ' Syntax error in line :'
     write(u6,'(A)') Line(1:33),'...'
     write(u6,'(A,A)') Line(iFrst:jEnd),' has more than 8 character'
     write(u6,'(A)') '***********************************'
@@ -92,22 +92,22 @@ end if
 ! Construct the corresponding transformation vector
 
 mCntr = 0
-if (index(Temp,'CART') /= 0) then
+if (index(Temp,'CART',kind=iwp) /= 0) then
   nCntr = 1
-  nGo = index(Temp,'CART')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-  if (index(Temp(nGo:nTemp),'X') /= 0) then
-    nGo = nGo-1+index(Temp(nGo:nTemp),'X')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'X     '
-  else if (index(Temp(nGo:nTemp),'Y') /= 0) then
-    nGo = nGo-1+index(Temp(nGo:nTemp),'Y')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'Y     '
-  else if (index(Temp(nGo:nTemp),'Z') /= 0) then
-    nGo = nGo-1+index(Temp(nGo:nTemp),'Z')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'Z     '
+  nGo = index(Temp,'CART',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+  if (index(Temp(nGo:nTemp),'X',kind=iwp) /= 0) then
+    nGo = nGo-1+index(Temp(nGo:nTemp),'X',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+    Typ = 'X'
+  else if (index(Temp(nGo:nTemp),'Y',kind=iwp) /= 0) then
+    nGo = nGo-1+index(Temp(nGo:nTemp),'Y',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+    Typ = 'Y'
+  else if (index(Temp(nGo:nTemp),'Z',kind=iwp) /= 0) then
+    nGo = nGo-1+index(Temp(nGo:nTemp),'Z',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+    Typ = 'Z'
   else
     nGo = -1
     call WarningMessage(2,'Error in Def_CTOF')
@@ -115,40 +115,40 @@ if (index(Temp,'CART') /= 0) then
     write(u6,'(A,A)') 'Temp=',Temp
     call Quit_OnUserError()
   end if
-else if (index(Temp,'BOND') /= 0) then
+else if (index(Temp,'BOND',kind=iwp) /= 0) then
   nCntr = 2
-  nGo = index(Temp,'BOND')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+  nGo = index(Temp,'BOND',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
   Typ = 'STRTCH'
-else if (index(Temp,'LANGLE(2)') /= 0) then
+else if (index(Temp,'LANGLE(2)',kind=iwp) /= 0) then
   nCntr = 3
-  nGo = index(Temp,'LANGLE(2)')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+  nGo = index(Temp,'LANGLE(2)',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
   Typ = 'LBEND2'
-else if (index(Temp,'LANGLE(1)') /= 0) then
+else if (index(Temp,'LANGLE(1)',kind=iwp) /= 0) then
   nCntr = 3
-  nGo = index(Temp,'LANGLE(1)')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+  nGo = index(Temp,'LANGLE(1)',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
   Typ = 'LBEND1'
-else if (index(Temp,'ANGL') /= 0) then
+else if (index(Temp,'ANGL',kind=iwp) /= 0) then
   nCntr = 3
-  nGo = index(Temp,'ANGL')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-  Typ = 'BEND  '
-else if (index(Temp,'DIHE') /= 0) then
+  nGo = index(Temp,'ANGL',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+  Typ = 'BEND'
+else if (index(Temp,'DIHE',kind=iwp) /= 0) then
   nCntr = 4
-  nGo = index(Temp,'DIHE')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-  Typ = 'TRSN  '
-else if (index(Temp,'OUTO') /= 0) then
+  nGo = index(Temp,'DIHE',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
+  Typ = 'TRSN'
+else if (index(Temp,'OUTO',kind=iwp) /= 0) then
   nCntr = 4
-  nGo = index(Temp,'OUTO')
-  nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+  nGo = index(Temp,'OUTO',kind=iwp)
+  nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
   Typ = 'OUTOFP'
-else if (index(Temp,'DISS') /= 0) then
-  i1 = index(Line,'(')
-  i2 = index(Line,'+')
-  i3 = index(Line,')')
+else if (index(Temp,'DISS',kind=iwp) /= 0) then
+  i1 = index(Line,'(',kind=iwp)
+  i2 = index(Line,'+',kind=iwp)
+  i3 = index(Line,')',kind=iwp)
   if ((i1 >= i2) .or. (i2 >= i3)) then
     call WarningMessage(2,'Error in Def_CTOF')
     write(u6,*) ' Line contains syntax error!'
@@ -159,10 +159,10 @@ else if (index(Temp,'DISS') /= 0) then
   nGo = i3+1
   Temp = Line(i1+1:i2-1)
   read(Temp,Frmt) Tmp
-  nCntr = nint(Tmp)
+  nCntr = nint(Tmp,kind=iwp)
   Temp = Line(i2+1:i3-1)
   read(Temp,Frmt) Tmp
-  mCntr = nint(Tmp)
+  mCntr = nint(Tmp,kind=iwp)
   Typ = 'DISSOC'
 else
   nGo = -1
@@ -186,7 +186,5 @@ call mma_deallocate(Temp2)
 call mma_deallocate(xyz)
 
 close(Lu_UDIC)
-
-return
 
 end subroutine Def_CtoF

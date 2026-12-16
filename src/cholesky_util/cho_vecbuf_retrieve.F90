@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Retrieve(Vec,lVec,jVec1,iVec2,iSym,jNum,iRedC,mUsed)
-!
 ! Thomas Bondo Pedersen, June 2006.
 !
 ! Purpose: copy as many vectors as possible from buffer to array
@@ -31,6 +30,9 @@ subroutine Cho_VecBuf_Retrieve(Vec,lVec,jVec1,iVec2,iSym,jNum,iRedC,mUsed)
 !       RUN_MODE = RUN_EXTERNAL).
 
 use Cholesky, only: CHVBUF, InfVec, ip_CHVBUF_SYM, l_CHVBFI_SYM, l_CHVBUF_SYM, LuPri, nDimRS, nnBstR, nVec_in_Buf
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
+#endif
 use Definitions, only: wp, iwp
 
 implicit none
@@ -38,13 +40,12 @@ integer(kind=iwp), intent(in) :: lVec, jVec1, iVec2, iSym
 real(kind=wp), intent(out) :: Vec(lVec)
 integer(kind=iwp), intent(out) :: jNum, mUsed
 integer(kind=iwp), intent(inout) :: iRedC
-logical(kind=iwp) :: Full
 integer(kind=iwp) :: iLoc, irc, iV2, iVec, jRed, jVec, kB, lTot, nErr
+logical(kind=iwp) :: Full
 character(len=*), parameter :: SecNam = 'Cho_VecBuf_Retrieve'
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: jAdr, kOffV, nTst
 real(kind=wp) :: xNrm
-real(kind=wp), external :: ddot_
 #endif
 
 ! Initialize.

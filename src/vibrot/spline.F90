@@ -35,9 +35,9 @@ integer(kind=iwp), intent(inout) :: NEXT
 real(kind=wp), intent(in) :: XFIT(NFIT), YFIT(NFIT), XINT(NIN)
 real(kind=wp), intent(out) :: YINT(NIN), XEXT(NEXT), YEXT(NEXT)
 integer(kind=iwp), intent(out) :: IEXT(NEXT)
-real(kind=wp) :: VSUM, T0(2), A0, A1, A2, B0, B1, P, Q, S, SE, T, T1, X, Y
+integer(kind=iwp) :: I, IP, IT, J, NOS, NS
+real(kind=wp) :: A0, A1, A2, B0, B1, P, Q, S, SE, T, T0(2), T1, VSUM, X, Y
 real(kind=wp), allocatable :: MatA(:,:), VecB(:), VecC(:), VecD(:), VecH(:)
-integer(kind=iwp) :: NOS, NS, I, J, IT, IP
 #ifdef _IBOUND2_
 real(kind=wp) :: C0, C1, C2, S1, S2
 #endif
@@ -306,8 +306,6 @@ call mma_deallocate(VecB)
 call mma_deallocate(VecC)
 call mma_deallocate(VecD)
 call mma_deallocate(VecH)
-
-return
 
 !2001 format(1x,a,'  X=',ES12.5,' ,  Y=',ES12.5)
 

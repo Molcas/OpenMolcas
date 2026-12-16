@@ -12,7 +12,7 @@
 subroutine Cho_RI_SwapVecUnit(iSym)
 
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: nProcs, Is_Real_Par
+use Para_Info, only: Is_Real_Par, nProcs
 #endif
 use Cholesky, only: LuCho, LuCho_G
 use Definitions, only: iwp
@@ -33,7 +33,5 @@ if (doSwap) then
   LuCho(iSym) = LuCho_G(iSym)
   LuCho_G(iSym) = iTmp
 end if
-
-return
 
 end subroutine Cho_RI_SwapVecUnit

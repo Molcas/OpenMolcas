@@ -31,6 +31,4 @@ do i=1,iset
   read(iUnit,*)
 end do
 
-return
-
 end subroutine Append_file

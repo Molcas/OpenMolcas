@@ -56,13 +56,14 @@
 
 subroutine DefineDomain(irc,iDomain,QD,f,C,ThrDomain,nBas_per_Atom,nBas_Start,nAtom,nBas,nOcc)
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: nAtom, nOcc, nBas_per_Atom(nAtom), nBas_Start(nAtom), nBas
+integer(kind=iwp), intent(in) :: nAtom, nBas_per_Atom(nAtom), nBas_Start(nAtom), nBas, nOcc
 integer(kind=iwp), intent(inout) :: iDomain(0:nAtom,nOcc)
 real(kind=wp), intent(out) :: QD(nOcc), f(nOcc)
 real(kind=wp), intent(in) :: C(nBas,nOcc), ThrDomain(2)
@@ -76,7 +77,6 @@ real(kind=wp), allocatable :: absQ(:), Q(:,:), S(:,:), T(:,:)
 #define DBG .false.
 #endif
 logical(kind=iwp), parameter :: LocDbg = DBG
-real(kind=wp), external :: ddot_
 
 ! Check input.
 ! ------------
@@ -296,8 +296,6 @@ if (LocDbg) then
 end if
 
 call FreeMem()
-
-return
 
 contains
 

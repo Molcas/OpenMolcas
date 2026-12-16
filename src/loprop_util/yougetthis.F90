@@ -11,6 +11,7 @@
 
 subroutine YouGetThis(EC,Pot_Expo,Pot_Point,Pot_Fac,Diffed,MP,lMax,lMaxF,nij,LuYou)
 
+use Index_Functions, only: nTri3_Elem, nTri3_Elem1
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
@@ -35,8 +36,8 @@ do i=1,nij
 
   write(LuYou,103) (EC(k,i),k=1,3)
   do l=0,lMax
-    nS = l*(l+1)*(l+2)/6
-    nT = (l+1)*(l+2)*(l+3)/6
+    nS = nTri3_Elem(l)
+    nT = nTri3_Elem1(l)
     if (l <= lMaxF) then
       if (Diffed(2*(kauntA-1)+l+1)) then
 
@@ -71,7 +72,5 @@ end do
 103 format(3(F20.14))
 104 format(F20.14)
 105 format(3(F20.14))
-
-return
 
 end subroutine YouGetThis

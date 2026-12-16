@@ -68,6 +68,4 @@ real(kind=wp) :: vDum(2)
 
 call RdVec_(FName,LU_,LABEL,0,NSYM,NBAS,NORB,CMO,vDum,OCC,vDum,EORB,vDum,INDT,TITLE,iWarn,iErr,iWFtype)
 
-return
-
 end subroutine RDVEC

@@ -71,7 +71,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nneq, neq(nneq), neqv, nmax, nCenter, nexch(nneq), nDir, nDirZee, nH, nT, exch, nTempMagn, iopt, &
                                  nMult, nDim(nMult), nPair, i_pair(nPair,2), nP, AngPoints, lant, multLn, KEOPT, encut_definition, &
-                                 nK, mG, ncut, nss(nneq), nsfs(nneq), nLoc, MxRank1, MxRank2, imaxrank(nPair,2), iPrint, nsymm
+                                 nK, mG, ncut, nsfs(nneq), nss(nneq), nLoc, MxRank1, MxRank2, imaxrank(nPair,2), iPrint, nsymm
 integer(kind=iwp), intent(inout) :: nDirTot, nBlock, ngrid
 real(kind=wp), intent(in) :: R_LG(nneq,neqv,3,3), gtens_input(3,nneq), dirX(nDir), dirY(nDir), dirZ(nDir), dir_weight(nDirZee,3), &
                              zJ, cryst(6), coord(3), hmin, hmax, thrs, Hexp(nH), Mexp(nH,nTempMagn), tmin, tmax, chit_exp(nT), &
@@ -154,7 +154,7 @@ if (ab_initio_all) then
 else
   write(u6,'(17x,I2,A,I2,A)') nneq-icount_B_sites,' center(s) have been computed ab initio and',nneq-icount_B_sites, &
                               ' file(s) of "aniso_i.input" type exist.'
-  write(u6,'(17x,I2,A,15F7.3)') icount_B_sites,' center(s) have been defined empirical: no ZFS and g_tens = '
+  write(u6,'(17x,I2,A,15F7.3)') icount_B_sites,' center(s) have been defined empirical: no ZFS and g_tens ='
   write(u6,'(17x,A,99F10.5)') 'gX = ',(gtens_input(1,i),i=1,nneq)
   write(u6,'(17x,A,99F10.5)') 'gY = ',(gtens_input(2,i),i=1,nneq)
   write(u6,'(17x,A,99F10.5)') 'gZ = ',(gtens_input(3,i),i=1,nneq)
@@ -196,7 +196,7 @@ end if
 
 if (Dipol) then
   write(u6,'(A,A )') 'DIPO :         = ',' dipolar coupling for the above exchange pairs is included'
-  write(u6,'(A,A )') 'COOR :         = ',' symmetrized cartesian coordinates for each non-equivalent magnetic centers '
+  write(u6,'(A,A )') 'COOR :         = ',' symmetrized cartesian coordinates for each non-equivalent magnetic centers'
   do i=1,nneq
     write(u6,'(17x,i3,3F11.6)') i,(MagnCoords(i,l),l=1,3)
   end do
@@ -468,7 +468,5 @@ end if
 if ((fitCHI .or. fitM) .and. (tinput .or. hinput)) &
   write(u6,'(A)') 'Automatic fitting of exchange parameters is yet in the development'
 ! ======================================================================
-
-return
 
 end subroutine input_process

@@ -77,6 +77,4 @@ else
   if (Diffab > PolLim) JaNej = .false.
 end if
 
-return
-
 end subroutine HaveWeConv

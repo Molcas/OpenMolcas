@@ -16,18 +16,18 @@ subroutine scorr_cvb(cvbdet,dvbdet,evbdet)
 
 use Index_Functions, only: nTri_Elem
 use casvb_global, only: formAD, formAF, nalf, nbet, ndetvb, norb
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: cvbdet(ndetvb), dvbdet(ndetvb), evbdet(ndetvb)
-real(kind=wp), parameter :: cut = 1.0e-10_wp
 integer(kind=iwp) :: i, mu, nu
 real(kind=wp) :: phase, rsum, scheck, snorm, ssnorm, ssum, stot, tot
 integer(kind=iwp), allocatable :: iperm(:)
 real(kind=wp), allocatable :: ssq(:,:), wvbdet(:)
-real(kind=wp), external :: ddot_
+real(kind=wp), parameter :: cut = 1.0e-10_wp
 
 call mma_allocate(ssq,norb,norb,label='ssq')
 call mma_allocate(wvbdet,ndetvb,label='wvbdet')
@@ -75,7 +75,5 @@ if ((abs(tot-scheck) > cut) .or. (abs(stot-scheck) > cut)) write(u6,formAD) 'WAR
 call mma_deallocate(ssq)
 call mma_deallocate(wvbdet)
 call mma_deallocate(iperm)
-
-return
 
 end subroutine scorr_cvb

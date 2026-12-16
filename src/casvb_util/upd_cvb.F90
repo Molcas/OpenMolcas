@@ -28,6 +28,4 @@ call make_cvb('WFNTRY')
 ic = 2
 call update2_cvb(orbs1,cvb1,orbs,cvb,sorbs,dx,ic,norb,nvb,nprorb,npr,orbopt,strucopt,sym,iorts,nort)
 
-return
-
 end subroutine upd_cvb

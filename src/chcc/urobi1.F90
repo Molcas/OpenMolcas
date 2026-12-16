@@ -48,6 +48,4 @@ do aGrp=1,NaGrp
 
 end do
 
-return
-
 end subroutine UrobI1

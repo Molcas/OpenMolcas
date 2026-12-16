@@ -61,6 +61,4 @@ nort = 0
 lfxvb = 0
 lzrvb = 0
 
-return
-
 end subroutine defs_cvb

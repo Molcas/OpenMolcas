@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function CHO_TABIND(TABLE,LKEY,NTABLE,EOINP,LEOINP,NEOINP,WORD)
-!
 ! Purpose: table lookup.
 !          First, try to find WORD in TABLE. If success, return ID,
 !          else, check if WORD is a special string

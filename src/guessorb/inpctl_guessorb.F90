@@ -118,7 +118,7 @@ do
       Line = Get_Ln(LuSpool)
       call Get_F1(1,GapThr)
 
-    case ('END ')
+    case ('END')
       exit
 
     case default

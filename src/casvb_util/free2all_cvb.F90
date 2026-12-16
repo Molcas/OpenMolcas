@@ -32,6 +32,4 @@ do ivec=1,nvec
   if (nprvb > 0) vecto(nprorb+1:nprorb+nprvb,ivec) = vecfrom(nfrorb+1:nfrorb+nprvb,ivec)
 end do
 
-return
-
 end subroutine free2all_cvb

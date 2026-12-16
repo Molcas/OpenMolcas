@@ -19,6 +19,7 @@ subroutine FUpdt(nInter,FEq,gi_2,gi_1,g_ref,qi_2,qi_1,q_ref,u,v,w)
 !                                                                      *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -29,7 +30,6 @@ real(kind=wp), intent(in) :: gi_2(nInter), gi_1(nInter), g_ref(nInter), qi_2(nIn
 real(kind=wp), intent(out) :: u(nInter), v(nInter), w(nInter)
 integer(kind=iwp) :: i, k, l
 real(kind=wp) :: lambda, RHS, rLHS, ux, uy, vx, vy, wx, wy
-real(kind=wp), external :: DDot_
 
 !call RecPrt(' FEq',' ',FEq,nInter**2,nInter)
 !call RecPrt('  gi-2',' ', gi_2,1,nInter)
@@ -90,7 +90,5 @@ do i=1,nInter
 end do
 RHS = Half*RHS
 write(u6,*) 'FUpdt: RHS(qNR)=',RHS
-
-return
 
 end subroutine FUpdt

@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp), intent(in) :: idbg, N, ISIZE
 real(kind=wp), intent(in) :: S(ISIZE), V(ISIZE), PVP(ISIZE), VELIT
 real(kind=wp), intent(inout) :: H(ISIZE)
-real(kind=wp), intent(out) :: BU(ISIZE), P(ISIZE), G(ISIZE), EIG(N,N), EV2(ISIZE), SINV(N,N), REVT(N,N), AUX(N,N), OVE(N,N), &
+real(kind=wp), intent(out) :: BU(ISIZE), P(ISIZE), G(ISIZE), EV2(ISIZE), EIG(N,N), SINV(N,N), REVT(N,N), AUX(N,N), OVE(N,N), &
                               EW(N), E(N), AA(N), RR(N), TT(N)
 integer(kind=iwp) :: I, icontr, iex, ii, IJ, j, K
 real(kind=wp) :: CON, CON2, det, dtol, PREA, RATIO, TOL, TV1, TV2, TV3, TV4
@@ -172,7 +172,7 @@ call TrSmtr(BU,REVT,G,Zero,N,AUX,OVE)
 !ulf
 if (idbg > 0) call PRMAT(IDBG,g,N,0,'g oper  ')
 
-H(:) = H+G
+H(:) = H(:)+G(:)
 
 ! PVP INTEGRALS AND TRANSFORM THEM TO T-BASIS
 
@@ -196,7 +196,7 @@ call TrSmtr(BU,REVT,EV2,Zero,N,AUX,OVE)
 !ulf
 if (idbg > 0) call PRMAT(IDBG,ev2,n,0,'pvp oper')
 
-H(:) = H+EV2
+H(:) = H(:)+EV2(:)
 
 ! CALCULATE Even2r OPERATOR
 
@@ -218,8 +218,6 @@ if (idbg > 0) call PRMAT(IDBG,h,n,0,'h   oper')
 
 !if (idbg > 0) write(idbg,*) '--- EIGENVALUES OF H MATRIX ---'
 !if (idbg > 0) write(idbg,'(4ES20.12)') EW
-
-return
 
 !100 format(1X,I4,7(1X,ES15.8))
 !556 format(//,7X,'- NREL. ENERG.  -  DIVIDED BY C - REL.  ENERG.  -  MOMENTUM    - TERMS OF POWER SERIES (LOW ENERGY ONLY)'//)

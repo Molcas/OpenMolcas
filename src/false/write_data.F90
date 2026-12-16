@@ -13,22 +13,23 @@
 
 subroutine Write_Data()
 
-use stdalloc, only: mma_Allocate, mma_Deallocate
+use Index_Functions, only: nTri_Elem
 use False_Global, only: Mode, Will_Print
+use stdalloc, only: mma_Allocate, mma_Deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: nAtoms, nCart, nHess, nRoots, nRelax, mRoots, i, j, k, l, LU, EOF
-real(kind=wp), allocatable :: Energies(:), Gradient(:), NAC(:), Hessian(:), Dipoles(:,:), &
-                              mEnergies(:), mGradient(:), mHessian(:), mNAC(:), mDipoles(:,:)
-integer(kind=iwp), allocatable :: not_grad(:), not_nac(:,:)
-character(len=16) :: line
+integer(kind=iwp) :: EOF, i, j, k, l, LU, mRoots, nAtoms, nCart, nHess, nRelax, nRoots
 logical(kind=iwp) :: Found, Too_Late
+character(len=16) :: line
+integer(kind=iwp), allocatable :: not_grad(:), not_nac(:,:)
+real(kind=wp), allocatable :: Dipoles(:,:), Energies(:), Gradient(:), Hessian(:), mDipoles(:,:), mEnergies(:), mGradient(:), &
+                              mHessian(:), mNAC(:), NAC(:)
 integer(kind=iwp), external :: IsFreeUnit, Read_Grad
 
 call Get_nAtoms_All(nAtoms)
 nCart = 3*nAtoms
-nHess = nCart*(nCart+1)/2
+nHess = nTri_Elem(nCart)
 if (Will_Print) write(u6,*)
 
 ! read data from interface output file

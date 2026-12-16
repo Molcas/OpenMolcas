@@ -33,6 +33,4 @@ end do
 iorder(itouch) = 1
 if (debug) write(u6,*) ' iorder on exit  :',iorder
 
-return
-
 end subroutine touchord_cvb

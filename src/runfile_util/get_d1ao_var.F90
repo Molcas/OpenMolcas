@@ -11,6 +11,9 @@
 
 subroutine Get_D1ao_Var(D1ao,nD1ao)
 
+#ifdef _DEBUGPRINT_
+use Index_Functions, only: nTri_Elem
+#endif
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -51,11 +54,9 @@ do iIrrep=0,nSym-1
   if (nBas(iIrrep) > 0) then
     write(u6,*) 'symmetry block',iIrrep
     call TriPrt(' ',' ',D1ao(ii),nBas(iIrrep))
-    ii = ii+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+    ii = ii+nTri_Elem(nBas(iIrrep))
   end if
 end do
 #endif
-
-return
 
 end subroutine Get_D1ao_Var

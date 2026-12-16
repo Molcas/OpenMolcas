@@ -88,7 +88,7 @@ if (HOP) then
       write(u6,'(6X,A,6X,ES15.6,A)') 'Its energy is:',Ep,' a.u.'
       write(u6,'(6X,A,12X,ES15.6,A,/)') 'Ediff = ',E0-Ep,' a.u.'
     end if
-    if ((abs(E0-Ep) < Ethr) .and. (abs(Ovlp(initState+1,initState+nStat(1)))) >= Quart) newState = initState+1
+    if ((abs(E0-Ep) < Ethr) .and. (abs(Ovlp(initState+1,initState+nStat(1))) >= Quart)) newState = initState+1
   else if (IPGLOB >= 2) then
     write(u6,'(6X,A)') 'There is no upper root'
   end if

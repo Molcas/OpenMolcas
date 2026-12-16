@@ -37,6 +37,4 @@ else
 end if
 call ColTss(u6,Colour,C1,C2,C3)
 
-return
-
 end subroutine ColChg

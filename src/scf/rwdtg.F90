@@ -41,8 +41,8 @@ implicit none
 integer(kind=iwp), intent(in) :: Num, lth, MaxNum
 real(kind=wp), intent(inout) :: DMat(lth)
 character, intent(in) :: Option
+character(len=6), intent(in) :: DT
 integer(kind=iwp), intent(inout) :: iDisk(MaxNum)
-character(len=6) :: DT
 integer(kind=iwp) :: jDisk, LU
 
 ! Check Num; Subroutine is called with Num = - MapDns(i)

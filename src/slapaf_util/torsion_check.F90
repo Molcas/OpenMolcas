@@ -67,6 +67,4 @@ end do
 Torsion_Check = .true.
 !write(u6,*) 'Torsion_Check=',Torsion_Check
 
-return
-
 end function Torsion_Check

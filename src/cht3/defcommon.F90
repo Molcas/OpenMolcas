@@ -65,6 +65,4 @@ iopt(2) = 2147483647
 
 ! zatial tolko
 
-return
-
 end subroutine defcommon

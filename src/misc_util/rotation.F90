@@ -14,7 +14,7 @@ subroutine Rotation(TotalM,TRotA,TRotB,TRotC,nsRot,nFAtoms,lSlapaf)
 use Index_Functions, only: iTri, nTri_Elem
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half, Angstrom, auTocm, auTokJ, auToHz, kBoltzmann, uToau
+use Constants, only: Zero, Half, Angstrom, auTocm, auToHz, auTokJ, kBoltzmann, uToau
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -52,15 +52,15 @@ CM(3) = Zero
 TotalM = Zero
 do i=1,nFAtoms
   TotalM = TotalM+Mass(i)
-  CM(:) = CM+Mass(i)*FCoor(:,i)
+  CM(:) = CM(:)+Mass(i)*FCoor(:,i)
 end do
-CM(:) = CM/TotalM
+CM(:) = CM(:)/TotalM
 
 ! Shift coordinates in the center of masses - CCoord()
 
 call mma_allocate(CCoor,3,nFAtoms,label='CCoor')
 do i=1,nFAtoms
-  CCoor(:,i) = FCoor(:,i)-CM
+  CCoor(:,i) = FCoor(:,i)-CM(:)
 end do
 call mma_deallocate(FCoor)
 
@@ -106,7 +106,7 @@ do i=1,2
       RotE(i) = RotE(j)
       Vec(:,i) = Vec(:,j)
       RotE(j) = dEV
-      Vec(:,j) = dVec
+      Vec(:,j) = dVec(:)
     end if
   end do
 end do
@@ -147,7 +147,7 @@ if (TRotC > 1.0e99_wp) nrot = nrot-1
 
 write(u6,'(A)') ' Mass-centered Coordinates (angstrom):'
 write(u6,'(1X,A)') '********************************************************'
-write(u6,'(1X,A)') 'Label        X           Y           Z          Mass  '
+write(u6,'(1X,A)') 'Label        X           Y           Z          Mass'
 write(u6,'(1X,A)') '--------------------------------------------------------'
 do i=1,nFAtoms
   write(u6,'(1X,A,1X,3F12.6,1x,F12.5)') FAtLbl(i),Angstrom*SOCoor(:,i),Mass(i)
@@ -161,7 +161,5 @@ write(u6,'(A,I2)') ' Rotational Symmetry factor: ',nsRot
 call mma_deallocate(Mass)
 call mma_deallocate(FAtLbl)
 call mma_deallocate(SOCoor)
-
-return
 
 end subroutine Rotation

@@ -28,8 +28,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: na, nb, nZeta
-real(kind=wp), intent(in) :: Rxyz(nZeta,3,0:na+1,0:nb+1,0:1), Alpha(nZeta), Beta(nZeta)
 real(kind=wp), intent(out) :: Txyz(nZeta,3,0:na,0:nb,0:1), Wxyz(nZeta,3,0:na,0:nb,2)
+real(kind=wp), intent(in) :: Rxyz(nZeta,3,0:na+1,0:nb+1,0:1), Alpha(nZeta), Beta(nZeta)
 integer(kind=iwp) :: ia, ib, iCar
 #ifdef _DEBUGPRINT_
 character(len=80) :: Label
@@ -52,33 +52,33 @@ do ia=0,na
   do ib=0,nb
     if ((ia /= 0) .and. (ib /= 0)) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib,0) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,0)+Half*ia*ib*Rxyz(:,iCar,ia-1,ib-1,0)- &
-                               Beta*ia*Rxyz(:,iCar,ia-1,ib+1,0)-Alpha*ib*Rxyz(:,iCar,ia+1,ib-1,0)
-        Txyz(:,iCar,ia,ib,1) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,1)+Half*ia*ib*Rxyz(:,iCar,ia-1,ib-1,1)- &
-                               Beta*ia*Rxyz(:,iCar,ia-1,ib+1,1)-Alpha*ib*Rxyz(:,iCar,ia+1,ib-1,1)
-        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha*Rxyz(:,iCar,ia+1,ib,0)+ia*Rxyz(:,iCar,ia-1,ib,0)
-        Wxyz(:,iCar,ia,ib,2) = -Two*Beta*Rxyz(:,iCar,ia,ib+1,0)+ib*Rxyz(:,iCar,ia,ib-1,0)
+        Txyz(:,iCar,ia,ib,0) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,0)+Half*ia*ib*Rxyz(:,iCar,ia-1,ib-1,0)- &
+                               Beta(:)*ia*Rxyz(:,iCar,ia-1,ib+1,0)-Alpha(:)*ib*Rxyz(:,iCar,ia+1,ib-1,0)
+        Txyz(:,iCar,ia,ib,1) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,1)+Half*ia*ib*Rxyz(:,iCar,ia-1,ib-1,1)- &
+                               Beta(:)*ia*Rxyz(:,iCar,ia-1,ib+1,1)-Alpha(:)*ib*Rxyz(:,iCar,ia+1,ib-1,1)
+        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha(:)*Rxyz(:,iCar,ia+1,ib,0)+ia*Rxyz(:,iCar,ia-1,ib,0)
+        Wxyz(:,iCar,ia,ib,2) = -Two*Beta(:)*Rxyz(:,iCar,ia,ib+1,0)+ib*Rxyz(:,iCar,ia,ib-1,0)
       end do
     else if (ia /= 0) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib,0) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,0)-Beta*ia*Rxyz(:,iCar,ia-1,ib+1,0)
-        Txyz(:,iCar,ia,ib,1) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,1)-Beta*ia*Rxyz(:,iCar,ia-1,ib+1,1)
-        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha*Rxyz(:,iCar,ia+1,ib,0)+ia*Rxyz(:,iCar,ia-1,ib,0)
-        Wxyz(:,iCar,ia,ib,2) = -Two*Beta*Rxyz(:,iCar,ia,ib+1,0)
+        Txyz(:,iCar,ia,ib,0) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,0)-Beta(:)*ia*Rxyz(:,iCar,ia-1,ib+1,0)
+        Txyz(:,iCar,ia,ib,1) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,1)-Beta(:)*ia*Rxyz(:,iCar,ia-1,ib+1,1)
+        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha(:)*Rxyz(:,iCar,ia+1,ib,0)+ia*Rxyz(:,iCar,ia-1,ib,0)
+        Wxyz(:,iCar,ia,ib,2) = -Two*Beta(:)*Rxyz(:,iCar,ia,ib+1,0)
       end do
     else if (ib /= 0) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib,0) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,0)-Alpha*ib*Rxyz(:,iCar,ia+1,ib-1,0)
-        Txyz(:,iCar,ia,ib,1) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,1)-Alpha*ib*Rxyz(:,iCar,ia+1,ib-1,1)
-        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha*Rxyz(:,iCar,ia+1,ib,0)
-        Wxyz(:,iCar,ia,ib,2) = -Two*Beta*Rxyz(:,iCar,ia,ib+1,0)+ib*Rxyz(:,iCar,ia,ib-1,0)
+        Txyz(:,iCar,ia,ib,0) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,0)-Alpha(:)*ib*Rxyz(:,iCar,ia+1,ib-1,0)
+        Txyz(:,iCar,ia,ib,1) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,1)-Alpha(:)*ib*Rxyz(:,iCar,ia+1,ib-1,1)
+        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha(:)*Rxyz(:,iCar,ia+1,ib,0)
+        Wxyz(:,iCar,ia,ib,2) = -Two*Beta(:)*Rxyz(:,iCar,ia,ib+1,0)+ib*Rxyz(:,iCar,ia,ib-1,0)
       end do
     else
       do iCar=1,3
-        Txyz(:,iCar,ia,ib,0) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,0)
-        Txyz(:,iCar,ia,ib,1) = Two*Alpha*Beta*Rxyz(:,iCar,ia+1,ib+1,1)
-        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha*Rxyz(:,iCar,ia+1,ib,0)
-        Wxyz(:,iCar,ia,ib,2) = -Two*Beta*Rxyz(:,iCar,ia,ib+1,0)
+        Txyz(:,iCar,ia,ib,0) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,0)
+        Txyz(:,iCar,ia,ib,1) = Two*Alpha(:)*Beta(:)*Rxyz(:,iCar,ia+1,ib+1,1)
+        Wxyz(:,iCar,ia,ib,1) = -Two*Alpha(:)*Rxyz(:,iCar,ia+1,ib,0)
+        Wxyz(:,iCar,ia,ib,2) = -Two*Beta(:)*Rxyz(:,iCar,ia,ib+1,0)
       end do
     end if
     !                                                                  *

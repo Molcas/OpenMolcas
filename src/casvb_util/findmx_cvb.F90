@@ -37,6 +37,4 @@ else
   vmx = -1.0e20_wp
 end if
 
-return
-
 end subroutine findmx_cvb

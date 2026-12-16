@@ -32,7 +32,7 @@ subroutine LEVEL(RC)
 !      single-minimum potential.
 !***** Main calling and I/O routines.  Last Updated  28 June 2009 *****
 
-use LEVEL_COMMON, only: ARV, DRDY2, NDIMR, PRV, RVB, SDRDY, YVB, VBZ
+use LEVEL_COMMON, only: ARV, DRDY2, NDIMR, PRV, RVB, SDRDY, VBZ, YVB
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Quart, Pi, uToau
 use Definitions, only: wp, iwp, u6
@@ -228,7 +228,7 @@ outer: do
   !---------------------------------------------------------------------
   ! NPP = no. of points in potential and wavefunction array.
   !!! First ... calculate new AS radial mesh YH implied but the given RH
-  I = int(0.5e7_wp*(PRV/ARV)*RH)
+  I = int(0.5e7_wp*(PRV/ARV)*RH,kind=iwp)
   !.... give YH a rounded-off value (to 8 digits)
   YH = real(I,kind=wp)*1.0e-7_wp
   aRVp = ARV**PRV
@@ -236,7 +236,7 @@ outer: do
   YMIN = (RRp-aRVp)/(RRp+aRVp)
   YMAX = One
   ! NPP = no. of points in potential and wavefunction array.
-  NPP = int(((YMAX-YMIN)/YH+1.00001_wp))
+  NPP = int(((YMAX-YMIN)/YH+1.00001_wp),kind=iwp)
   if (NDIMR < NPP) then
     write(u6,6604) NDIMR,YH,real(NPP,kind=wp)/real(NDIMR,kind=wp)
     NPP = NDIMR
@@ -363,7 +363,7 @@ outer: do
   !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
   write(u6,*) 'Exiting level'
   write(u6,*) 'Entering prepot'
-  write(u6,*) ''
+  write(u6,*)
   call PREPOT(LRPT,NPP,IOMEG1,RVB,RRM2,VLIM1,V1,CNN1,NCN1,PPAR,QPAR,NSR,NLR,DSCM,REQ,RREF,PARM,MMLR,CMM,NCMM,IVSR,IDSTT,RHOAB)
   !call PREPOT(LRPT,IAN1,IAN2,IMN1,IMN2,NPP,IOMEG1,RVB,RRM2,VLIM1,V1,CNN1,NCN1)
   write(u6,*) 'Successfully made it through Prepot!'
@@ -477,7 +477,7 @@ outer: do
     IOMEG2 = IOMEG1
   else
     !write(u6,635)
-    write(u6,*) ''
+    write(u6,*)
     !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     ! For 2-potential Franck-Condon factor calculation, get the second
     ! potential in this second call to PREPOT (uses the same parameter
@@ -679,7 +679,7 @@ outer: do
         if ((IRFN == 0) .or. (IRFN == -2) .or. (IRFN == -3)) DREF = Zero
         ! If  RFN(R)  is   1/(distance)**|IRFN|  ....
         J = -IRFN
-        write(u6,616)-IRFN
+        write(u6,616) -IRFN
         RFN(1:NPP) = One/RVB(1:NPP)**J
       end if
       ! Any other user-defined matrix element argument radial function
@@ -853,10 +853,10 @@ outer: do
       !** Option to search for very highest level (within 0.0001 cm-1 of Disoc)
       EO = VLIM1-1.0e-4_wp
       KV = IV(1)
-      write(u6,*) ''
+      write(u6,*)
       write(u6,*) 'Exiting level (1)'
       write(u6,*) 'Entering schrqas (1)'
-      write(u6,*) ''
+      write(u6,*)
       call SCHRQas(KV,JREF,EO,GAMA,PMAX1,VLIM1,VJ,WF1,BFCT,EPS,YMIN,YH,NPP,NBEG,NEND,INNOD1,INNER,IWR,LPRWF)
       IV(1) = KV
       if (KV >= 0) then
@@ -871,10 +871,10 @@ outer: do
       VMAX = VMAX1
       AFLAG = JREF
       if ((abs(LXPCT) > 2) .and. (NUMPOT == 1)) VMAX = max(VMAX1,VMAX2)
-      write(u6,*) ''
+      write(u6,*)
       write(u6,*) 'Exiting level'
       write(u6,*) 'Entering alfas'
-      write(u6,*) ''
+      write(u6,*)
       !write(u6,*) 'NDP=',NPP
       !write(u6,*) 'YMIN=',YMIN
       !write(u6,*) 'YH=',YH
@@ -893,7 +893,7 @@ outer: do
       !write(u6,*) 'BFCT=',BFCT
       !write(u6,*) 'INNODE=',INNOD1
       !write(u6,*) 'IWR=',IWR
-      !write(u6,*) ''
+      !write(u6,*)
       !deallocate(RVB)
       call ALFas(NPP,YMIN,YH,NCN1,VJ,WF1,VLIM1,VMAX,AFLAG,EPS,GV,BFCT,INNOD1,INNR1,IWR)
       VMAX1 = VMAX
@@ -904,16 +904,16 @@ outer: do
       KV = ILEV1
       EO = GV(KV)
       INNER = INNR1(KV)
-      write(u6,*) ''
+      write(u6,*)
       write(u6,*) 'Exiting level (2)'
       write(u6,*) 'Entering schrqas (2)'
-      write(u6,*) ''
+      write(u6,*)
       write(u6,*) 'Getting band constants for v=',KV
       call SCHRQas(KV,JREF,EO,GAMA,PMAX1,VLIM1,VJ,WF1,BFCT,EPS,YMIN,YH,NPP,NBEG,NEND,INNOD1,INNER,WARN,LPRWF)
-      write(u6,*) ''
+      write(u6,*)
       write(u6,*) 'Exiting level'
       write(u6,*) 'Entering cdjoelas'
-      write(u6,*) ''
+      write(u6,*)
       ! OPTIONALLY WRITE THE INPUT PARAMETERS FOR DEBUGGING:
       !write(u6,*) 'EO=',EO
       !write(u6,*) 'NBEG=',NBEG
@@ -957,10 +957,10 @@ outer: do
         if (AUTO2 > 0) EO = GV(KV)
         if (AUTO2 <= 0) EO = ZK2(KV,0)
         INNER = INNR2(KV)
-        write(u6,*) ''
+        write(u6,*)
         write(u6,*) 'Exiting level (3)'
         write(u6,*) 'Entering schrqas (3)'
-        write(u6,*) ''
+        write(u6,*)
         call SCHRQas(KV,JREF,EO,GAMA,PMAX2,VLIM2,VJ,WF1,BFCT,EPS,YMIN,YH,NPP,NBEG,NEND,INNOD2,INNER,WARN,LPRWF)
         call CDJOELas(EO,NBEG,NEND,BvWN,YH,WARN,VJ,WF1,RM2,RCNST)
         ZK2(IV2(ILEV2),0) = EO
@@ -1025,10 +1025,10 @@ outer: do
         if (AUTO1 > 0) INNER = INNR1(KV)
         if (SINNER /= 0) INNER = SINNER
         ! Call SCHRQ to find Potential-1 eigenvalue EO and eigenfn. WF1(i)
-        write(u6,*) ''
+        write(u6,*)
         write(u6,*) 'Exiting level (4)'
         write(u6,*) 'Entering schrqas (4)'
-        write(u6,*) ''
+        write(u6,*)
         ! The next CALL SCHRQas for a-state failes during v=0, but EO's from when
         ! Entering schrqas (2) were already accurate, so the next step is not necessary.
         do
@@ -1074,10 +1074,10 @@ outer: do
           if (LCDC > 0) then
             if ((IOMEG1 > 0) .and. (JROT == 0)) then
               ! Calculate 'true' rotational constants for rotationless IOMEG>0 case
-              write(u6,*) ''
+              write(u6,*)
               write(u6,*) 'Exiting level (5)'
               write(u6,*) 'Entering schrqas (5)'
-              write(u6,*) ''
+              write(u6,*)
               call SCHRQas(KV,0,EO,GAMA,PMAX1,VLIM1,V1,WF1,BFCT,EPS,YMIN,YH,NPP,NBEG,NEND,INNOD1,INNER,IWR,LPRWF)
               call CDJOELas(EO,NBEG,NEND,BvWN,YH,WARN,V1,WF1,RM2,RCNST)
             else
@@ -1100,7 +1100,7 @@ outer: do
           !write(u6,*) 'Hello! (for debugging) 3'
           if (LXPCT == -1) write(7,703) KV,JROT,EO,GAMA
           if (((LXPCT == 1) .or. (abs(LXPCT) == 2)) .or. &
-              ((abs(LXPCT) > 2) .and. ((IRFN == -1) .or. (IRFN >= 1) .and. (IRFN >= 9)) .and. (DREF <= Zero))) then
+              ((abs(LXPCT) > 2) .and. ((IRFN == -1) .or. ((IRFN >= 1) .and. (IRFN <= 9))) .and. (DREF <= Zero))) then
             ! Calculate various expectation values in LEVXPC
             call LEVXPC(KV,JROT,EO,GAMA,NPP,WF1,RFN,VBZ,VLIM1,YH,DREF,NBEG,NEND,LXPCT,MORDR,DM,IRFN,BFCT)
             if ((LXPCT > 0) .and. (MORDR > 0)) write(u6,632)
@@ -1144,10 +1144,10 @@ outer: do
             INNER = INNR2(KV2)
             if (SINNER /= 0) INNER = SINNER
             ICOR = 0
-            write(u6,*) ''
+            write(u6,*)
             write(u6,*) 'Exiting level (6)'
             write(u6,*) 'Entering schrqas (6)'
-            write(u6,*) ''
+            write(u6,*)
             do
               call SCHRQas(KV2,JROT2,EO2,GAMA,PMAX2,VLIM2,VJ,WF2,BFCT,EPS,YMIN,YH,NPP,NBEG2,NEND2,INNOD2,INNER,IWR,LPRWF)
               if (KV2 /= KVIN) then
@@ -1220,7 +1220,7 @@ outer: do
     ESOLN(ILEV1) = ESLJ(1)
   end do
   !++ End of loop over the NLEV Potential-1 input levels
-  write(u6,*) ''
+  write(u6,*)
   write(u6,*) 'SUMMARY (ALL ENERGIES IN CM-1):'
   if (NLEV1 < 0) then
     NROW = (NLEV+3)/4
@@ -1243,7 +1243,7 @@ outer: do
       ! Use empirical N-D Expression to predict number and (if there are
       ! any) energies of missing levels
       VD = IV(NLEV)+VDMV
-      IVD = int(VD)
+      IVD = int(VD,kind=iwp)
       if (IVD >= VIBMX) IVD = VIBMX-1
       IVS = IV(NLEV)+1
       write(u6,620) NCN1,VD
@@ -1317,11 +1317,11 @@ RC = 0
 606 format(' E(v=',i3,', J=',i3,')=',f10.3,'   Bv=',F11.7,'  -Dv=',ES12.4,'   Hv=',ES12.4/8x,'   Lv=',ES12.4,'   Mv=',ES12.4, &
            '   Nv=',ES12.4,'   Ov=',ES12.4)
 6065 format(' E(v=',i3,', J=',i3,')=',f11.7,'  Bv=',ES11.4,'  -Dv=',ES12.4,'   Hv=',ES12.4/8x,'   Lv=',ES12.4,'   Mv=',ES12.4, &
-           '   Nv=',ES12.4,'   Ov=',ES12.4)
-607 format(/' Solve for the',i4,' vibration-rotation levels of Potential-1:'/'   (v,J) =',6('  (',i3,',',i3,')':)/(10x,6('  (',i3, &
-           ',',i3,')':)))
-6607 format(/' Solve for',i4,' vibration-rotation levels of Potential-1 using Trial energies:'/(3x,3('   E(',I3,',',I3,')=', &
-            F11.2:)))
+            '   Nv=',ES12.4,'   Ov=',ES12.4)
+607 format(/' Solve for the',i4,' vibration-rotation levels of Potential-1:'/'   (v,J) =',6('  (',i3,',',i3,')':)/ &
+           (10x,6('  (',i3,',',i3,')':)))
+6607 format(/' Solve for',i4,' vibration-rotation levels of Potential-1 using Trial energies:'/ &
+            (3x,3('   E(',I3,',',I3,')=',F11.2:)))
 608 format(/' State-',I1,' electronic angular momentum  OMEGA=',I2/9x,'yields centrifugal potential  [J*(J+1) -',F5.2,']/r**2')
 6085 format(/' State-',I1,' electronic angular momentum  OMEGA=',I2/9x,'yields centrifugal potential  [J*(J+1) +',I2,']/r**2')
 609 format('  Use centrifugal potential for rotation in two dimensions:   (J**2 - 1/4)/r**2')

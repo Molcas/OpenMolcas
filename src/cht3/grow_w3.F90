@@ -67,6 +67,4 @@ do a=1,nv
   end do
 end do
 
-return
-
 end subroutine grow_w3

@@ -25,6 +25,7 @@ use OneDat, only: sOpSiz
 use Cntrl, only: ICOMP, IPUSED, NPROP, NSTATE, PNAME, PNUC, PORIG
 use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
 
@@ -35,7 +36,6 @@ character(len=8), intent(inout) :: LABEL
 real(kind=wp), intent(in) :: DENS(NDENS,4)
 integer(kind=iwp) :: I12, IC, IDUM(1), IINT, IOPT, IPOS, IRC, ISCHK, ISTATE, ISY1, ISY2, JSTATE, NB1, NB12, NB2, NSIZ
 real(kind=wp) :: PSUM
-real(kind=wp), external :: DDot_
 
 ISTATE = max(ISTATE_,JSTATE_)
 JSTATE = min(ISTATE_,JSTATE_)

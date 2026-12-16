@@ -69,6 +69,4 @@ if (PosT > PosMax) PosMax = PosT
 
 wrksize = PosMax
 
-return
-
 end subroutine checkMem

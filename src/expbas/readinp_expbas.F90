@@ -14,13 +14,13 @@
 subroutine Readinp_expbas()
 ! Author: G. Li Manni (University of Geneva)
 
-use info_expbas_mod, only: DoExpbas, DoDesy, EB_FileOrb
+use info_expbas_mod, only: DoDesy, DoExpbas, EB_FileOrb
 use spool, only: Spoolinp
 use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: LuSpool
-character(len=180) :: Line, key
+character(len=180) :: key, Line
 integer(kind=iwp), external :: isFreeUnit
 character(len=180), external :: Get_Ln
 
@@ -28,10 +28,9 @@ character(len=180), external :: Get_Ln
 
 DoExpbas = .true.
 DoDesy = .false.
-EB_FileOrb = ' '
+EB_FileOrb = ''
 
-LuSpool = 18
-LuSpool = isFreeUnit(LuSpool)
+LuSpool = isFreeUnit(18)
 call SpoolInp(LuSpool)
 
 rewind(LuSpool)
@@ -41,7 +40,7 @@ do
   key = Get_Ln(LuSpool)
   Line = adjustl(key)
   if (Line(1:1) == '*') cycle
-  if (Line == ' ') cycle
+  if (Line == '') cycle
   call UpCase(Line)
   select case (Line(1:4))
     case ('NOEX')
@@ -51,10 +50,10 @@ do
     case ('FILE')
       Line = Get_Ln(LuSpool)
       call FileOrb(Line,EB_FileOrb)
-    case ('END ')
+    case ('END')
       exit
     case default
-      write(u6,*) 'Unidentified key word  : '
+      write(u6,*) 'Unidentified key word  :'
       call FindErrorLine()
       call Quit_OnUserError()
   end select

@@ -16,8 +16,8 @@ use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IntSph(MxVert), NV, NS, IPRINT
 real(kind=wp), intent(in) :: XE(*), YE(*), ZE(*), RE(*), PTS(3,MxVert), CCC(3,MxVert)
+integer(kind=iwp), intent(in) :: IntSph(MxVert), NV, NS, IPRINT
 real(kind=wp), intent(out) :: PP(3), AREA
 integer(kind=iwp) :: I, JJ, N, N0, N1, N2, NSFE1
 real(kind=wp) :: BETAN, COSPHIN, COSTN, DNORM, DNORM1, DNORM2, DNORM3, P1(3), P2(3), P3(3), PHIN, RR2, SCAL, SUM1, SUM2, U1(3), &
@@ -162,8 +162,6 @@ if (AREA < Zero) then
   AREA = Zero
   if (IPRINT >= 1) write(u6,1000) NS
 end if
-
-return
 
 1000 format(/,'ATTENTION: THE SURFACE OF A TESSERA IN SPHERE ',I3,' IS NEGLECTED')
 

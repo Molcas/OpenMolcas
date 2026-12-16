@@ -32,6 +32,4 @@ end if
 
 E = xMonopole+xDipole
 
-return
-
 end subroutine Multipole_E

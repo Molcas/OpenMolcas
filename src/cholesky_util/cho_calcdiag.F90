@@ -10,14 +10,13 @@
 !***********************************************************************
 
 subroutine CHO_CALCDIAG(BUF,IBUF,LENBUF,SCR,LENSCR,NDUMP)
-!
 ! Purpose: shell-driven calculation of the integral diagonal and
 !          setup of the first reduced set.
 
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: CHO_NO2CENTER, Cho_PreScreen, CHO_USEABS, Damp, DiaMax, iAtomShl, iBasSh, IPRINT, iSP2F, lBuf, LuPri, LuScr, &
-                    Mx2Sh, MySP, n_MySP, NBAST, nBasSh, nBstSh, nnBstRSh, nnShl, nShell, nSym, SCDIAG, ShA, ShB, ThrCom, ThrDiag, &
+                    Mx2Sh, MySP, n_MySP, nBasSh, NBAST, nBstSh, nnBstRSh, nnShl, nShell, nSym, SCDIAG, ShA, ShB, ThrCom, ThrDiag, &
                     XlDiag
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
@@ -86,7 +85,7 @@ n_NegCalcDiag = 0
 ! ----------------------------------------------
 
 NIATOMSHL = 0
-if (allocated(IATOMSHL)) NIATOMSHL = size(IATOMSHL)
+if (allocated(IATOMSHL)) NIATOMSHL = size(IATOMSHL,kind=iwp)
 if (CHO_NO2CENTER .and. (NIATOMSHL < NSHELL)) call CHO_QUIT(SECNAM//': iAtomShl not allocated correctly!',103)
 
 XLDIAG = Zero
@@ -147,7 +146,7 @@ do I_MYSP=1,N_MYSP
         DIAAB = SCR(IAB)
         if (DIAAB < Zero) then
           n_NegCalcDiag = n_NegCalcDiag+1
-          call UpdateMostNegative(size(NegCalcDiag),NegCalcDiag,DIAAB)
+          call UpdateMostNegative(size(NegCalcDiag,kind=iwp),NegCalcDiag,DIAAB)
         end if
         if (DIAAB > THRDIAG) then
           DIAMAX(ISYMAB) = max(DIAMAX(ISYMAB),DIAAB)
@@ -178,7 +177,7 @@ do I_MYSP=1,N_MYSP
             DIAAB = SCR(IAB)
             if (DIAAB < Zero) then
               n_NegCalcDiag = n_NegCalcDiag+1
-              call UpdateMostNegative(size(NegCalcDiag),NegCalcDiag,DIAAB)
+              call UpdateMostNegative(size(NegCalcDiag,kind=iwp),NegCalcDiag,DIAAB)
             end if
             if (DIAAB > THRDIAG) then
               DIAMAX(ISYMAB) = max(DIAMAX(ISYMAB),DIAAB)
@@ -209,19 +208,19 @@ if (ICOUNT > 0) then ! flush buffer
   ICOUNT = 0
   NDUMP = NDUMP+1
 end if
-call XRLSMEM_INTS ! release memory (seward)
+call XRLSMEM_INTS() ! release memory (seward)
 call CHO_GADGOP(DIAMAX,NSYM,'max') ! sync abs. max. diag.
 n_NegCalcDiag_local = n_NegCalcDiag
 XNCD(1) = real(n_NegCalcDiag,kind=wp)
 call CHO_GADGOP(XNCD,1,'+')
-n_NegCalcDiag = int(XNCD(1))
+n_NegCalcDiag = int(XNCD(1),kind=iwp)
 if (n_NegCalcDiag > 0) then
   call WarningMessage(1,'WARNING: negative integral diagonal elements computed')
   write(LuPri,'(3X,A)') 'All negative integral diagonal elements have been removed (zeroed) - they are considered irrelevant!'
   write(LuPri,'(3X,A,I10)') 'Number of negative elements computed:   ',n_NegCalcDiag
   write(LuPri,'(3X,A,I10)') 'Number of negative elements (this node):',n_NegCalcDiag_local
   if (n_NegCalcDiag_local > 0) then
-    ll = min(n_NegCalcDiag_local,size(NegCalcDiag))
+    ll = min(n_NegCalcDiag_local,size(NegCalcDiag,kind=iwp))
     write(LuPri,'(I5,A)') ll,' most negative elements (this node):'
     write(LuPri,'(10ES12.4)') (NegCalcDiag(i),i=1,ll)
   end if

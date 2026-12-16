@@ -19,8 +19,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp) :: IPBO
-real(kind=wp), intent(in) :: RIJ
 integer(kind=iwp), intent(in) :: IA, JA
+real(kind=wp), intent(in) :: RIJ
 real(kind=wp), intent(out) :: BondOr
 integer(kind=iwp) :: IBondO
 real(kind=wp) :: R0IJ, R1IJ
@@ -37,7 +37,7 @@ R0IJ = RCov97(IA,JA)
 !if (R1IJ > R0IJ*1.3_wp) return
 BondOr = exp((R0IJ-R1IJ)/0.3_wp)
 if (BondOr < 0.2_wp) return
-IBondO = int(BondOr+Half)
+IBondO = int(BondOr+Half,kind=iwp)
 IBondO = max(IBondO,1)
 IBondO = min(IBondO,3)
 IPBO = IBondO

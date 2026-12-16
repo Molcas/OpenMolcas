@@ -33,6 +33,4 @@ real(kind=wp), intent(out) :: v(dimva,dimvb,dimvc)
 
 v(:,:,:) = r1(adda+1:adda+dimva,1:dimvb,1:dimvc)
 
-return
-
 end subroutine defvhlp61

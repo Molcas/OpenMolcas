@@ -14,6 +14,7 @@ subroutine MKTDZZ(CMOA,CMOB,TDMAB,TDMZZ,iRC)
 use Cntrl, only: LSYM1, LSYM2
 use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF, NCMO, NOSH, NTDMAB, NTDMZZ
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

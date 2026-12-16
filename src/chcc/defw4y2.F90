@@ -56,6 +56,4 @@ unused_var(dGrp)
 w4y = 1
 #endif
 
-return
-
 end subroutine DefW4y2

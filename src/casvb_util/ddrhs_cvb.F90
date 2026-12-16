@@ -35,6 +35,4 @@ rhs(1:ioffs,nvrhs) = Zero
 rhs(ioffs+1:ioffs+ndim,nvrhs) = vec(:)
 rhs(ioffs+ndim+1:,nvrhs) = Zero
 
-return
-
 end subroutine ddrhs_cvb

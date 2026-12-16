@@ -34,6 +34,4 @@ do i=1,n
   end do
 end do
 
-return
-
 end subroutine mxunfold_cvb

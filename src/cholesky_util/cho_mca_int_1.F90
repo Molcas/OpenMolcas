@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_INT_1(IJ,KL,XINT,LINT,LOCPRT)
-!
 ! Purpose: calculate shell-quadruple (IJ|KL) and return
 !          them in XINT.
 !
@@ -28,8 +27,8 @@ integer(kind=iwp), intent(in) :: IJ, KL, LINT
 real(kind=wp), intent(inout) :: XINT(LINT)
 logical(kind=iwp), intent(in) :: LOCPRT
 integer(kind=iwp) :: I, II, IIJJ, J, JJ, K, KK, KKLL, KOFF, L, LL, NUMI, NUMIJ, NUMJ, NUMK, NUML
-procedure(int_wrout) :: Integral_WrOut_Cho
 character(len=*), parameter :: SECNAM = 'CHO_MCA_INT_1'
+procedure(int_wrout) :: Integral_WrOut_Cho
 
 ! Initializations.
 ! ----------------

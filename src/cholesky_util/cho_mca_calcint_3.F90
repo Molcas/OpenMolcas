@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_CALCINT_3(XINT,LINT,ISHLAB)
-!
 ! Purpose: calculate qualified integral columns from
 !          shell pair distribution (**|ISHLA ISHLB).
 !

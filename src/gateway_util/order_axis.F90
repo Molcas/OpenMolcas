@@ -29,6 +29,4 @@ do I=1,N-1
   end do
 end do
 
-return
-
 end subroutine ORDER_AXIS

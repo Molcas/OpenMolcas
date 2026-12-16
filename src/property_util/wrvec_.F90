@@ -37,10 +37,9 @@ use InpOrbFmt, only: FmtEne, FmtInd, FmtOcc, FmtOccHR, FmtOrb, iVer22, Magic, mx
 use Definitions, only: wp, iwp, u6
 
 implicit none
-character(len=*), intent(in) :: FName, LABEL
+character(len=*), intent(in) :: FName, LABEL, TITLE
 integer(kind=iwp), intent(in) :: LU_, IUHF, NSYM, NBAS(NSYM), NORB(NSYM), INDT(*), iWFtype
 real(kind=wp), intent(in) :: CMO(*), CMO_ab(*), OCC(*), OCC_ab(*), EORB(*), EORB_ab(*)
-character(len=*), intent(in) :: TITLE
 integer(kind=iwp) :: I, iAppend, IBAS, IBASEND, iBasis, iBB, iBuff(0:7), iCMO, iDefault, iEne, iExtras, iInd, iKoor, iLab, iOCC, &
                      IORB, IORBEND, Ip, iShift, isIndex, istatus, ISYM, iTwoE, iVer = 0, jVer, KCMO, KOCC, lin, Lu, NDIV, nDNA
 logical(kind=iwp) :: Exists, IsBorn
@@ -53,7 +52,7 @@ character(len=12) :: lBuff
 character(len=10) :: Buff
 character(len=8) :: Line
 character(len=*), parameter :: Crypt = 'fi123sd'
-integer(kind=iwp) :: isFreeUnit
+integer(kind=iwp), external :: isFreeUnit
 
 ! Analyze Label
 iCMO = 0
@@ -65,15 +64,15 @@ iAppend = 0
 iExtras = 0
 iKoor = 0
 iBasis = 0
-if (index(Label,'C') /= 0) iCMO = 1
-if (index(Label,'O') /= 0) iOcc = 1
-if (index(Label,'E') /= 0) iEne = 1
-if (index(Label,'I') /= 0) iInd = 1
-if (index(Label,'T') /= 0) iTwoE = 1
-if (index(Label,'A') /= 0) iAppend = 1
-if (index(Label,'X') /= 0) iExtras = 1
-if (index(Label,'K') /= 0) iKoor = 1
-if (index(Label,'B') /= 0) iBasis = 1
+if (index(Label,'C',kind=iwp) /= 0) iCMO = 1
+if (index(Label,'O',kind=iwp) /= 0) iOcc = 1
+if (index(Label,'E',kind=iwp) /= 0) iEne = 1
+if (index(Label,'I',kind=iwp) /= 0) iInd = 1
+if (index(Label,'T',kind=iwp) /= 0) iTwoE = 1
+if (index(Label,'A',kind=iwp) /= 0) iAppend = 1
+if (index(Label,'X',kind=iwp) /= 0) iExtras = 1
+if (index(Label,'K',kind=iwp) /= 0) iKoor = 1
+if (index(Label,'B',kind=iwp) /= 0) iBasis = 1
 isIndex = 0
 Lu = Lu_
 call OpnFl(FName,Lu,Exists)
@@ -129,7 +128,7 @@ call qpg_cArray('BirthCertificate',IsBorn,nDNA)
 if (.not. IsBorn) then
   write(u6,*) 'RunFile has no Birth Certificate'
 else
-  cDNA = ' '
+  cDNA = ''
   call Get_cArray('BirthCertificate',cDNA(:nDNA),nDNA)
   write(LU,'(A)') '*BC:'//trim(cDNA)
 end if
@@ -284,8 +283,6 @@ end if
 
 call WrInd()
 
-return
-
 contains
 
 subroutine WrInd()
@@ -294,9 +291,7 @@ subroutine WrInd()
 
   ! INDEX section. NOTE THIS SECTION SHOULD ALWAYS BE LAST (Gv constraint)
   if (iInd == 1) then
-    if ((iAppend == 0) .or. ((iAppend == 1) .and. (isIndex == 0))) then
-      write(Lu,'(A)') '#INDEX'
-    end if
+    if ((iAppend == 0) .or. ((iAppend == 1) .and. (isIndex == 0))) write(Lu,'(A)') '#INDEX'
     iShift = 0
     nDiv = nDivInd(iVer)
 
@@ -325,7 +320,7 @@ subroutine WrInd()
 
       Ip = 1
       do IORB=1,NORB(ISYM),nDiv
-        Buff = '          '
+        Buff = ''
         do i=1,nDiv
           iBB = 1
           do iB=1,7
@@ -339,7 +334,7 @@ subroutine WrInd()
           Ip = Ip+1
         end do
         write(lBuff,FMTIND(iVer)) Buff
-        if (index(FMTIND(iVer),'X') > 0) write(lBuff(1:1),'(i1)') iLab
+        if (index(FMTIND(iVer),'X',kind=iwp) > 0) write(lBuff(1:1),'(i1)') iLab
         write(LU,'(A)') trim(lBuff)
         iLab = iLab+1
         if (iLab > 9) iLab = 0
@@ -372,7 +367,7 @@ elemental function Clamp(val)
     Clamp = val
   else if (val > -1.0e-99_wp) then
     Clamp = Zero
-  elseif (val <= -1.0e100_wp) then
+  else if (val <= -1.0e100_wp) then
     Clamp = -9.999999e99_wp
   else
     Clamp = val

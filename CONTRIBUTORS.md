@@ -51,6 +51,7 @@ The following is a list of people who have contributed at some point to the
 code of OpenMolcas. They are hereby acknowledged and collectively identified as
 "The OpenMolcas Authors".
 
+Khaled Abdulhaq  
 Christian Ander  
 Kerstin Andersson  
 János G. Ángyán  
@@ -74,6 +75,7 @@ Paul B. Calio
 Yannick Carissan  
 Liviu Chibotaru  
 Christophe Chipot  
+Arpan Choudhury  
 Jonathan R. Church  
 Aron Cohen  
 David L. Cooper  

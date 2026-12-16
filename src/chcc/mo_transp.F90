@@ -24,6 +24,4 @@ do i=1,nbas
   cmo(:,i) = cmo_t(i,1:no+nv)
 end do
 
-return
-
 end subroutine mo_transp

@@ -69,7 +69,7 @@ do while (retry)
     MyGetKey = 1
     exit
   end if
-  if ((KWord(1:1) == '*') .or. (KWord == ' ')) cycle
+  if ((KWord(1:1) == '*') .or. (KWord == '')) cycle
   retry = .false.
   call UpCase(KWord)
   select case (What)
@@ -113,7 +113,5 @@ do while (retry)
     case default
   end select
 end do
-
-return
 
 end function MyGetKey

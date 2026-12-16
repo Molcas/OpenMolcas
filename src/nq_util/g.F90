@@ -12,7 +12,7 @@
 function G(Arg)
 
 use Constants, only: One, Half, Quart, Pi
-use Definitions, only: wp
+use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp) :: G
@@ -21,7 +21,7 @@ real(kind=wp) :: Arg_, rG
 
 g = -1.0e3_wp
 
-Arg_ = real(int(Arg),kind=wp)
+Arg_ = real(int(Arg,kind=iwp),kind=wp)
 if (abs(Arg-Arg_) < Quart) then
   ! Integer argument
   G = One
@@ -37,7 +37,5 @@ do
   G = rG*G
   rG = rG+One
 end do
-
-return
 
 end function G

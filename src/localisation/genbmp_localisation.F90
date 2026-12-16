@@ -17,8 +17,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nShell, iSym
 real(kind=wp), intent(in) :: D(nShell,nShell), C(nShell,*), X(nShell,*)
-character(len=2), intent(in) :: PreFix
 character, intent(in) :: ColD, ColC, ColX
+character(len=2), intent(in) :: PreFix
 character(len=12) :: FilNam
 
 ! Generate bitmap for density.

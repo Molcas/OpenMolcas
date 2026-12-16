@@ -11,13 +11,15 @@
 
 module fmm_box_packer
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, raw_mm_paras, box_mm_paras
+use fmm_global_paras, only: box_mm_paras, raw_mm_paras, scheme_paras
+use fmm_box_utils, only: fmm_box_centre, fmm_grain, fmm_parent_box, fmm_parent_bra
 use fmm_utils, only: fmm_quit
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_init_pkd_paras, &
-          fmm_shift_and_pack_paras
+
+public :: fmm_init_pkd_paras, fmm_shift_and_pack_paras
 
 contains
 
@@ -25,28 +27,23 @@ contains
 
 subroutine fmm_init_pkd_paras(deepest_level,scheme,raw_paras,pkd_paras)
 
-  use fmm_box_utils, only: fmm_box_centre, fmm_parent_box, fmm_grain
-
-  implicit none
-  integer(INTK), intent(in)         :: deepest_level
-  type(scheme_paras), intent(in)    :: scheme
+  integer(kind=iwp), intent(in) :: deepest_level
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), intent(inout) :: raw_paras(:)
-  type(box_mm_paras), pointer       :: pkd_paras(:)
-
+  type(box_mm_paras), pointer, intent(inout) :: pkd_paras(:)
+  integer(kind=iwp) :: box(3), foo, i, l_up, tmp_map(size(raw_paras))
+  real(kind=wp) :: grain
   type(box_mm_paras) :: tmp_paras(size(raw_paras))
-  integer(INTK) :: i, l_up, box(3), foo
-  integer(INTK) :: tmp_map(size(raw_paras))
-  real(REALK) :: grain
 
   l_up = deepest_level-1
   grain = fmm_grain(scheme,l_up)
-  do i=1,size(raw_paras)
+  do i=1,size(raw_paras,kind=iwp)
     tmp_paras(i)%box(:) = raw_paras(i)%box(:)
     tmp_paras(i)%cntr(:) = raw_paras(i)%box_cntr(:)
     tmp_paras(i)%bra = raw_paras(i)%bra
     tmp_paras(i)%level = deepest_level
     tmp_paras(i)%id = i
-    box(:) = fmm_parent_box(tmp_paras(i)%box(:))
+    box(:) = fmm_parent_box(tmp_paras(i)%box)
     tmp_paras(i)%cntr_up(:) = fmm_box_centre(box,grain)
     tmp_paras(i)%map_up = 0   ! not defined yet
   end do
@@ -54,10 +51,10 @@ subroutine fmm_init_pkd_paras(deepest_level,scheme,raw_paras,pkd_paras)
   if (associated(pkd_paras)) call fmm_quit('paras should be nullified!')
   if (.false.) then
     ! just build unpacked paras
-    foo = size(raw_paras)
+    foo = size(raw_paras,kind=iwp)
     allocate(pkd_paras(foo))
     pkd_paras(:) = tmp_paras(:)
-    tmp_map = [(i,i=1,size(raw_paras))]
+    tmp_map(:) = [(i,i=1,size(raw_paras,kind=iwp))]
   else
     ! combine paras in same box and branch (i.e. packed form)
     call pack_boxed_paras(tmp_paras,pkd_paras,tmp_map)
@@ -71,26 +68,20 @@ end subroutine fmm_init_pkd_paras
 
 subroutine fmm_shift_and_pack_paras(level,scheme,paras_in,paras_out)
 
-  use fmm_box_utils, only: fmm_box_centre, fmm_grain, &
-                           fmm_parent_box, fmm_parent_bra
-
-  implicit none
-  integer(INTK), intent(in)         :: level
-  type(scheme_paras), intent(in)    :: scheme
+  integer(kind=iwp), intent(in) :: level
+  type(scheme_paras), intent(in) :: scheme
   type(box_mm_paras), intent(inout) :: paras_in(:)
-  type(box_mm_paras), pointer       :: paras_out(:)
-
+  type(box_mm_paras), pointer, intent(inout) :: paras_out(:)
+  integer(kind=iwp) :: box(3), foo, i, l_up, tmp_map(size(paras_in))
+  real(kind=wp) :: grain, grain_up
   type(box_mm_paras) :: tmp_paras(size(paras_in))
-  integer(INTK) :: i, l_up, box(3), foo
-  integer(INTK) :: tmp_map(size(paras_in))
-  real(REALK) :: grain, grain_up
 
   ! build tmp array for unpacked paras at next level up
   l_up = level-1
   grain = fmm_grain(scheme,level)
   grain_up = fmm_grain(scheme,l_up)
-  do i=1,size(paras_in)
-    tmp_paras(i)%box = fmm_parent_box(paras_in(i)%box)
+  do i=1,size(paras_in,kind=iwp)
+    tmp_paras(i)%box(:) = fmm_parent_box(paras_in(i)%box)
     tmp_paras(i)%cntr(:) = fmm_box_centre(tmp_paras(i)%box,grain)
     tmp_paras(i)%bra = fmm_parent_bra(paras_in(i)%bra)
     tmp_paras(i)%level = level
@@ -102,10 +93,10 @@ subroutine fmm_shift_and_pack_paras(level,scheme,paras_in,paras_out)
 
   if (.false.) then
     ! just build unpacked paras
-    foo = size(paras_in)
+    foo = size(paras_in,kind=iwp)
     allocate(paras_out(foo))
     paras_out(:) = tmp_paras(:)
-    tmp_map = [(i,i=1,size(paras_in))]
+    tmp_map(:) = [(i,i=1,size(paras_in,kind=iwp))]
   else
     ! combine paras in same box and branch (i.e. packed form)
     call pack_boxed_paras(tmp_paras,paras_out,tmp_map)
@@ -119,15 +110,13 @@ end subroutine fmm_shift_and_pack_paras
 
 subroutine pack_boxed_paras(paras_in,paras_out,map)
 
-  implicit none
   type(box_mm_paras), intent(inout) :: paras_in(:)
-  type(box_mm_paras), pointer       :: paras_out(:)
-  integer(INTK), intent(out)        :: map(:)
-
+  type(box_mm_paras), pointer, intent(out) :: paras_out(:)
+  integer(kind=iwp), intent(out) :: map(:)
+  integer(kind=iwp) :: i, k
   type(box_mm_paras) :: tmp_paras(size(paras_in))
-  integer(INTK) :: i, k
 
-  call fmm_sort_wrt_boxes_and_branches(1_INTK,paras_in)
+  call fmm_sort_wrt_boxes_and_branches(1,paras_in)
 
   map(:) = 0
   tmp_paras(1) = paras_in(1)
@@ -135,7 +124,7 @@ subroutine pack_boxed_paras(paras_in,paras_out,map)
   map(paras_in(1)%id) = 1
 
   k = 1
-  do i=2,size(paras_in)
+  do i=2,size(paras_in,kind=iwp)
 
     if (paras_in(i)%box(3) /= paras_in(i-1)%box(3)) then
       k = k+1
@@ -155,7 +144,7 @@ subroutine pack_boxed_paras(paras_in,paras_out,map)
 
   ! store packed parameters in exactly allocated array
   allocate(paras_out(k))
-  paras_out = tmp_paras(1:k)
+  paras_out(:) = tmp_paras(1:k)
 
 end subroutine pack_boxed_paras
 
@@ -163,21 +152,18 @@ end subroutine pack_boxed_paras
 
 recursive subroutine fmm_sort_wrt_boxes_and_branches(xyz,paras)
 
-  use fmm_sort_paras, only: fmm_quicksort_wrt_boxes, &
-                            fmm_quicksort_wrt_branches
+  use fmm_sort_paras, only: fmm_quicksort_wrt_boxes, fmm_quicksort_wrt_branches
 
-  implicit none
-  integer(INTK), intent(in)         :: xyz
+  integer(kind=iwp), intent(in) :: xyz
   type(box_mm_paras), intent(inout) :: paras(:)
+  integer(kind=iwp) :: hi, i, lo
+  real(kind=wp) :: q1, q2
 
-  integer(INTK) :: i, lo, hi
-  real(REALK) :: q1, q2
-
-  if (size(paras) == 1) return
+  if (size(paras,kind=iwp) == 1) return
 
   ! sort only if needed
   q1 = paras(1)%box(xyz)
-  do i=2,size(paras)
+  do i=2,size(paras,kind=iwp)
     q2 = paras(i)%box(xyz)
     if (q2 < q1) then
       call fmm_quicksort_wrt_boxes(paras,xyz)
@@ -188,7 +174,7 @@ recursive subroutine fmm_sort_wrt_boxes_and_branches(xyz,paras)
 
   ! sub-sort next box component
   lo = 1
-  do i=2,size(paras)
+  do i=2,size(paras,kind=iwp)
     q1 = paras(i-1)%box(xyz)
     q2 = paras(i)%box(xyz)
     if (q2 /= q1) then
@@ -203,7 +189,7 @@ recursive subroutine fmm_sort_wrt_boxes_and_branches(xyz,paras)
   end do
 
   ! do last batch
-  hi = size(paras)
+  hi = size(paras,kind=iwp)
   if (xyz == 3) then
     call fmm_quicksort_wrt_branches(paras(lo:hi))
   else

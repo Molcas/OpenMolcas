@@ -35,6 +35,4 @@ do i=1,iCmp
   if (iAOtSO(iAO+i,irp) > 0) nbfshl = nbfshl+iSD(3,iSkal)
 end do
 
-return
-
 end function nbfshl

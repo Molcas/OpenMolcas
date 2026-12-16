@@ -256,7 +256,7 @@ type(FileEntry), parameter :: Grp_GeoData(2) = &
                               [FileEntry('GEODATA','GEODATA',BASE_GEODIR,Multi=MULTI_INSERT), &
                                FileEntry('disp.energy','$Project.disp.energy',BASE_GEODIR,Multi=MULTI_INSERT)]
 
-type(FileEntry), parameter :: Grp_Orbitals(29) = &
+type(FileEntry), parameter :: Grp_Orbitals(30) = &
                               [FileEntry('GSSORB','$Project$SubProject.GssOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('EXPORB','$Project$SubProject.ExpOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('DESORB','$Project$SubProject.DeSymOrb',BASE_WORKDIR,Copy=.true.), &
@@ -273,6 +273,7 @@ type(FileEntry), parameter :: Grp_Orbitals(29) = &
                                FileEntry('IPAORB','$Project$SubProject.IPAOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('DPAORB','$Project$SubProject.DPAOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('LOCORB','$Project$SubProject.LocOrb',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('SHAORB','$Project$SubProject.ShaOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('ORTHORB','$Project$SubProject.OrthOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('CIORB01','$Project$SubProject.CiOrb',BASE_WORKDIR,Copy=.true.), &
                                FileEntry('LPRORB','$Project$SubProject.LprOrb',BASE_WORKDIR,Copy=.true.), &
@@ -287,7 +288,7 @@ type(FileEntry), parameter :: Grp_Orbitals(29) = &
                                FileEntry('SODISDENS','$Project$SubProject.SODSOrb',BASE_WORKDIR,Multi=MULTI_APPEND,Copy=.true.), &
                                FileEntry('SODILDENS','$Project$SubProject.SODLOrb',BASE_WORKDIR,Multi=MULTI_APPEND,Copy=.true.)]
 
-type(FileEntry), parameter :: Grp_RasscfFiles(10+size(Grp_McpdftFiles)) = &
+type(FileEntry), parameter :: Grp_RasscfFiles(11+size(Grp_McpdftFiles)) = &
                               [FileEntry('TRAINT','purge.traint',BASE_WORKDIR,Purge=.true.), &
                                FileEntry('TEMP01','purge.tmp001',BASE_WORKDIR,Purge=.true.), &
                                FileEntry('TEMP02','purge.tmp002',BASE_WORKDIR,Purge=.true.), &
@@ -298,6 +299,7 @@ type(FileEntry), parameter :: Grp_RasscfFiles(10+size(Grp_McpdftFiles)) = &
                                FileEntry('CIITER','CI_Iterations.txt',BASE_WORKDIR), &
                                FileEntry('LUMOUT','purge.lumout',BASE_WORKDIR,Purge=.true.), &
                                FileEntry('TMP0','purge.temp00',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               FileEntry('ITERROOTSEN','IterationsRootsEnergy.txt',BASE_WORKDIR,Copy=.true.,Move=.true.), &
                                Grp_McpdftFiles]
 
 type(FileEntry), parameter :: Grp_StateInteraction(18+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &

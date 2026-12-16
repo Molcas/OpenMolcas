@@ -10,14 +10,26 @@
 !***********************************************************************
 
 subroutine Prec_td(pre2,DigPrec,isym)
-! pre2      Preconditioner from Prec
-! DigPrec Output - Diagonal of prec2
-! isym      Symmetry of PT
+! Diagonal orbital preconditioner of the time-dependent response: the
+! diagonal of the orbital Hessian from Prec_dig, unpacked to the full
+! square blocks of each symmetry pair, symmetrized, shifted by
+! 2 omega (D_pp + D_qq), and packed to the kappa layout (Compress).
+!
+! pre2(*)    in:  Prec_dig's diagonal, one row per inactive or active
+!                 orbital of each symmetry iS: for an inactive orbital
+!                 the nBas(jS)-nIsh(jS) non-inactive orbitals of
+!                 jS = Mul(iS,iSym), for an active orbital the orbitals
+!                 of jS outside its own RAS space (for CAS: outside the
+!                 active space), each in orbital order
+! DigPrec(*) out: the preconditioner in the packed kappa layout
+! iSym       in:  symmetry of the perturbation
 
 use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: G1t, ipCM, ipMat, nA, nDens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
+use CI_Input, only: nRs1, nRs2, nRs3
+use MCLR_RAS, only: Orb_RAS1, Orb_RAS2, Orb_Type
 use input_mclr, only: nBas, Omega
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
@@ -29,7 +41,7 @@ implicit none
 real(kind=wp), intent(in) :: pre2(*)
 real(kind=wp), intent(_OUT_) :: DigPrec(*)
 integer(kind=iwp), intent(in) :: iSym
-integer(kind=iwp) :: i, iA, iB, Inc, ip, ip1, ip2, ip3, iS, j, jA, jB, jS, k, l, nBasTot, nD
+integer(kind=iwp) :: i, iA, iB, Inc, ip, ip1, ip2, ip3, iR, iS, j, jA, jB, jS, k, l, nBasTot, nD, nHi, nLo
 real(kind=wp) :: nonzero
 real(kind=wp), allocatable :: Dens(:), PreTd(:), TempTd(:)
 
@@ -82,6 +94,11 @@ end do
 
 call mma_allocate(PreTd,nDens,Label='PreTd')
 PreTd(:) = Zero
+! The row of an active orbital of RAS space r in Prec_dig spans all
+! orbitals of jS except those of its own RAS space (inactive, the active
+! orbitals of the other RAS spaces, secondary, in this order). For CAS
+! all active orbitals are in RAS2, so the row spans the inactive and the
+! secondary orbitals.
 ip1 = 1
 ip2 = 1
 !ipsave = 0
@@ -94,15 +111,28 @@ do iS=1,nSym
     ip1 = ip1+nD
     ip2 = ip2+nD
   end do
-  nD = nBas(jS)-nAsh(jS)
   do k=1,nAsh(iS)
-    PreTd(ip1+1:ip1+nIsh(jS)) = Pre2(ip2+1:ip2+nIsh(jS))
-    ip1 = ip1+nIsh(jS)+nAsh(jS)
-    ip2 = ip2+nIsh(jS)
-    PreTd(ip1+1:ip1+nD-nIsh(jS)) = Pre2(ip2+1:ip2+nD-nIsh(jS))
-    ip1 = ip1+nD-nIsh(jS)
-    ip2 = ip2+nD-nIsh(jS)
-    if ((nBas(jS)-nAsh(jS)-nIsh(jS)) == 0) ip1 = ip1+nAsh(jS)
+    ! the orbitals of the own RAS space of k in jS: nLo+1..nHi
+    iR = Orb_Type(iS,nIsh(iS)+k)
+    select case (iR)
+      case (Orb_RAS1)
+        nLo = nIsh(jS)
+        nHi = nLo+nRs1(jS)
+      case (Orb_RAS2)
+        nLo = nIsh(jS)+nRs1(jS)
+        nHi = nLo+nRs2(jS)
+      case default
+        nLo = nIsh(jS)+nRs1(jS)+nRs2(jS)
+        nHi = nLo+nRs3(jS)
+    end select
+    ! (ip1 and ip2 point at the next row of PreTd and the next element
+    ! of Pre2, as after the inactive rows)
+    do jB=1,nBas(jS)
+      if ((jB > nLo) .and. (jB <= nHi)) cycle
+      PreTd(ip1+jB-1) = Pre2(ip2)
+      ip2 = ip2+1
+    end do
+    ip1 = ip1+nBas(jS)
   end do
   !call RECPRT('PreTd',' ',PreTd(1+ipsave),nBas(jS),nBas(iS))
   ip1 = ip1+(nBas(iS)-nIsh(iS)-nAsh(iS))*nBas(jS)

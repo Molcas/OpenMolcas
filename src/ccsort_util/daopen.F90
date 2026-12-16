@@ -33,6 +33,4 @@ recln = reclen*8
 call molcas_open_ext2(lun,fname,'direct','unformatted',f_iostat,.true.,recln,'unknown',is_error)
 !open(lun,file=fname,form='unformatted',access='direct',recl=recln)
 
-return
-
 end subroutine daopen

@@ -25,11 +25,11 @@ use Prgm_File_Types, only: FileEntry, MaxFileEntries, BASE_WORKDIR, BASE_CURRDIR
 use Definitions, only: iwp, u0, u6
 
 implicit none
-type(FileEntry) :: Table(MaxFileEntries)
-character(len=64) :: ModName
-character(len=16) :: Base, Attr
-logical(kind=iwp) :: IsProgram
 integer(kind=iwp) :: i, nTable
+logical(kind=iwp) :: IsProgram
+character(len=16) :: Attr, Base
+character(len=64) :: ModName
+type(FileEntry) :: Table(MaxFileEntries)
 
 if (command_argument_count() /= 1) then
   write(u0,'(A)') 'Usage: molcas_filemap.exe MODULE'

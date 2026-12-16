@@ -17,6 +17,7 @@ subroutine WrVec_Localisation(FName,Lu,Label,nSym,nBas,nOrb,CMO,Occ,EOrb,IndT,Ti
 ! Write orbital info.
 ! This is a work-around to fix bugs when orbitals are deleted.
 
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -30,12 +31,12 @@ character(len=*), intent(inout) :: Title
 integer(kind=iwp) :: iSym, k1, k2, l_CMO, l_EOr, l_Ind, l_Occ
 logical(kind=iwp) :: Write_CMO, Write_EOr, Write_Ind, Write_Occ
 integer(kind=iwp), allocatable :: Ind_(:)
-real(kind=wp), allocatable :: CMO_(:), Occ_(:), EOr_(:)
+real(kind=wp), allocatable :: CMO_(:), EOr_(:), Occ_(:)
 
-Write_CMO = index(Label,'C') /= 0
-Write_Occ = index(Label,'O') /= 0
-Write_EOr = index(Label,'E') /= 0
-Write_Ind = index(Label,'I') /= 0
+Write_CMO = index(Label,'C',kind=iwp) /= 0
+Write_Occ = index(Label,'O',kind=iwp) /= 0
+Write_EOr = index(Label,'E',kind=iwp) /= 0
+Write_Ind = index(Label,'I',kind=iwp) /= 0
 
 if (Write_CMO) then
   l_CMO = sum(nBas(1:nSym)*nOrb(1:nSym))

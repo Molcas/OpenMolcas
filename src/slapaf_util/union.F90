@@ -31,6 +31,4 @@ do i=1,nV
   end if
 end do
 
-return
-
 end subroutine Union

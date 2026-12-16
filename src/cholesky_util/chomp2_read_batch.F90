@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Read_Batch(LnPQRSprod,LiPQRSprod,Wrk,lWrk,iBatch,jBatch,kXpqrs)
-!
 ! Jonas Bostrom, Aug 2008. (Generalization and modification of some
 !                           stuff in ChoMP2_energy_*)
 !
@@ -22,13 +21,14 @@ subroutine ChoMP2_Read_Batch(LnPQRSprod,LiPQRSprod,Wrk,lWrk,iBatch,jBatch,kXpqrs
 
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, LnPQprod, lUnit_F, nBatch, nPQ_prod
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LnPQRSprod, LiPQRSprod(8), lWrk, iBatch, jBatch
-integer(kind=iwp), intent(out) :: kXpqrs
 real(kind=wp), intent(out) :: Wrk(lWrk)
+integer(kind=iwp), intent(out) :: kXpqrs
 integer(kind=iwp) :: iAdr, iBat, iOpt, iSym, iTyp, iVec, iVec1, jVec, kEnd0, kEnd1, kEnd2, kOff, kRead, kVai, kVbj, kXint, lTot, &
                      lWrk0, lWrk1, lWrk2, MinMem, Nai, nBat, Nbj, nEnrVec(8), NumV, NumVec
 real(kind=wp) :: Fac
@@ -174,7 +174,5 @@ else
   end do               ! iSym
 
 end if
-
-return
 
 end subroutine ChoMP2_Read_Batch

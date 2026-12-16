@@ -18,35 +18,35 @@ subroutine WfCtl_td(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,iRHSCIDISP,con
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipin1, ipnout, ipout, opout, W
-use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC, XISPSM
+use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma_td
+use MCLR_RAS, only: Has_RAS_Rotations, TD_RAS_Act_Kappa, TD_RAS_Metric_Kappa
 use Orbital_Spaces, only: nSym
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nTPert, Omega, PotNuc, &
                       PT2, rIn_Ene
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
-integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iSym, Iter, jDisp, jSpin, kkkSym, kkSym, &
-                     Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), &
-                 ReCo, Res, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
-logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb
+integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, ipSX, iSym, Iter, jDisp, jSpin, kkkSym, &
+                     kkSym, Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
+real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), ReCo, Res, &
+                 rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, RAS
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
-real(kind=wp), allocatable :: Dens(:), DigPrec(:), dKappa(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), Sc4(:), &
-                              Sigma(:), Temp1(:), Temp2(:), Temp3(:), Temp4(:), TempTD(:)
-integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
+real(kind=wp), allocatable :: Dens(:), DigPrec(:), dKappa(:), KapAA(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), &
+                              Sc4(:), Sigma(:), Temp1(:), Temp2(:), Temp3(:), Temp4(:), TempTD(:)
+integer(kind=iwp), parameter :: iState = 1, iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -77,16 +77,16 @@ if (PT2) kkkSym = 1
 
 ! Starting loop over all symmetries/PT
 
+! RAS: the orbital-CI block of the metric is needed (see MCLR_RAS)
+RAS = Has_RAS_Rotations()
+ipSX = 0
 do iSym=kksym,kkksym
-  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+  PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
   nconf1 = ncsf(PState_Sym)
   CI = .false.
   if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
 
   if (CI .and. (nconf1 == 1) .and. (isym == 1)) CI = .false.
-  ! Initiate CSF <-> SD
-  if (CI) call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
-
   ! Calculate length of the density, Fock and Kappa matrix etc
   ! notice that this matrixes not necessary are symmetric.
   ! Store pointers.
@@ -96,10 +96,10 @@ do iSym=kksym,kkksym
   !
   ! Output: Commonblocks (Pointers.fh)
 
-  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
-  !nConf2 = nint(xispsm(PState_SYM,1))
+  PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
+  !nConf2 = CI_Lib_Space(iState)%nDet(PState_SYM)
   !nConf2 = ndtasm(PState_SYM)
-  nconf3 = nint(max(xispsm(PState_SYM,1),xispsm(CI_St(iState)%STSym,1)))
+  nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
   !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
   ! Setup is realted to symmetry treatment
@@ -129,6 +129,8 @@ do iSym=kksym,kkksym
     ! ipget is like getmem but handles weather the vector is on disk or not.
 
     ips1 = ipget(2*nconf3)
+    ! RAS: work vector of the orbital-CI metric block (see MCLR_RAS)
+    if (RAS) ipSX = ipget(2*nconf3)
     ips2 = ipget(2*nconf3)
     ipst = ipget(2*nconf3)
     ipcit = ipget(2*nconf1)
@@ -148,6 +150,7 @@ do iSym=kksym,kkksym
   call Prec_dig(W(ipPre2)%A,iPre,isym)
 
   call mma_allocate(DigPrec,nDensC,Label='DigPrec')
+  if (RAS) call mma_allocate(KapAA,nDens,Label='KapAA')
   DigPrec(:) = Zero
   call Prec_td(W(ipPre2)%A,DigPrec,isym)
 
@@ -167,7 +170,7 @@ do iSym=kksym,kkksym
     if (jspin == 0) then
       nconf1 = ncsf(PState_Sym)
     else
-      nConf1 = nint(xispsm(Pstate_Sym,1))
+      nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
     end if
     if (.not. lCalc(iDisp)) then
       converged(isym) = .false.
@@ -336,7 +339,8 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,CI_St(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
+          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,'T', &
+                          .true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
           ! This will give us a better
@@ -360,19 +364,32 @@ do iSym=kksym,kkksym
           W(ipS1)%A(1:nConf1) = -Two*W(ipS1)%A(1:nConf1)
           W(ipS1)%A(nConf1+1:2*nConf1) = Two*W(ipS1)%A(nConf1+1:2*nConf1)
 
+          ! RAS: the orbital-CI block of the metric, kappa -> CI:
+          ! -2 omega <c|E(kappa_aa)|0> and +2 omega <c|E(kappa_aa)^T|0>
+          ! for the two halves, kappa_aa the active-active rotations
+          if (RAS) then
+            call TD_RAS_Act_Kappa(dKappa,KapAA,iSym)
+            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipSX, &
+                            'T',.false.)
+            call ipin(ipSX)
+            call ipin(ipS1)
+            W(ipS1)%A(1:nConf1) = W(ipS1)%A(1:nConf1)-Two*Omega*W(ipSX)%A(1:nConf1)
+            W(ipS1)%A(nConf1+1:2*nConf1) = W(ipS1)%A(nConf1+1:2*nConf1)+Two*Omega*W(ipSX)%A(nConf1+1:2*nConf1)
+          end if
+
           call opout(ipCI)
           !*************************************************************
 
         end if  ! If ci
 
       end if
-      !
+
       !*****************************************************************
       !
       !    C I    P A R T of the trial vector
       !
       !*****************************************************************
-      !
+
       if (CI) then
 
         !***************************************************************
@@ -383,7 +400,8 @@ do iSym=kksym,kkksym
         !***************************************************************
 
         call ipnout(-1)
-        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO),Int2,size(Int2),rdum,1,ipCId,ipS2,'S',.true.)
+        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,'S', &
+                                .true.)
 
         ! I want the RASSCF energy of the ACTIVE electrons !!!!
         ! EC=-E[act]           E[RASSCF]=E[inact]+E[act]+E[nuc]
@@ -443,6 +461,8 @@ do iSym=kksym,kkksym
         ! MO integrals
 
         call Fockgen_td(d_0,Dens,Pens,Sc3,isym)
+        ! RAS: the orbital-CI block of the metric, CI -> kappa
+        if (RAS) call TD_RAS_Metric_Kappa(Dens,Sc3,iSym,Omega)
 
         !---------------------------------------------------------------
 
@@ -695,6 +715,7 @@ do iSym=kksym,kkksym
   end if
 
   call mma_deallocate(DigPrec)
+  call mma_deallocate(KapAA,safe='*')
   call Exp_Close()
 
 end do

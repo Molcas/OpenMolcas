@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SUBTR(XINT,WRK,LWRK,ISYM)
-!
 ! Purpose: driver for subtracting contributions from previous vectors
 !          from the qualified integrals (in XINT).
 

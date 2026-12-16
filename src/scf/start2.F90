@@ -179,7 +179,7 @@ else
     end do
   end if
 end if
-call mma_deallocate(IndT,safe='*')
+call mma_deallocate(IndT)
 
 if (MSYMON) then
 # ifdef _MSYM_
@@ -213,7 +213,5 @@ else
   call WrVec_(OrbName,LuOut,'COE',nD-1,nSym,nBas,nBas,CMO(:,1),CMO(:,2),OccNo(:,1),OccNo(:,2),EOrb(:,1),EOrb(:,2),iDum,VTitle, &
               iWFtype)
 end if
-
-return
 
 end subroutine Start2

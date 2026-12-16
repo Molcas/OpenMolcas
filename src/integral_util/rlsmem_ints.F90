@@ -22,6 +22,4 @@ if (.not. XMem) then
 !  write(u6,*) 'RlsMem_Ints: External scratch handling active!'
 end if
 
-return
-
 end subroutine rlsmem_ints

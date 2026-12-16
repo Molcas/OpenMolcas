@@ -31,8 +31,8 @@ integer(kind=iwp), intent(out) :: nQQ
 character(len=*), intent(in) :: RunOld
 integer(kind=iwp) :: iInter, lHess, nHess
 real(kind=wp) :: Energy
-character(len=8) :: Method
 logical(kind=iwp) :: Found
+character(len=8) :: Method
 
 ! Prologue
 
@@ -83,6 +83,5 @@ call RecPrt(' OldFcm',' ',Hess,iInter,iInter)
 nQQ = iINter
 
 ! Epilogue, end
-return
 
 end subroutine OLDFCM

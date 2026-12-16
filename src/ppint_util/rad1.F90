@@ -53,6 +53,4 @@ if (rk /= Zero) then
   end do
 end if
 
-return
-
 end subroutine rad1

@@ -50,6 +50,4 @@ end do
 
 write(u6,*) ' Hoo Chck :',bad
 
-return
-
 end subroutine Chck_Hoo

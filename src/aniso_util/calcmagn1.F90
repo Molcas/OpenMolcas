@@ -66,6 +66,4 @@ end do
 
 MT = MT/Z
 
-return
-
 end subroutine calcmagn1

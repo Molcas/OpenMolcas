@@ -54,7 +54,7 @@ character(len=20) :: FRMT
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 1
@@ -69,7 +69,7 @@ if (lTitle > 0) then
   end do
   write(LuWr,*)
   write(LuWr,'(2X,A)') Line
-  do i=1,len_trim(Line)
+  do i=1,len_trim(Line,kind=iwp)
     Line(i:i) = '-'
   end do
   write(LuWr,'(2X,A)') Line
@@ -78,7 +78,7 @@ end if
 !----------------------------------------------------------------------*
 ! determine the printing format                                        *
 !----------------------------------------------------------------------*
-lFmt = len_trim(FmtIn)
+lFmt = len_trim(FmtIn,kind=iwp)
 if (lFmt /= 0) then
   FRMT = FmtIn
 else
@@ -95,11 +95,11 @@ else
   Amin = Amin*Amin*Scal
   Pmax = Zero
   if (abs(Amax) > 1.0e-72_wp) Pmax = log10(abs(Amax))
-  iPmax = int(One+Pmax)
+  iPmax = int(One+Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = Zero
   if (abs(Amin) > 1.0e-72_wp) Pmin = log10(abs(Amin))
-  iPmin = int(One+Pmin)
+  iPmin = int(One+Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 14
   nDecim = min(8,nDigit-max(iPmin,iPmax))

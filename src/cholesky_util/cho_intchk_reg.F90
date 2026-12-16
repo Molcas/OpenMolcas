@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INTCHK_REG(LABEL,ISHLCD,ISHLAB)
-!
 ! Purpose: register a shell quadruple (CD|AB) for minimal integral
 !          check using LABEL to keep track of its origin.
 

@@ -36,7 +36,7 @@ KLFREE = 1
 
 KLASYM = KLFREE
 KLAVAL = KLASYM
-KLFREE = KLASYM+nTri_ELem(NDIM)
+KLFREE = KLASYM+nTri_Elem(NDIM)
 
 KLAVEC = KLFREE
 KLFREE = KLFREE+NDIM**2
@@ -52,7 +52,7 @@ do I=2,NDIM
   SCR(KLAVAL-1+I) = SCR(KLASYM-1+nTri_Elem(I))
 end do
 if (NTEST >= 1) then
-  write(u6,*) ' Eigenvalues of matrix : '
+  write(u6,*) ' Eigenvalues of matrix :'
   call WRTMAT(SCR(KLAVAL),NDIM,1,NDIM,1)
 end if
 ! Check for negative eigenvalues
@@ -60,8 +60,8 @@ do I=1,NDIM
   if (abs(SCR(KLAVAL-1+I)) < 1.0e-14_wp) SCR(KLAVAL) = Zero
   if (SCR(KLAVAL-1+I) < Zero) then
     !write(u6,*) ' SQRTMT : Negative eigenvalue ',SCR(KLAVAL-1+I)
-    !write(u6,*) ' SQRTMT : I will STOP '
-    !stop ' SQRTMT : Negative eigenvalue '
+    !write(u6,*) ' SQRTMT : I will STOP'
+    !stop ' SQRTMT : Negative eigenvalue'
     call SYSABENDMSG('sqrtmt','Internal error','Negative eigenvalue')
   end if
 end do
@@ -84,18 +84,16 @@ if (ITASK == 2) then
 end if
 
 if (NTEST >= 1) then
-  write(u6,*) ' Info from SQRTMT '
+  write(u6,*) ' Info from SQRTMT'
   write(u6,*) ' ================='
-  write(u6,*) ' Input matrix to SQRTMT '
+  write(u6,*) ' Input matrix to SQRTMT'
   call WRTMAT(A,NDIM,NDIM,NDIM,NDIM)
-  write(u6,*) ' Square root of matrix '
+  write(u6,*) ' Square root of matrix'
   call WRTMAT(ASQRT,NDIM,NDIM,NDIM,NDIM)
   if (ITASK == 2) then
-    write(u6,*) ' Inverse square root of matrix '
+    write(u6,*) ' Inverse square root of matrix'
     call WRTMAT(AMSQRT,NDIM,NDIM,NDIM,NDIM)
   end if
 end if
-
-return
 
 end subroutine SQRTMT

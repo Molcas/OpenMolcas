@@ -45,6 +45,7 @@ use Center_Info, only: dc
 use Symmetry_Info, only: iOper, nIrrep
 use Sizes_of_Seward, only: S
 use Disp, only: IndDsp, lDisp
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -143,7 +144,7 @@ do ijS=1,nTasks
 
   ! At this point we can compute Zeta.
 
-  call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+  call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
   ! Find the DCR for A and B
 
@@ -245,7 +246,7 @@ do ijS=1,nTasks
 
         ! Compute kappa and P.
 
-        call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,A,RB,Kappa,PCoor,ZI)
+        call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,A,RB,Kappa,PCoor,ZI)
 
         IndGrd(:,:,:,0:nirrep-1) = 0
         kk = 0
@@ -294,7 +295,7 @@ do ijS=1,nTasks
 
         ! Compute gradients of the primitive integrals and trace the result.
 
-        call Kernel(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,Zeta,Kappa,Pcoor,iPrim*jPrim,iAng,jAng,A,RB,nOrder,Kern, &
+        call Kernel(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,Zeta,Kappa,Pcoor,iPrim*jPrim,iAng,jAng,A,RB,nOrder,Kern, &
                     MemKer,Ccoor,nOrdOp,Hess,indgrd,DAO,mdci,mdcj,nOp)
 
       end do
@@ -317,7 +318,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine Dot1El2

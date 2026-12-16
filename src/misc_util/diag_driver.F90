@@ -13,8 +13,10 @@ subroutine Diag_Driver(JobZ,Rng,UpLo,nDim,Triangular,Aux,lDimAux,vLower,vUpper,i
                        iSort,Method,nFound,Ierr)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: lsame_
+use LAPACK_wrappers, only: dlamch_, dsyevr_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: wp, iwp, u6, BLASR8
+use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
@@ -28,17 +30,15 @@ integer(kind=iwp) :: iMethod, iSize, liErr(2), liW(2), liWork, lWork
 real(kind=wp) :: Tolerance, Work_L(1)
 integer(kind=iwp), allocatable :: iScr(:), iSuppZ(:)
 real(kind=wp), allocatable :: Scr(:)
-real(kind=BLASR8), external :: dLamCh
-logical(kind=iwp), external :: lSame
 
 ! Determine which algorithm to use
 
 iMethod = 0
-if (lSame(Method,'A')) then
+if (lSame_(Method,'A')) then
   iMethod = 0
-else if (lSame(Method,'Q')) then
+else if (lSame_(Method,'Q')) then
   iMethod = 1
-else if (lSame(Method,'J')) then
+else if (lSame_(Method,'J')) then
   iMethod = 2
 else
   write(u6,*) '!!! Diag_Driver called with an unknown method: ',Method
@@ -56,7 +56,7 @@ if (iMethod <= 1) then
 
   ! Determine safe tolerance for dSyevR
 
-  Tolerance = dLamCh('Safe minimum')
+  Tolerance = dLamCh_('Safe minimum')
 
   ! Determine optimal sizes of scratch arrays
 
@@ -67,7 +67,7 @@ if (iMethod <= 1) then
   !C AOM 04.08        Also added liErr for the same reason
   call dsyevr_(JobZ,Rng,UpLo,nDim,Aux,lDimAux,vLower,vUpper,iLower,iUpper,Tolerance,nFound,EigVal,EigVec,lDimVec,iSuppZ,Work_L, &
                lWork,liW,liWork,liErr(1))
-  lWork = int(Work_L(1))
+  lWork = int(Work_L(1),kind=iwp)
   liWork = liW(1)
 
   ! Allocate scratch arrays
@@ -91,7 +91,7 @@ if (iMethod <= 1) then
 
   if (iErr /= 0) then
     write(u6,*) '!!! No Convergence in the QL algorithm.'
-    if (lSame(Method,'A')) then
+    if (lSame_(Method,'A')) then
       write(u6,*) '!!! Trying Jacobi instead.'
       write(u6,*) '!!! Warning: This might be very slow.'
       iMethod = 2
@@ -103,7 +103,7 @@ if (iMethod <= 1) then
     if (iErr > 0) then
       write(u6,*) 'At least one of the eigenvectors found with'
       write(u6,*) 'DSYEVR contained a NAN.'
-      if (lSame(Method,'A')) then
+      if (lSame_(Method,'A')) then
         write(u6,*) 'Trying Jacobi instead.'
         write(u6,*) 'Warning: This might be very slow.'
         iMethod = 2
@@ -126,7 +126,5 @@ end if
 ! Sort the eigenvalues and eigenvectors?
 
 if (iSort /= 0) call SortEig(EigVal,EigVec,nDim,lDimVec,1,iSort < 0)
-
-return
 
 end subroutine Diag_Driver

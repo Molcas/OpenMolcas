@@ -16,6 +16,7 @@ subroutine Step2(iMatrix,SMatrix,nDim,TMatrix,iType,SMatrix_Save,Temp)
 ! The call to lowdin_lp gives me a transformation A1, and a
 ! transformed S matrix
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -31,9 +32,7 @@ integer(kind=iwp) :: i, j
 do i=1,nDim
   do j=1,nDim
     !write(u6,*) iMatrix(i),iMatrix(j),SMatrix(j,i)
-    if ((iMatrix(i) /= iMatrix(j)) .and. (iType(i) /= iType(j))) then
-      SMatrix(j,i) = Zero
-    end if
+    if ((iMatrix(i) /= iMatrix(j)) .and. (iType(i) /= iType(j))) SMatrix(j,i) = Zero
   end do
 end do
 !lg call RecPrt('SMatrix before LW 2',' ',SMatrix,nDim,nDim)
@@ -52,7 +51,5 @@ call DGEMM_('N','N',nDim,nDim,nDim,One,SMatrix,nDim,TMatrix,nDim,Zero,Temp,nDim)
 call DGEMM_('T','N',nDim,nDim,nDim,One,TMatrix,nDim,Temp,nDim,Zero,SMatrix,nDim)
 !call RecPrt('S3',' ',SMatrix,nBas(1),nBas(1))
 SMatrix_Save(:,:) = SMatrix(:,:)
-
-return
 
 end subroutine Step2

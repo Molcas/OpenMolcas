@@ -10,14 +10,13 @@
 !***********************************************************************
 
 subroutine CHO_MCA_CALCINT_1(ISHLAB)
-!
 ! Purpose: calculate qualified integral columns from
 !          shell pair distribution (**|ISHLA ISHLB).
 !
 ! Version 1: store full shell quadruple.
 
 use Index_Functions, only: nTri_Elem
-use Cholesky, only: iiBstR, iiBstRSh, IndRed, INF_IN2, INF_INT, iOff_Col, iOffQ, IPRINT, iQuAB, iSP2F, nBstSh, LuPri, LuSel, &
+use Cholesky, only: iiBstR, iiBstRSh, IndRed, INF_IN2, INF_INT, iOff_Col, iOffQ, IPRINT, iQuAB, iSP2F, LuPri, LuSel, nBstSh, &
                     nnBstR, nnBstRSh, nnShl, nQual, nSym, TINTEG
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
@@ -28,7 +27,7 @@ integer(kind=iwp), intent(in) :: ISHLAB
 integer(kind=iwp) :: IAB, IADR, ICD, IOPT, ISHLA, ISHLB, ISHLC, ISHLCD, ISHLD, ISYM, JAB, JCD, JCD0, JCDS, KAB, KOFF, KOFF1, &
                      KOFF2, L4SH, L4SHMX, LCOL, LINT, LTOT, MAXCD, NAB(8), NUMAB, NUMCD
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: MEM_END, MEM_START, LEAK
+integer(kind=iwp) :: LEAK, MEM_END, MEM_START
 #endif
 real(kind=wp) :: C1, C2, PCT, W1, W2, XSKIP, XXSHL
 logical(kind=iwp) :: DOINTS

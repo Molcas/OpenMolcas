@@ -17,7 +17,7 @@ implicit none
 integer(kind=iwp), intent(in) :: dima, dimb, no, lasta, lastb, length1, length2
 real(kind=wp), intent(inout) :: t2(length1,length2,no,no)
 real(kind=wp), intent(in) :: tmp(dima,dimb,no,no)
-logical(kind=iwp) :: sym
+logical(kind=iwp), intent(in) :: sym
 integer(kind=iwp) :: b, i, j
 
 !mp write(u6,*) 'grow_t2neq dima , dimb  ',dima,dimb
@@ -56,7 +56,5 @@ do j=1,no
 end do
 
 !? end if
-
-return
 
 end subroutine grow_t2_blocked

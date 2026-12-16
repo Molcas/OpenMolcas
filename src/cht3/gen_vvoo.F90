@@ -98,6 +98,4 @@ do a=1,NvGrp
 
 end do
 
-return
-
 end subroutine gen_vvoo

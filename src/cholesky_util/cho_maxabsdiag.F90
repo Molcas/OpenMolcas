@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MAXABSDIAG(DIAG,IRED,DGMAX)
-!
 ! Purpose: set max. abs. DIAG (reduced set IRED) in each symmetry, and
 !          return the global max. abs. in DGMAX.
 

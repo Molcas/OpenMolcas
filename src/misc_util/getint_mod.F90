@@ -18,8 +18,8 @@ private
 
 ! Variables for computing integrals from Cholesky vectors.
 integer(kind=iwp) :: I, ID_IP, LuCVec(2), mNeed, nBas(8), nPQ, nRS, NumCho(8), NumV, nVec, pq1
-real(kind=wp), allocatable :: Vec2(:,:)
 integer(kind=iwp), allocatable :: Basis_IDs(:,:), hash_table(:), lists(:,:)
+real(kind=wp), allocatable :: Vec2(:,:)
 
 public :: Basis_IDs, hash_table, I, ID_IP, lists, LuCVec, mNeed, nBas, nPQ, nRS, NumCho, NumV, nVec, pq1, Vec2
 

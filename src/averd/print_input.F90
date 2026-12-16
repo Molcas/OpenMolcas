@@ -27,6 +27,4 @@ write(u6,*) 'Number of symmetries:',nSym
 write(u6,*) 'Basis functions:',(nBas(iSym),iSym=1,nSym)
 write(u6,*) 'Normalized weights:',(wSet(iS),iS=1,nSet)
 
-return
-
 end subroutine Print_Input

@@ -94,9 +94,7 @@ call Timing(CPUA,CPUE,TIOA,TIOE)
 ! Position file pointer                                                *
 !----------------------------------------------------------------------*
 pDisk = iDisk
-if (CtlBlk(pWhere,nFile) /= pDisk) then
-  ProfData(8,Lu) = ProfData(8,Lu)+1
-end if
+if (CtlBlk(pWhere,nFile) /= pDisk) ProfData(8,Lu) = ProfData(8,Lu)+1
 !----------------------------------------------------------------------*
 ! Read from file                                                       *
 !----------------------------------------------------------------------*
@@ -128,7 +126,6 @@ ProfData(6,Lu) = ProfData(6,Lu)+TIOE
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 contains
 

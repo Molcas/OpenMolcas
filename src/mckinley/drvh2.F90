@@ -30,7 +30,7 @@ subroutine Drvh2(Hess,Temp,nHess,show)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
-use Basis_Info, only: dbsc, nCnttp, nBas
+use Basis_Info, only: dbsc, nBas, nCnttp
 use Symmetry_Info, only: nIrrep
 use McK_interface, only: hss_kernel, mck_mem
 use rctfld_module, only: PCM
@@ -45,8 +45,8 @@ real(kind=wp), intent(out) :: Temp(nHess)
 logical(kind=iwp), intent(in) :: show
 integer(kind=iwp) :: i, iIrrep, nComp, nDens, nFock
 real(kind=wp) :: TCpu1, TCpu2, TWall1, TWall2
-character(len=80) :: Label
 logical(kind=iwp) :: DiffOp, lECP
+character(len=80) :: Label
 integer(kind=iwp), allocatable :: lOper(:)
 real(kind=wp), allocatable :: Coor(:,:), D0(:), Fock(:)
 procedure(hss_kernel) :: KneHss, M1Hss, NAHss, OvrHss, PCMHss, PrjHss, SROHss
@@ -155,7 +155,7 @@ if (lECP) then
   Label = ' The Spec. Res. (ECP) Contribution'
   Temp(:) = Zero
   call Dot1El(SROHss,SROMMH,Temp,nHess,DiffOp,Coor,D0,nFock,lOper,nComp)
-  if (show) write(u6,*) Label,'first part '
+  if (show) write(u6,*) Label,'first part'
   if (show) call HssPrt(Temp,nHess)
   Hess(:) = Hess(:)+Temp(:)
 
@@ -163,7 +163,7 @@ if (lECP) then
   Label = ' The M1 (ECP) Contribution'
   Temp(:) = Zero
   call Dot1El(m1Hss,m1MMH,Temp,nHess,DiffOp,Coor,D0,nFock,lOper,nComp)
-  if (show) write(u6,*) Label,'second part '
+  if (show) write(u6,*) Label,'second part'
   if (show) call HssPrt(Temp,nHess)
   Hess(:) = Hess(:)+Temp(:)
 end if
@@ -200,7 +200,5 @@ if (Show) call HssPrt(Hess,nHess)
 !***********************************************************************
 !                                                                      *
 call CWTime(TCpu2,TWall2)
-
-return
 
 end subroutine Drvh2

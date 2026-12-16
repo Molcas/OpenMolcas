@@ -25,7 +25,7 @@ real(kind=wp), intent(in) :: ES(n,n), OL(n,n), OS(n,n), Ep(n), E0(n), dkcof(*), 
 real(kind=wp), intent(out) :: wr(n,n), rw(n,n), t1(n,n), t2(n,n), t3(n,n), t4(n,n)
 real(kind=wp), intent(_OUT_) :: or(n,n,*), ro(n,n,*), e(n,n,*), rer(n,n,*), or_(n,n,*), ro_(n,n,*), e_(n,n,*), rer_(n,n,*), &
                                 s1(n,n,*), s2(n,n,*)
-integer(kind=iwp) :: k, ord, cou, ks, ioe
+integer(kind=iwp) :: cou, ioe, k, ks, ord
 logical(kind=iwp) :: ifodd
 
 #include "macros.fh"
@@ -100,7 +100,5 @@ do k=2,xord+1
   EL(:,:) = EL(:,:)+e(:,:,k)
 end do
 !write(u6,*) 'DKHX',xord,' Total matmul',cou
-
-return
 
 end subroutine dkh_xpx

@@ -20,9 +20,9 @@ private
 integer(kind=iwp), parameter :: MxBasis = 5000
 integer(kind=iwp) :: iPrFmt, nBas(MxSym), nDel(MxSym), nNuc, nOcc(MxSym), nSym, nVir(MxSym)
 real(kind=wp) :: GapThr, PrThr, SThr, TThr
+logical(kind=iwp) :: PrintEor, PrintMOs, PrintPop
 character(len=LenIn+8) :: Label(MxBasis)
 character(len=LenIn) :: AtName(MxAtom)
-logical(kind=iwp) :: PrintEor, PrintMOs, PrintPop
 #ifdef _HDF5_
 integer(kind=iwp) :: wfn_energy, wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
 #endif

@@ -20,7 +20,7 @@ integer(kind=iwp), intent(in) :: NRow, NCol, LenName, LenInfo
 character(len=LenName), intent(in) :: FileName
 character(len=LenInfo), intent(out) :: MatInfo
 real(kind=wp), intent(out) :: Matrix(NRow,NCol)
-character :: Trans
+character, intent(in) :: Trans
 integer(kind=iwp) :: ICol, IRow, LU
 integer(kind=iwp), external :: IsFreeUnit
 

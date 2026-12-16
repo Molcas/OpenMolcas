@@ -36,6 +36,7 @@ use RICD_Info, only: Do_DCCD
 use Int_Options, only: Exfac_Int => ExFac, FckNoClmb, PreSch_Int => PreSch, Thize_Int => Thize
 use rctfld_module, only: lRF
 use Integral_interfaces, only: Drv2El_dscf
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -51,7 +52,6 @@ logical(kind=iwp) :: Do_DFT, Do_ESPF, First = .true., Found, ltmp1, ltmp2, NonEq
 real(kind=wp), allocatable :: D(:), DnsS(:,:), RFfld(:), Saved(:,:), tVxc(:,:)
 real(kind=wp), allocatable, target :: Aux(:,:), Temp(:,:)
 real(kind=wp), pointer :: pTwoHam(:,:)
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EFP_On
 
 if (PmTime) call CWTime(xCPM1,xWPM1)
@@ -89,7 +89,7 @@ if (Do_ESPF .or. lRF .or. (KSDFT /= 'SCF') .or. Do_OFemb .or. EFP_On()) then
   ! not being linear or bilinears, the total density is read from
   ! the runfile (as put there by dmat).
 
-  iCharge = int(Tot_Charge)
+  iCharge = int(Tot_Charge,kind=iwp)
   NonEq = .false.
   Do_DFT = .true.
   iDumm = 1
@@ -193,10 +193,11 @@ else   ! RICD/Cholesky option
     call Unfold(Dens(1,iD,iPsLst),nBT,DnsS(1,iD),nBB,nSym,nBas)
   end do
 
-  call FockTwo_Drv_scf(nSym,nBas,nBas,nSkip,Dens(:,:,iPsLst),DnsS,Temp,nBT,ExFac,nBB,MaxBas,nD,nOcc,size(nOcc,1),iDummy_run)
+  call FockTwo_Drv_scf(nSym,nBas,nBas,nSkip,Dens(:,:,iPsLst),DnsS,Temp,nBT,ExFac,nBB,MaxBas,nD,nOcc,size(nOcc,1,kind=iwp), &
+                       iDummy_run)
 
   if (Do_DCCD) then
-    call mma_Allocate(Saved,size(Temp,1),size(Temp,2),Label='Saved')
+    call mma_Allocate(Saved,size(Temp,1,kind=iwp),size(Temp,2,kind=iwp),Label='Saved')
 
     Saved(:,:) = Zero
     call Drv2El_dscf_Front_End(Saved)
@@ -205,7 +206,8 @@ else   ! RICD/Cholesky option
     Algo_save = Algo
     Algo = 0
     Saved(:,:) = Zero
-    call FockTwo_Drv_scf(nSym,nBas,nBas,nSkip,Dens(:,:,iPsLst),DnsS,Saved,nBT,ExFac,nBB,MaxBas,nD,nOcc,size(nOcc,1),iDummy_run)
+    call FockTwo_Drv_scf(nSym,nBas,nBas,nSkip,Dens(:,:,iPsLst),DnsS,Saved,nBT,ExFac,nBB,MaxBas,nD,nOcc,size(nOcc,1,kind=iwp), &
+                         iDummy_run)
     Temp(:,:) = Temp(:,:)-Saved(:,:)
     Algo = Algo_save
     call mma_deAllocate(Saved)
@@ -261,7 +263,7 @@ if (MiniDn .and. (max(0,nIter(nIterP)-1) > 0)) then
 
     iM = MapDns(iMat)
     if (iM < 0) then
-      call RWDTG(-iM,Aux,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1))
+      call RWDTG(-iM,Aux,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
       pTwoHam => Aux
     else
       pTwoHam => TwoHam(:,:,iM)
@@ -325,7 +327,7 @@ contains
 
 subroutine Drv2El_dscf_Front_End(Tmp)
 
-  real(kind=wp) :: Tmp(:,:)
+  real(kind=wp), intent(inout) :: Tmp(:,:)
 
   ! while the Drv2El_dscf can't handle UHF in a trivial way this interface has
   ! to be used.
@@ -334,7 +336,7 @@ subroutine Drv2El_dscf_Front_End(Tmp)
   Thize_Int = Thize
   PreSch_Int = PreSch
   FckNoClmb = .false.
-  if (size(Tmp,2) == 1) then
+  if (size(Tmp,2,kind=iwp) == 1) then
     call Drv2El_dscf(Dens(:,1,iPsLst),Tmp(:,1),nBT,0,FstItr)
   else
 

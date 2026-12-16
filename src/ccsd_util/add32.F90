@@ -22,6 +22,4 @@ real(kind=wp), intent(inout) :: b(dimp,dimq,dimr)
 
 b(:,q,:) = b(:,q,:)+fact*a(:,:)
 
-return
-
 end subroutine add32

@@ -33,15 +33,23 @@
 
 module PCM_grad
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use DWSol, only: DWSol_init, DWSol_final, DWSol_wgt, DWSolv, W_SOLV
+use ipPage, only: W
+use DWSol, only: DWSol_final, DWSol_init, DWSol_wgt, DWSolv, W_SOLV
+use MCLR_Data, only: ipCI, ipCM, ipMat, iRlxRoot, isNAC, nA, nDens, NSSA
+use MCLR_procedures, only: CISigma_sa
+use input_mclr, only: ERASSCF, IROOT, nBas, nConf, ncsf, nFro, nOrb, nRoots, nRoots, ntAsh, ntBsqr, ntBtri, weight
+use ISRotation, only: InvEne, InvSCF, InvSol, ISR
+use Orbital_Spaces, only: nAsh, nIsh, nSym
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+private
 
 ! RF_On() = .true. is equivalent to lRF = .true.
 ! PCM is for PCM (must be combined with cond: C-PCM),
@@ -54,14 +62,20 @@ implicit none
 ! iStpPCM = 2 : during Z-vector
 ! iStpPCM = 3 : after Z-vector
 integer(kind=iwp) :: iStpPCM = 0
-! flag for PCM
-logical(kind=iwp) :: do_RF = .false.
 ! definition of the solvation energy (WIP)
 ! def_solv = 1 : \Delta F = D^SS*V(D^SS)/2
 ! def_solv = 3 : \Delta F = D^SS * (V^N + V(D^SA)) - D^SA*V(D^SA)/2
 ! def_solv = 4 : \Delta F = D^SS * V(D^SA)/2 = D^SS * (V^N + V(D^SA)) - D^SS*V(D^SA)/2
 ! def_solv = 5 : \Delta F = D^SA * V(D^SA)/2
-integer(kind=iwp) :: def_solv = 0_iwp
+integer(kind=iwp) :: def_solv = 0
+integer(kind=iwp) :: iCharge_PCM ! from inpone.F90
+integer(kind=iwp) :: IPCMROOT
+! E_NN^PCM: nuclear-nuclear interaction energies (< 0)
+! To be precise, interaction energies between nuclei (positive) and
+! ASCs induced by nuclei (negative)
+real(kind=wp) :: potnuc_pcm = Zero
+! flag for PCM
+logical(kind=iwp) :: do_RF = .false.
 ! whether RFpert has been used in CASPT2
 logical(kind=iwp) :: PT2_solv = .false.
 ! RFPERT
@@ -76,8 +90,6 @@ real(kind=wp), allocatable :: PCMSCFAO(:,:)
 ! from the state-specific (RLXROOT) density
 ! The meaning of the second index is the same above
 real(kind=wp), allocatable :: PCMSSAO(:,:)
-! from the inactive density
-real(kind=wp), allocatable :: PCMIAO(:,:)
 
 !!!  One-electron integral contirbutions (in MO)
 ! from the SCF density
@@ -109,22 +121,15 @@ real(kind=wp), allocatable :: DZAO(:)      ! square density in AO
 real(kind=wp), allocatable :: PCMZMO(:,:)  ! square integral in MO
 real(kind=wp), allocatable :: PCMZAO(:,:)  ! square integral in AO
 
-!! E_NN^PCM: nuclear-nuclear interaction energies (< 0)
-!! To be precise, interaction energies between nuclei (positive) and
-!! ASCs induced by nuclei (negative)
-real(kind=wp) :: potnuc_pcm = Zero
-
-integer(kind=iwp) :: iCharge_PCM ! from inpone.F90
-integer(kind=iwp) :: IPCMROOT
+public :: def_solv, do_RF, DSCFAO, DSCFMO, DSSAO, DSSMO, DZACTMO, iCharge_PCM, iStpPCM, PCM_grad_CLag, PCM_grad_D2v, &
+          PCM_grad_dens, PCM_grad_dens2, PCM_grad_final, PCM_grad_init, PCM_grad_PT2, PCM_grad_TimesE2, PCM_mod_ERASSCF, PCMPT2MO, &
+          PCMSCFAO, PCMSCFMO, PCMSSAO, PCMSSMO, potnuc_pcm, PrepPCM, PrepPCM2, PT2_solv, RFPERT
 
 contains
 
 !-----------------------------------------------------------------------
 
 subroutine PCM_grad_init()
-
-  use input_mclr, only: ERASSCF, nRoots, ntAsh, ntBsqr
-  use ISRotation, only: InvEne, InvSCF, InvSol
 
   integer(kind=iwp) :: iR
 
@@ -180,7 +185,7 @@ subroutine PCM_grad_init()
 
   !! For weighted solvation
   !! assume that noneq is irrelevant in MCLR
-  call DWSol_init(IPCMROOT,nRoots,.false.)
+  call DWSol_init(IPCMROOT,IROOT,nRoots,.false.)
   call DWSol_wgt(2,ERASSCF)
   !write(u6,*) 'weight of the solvation density'
   !do i=1,nroots
@@ -244,15 +249,11 @@ end subroutine PCM_grad_final
 
 subroutine PrepPCM()
 
-  use MCLR_Data, only: ipCM, isNAC
-  use Orbital_Spaces, only: nSym
-  use input_mclr, only: nBas, ntBsqr, ntBtri
-
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp) :: ip1, iSym, leng
   real(kind=wp) :: ExFac, PotNuc
-  logical(kind=iwp) :: Do_DFT, Dff, First, lRF, NonEq
+  logical(kind=iwp) :: Dff, Do_DFT, First, lRF, NonEq
   real(kind=wp), allocatable :: D1ao(:), Gtmp(:), Htmp(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! Prepare PCM-related integrals etc
 
@@ -284,7 +285,7 @@ subroutine PrepPCM()
   !! Gtmp: electron-electron contributions
   Htmp(:) = Zero
   Gtmp(:) = Zero
-  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_St(iState)%iSpin,'1234',Do_DFT)
+  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_Lib_Space(iState)%iSpin,'1234',Do_DFT)
 
   ip1 = 1
   do iSym=1,nSym
@@ -311,7 +312,7 @@ subroutine PrepPCM()
 
   Htmp(:) = Zero
   Gtmp(:) = Zero
-  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_St(iState)%iSpin,'1234',Do_DFT)
+  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_Lib_Space(iState)%iSpin,'1234',Do_DFT)
 
   ip1 = 1
   do iSym=1,nSym
@@ -339,10 +340,6 @@ end subroutine PrepPCM
 
 subroutine PrepPCM2(mode,DMO,DAO,PCMAO,PCMMO)
 
-  use Orbital_Spaces, only: nSym
-  use input_mclr, only: nBas, ntAsh, ntBsqr, ntBtri
-
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: mode
   real(kind=wp), intent(in) :: DMO(ntAsh**2)
   real(kind=wp), intent(inout) :: DAO(ntBsqr), PCMAO(ntBsqr,3), PCMMO(ntBsqr,3)
@@ -350,6 +347,7 @@ subroutine PrepPCM2(mode,DMO,DAO,PCMAO,PCMMO)
   real(kind=wp) :: ExFac, PotNuc
   logical(kind=iwp) :: Dff, Do_DFT, First, lRF, NonEq
   real(kind=wp), allocatable :: D1ao(:), Gtmp(:), Htmp(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! Prepare PCM-related integrals etc
   ! mode = 1: gradient
@@ -377,7 +375,7 @@ subroutine PrepPCM2(mode,DMO,DAO,PCMAO,PCMMO)
   !! Gtmp: electron-electron contributions
   Htmp(:) = Zero
   Gtmp(:) = Zero
-  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_St(iState)%iSpin,'1234',Do_DFT)
+  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_Lib_Space(iState)%iSpin,'1234',Do_DFT)
 
   ip1 = 1
   do iSym=1,nSym
@@ -403,29 +401,24 @@ end subroutine PrepPCM2
 
 subroutine PCM_grad_dens(mode)
 
-  use ipPage, only: W
-  use MCLR_Data, only: ipCI, iRlxRoot, isNAC, NSSA, xispsm
-  use input_mclr, only: nConf, ncsf, nRoots, ntAsh
+  use CI_Lib_Core, only: CI_Lib_Dens
 
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: mode
-  integer(kind=iwp) :: i, j, jR, kR, nConf1, nConfL, nConfR, ng1, ng2
+  integer(kind=iwp) :: i, iSy, j, jR, kR, nConf1, ng1, ng2
   real(kind=wp), pointer :: G1q(:,:)
-  real(kind=wp), allocatable :: CIL(:), CIR(:), G1r(:,:), G2r(:)
+  real(kind=wp), allocatable :: G1r(:,:), G2r(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! Compute active density in MO
   ! mode=1: construct density used for PCM in SCF
   ! mode=2: mostly state-specific density
 
-  nconf1 = ncsf(CI_St(iState)%STSym)
-  nConfL = max(nconf1,nint(xispsm(CI_St(iState)%STSym,1)))
-  nConfR = nConfL
+  nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
+  iSy = CI_Lib_Space(iState)%STSym
 
   ng1 = ntash*ntash
   ng2 = nTri_Elem(ng1)
 
-  call mma_allocate(CIL,nConfL,Label='CIL')
-  call mma_allocate(CIR,nConfR,Label='CIR')
   call mma_allocate(G1r,ntAsh,ntAsh,Label='G1r')
   call mma_allocate(G2r,ng2,Label='G2r') ! not used?
 
@@ -436,10 +429,9 @@ subroutine PCM_grad_dens(mode)
       G1q(:,:) = Zero
       do jR=1,nRoots
         if (W_SOLV(jR) <= 1.0e-10_wp) cycle
-        call CSF2SD(W(ipCI)%A(1+(jR-1)*nconf1),CIL,CI_St(iState)%STSym)
-        call CSF2SD(W(ipCI)%A(1+(jR-1)*nconf1),CIR,CI_St(iState)%STSym)
         G1r(:,:) = Zero
-        call Densi2_MCLR(1,G1r,G2r,CIL,CIR,0,0,0,ng1,ng2)
+        call CI_Lib_Dens(iState,1,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
+                         W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),ng1,G1r,ng2,G2r)
         !! For RDM1
         G1q(:,:) = G1q(:,:)+W_SOLV(jR)*G1r(:,:)
       end do
@@ -454,9 +446,8 @@ subroutine PCM_grad_dens(mode)
         jR = iRlxRoot
         kR = iRlxRoot
       end if
-      call CSF2SD(W(ipCI)%A(1+(jR-1)*nconf1),CIL,CI_St(iState)%STSym)
-      call CSF2SD(W(ipCI)%A(1+(kR-1)*nconf1),CIR,CI_St(iState)%STSym)
-      call Densi2_MCLR(1,G1r,G2r,CIL,CIR,0,0,0,ng1,ng2)
+      call CI_Lib_Dens(iState,1,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
+                       W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),ng1,G1r,ng2,G2r)
       !! For RDM1
       G1q(:,:) = G1q(:,:)+G1r(:,:)
       do i=1,ntAsh
@@ -470,12 +461,10 @@ subroutine PCM_grad_dens(mode)
       G1r(:,:) = Zero
   end select
 
-  call mma_deallocate(CIL)
-  call mma_deallocate(CIR)
   call mma_deallocate(G1r)
   call mma_deallocate(G2r)
 
-  nConf = ncsf(CI_St(iState)%STSym)
+  nConf = ncsf(CI_Lib_Space(iState)%STSym)
   !! use weights
   !if (mode == 1) G1q(:,:) = G1q(:,:)/real(nRoots,kind=wp)
 
@@ -484,10 +473,6 @@ end subroutine PCM_grad_dens
 !-----------------------------------------------------------------------
 
 subroutine PCM_grad_dens2(mode,DMO,DAO)
-
-  use Orbital_Spaces, only: nAsh, nIsh, nSym
-  use input_mclr, only: nFro, nOrb, ntAsh, ntBsqr
-  use MCLR_Data, only: ipMat, nA
 
   integer(kind=iwp), intent(in) :: mode
   real(kind=wp), intent(in) :: DMO(ntAsh,ntAsh)
@@ -533,11 +518,6 @@ end subroutine PCM_grad_dens2
 
 subroutine PCM_grad_D2V(dens,vintMO,vintAO,first_,Dff_,NonEq_,Do_DFT_)
 
-  use Orbital_Spaces, only: nSym
-  use input_mclr, only: nBas, ntBsqr, ntBtri
-  use MCLR_Data, only: ipCM
-
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(in) :: dens(ntBsqr)
   real(kind=wp), intent(out) :: vintMO(ntBsqr,3), vintAO(ntBsqr,3)
   logical(kind=iwp), intent(in) :: first_, Dff_, NonEq_, Do_DFT_
@@ -545,6 +525,7 @@ subroutine PCM_grad_D2V(dens,vintMO,vintAO,first_,Dff_,NonEq_,Do_DFT_)
   real(kind=wp) :: ExFac, PotNuc
   logical(kind=iwp) :: Dff, Do_DFT, first, lRF, NonEq
   real(kind=wp), allocatable :: D1ao(:), Gtmp(:), Htmp(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! density matrix (D; AO) --> electrostatic potential integral (V; AO)
 
@@ -570,7 +551,7 @@ subroutine PCM_grad_D2V(dens,vintMO,vintAO,first_,Dff_,NonEq_,Do_DFT_)
 
   ! h1, vint, and dens is triangular in the AO basis
   !call DrvRF(Htmp,Gtmp,D1ao,RepNuc,nh1,First,Dff,NonEq,iCharge)
-  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_St(iState)%iSpin,'1234',Do_DFT)
+  call DrvXV(Htmp,Gtmp,D1ao,PotNuc,leng,First,Dff,NonEq,lRF,'SCF',ExFac,iCharge_PCM,CI_Lib_Space(iState)%iSpin,'1234',Do_DFT)
 
   ip1 = 1
   do iSym=1,nSym
@@ -596,19 +577,13 @@ end subroutine PCM_grad_D2V
 
 subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
 
-  use Orbital_Spaces, only: nAsh, nIsh, nSym
-  use input_mclr, only: nBas, nOrb, nRoots, ntBsqr, weight
-  use ISRotation, only: ISR
-  use MCLR_Data, only: ipCI, ipCM, ipMat, nA
-  use MCLR_procedures, only: CISigma_sa
-
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: idSym, ipCIOut
   real(kind=wp), intent(in) :: rKappa(*)
   real(kind=wp), intent(inout) :: FockOut(*)
   integer(kind=iwp) :: iA, ip1, ip2, iS, jA, jS
   real(kind=wp) :: rd, rdum(1)
   real(kind=wp), allocatable :: WRK(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! Compute implicit contributions
   ! Explicit contributions are computed in existing subroutines
@@ -658,7 +633,7 @@ subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
   !! For kap*Z (= RInt_generic + CI_KAP) contributions
   !! Similar to the fockgen. However, only the implicit contribution in the eigenenergy has to be
   !! evaluated here and the evaluation of the erfx term is not needed
-  DZMO = Zero
+  DZMO(:) = Zero
   do iS=1,nSym
     if (nBas(iS) > 0) then
       jS = Mul(is,idSym)
@@ -673,8 +648,8 @@ subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
     end if
   end do
 
-  if (idSym == 1) then
   !if (STSym == 1) then !?
+  if (idSym == 1) then
     do iS=1,nSym
       if (nBas(iS)*nIsh(iS) > 0) &
         DZMO(ipMat(iS,iS):ipMat(iS,iS)+nBas(iS)*nIsh(iS)-1) = DZMO(ipMat(iS,iS):ipMat(iS,iS)+nBas(iS)*nIsh(iS)-1)+ &
@@ -719,12 +694,13 @@ subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
   ! Note that ipCIOUT will be weighted with (2)W_SOLV
   call dswap_(nRoots,weight,1,W_SOLV,1)
   Weight(:) = Two*Weight(:)
-  call CISigma_sa(0,CI_St(iState)%STSym,CI_St(iState)%STSym,DZMO,size(DZMO),rdum,1,rdum,1,ipCI,ipCIOUT,.false.)
+  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,DZMO,size(DZMO,kind=iwp),rdum,1,rdum,1,ipCI,ipCIOUT, &
+                  .false.)
   Weight(:) = Half*Weight(:)
   call dswap_(nRoots,weight,1,W_SOLV,1)
 
   ! consider the weight of the derivative
-  if (DWSolv%DWZeta /= Zero) call DWder_MCLR(2,idSym,DZMO,size(DZMO),DZMO,size(DZMO),ISR%Ap)
+  if (DWSolv%DWZeta /= Zero) call DWder_MCLR(2,idSym,DZMO,size(DZMO,kind=iwp),DZMO,size(DZMO,kind=iwp),ISR%Ap)
 
 end subroutine PCM_grad_TimesE2
 
@@ -732,24 +708,17 @@ end subroutine PCM_grad_TimesE2
 
 subroutine PCM_grad_CLag(mode,ipCI,ipCID)
 
-  use MCLR_Data, only: ipMat, isNAC, nDens
-  use MCLR_procedures, only: CISigma_sa
-  use Orbital_Spaces, only: nAsh, nIsh, nSym
-  use input_mclr, only: nBas, ncsf, nRoots, weight
-  use ipPage, only: W
-  use ISRotation, only: ISR
-
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: mode, ipCI, ipCID
-  integer(kind=iwp) :: nconf1, idsym, ip1, is, ja, js
+  integer(kind=iwp) :: idsym, ip1, is, ja, js, nconf1
   real(kind=wp) :: rtmp(1)
   real(kind=wp), allocatable :: SCFcont(:)
+  integer(kind=iwp), parameter :: iState = 1
 
   ! Evaluate derivatives of the SCF energy with respect to CI coefficients
   ! mode = 1: evaluate derivatives of the state-specific energy
   ! mode = 2: evaluate derivatives of the rotated state
 
-  nconf1 = ncsf(CI_St(iState)%STSym)
+  nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
   rtmp(1) = Zero
 
   call mma_allocate(SCFcont,nDens,Label='SCFcont')
@@ -761,12 +730,12 @@ subroutine PCM_grad_CLag(mode,ipCI,ipCID)
 
   ! CI derivative of the state-specific energy that is dependent on the definition of the solvation
 
-  SCFcont = Zero !! contributions to the density that polarizes ASCs during SCF
+  SCFcont(:) = Zero !! contributions to the density that polarizes ASCs during SCF
 
   ! For NAC, we just need the implicit part of D^SS*V(e,SCF) in the eigenenergy
   do iS=1,nSym
     if (nAsh(iS) > 0) then
-      jS = Mul(iS,CI_St(iState)%STSym)
+      jS = Mul(iS,CI_Lib_Space(iState)%STSym)
       do jA=1,nAsh(js)
         !ip1 = nIsh(iS)+1+nBas(jS)*(nIsh(js)+jA-1)!+ipCM(is)
         ip1 = nIsh(iS)+1+nBas(iS)*(nIsh(js)+jA-1)+ipMat(iS,jS)-1 !+ipCM(is)
@@ -789,11 +758,11 @@ subroutine PCM_grad_CLag(mode,ipCI,ipCID)
   !! state averaged quantities (ipCID is overwritten)
   !! it is not actually state-averaged; it is solvent density, so use W_SOLV
   call dswap_(nRoots,weight,1,W_SOLV,1)
-  call CISigma_sa(0,CI_St(iState)%STSym,CI_St(iState)%STSym,SCFcont,nDens,rtmp,1,rtmp,1,ipCI,ipCID,.false.)
+  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,SCFcont,nDens,rtmp,1,rtmp,1,ipCI,ipCID,.false.)
   call dswap_(nRoots,weight,1,W_SOLV,1)
 
   !! consider the weight of the derivative
-  idsym = CI_St(iState)%STSym !?
+  idsym = CI_Lib_Space(iState)%STSym !?
   if (DWSolv%DWZeta /= Zero) call DWder_MCLR(2,idsym,SCFcont,nDens,SCFcont,nDens,ISR%RVec)
 
   !! State rotations are not needed, because CI vectors are obtained by diagonalization (?)
@@ -806,10 +775,6 @@ end subroutine PCM_grad_CLag
 !-----------------------------------------------------------------------
 
 subroutine PCM_mod_ERASSCF(ERASSCF_)
-
-  use Orbital_Spaces, only: nAsh, nIsh, nSym
-  use input_mclr, only: nOrb, nRoots
-  use MCLR_Data, only: ipMat, nA
 
   real(kind=wp), intent(inout) :: ERASSCF_(nRoots)
   integer(kind=iwp) :: iA, idSym, ip2, iRoot, iS, jA, jS
@@ -860,12 +825,8 @@ end subroutine PCM_mod_ERASSCF
 
 subroutine PCM_grad_PT2()
 
-  use Orbital_Spaces, only: nSym
-  use input_mclr, only: nBas, ntBsqr, ntBtri
-
   integer(kind=iwp) :: mData
   logical(kind=iwp) :: Found
-  real(kind=wp), external :: ddot_
 
   ! Add implicit contributions due to the unrelaxed CASPT2 density
 

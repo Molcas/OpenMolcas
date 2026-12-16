@@ -14,7 +14,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_deallocate(irc)
-!
 ! Purpose: to deallocate memory of the  Cholesky MP2 program.
 
 use ChoMP2, only: ChoMP2_allocated, iFirst, iFirstS, LiMatij, LiPQprod, LiT1am, LnBatOrb, LnMatij, LnOcc, LnPQprod, LnT1am, lUnit, &

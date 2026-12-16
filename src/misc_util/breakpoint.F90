@@ -31,6 +31,4 @@ subroutine breakpoint()
 
 implicit none
 
-return
-
 end subroutine breakpoint

@@ -43,6 +43,4 @@ else
   pz = One
 end if
 
-return
-
 end subroutine percentzero

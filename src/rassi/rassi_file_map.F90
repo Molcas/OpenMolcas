@@ -23,8 +23,9 @@ public :: RassiFileEntries
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
 ! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
-type(FileEntry), parameter :: RassiFileEntries(1+size(Grp_StateInteraction)) = &
+type(FileEntry), parameter :: RassiFileEntries(2+size(Grp_StateInteraction)) = &
                               [FileEntry('RASSIINP','$Project.Rassi.Input',BASE_WORKDIR), &
+                               FileEntry('SOWEIGHTS','soweights.txt',BASE_WORKDIR,Copy=.true.), &
                                Grp_StateInteraction]
 
 end module Rassi_File_Map

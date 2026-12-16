@@ -17,9 +17,9 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: i, iDNG, iErr, irlxroot, iSigma, LuInput, nData, nXF
+logical(kind=iwp) :: Do_Cholesky, Do_ESPF, Found, Numerical
 character(len=16) :: StdIn
 character(len=8) :: Method
-logical(kind=iwp) :: Do_Cholesky, Do_ESPF, Numerical, Found
 integer(kind=iwp), allocatable :: Scr1(:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -97,9 +97,7 @@ write(LuInput,'(A)') '> IF (ITER NE 1) <'
 call Lu2Lu('SEWARINP',LuInput)
 write(LuInput,*)
 
-if (Do_ESPF) then
-  call Lu2Lu('ESPFINP',LuInput)
-end if
+if (Do_ESPF) call Lu2Lu('ESPFINP',LuInput)
 
 if ((Method == 'RASSCFSA') .or. (Method == 'CASSCFSA') .or. (Method == 'CASSCF')) then
   call Lu2Lu('RASSCINP',LuInput)
@@ -165,7 +163,7 @@ write(LUInput,'(A)') 'THERmochemistry'
 call Get_iScalar('Rotational Symmetry Number',iSigma)
 write(LUInput,'(I3)') iSigma
 write(LUInput,'(A)') '1.0'
-do i=1,size(DefTemp)
+do i=1,size(DefTemp,kind=iwp)
   write(LUInput,'(F7.2)') DefTemp(i)
 end do
 write(LUInput,'(A)') 'End of PT'
@@ -182,7 +180,5 @@ call Finish(_RC_INVOKED_OTHER_MODULE_)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine SuperMac

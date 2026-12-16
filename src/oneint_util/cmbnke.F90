@@ -48,7 +48,7 @@ do ixa=0,la
 
         ! Combine integrals
 
-        rFinal(:,iComp,ipa,ipb) = rKappa*Zeta**(-OneHalf)*(Txyz(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)+ &
+        rFinal(:,iComp,ipa,ipb) = rKappa(:)*Zeta(:)**(-OneHalf)*(Txyz(:,1,ixa,ixb)*Rnxyz(:,2,iya,iyb,0)*Rnxyz(:,3,iza,izb,0)+ &
                                                            Rnxyz(:,1,ixa,ixb,0)*Txyz(:,2,iya,iyb)*Rnxyz(:,3,iza,izb,0)+ &
                                                            Rnxyz(:,1,ixa,ixb,0)*Rnxyz(:,2,iya,iyb,0)*Txyz(:,3,iza,izb))
 
@@ -56,7 +56,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnKE

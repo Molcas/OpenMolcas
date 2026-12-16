@@ -262,8 +262,8 @@ do JCBATCH=JCBAT_INI,JCBAT_END
 
           if (NIA*NIB == 0) cycle
           if ((IRESTRICT == 1) .and. &
-              ((JASM > IASM) .or. (JASM == IASM) .and. (JATP > IATP) .or. (JASM == IASM) .and. (JATP == IATP) .and. &
-               (JBTP > IBTP))) cycle
+              ((JASM > IASM) .or. ((JASM == IASM) .and. (JATP > IATP)) .or. &
+               ((JASM == IASM) .and. (JATP == IATP) .and. (JBTP > IBTP)))) cycle
           ! Are the two blocks connected by allowed excitation
           call CON_BLOCKS(IATP,IBTP,LLATP,LLBTP,IASM,IBSM,LLASM,LLBSM,ICONSPA,ICONSPB,NOCTPA,NOCTPB,MXEXC,IH_OCC_CONS,INTERACT)
 
@@ -276,7 +276,7 @@ do JCBATCH=JCBAT_INI,JCBAT_END
 #         endif
 
           if ((IDC == 2) .and. (IASM == IBSM) .and. (IATP == IBTP) .and. &
-              ((LLBSM > LLASM) .or. (LLASM == LLBSM) .and. (LLBTP > LLATP))) cycle
+              ((LLBSM > LLASM) .or. ((LLASM == LLBSM) .and. (LLBTP > LLATP)))) cycle
 
 #         ifdef _DEBUGPRINT_
           write(u6,*) ' RSSBCB will be called for'
@@ -308,7 +308,7 @@ do JCBATCH=JCBAT_INI,JCBAT_END
           call RSSBCB2(IASM,IATP,IBSM,IBTP,LLASM,LLATP,LLBSM,LLBTP,NGAS,NELFSPGP(:,IATP+IOCTPA-1),NELFSPGP(:,IBTP+IOCTPB-1), &
                        NELFSPGP(:,LLATP+IOCTPA-1),NELFSPGP(:,LLBTP+IOCTPB-1),NAEL,NBEL,IAGRP,IBGRP,SB(ISOFF),CB(ICOFF),IDOH2, &
                        NOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S,I2,XI2S,XINT,C2,NSMOB,NSMST,NIA,NIB,NLLA,NLLB,IDC,CJRES,SIRES,I3,XI3S, &
-                       I4,XI4S,MOCAA,XFAC,IPHGAS,I_RES_AB,size(TUVX),TUVX,SBZERO(ISBLK))
+                       I4,XI4S,MOCAA,XFAC,IPHGAS,I_RES_AB,size(TUVX,kind=iwp),TUVX,SBZERO(ISBLK))
           SBZERO(ISBLK) = .false.
           ! CALL RSSBCB2 --> 82
         end do

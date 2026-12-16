@@ -22,6 +22,7 @@ subroutine TRIMUL(N,M,ALPHA,ASYM,X,LDX,Y,LDY)
 ! Scale result with ALPHA and add it to matrix Y.
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dspmv_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

@@ -20,6 +20,7 @@ subroutine LoProp(ireturn)
 !             University of Lund, SWEDEN.                              *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem1
 use loprop_arrays, only: LP_context_type
 use Data_Structures, only: Allocate_DT, Alloc1DArray_Type, Deallocate_DT
 use Molcas, only: LenIn
@@ -94,7 +95,7 @@ call mma_deallocate(LP_context%otype)
 ! Read in the multipole moment integrals once and for all.
 
 lMax = 0   ! do only charges
-mElem = (lMax+1)*(lMax+2)*(lMax+3)/6
+mElem = nTri3_Elem1(lMax)
 
 nTemp = nBas1**2
 call mma_allocate(tmp,nTemp,label='tmp')
@@ -127,7 +128,7 @@ call Deallocate_DT(imu)
 
 nPert = 2*3+1
 if (NoField) nPert = 1
-nij = (nAtoms*(nAtoms+1)/2)
+nij = nTri_Elem(nAtoms)
 call mma_allocate(MP,nij,mElem,nPert,label='MP')
 call mma_allocate(sq_temp,nTemp,label='sq_temp')
 call mma_allocate(EC,3,nij,label='EC')

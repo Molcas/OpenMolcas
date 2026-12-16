@@ -20,7 +20,8 @@ subroutine RdCIV()
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_File_To_Basis
 use MCLR_Data, only: ERAS, LuCIV, LuJob
 use input_mclr, only: iTOC, lRoots, nConf
 use Molcas, only: MxRoot
@@ -30,9 +31,9 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp) :: i, iDisk, iDisk1, iMode, Iter
+integer(kind=iwp) :: i, iDisk, iDisk1, Iter
 real(kind=wp), allocatable :: OCIvec(:), Tmp(:,:)
+integer(kind=iwp), parameter :: iState = 1
 
 call DaName(LuCIV,'ROOTS')
 iDisk = 0
@@ -46,8 +47,7 @@ iDisk = iToc(4)
 idisk1 = 0
 do i=1,lroots
   call dDaFile(LuJob,2,OCIvec,nConf,iDisk)
-  iMode = 1
-  call SG2SymG(OCIvec,nConf,iMode,CI_St(iState)%STSym)
+  call CI_Lib_File_To_Basis(iState,CI_Lib_Space(iState)%STSym,nConf,OCIvec)
   call dDafile(LuCIV,1,OCIvec,nconf,iDisk1)
 end do
 

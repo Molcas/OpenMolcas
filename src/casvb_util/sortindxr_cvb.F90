@@ -65,6 +65,4 @@ do
   indx(i) = indxt
 end do
 
-return
-
 end subroutine sortindxr_cvb

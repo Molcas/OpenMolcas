@@ -16,6 +16,7 @@ subroutine OLagFinal(nOLag,nTrf,OLagLoc,Trf)
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: CMOPT2, OLagFull, WLag
 use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBAST, NBSQT, NBTRI, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

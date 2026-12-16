@@ -13,13 +13,13 @@
 
 module PCM_alaska
 
-use pso_stuff, only: nDens
 use rctfld_module, only: nTS, PCM
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
+private
 
 ! PM_SQ_ind: ASCs polarized by the relaxed density matrix (after Z-vector)
 !  PCM_SQ_ind(1,:) :: nuclear-induced charges
@@ -31,6 +31,8 @@ implicit none
 real(kind=wp), allocatable :: DSA_AO(:), PCM_SQ_ind(:,:), PCMO(:)
 integer(kind=iwp) :: def_solv = 0
 logical(kind=iwp) :: lSA = .false.
+
+public :: DSA_AO, lSA, PCM_alaska_final, PCM_alaska_lSA, PCM_alaska_prep, PCM_SQ_ind
 
 contains
 
@@ -119,8 +121,8 @@ subroutine PCM_alaska_prep()
   use Index_Functions, only: nTri_Elem
 
   integer(kind=iwp) :: iCharge, iIrrep, nAct
-  logical(kind=iwp) :: Dff, First, NonEq
   real(kind=wp) :: RepNuc, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge
+  logical(kind=iwp) :: Dff, First, NonEq
   real(kind=wp), allocatable :: Dtmp(:), h1(:), TwoHam(:)
 
   call Set_Basis_Mode('Valence')

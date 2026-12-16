@@ -102,6 +102,4 @@ do iSym=1,nSym
 end do
 #endif
 
-return
-
 end subroutine Mp2Diag

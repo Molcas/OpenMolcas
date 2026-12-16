@@ -19,13 +19,14 @@ subroutine SOG(N,SS,SINV,P,G,A1)
 !     G (ISIZE)      SCRATCH
 !     A1(N)          SCRATCH
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(in) :: SS(N*(N+1)/2)
-real(kind=wp), intent(out) :: SINV(N,N), P(N*(N+1)/2), G(N*(N+1)/2), A1(N)
+real(kind=wp), intent(in) :: SS(nTri_Elem(N))
+real(kind=wp), intent(out) :: SINV(N,N), P(nTri_Elem(N)), G(nTri_Elem(N)), A1(N)
 integer(kind=iwp) :: I, I_F, IH, IJ, IL, IQ, J, J1, JL, JQ, K, L, LG
 real(kind=wp) :: ETOT, S1KK, SUM_
 
@@ -82,7 +83,5 @@ do I=1,N
     SINV(J,I) = P(IJ)
   end do
 end do
-
-return
 
 end subroutine SOG

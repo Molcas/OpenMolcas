@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_CheckIntegrity(Tol,Verbose,Txt,irc)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Check integrity of Cholesky vector buffer and print result.

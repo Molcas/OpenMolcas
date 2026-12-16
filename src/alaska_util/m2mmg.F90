@@ -43,6 +43,4 @@ Mem = 3*nHer*(la+2)+ &
       3*(la+2)*(lb+2)+ &
       7
 
-return
-
 end subroutine M2MmG

@@ -72,6 +72,4 @@ end do
 
 !write(u6,*) 'Exit WBuf: iPos @',iPos,'iBuf=',iBuf
 
-return
-
 end subroutine dWBuf

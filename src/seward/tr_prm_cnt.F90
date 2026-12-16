@@ -214,6 +214,5 @@ call mma_deallocate(ihelp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Tr_prm_cnt

@@ -53,6 +53,4 @@ call FckAcc_mck(iAnga,iCmp(1),iCmp(2),iCmp(3),iCmp(4),Shijij,iShll,iShell,nOp,ni
                 Dil(1,jOp(4)),il1,il2,il3,il4,Djk(1,jOp(5)),jk1,jk2,jk3,jk4,Djl(1,jOp(6)),jl1,jl2,jl3,jl4,FckTmp,nFT,fact,iCar, &
                 iCent,pert,indgrd,ipdisp)
 
-return
-
 end subroutine MkFck

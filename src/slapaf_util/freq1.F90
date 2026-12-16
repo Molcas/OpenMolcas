@@ -33,7 +33,7 @@ real(kind=wp) :: Delta_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: nInter
 
-nInter = size(qInt,1)
+nInter = size(qInt,1,kind=iwp)
 #endif
 Delta_ = Delta/2.5_wp
 
@@ -50,7 +50,7 @@ call RecPrt('Initial qInt:','(10F9.6)',qInt,nInter,iter+1)
 
 Shift(:,iter) = Zero
 nRowH = 0
-if (allocated(mRowH)) nRowH = size(mRowH)
+if (allocated(mRowH)) nRowH = size(mRowH,kind=iwp)
 if (iter <= nRowH) then
   kInter = mRowH(iter)
   Shift(kInter,iter) = Delta_

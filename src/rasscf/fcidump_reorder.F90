@@ -17,7 +17,9 @@
 module fcidump_reorder
 
 use fcidump_tables, only: FockTable, length, OrbitalTable, TwoElIntTable
+use sorting, only: argsort, sort
 use sorting_funcs, only: leq_i
+use Orbital_Spaces, only: nAsh, nSym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -80,8 +82,6 @@ end subroutine TwoElIntTable_reorder
 
 function get_P_GAS(ngssh) result(P)
 
-  use sorting, only: argsort
-  use Orbital_Spaces, only: nSym
   use CI_Input, only: nGAS
 
   integer(kind=iwp), intent(in) :: ngssh(:,:)
@@ -98,17 +98,14 @@ end function get_P_GAS
 
 function get_P_inp(ReOrInp) result(P)
 
-  use sorting, only: sort
-  use Orbital_Spaces, only: nAsh
-
   integer(kind=iwp) :: P(sum(nAsh))
   integer(kind=iwp), intent(in) :: ReOrInp(:)
   integer(kind=iwp) :: i
   integer(kind=iwp), allocatable :: change_idx(:)
 
-  call mma_allocate(change_idx,size(ReOrInp))
-  P(:) = [(i,i=1,size(P))]
-  change_idx(:) = ReOrInp
+  call mma_allocate(change_idx,size(ReOrInp,kind=iwp))
+  P(:) = [(i,i=1,size(P,kind=iwp))]
+  change_idx(:) = ReOrInp(:)
   call sort(change_idx,leq_i)
   P(change_idx) = ReOrInp
   call mma_deallocate(change_idx)
@@ -128,9 +125,9 @@ subroutine ALL_reorder(orbitals,fock,two_el_table,orbsym,P)
   call reorder(orbitals,P)
   call reorder(fock,P)
   call reorder(two_el_table,P)
-  call mma_allocate(temp_orbsym,size(orbsym),Label='temp_orbsym')
+  call mma_allocate(temp_orbsym,size(orbsym,kind=iwp),Label='temp_orbsym')
   temp_orbsym(:) = orbsym(:)
-  do i=1,size(P)
+  do i=1,size(P,kind=iwp)
     orbsym(P(i)) = temp_orbsym(i)
   end do
   call mma_deallocate(temp_orbsym)

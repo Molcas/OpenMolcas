@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_GetInf(lnOrb,lnOcc,lnFro,lnDel,lnVir)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: get info from conventional MP2 common blocks.

@@ -28,6 +28,4 @@ if (DSCF) then
   call Free_GTList()
 end if
 
-return
-
 end subroutine Free_TLists

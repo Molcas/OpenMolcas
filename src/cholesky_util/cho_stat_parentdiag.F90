@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_Stat_ParentDiag()
-!
 ! Thomas Bondo Pedersen, February 2006.
 !
 ! Purpose: print statistics about the diagonals from which the

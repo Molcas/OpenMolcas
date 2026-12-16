@@ -35,6 +35,6 @@ if (irc /= 0) then
   write(Txt,'(A,I4)') 'GenBMp returned',irc
   call SysAbendMsg(SecNam,'GenBMp failed!',Txt)
 end if
-close(Lunit,Status='Keep')
+close(Lunit,status='keep')
 
 end subroutine GenBMp_Loc

@@ -27,7 +27,7 @@ subroutine Setup_NQ(Maps2p,nShell,nSym,nNQ,Do_Grad,On_Top,Pck_Old,PMode_old)
 use iSD_data, only: iSD, nskal_iSD
 use Basis_Info, only: dbsc, MolWgh, Shells
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use nq_Grid, only: Angular, Coor, Fact, Mem, nGridMax, nR_Eff, Pax
 use nq_structure, only: NQ_Data, Open_NQ_Data
 use nq_Info, only: Angular_Pruning, Block_size, Crowding, Fade, Functional_Type, GGA_type, Grid_Type, L_Quad, LDA_type, MBC, &
@@ -35,7 +35,7 @@ use nq_Info, only: Angular_Pruning, Block_size, Crowding, Fade, Functional_Type,
                    nx, ny, nz, On, Rotational_Invariance, T_Y, Threshold, x_min, y_min, z_min
 use Grid_On_Disk, only: Final_Grid, G_S, Grid_Status, GridInfo, iDisk_Grid, iDisk_Set, iGrid_Set, Intermediate, Lu_Grid, &
                         Not_Specified, Old_Functional_Type, Regenerate, Use_Old
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem1, nTri3_Elem
 use Pack_mod, only: isPack, PkThrs
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
@@ -140,11 +140,11 @@ do iShell=1,nShell
   ! Order the exponents diffuse to compact for the active shell        *
   !                                                                    *
   !*********************************************************************
-  call OrdExpD2C(mExp,Shells(iShll)%Exp,nCntrc,Shells(iShll)%pCff)
+  call OrdExpD2C(mExp,Shells(iShll)%Expn,nCntrc,Shells(iShll)%pCff)
 
   ! Get the extreme exponents for the active shell.
-  A_low = Shells(iShll)%Exp(1)
-  A_high = Shells(iShll)%Exp(mExp)
+  A_low = Shells(iShll)%Expn(1)
+  A_high = Shells(iShll)%Expn(mExp)
 
   iCnttp = iSD(13,iShell)
   iCnt = iSD(14,iShell)
@@ -223,7 +223,7 @@ do iNQ=1,nNQ
 
   ! For a special center we can increase the accuracy.
 
-  if (MBC /= ' ') then
+  if (MBC /= '') then
     do iS=1,nShell
       iCnttp = iSD(13,iS)
       iCnt = iSD(14,iS)
@@ -232,7 +232,7 @@ do iNQ=1,nNQ
         mdci = iSD(10,iS)
         if (dc(mdci)%LblCnt == MBC) then
           nR_tmp = nR
-          nR = int(real(nR,kind=wp)*Two)
+          nR = int(real(nR,kind=wp)*Two,kind=iwp)
           Threshold_tmp = Threshold
           Threshold = Threshold*1.0e-6_wp
 
@@ -335,7 +335,7 @@ do iNQ=1,nNQ
             iNQ_ = Maps2p(iShell,iSym)
             !write(u6,*) 'iNQ_,iNQ=',iNQ_,iNQ
             if (iNQ_ == iNQ) then
-              ValExp = Shells(iShll)%Exp(NrExp)
+              ValExp = Shells(iShll)%Expn(NrExp)
               iSet = 1
             end if
           end do
@@ -378,7 +378,7 @@ write(u6,*)
 write(u6,'(A)') ' =================================='
 write(u6,'(A)') ' =        Grid information        ='
 write(u6,'(A)') ' =================================='
-write(u6,'(A)') ' Legend             '
+write(u6,'(A)') ' Legend'
 write(u6,'(A)') ' ----------------------------------'
 write(u6,'(A)') ' ANr: element number'
 write(u6,'(A)') ' nR : number of radial grid points'
@@ -416,11 +416,11 @@ z_max = z_max+Half*Block_Size
 
 ! At least one finite box. Adjust to an even number of boxes.
 
-nx = max(1,nint((x_max-x_min)/Block_Size))
+nx = max(1,nint((x_max-x_min)/Block_Size,kind=iwp))
 nx = 2*((nx+1)/2)
-ny = max(1,nint((y_max-y_min)/Block_Size))
+ny = max(1,nint((y_max-y_min)/Block_Size,kind=iwp))
 ny = 2*((ny+1)/2)
-nz = max(1,nint((z_max-z_min)/Block_Size))
+nz = max(1,nint((z_max-z_min)/Block_Size,kind=iwp))
 nz = 2*((nz+1)/2)
 
 ! Adjust extremal values to fit exactly with the box size.
@@ -471,7 +471,7 @@ select case (Functional_type)
 
   case (LDA_type)
     nFOrd = 1
-    mAO = (nFOrd*(nFOrd+1)*(nFOrd+2))/6
+    mAO = nTri3_Elem(nFOrd)
     if (do_grad) mAO = 4 !AMS - GRADIENTS?
     if (.not. Do_Grad) then
       mRad = nFOrd
@@ -481,7 +481,7 @@ select case (Functional_type)
 
   case (GGA_type)
     nFOrd = 2
-    mAO = (nFOrd*(nFOrd+1)*(nFOrd+2))/6
+    mAO = nTri3_Elem(nFOrd)
     if (do_grad) mAO = 10
     if (.not. Do_Grad) then
       mRad = nFOrd
@@ -491,7 +491,7 @@ select case (Functional_type)
 
   case (meta_GGA_type1)
     nFOrd = 2
-    mAO = (nFOrd*(nFOrd+1)*(nFOrd+2))/6
+    mAO = nTri3_Elem(nFOrd)
     if (.not. Do_Grad) then
       mRad = nFOrd
     else
@@ -500,7 +500,7 @@ select case (Functional_type)
 
   case (meta_GGA_type2)
     nFOrd = 3
-    mAO = (nFOrd*(nFOrd+1)*(nFOrd+2))/6
+    mAO = nTri3_Elem(nFOrd)
     if (.not. Do_Grad) then
       mRad = nFOrd
     else
@@ -637,7 +637,5 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Setup_NQ

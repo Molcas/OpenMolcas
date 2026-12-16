@@ -136,6 +136,4 @@ else if (icase6 == 4) then
   end if
 end if
 
-return
-
 end subroutine chop6_cvb

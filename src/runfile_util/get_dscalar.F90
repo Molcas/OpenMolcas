@@ -39,7 +39,7 @@
 
 subroutine Get_dScalar(Label,rData)
 
-use RunFile_data, only: DS_cache, nTocDS, lw, num_DS_init
+use RunFile_data, only: DS_cache, lw, nTocDS, num_DS_init
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -48,8 +48,8 @@ use Definitions, only: u6
 implicit none
 character(len=*), intent(in) :: Label
 real(kind=wp), intent(out) :: rData
-character(len=lw) :: CmpLab
 integer(kind=iwp) :: i
+character(len=lw) :: CmpLab
 
 CmpLab = Label
 call UpCase(CmpLab)
@@ -75,7 +75,5 @@ end if
 
 DS_cache(num_DS_init)%lab = CmpLab
 DS_cache(num_DS_init)%val = rData
-
-return
 
 end subroutine Get_dScalar

@@ -17,9 +17,10 @@ implicit none
 private
 
 integer(kind=iwp) :: iRlxRoot
-logical(kind=iwp) :: DefRoot, ForceNAC, Auto
+logical(kind=iwp) :: Auto, DefRoot, ForceNAC
+logical(kind=iwp) :: RIDisk = .false. ! keyword RIDIsk: keep the RI C vectors on disk (Drvg1_RI)
 real(kind=wp), allocatable :: Am(:,:)
 
-public :: Am, Auto, DefRoot, ForceNAC, iRlxRoot
+public :: Am, Auto, DefRoot, ForceNAC, iRlxRoot, RIDisk
 
 end module Alaska_Info

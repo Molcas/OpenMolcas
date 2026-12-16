@@ -11,6 +11,7 @@
 
 subroutine FULLTRNSF(NP,NW,NB,CMOBLK,NJ,BUF_HT,BUF_FT)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

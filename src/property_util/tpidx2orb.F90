@@ -18,7 +18,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(in) :: NSYM, NB(NSYM), TYPEINDEX(*)
 integer(kind=iwp), intent(_OUT_) :: NF(*), NI(*), N1(*), N2(*), N3(*), NS(*), ND(*)
-integer(kind=iwp) :: iSym, iStart
+integer(kind=iwp) :: iStart, iSym
 
 iStart = 1
 do isym=1,nsym

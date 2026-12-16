@@ -35,6 +35,4 @@ if (mxddr < ioffset) then
   end do
 end if
 
-return
-
 end subroutine dafupd_cvb

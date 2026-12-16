@@ -29,6 +29,4 @@ do I=1,N
   B(IIN) = B(IIN)+A(I,I)
 end do
 
-return
-
 end subroutine SIADD

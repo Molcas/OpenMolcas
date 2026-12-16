@@ -81,6 +81,4 @@ end do
 ! Found the optimal alpha value, construct corresponding update:
 alfa = Half*(alfmax+alfmin)
 
-return
-
 end subroutine optalf_cvb

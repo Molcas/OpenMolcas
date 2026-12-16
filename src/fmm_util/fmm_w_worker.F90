@@ -11,15 +11,15 @@
 
 module fmm_W_worker
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, ZERO_VECT_TOL, Zero, One, Half
+use fmm_global_paras, only: ZERO_VECT_TOL
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
-! Public procedures
-public :: fmm_get_ltsqr_W_matrix, &
-          fmm_get_boundary_W_matrix, &
-          fmm_contract_Wq
+
+public :: fmm_contract_Wq, fmm_get_boundary_W_matrix, fmm_get_ltsqr_W_matrix
 
 contains
 
@@ -33,27 +33,26 @@ contains
 
 subroutine fmm_get_ltsqr_W_matrix(LMAX,JMAX,r_ab,W_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX, JMAX
-  real(REALK), intent(in)   :: r_ab(3)
-  real(REALK), intent(out)  :: W_matrix(:,:)
-  integer(INTK) :: n, m
+  integer(kind=iwp), intent(in) :: LMAX, JMAX
+  real(kind=wp), intent(in) :: r_ab(3)
+  real(kind=wp), intent(out) :: W_matrix(:,:)
+  integer(kind=iwp) :: m, n
 
   n = max(LMAX,JMAX)
   m = min(LMAX,JMAX)
   call fmm_build_ltsqr_W_matrix()
 
-contains
+  contains
 
-subroutine fmm_build_ltsqr_W_matrix()
-  implicit none
-  real(REALK) :: R_sh(-n:n,0:n)
+  subroutine fmm_build_ltsqr_W_matrix()
 
-  call fmm_generate_R(n,-r_ab,R_sh)
-  ! note minus sign above - see TUH eqn.(9.13.58)
-  call fmm_generate_W(n,m,R_sh,W_matrix)
+    real(kind=wp) :: R_sh(-n:n,0:n)
 
-end subroutine fmm_build_ltsqr_W_matrix
+    call fmm_generate_R(n,-r_ab,R_sh)
+    ! note minus sign above - see TUH eqn.(9.13.58)
+    call fmm_generate_W(n,m,R_sh,W_matrix)
+
+  end subroutine fmm_build_ltsqr_W_matrix
 
 end subroutine fmm_get_ltsqr_W_matrix
 
@@ -62,12 +61,10 @@ end subroutine fmm_get_ltsqr_W_matrix
 
 subroutine fmm_get_boundary_W_matrix(LMAX,r_ab,W_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: r_ab(3)
-  real(REALK), intent(out)  :: W_matrix(:,:)
-
-  real(REALK) :: R_sh(-LMAX:LMAX,0:LMAX)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: r_ab(3)
+  real(kind=wp), intent(out) :: W_matrix(:,:)
+  real(kind=wp) :: R_sh(-LMAX:LMAX,0:LMAX)
 
   call fmm_generate_R(LMAX,-r_ab,R_sh)
   ! note minus sign above - see TUH eqn.(9.13.58)
@@ -88,45 +85,42 @@ subroutine fmm_generate_R(LMAX,point,R_sh)
   ! Note that R_sh(0,L) == COS component of R_sh(0,L) !
   !-------------------------------------------------------
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: point(3)
-  real(REALK), intent(out)  :: R_sh(-LMAX:LMAX,0:LMAX)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: point(3)
+  real(kind=wp), intent(out) :: R_sh(-LMAX:LMAX,0:LMAX)
+  integer(kind=iwp) :: l, m, signl
+  real(kind=wp) :: A(6), r_2, r_minus2, x, y, z
 
-  real(REALK) :: x, y, z, r_2, r_minus2
-  real(REALK) :: A(6)
-  integer(INTK) :: signl, l, m
-
-  A(:) = zero
+  A(:) = Zero
   x = point(1)
   y = point(2)
   z = point(3)
   r_2 = dot_product(point,point)
-  r_minus2 = one/(r_2)
+  r_minus2 = One/(r_2)
 
   if (r_2 < ZERO_VECT_TOL*ZERO_VECT_TOL) then
-    write(LUPRI,'(3ES25.15)') point
+    write(u6,'(3ES25.15)') point
     call fmm_quit('ERROR: Why do we try to do zero W-vector.')
   end if
 
   if (LMAX == 0) then
-    R_sh(0,0) = one
+    R_sh(0,0) = One
     return
   end if
 
   ! Start with initialization of lowest order terms
 
-  R_sh(0,0) = one       ! cannot assign "sin" terms for m==0
-  R_sh(-1,1) = -half*y
+  R_sh(0,0) = One       ! cannot assign "sin" terms for m==0
+  R_sh(-1,1) = -Half*y
   R_sh(0,1) = z         ! cannot assign "sin" terms for m==0
-  R_sh(1,1) = -half*x
+  R_sh(1,1) = -Half*x
 
   ! Now iterate higher order terms
 
   signl = -1
   lloop: do l=2,LMAX
     signl = -signl
-    A(1) = one/(2*l)
+    A(1) = One/(2*l)
     A(2) = A(1)*x
     A(3) = A(1)*y*signl
 
@@ -167,22 +161,19 @@ subroutine fmm_generate_W(LMAX,JMAX,R_sh,W_matrix)
   ! We must therefore zero W_matrix initially, or use a special contractor
   !------------------------------------------------------------------------
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX, JMAX
-  real(REALK), intent(in)   :: R_sh(-LMAX:LMAX,0:LMAX)
-  real(REALK), intent(out)  :: W_matrix(:,:)
-
-  integer(INTK) :: l, m, j, k, a, b, q, pp, qq, lm_min, lm_max
-  integer(INTK) :: signk, phase
+  integer(kind=iwp), intent(in) :: LMAX, JMAX
+  real(kind=wp), intent(in) :: R_sh(-LMAX:LMAX,0:LMAX)
+  real(kind=wp), intent(out) :: W_matrix(:,:)
+  integer(kind=iwp) :: a, b, j, k, l, lm_max, lm_min, m, phase, pp, q, qq, signk
 
   ! l==j case first:
-  ! diagonal = one
+  ! diagonal = One
   ! all other off-diagonal elements identically zero
   do j=0,JMAX
     qq = j*(j+1)+1
     do k=-j,j
       q = qq+k
-      W_matrix(q,q) = one
+      W_matrix(q,q) = One
     end do
   end do
 
@@ -231,7 +222,7 @@ subroutine fmm_generate_W(LMAX,JMAX,R_sh,W_matrix)
 
         ! m==-k first
         m = min(-k,-1)
-        W_matrix(pp+m,q) = zero
+        W_matrix(pp+m,q) = Zero
         ! (m+k) terms
         do m=-(k+a),-(k+1)
           ! (m+k)<0
@@ -255,10 +246,10 @@ subroutine fmm_generate_W(LMAX,JMAX,R_sh,W_matrix)
       end do lloop1
     end do kloop1
 
-    ! (half)**(delta(0,k)) correction:
+    ! (Half)**(delta(0,k)) correction:
     lm_min = j*(j+2)+2
     lm_max = LMAX*(LMAX+2)+1
-    W_matrix(lm_min:lm_max,qq) = half*W_matrix(lm_min:lm_max,qq)   !k==0
+    W_matrix(lm_min:lm_max,qq) = Half*W_matrix(lm_min:lm_max,qq)   !k==0
 
     ! loop over negative k
     signk = 1
@@ -279,7 +270,7 @@ subroutine fmm_generate_W(LMAX,JMAX,R_sh,W_matrix)
           W_matrix(pp+m,q) = signk*R_sh(b,a)
         end do
         m = -k
-        W_matrix(pp+m,q) = zero
+        W_matrix(pp+m,q) = Zero
         phase = -signk
         do m=-k+1,(a-k)  !<=l
           ! (m+k)>=0
@@ -335,14 +326,12 @@ subroutine fmm_generate_boundary_W(LMAX,R_sh,W_matrix)
   ! only the boundary potential, when only one column of the W-matrix
   ! is required.
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: R_sh(-LMAX:LMAX,0:LMAX)
-  real(REALK), intent(out)  :: W_matrix(:,:)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: R_sh(-LMAX:LMAX,0:LMAX)
+  real(kind=wp), intent(out) :: W_matrix(:,:)
+  integer(kind=iwp) :: l, m, pp
 
-  integer(INTK) :: l, m, pp
-
-  W_matrix(1,1) = one
+  W_matrix(1,1) = One
   do l=1,LMAX
     pp = l*(l+1)+1
     do m=-l,l
@@ -356,14 +345,11 @@ end subroutine fmm_generate_boundary_W
 
 subroutine fmm_contract_Wq(N_or_T,W_mat,WLDA,vec_in,n,vec_out,m)
 
-  implicit none
-  character, intent(in)      :: N_or_T
-  integer(INTK), intent(in)  :: n, m, WLDA
-  real(REALK), intent(in)    :: W_mat(WLDA,WLDA)
-  real(REALK), intent(in)    :: vec_in(n)
-  real(REALK), intent(inout) :: vec_out(m)
-
-  integer(INTK) :: q
+  character, intent(in) :: N_or_T
+  integer(kind=iwp), intent(in) :: WLDA, n, m
+  real(kind=wp), intent(in) :: W_mat(WLDA,WLDA), vec_in(n)
+  real(kind=wp), intent(inout) :: vec_out(m)
+  integer(kind=iwp) :: q
 
   if (N_or_T == 'N') then
     do q=1,n

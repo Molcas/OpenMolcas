@@ -40,6 +40,4 @@ Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb+1)
 if (lb >= 1) Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb-1)
 Mem = Mem+2
 
-return
-
 end subroutine WelMmG

@@ -15,8 +15,8 @@ use Definitions, only: iwp, u5, u6
 
 implicit none
 logical(kind=iwp), intent(out) :: old_aniso_format
-character(len=280) :: line
 integer(kind=iwp) :: istatus, LINENR
+character(len=280) :: line
 
 old_aniso_format = .false.
 
@@ -42,9 +42,9 @@ do
   end if
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
   select case (LINE(1:4))
-    case ('END ','    ')
+    case ('END','')
       exit
 
     case ('OLDA')
@@ -56,8 +56,6 @@ do
 end do
 
 write(u6,*) 'find_aniso_format::  old_aniso_format=',old_aniso_format
-
-return
 
 contains
 

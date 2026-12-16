@@ -13,6 +13,7 @@ subroutine FTWOI(DLT,DSQ,FLT,nFLT,FSQ,LBUF,X1,X2)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: Debug, FnTwoAO, iPrint, LuTwoAO, nBas, nFro, nSym
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -78,11 +79,9 @@ if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
     if (NB > 0) then
       write(u6,'(6X,A,I2)') 'symmetry species:',ISYM
       call TRIPRT(' ',' ',FLT(ISTLTT),NB)
-      ISTLTT = ISTLTT+NB*(NB+1)/2
+      ISTLTT = ISTLTT+nTri_Elem(NB)
     end if
   end do
 end if
-
-return
 
 end subroutine FTWOI

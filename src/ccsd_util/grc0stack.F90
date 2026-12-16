@@ -20,6 +20,7 @@ subroutine grc0stack(bsize,typ,typp,typq,typr,typs,stot,post,map)
 !
 ! N.B. (this routine cannot run with +OP2)
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -59,7 +60,7 @@ do sp=1,nsym
 
   ! def length
   if ((typ == 1) .and. (sp == sq)) then
-    map%d(i,2) = bsize*nhelp1*(nhelp1-1)/2
+    map%d(i,2) = bsize*nTri_Elem(nhelp1-1)
   else
     map%d(i,2) = bsize*nhelp1*nhelp2
   end if
@@ -85,7 +86,5 @@ map%d(0,3) = typr
 map%d(0,4) = typs
 map%d(0,5) = i-1
 map%d(0,6) = typ
-
-return
 
 end subroutine grc0stack

@@ -59,10 +59,10 @@ rFinal(:,:,:,:) = Zero
 
 if (.not. EQ(A,RB)) then
 
-  ABeq(:) = A == RB
-  RAB(:) = A-RB
+  ABeq(:) = A(:) == RB(:)
+  RAB(:) = A(:)-RB(:)
   ! switch (only single center overlap matrix...)
-  if (oneel_NDDO .and. (.not.(ABeq(1)) .and. ABeq(2) .and. ABeq(3))) return
+  if (oneel_NDDO .and. (.not. (ABeq(1)) .and. ABeq(2) .and. ABeq(3))) return
   ! switch
   nip = 1
   ipAxyz = nip
@@ -145,8 +145,8 @@ end if
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Result in MltInt_GIAO'
-do ia=1,(la+1)*(la+2)/2
-  do ib=1,(lb+1)*(lb+2)/2
+do ia=1,nTri_Elem1(la)
+  do ib=1,nTri_Elem1(lb)
     do iIC=1,nIC
       write(Label,'(A,I2,A,I2,A,I2,A)') ' rFinal(a=',ia,',b=',ib,',iIC=',iIC,')'
       call RecPrt(Label,' ',rFinal(:,ia,ib,iIC),nAlpha,nBeta)

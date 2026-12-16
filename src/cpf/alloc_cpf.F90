@@ -144,8 +144,6 @@ if (ISTOP /= 0) then
   call Abend()
 end if
 
-return
-
 !PAM96 150 format(6X,'NUMBER OF CHAINS ON DRUM',I7,/,6X,'PRESENT LIMIT',I18,/,6X,'BUFFERT FOR SORTING',I13,/,6X,'PRESENT LIMIT', &
 !PAM96            16X,'20')
 !PAM96 160 format(6X,'NUMBER OF PASSES',I15)

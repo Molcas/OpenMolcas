@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_ANADIA(DIAG,BIN1,STEP,NUMBIN,FULL)
-!
 ! Purpose: analyze diagonal (histogram).
 
 use Cholesky, only: DIAMNZ, IABMNZ, LuPri, nnBstRT, nnZTot, ThrCom

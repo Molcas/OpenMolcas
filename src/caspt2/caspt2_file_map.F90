@@ -28,7 +28,7 @@ type(FileEntry), parameter :: Caspt2FileEntries(29+size(Grp_AOInts)+size(Grp_Cho
                                                 +size(Grp_WfnFiles)+size(Grp_MoldenFiles)+size(Grp_EspfFiles) &
                                                 +size(Grp_RysFiles)+size(Grp_GeoData)) = &
                               [FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR,Writable=.false.), &
-                               Grp_AOInts,Grp_ChoInts,Grp_Orbitals,Grp_WfnFiles, &
+                               Grp_AOInts,Grp_ChoInts,Grp_Orbitals,Grp_WfnFiles,Grp_RysFiles, &
                                FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
                                FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
                                FileEntry('JOBMIX','$Project$SubProject.JobMix',BASE_WORKDIR,Writable=.false.), &
@@ -57,6 +57,6 @@ type(FileEntry), parameter :: Caspt2FileEntries(29+size(Grp_AOInts)+size(Grp_Cho
                                FileEntry('LUCMOPT2','CMOPT2',BASE_WORKDIR), &
                                FileEntry('LUSTD','purge.std',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
                                FileEntry('LUPT2GRD','PT2GRD',BASE_WORKDIR,Multi=MULTI_APPEND), &
-                               Grp_MoldenFiles,Grp_EspfFiles,Grp_RysFiles,Grp_GeoData]
+                               Grp_MoldenFiles,Grp_EspfFiles,Grp_GeoData]
 
 end module Caspt2_File_Map

@@ -25,7 +25,7 @@
 
 subroutine GoPop(Eps,Occ,Scr,n,PrtEor,PrThr,GapThr)
 
-use Constants, only: Zero, One, Two, Half
+use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -58,8 +58,8 @@ end do
 ! How many alpha/beta                                                  *
 !----------------------------------------------------------------------*
 call Get_dScalar('Total nuclear Charge',TotNucChg)
-nElec = int(TotNucChg+Half)
-nBeta = int(Half*(TotNucChg+Half))
+nElec = int(TotNucChg+Half,kind=iwp)
+nBeta = int(Half*(TotNucChg+Half),kind=iwp)
 nAlpha = nElec-nBeta
 !write(u6,'(a,i5)') 'nElec . . . . . . . . . .',nElec
 !write(u6,'(a,i5)') 'nAlpha  . . . . . . . . .',nAlpha
@@ -109,8 +109,8 @@ else
   if (eGap > GapThr) then
     !write(u6,'(a)') 'Alpha have large gap'
     OccNo = Zero
-    eLo = 0.25_wp*Scr(nAlpha)+0.75_wp*Scr(nAlpha+1)
-    eHi = 0.75_wp*Scr(nAlpha)+0.25_wp*Scr(nAlpha+1)
+    eLo = Quart*Scr(nAlpha)+0.75_wp*Scr(nAlpha+1)
+    eHi = 0.75_wp*Scr(nAlpha)+Quart*Scr(nAlpha+1)
   else
     !write(u6,'(a)') 'Alpha have small gap'
     kLo = 1
@@ -175,8 +175,8 @@ else
   if (eGap > GapThr) then
     !write(u6,'(a)') 'Beta have large gap'
     OccNo = Zero
-    eLo = 0.25_wp*Scr(nBeta)+0.75_wp*Scr(nBeta+1)
-    eHi = 0.75_wp*Scr(nBeta)+0.25_wp*Scr(nBeta+1)
+    eLo = Quart*Scr(nBeta)+0.75_wp*Scr(nBeta+1)
+    eHi = 0.75_wp*Scr(nBeta)+Quart*Scr(nBeta+1)
   else
     !write(u6,'(a)') 'Beta have small gap'
     kLo = 1

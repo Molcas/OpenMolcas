@@ -31,6 +31,5 @@ Dens(:) = T*(Dens(:)-DenCorr(:))
 !end do
 !call triprt('KKK',' ',Dens,iorb)
 !write(u6,*) 'QQQ:',Trace
-return
 
 end subroutine DCorrCorr

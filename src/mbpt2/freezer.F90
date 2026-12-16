@@ -23,8 +23,8 @@ integer(kind=iwp) :: iCount, iFre, iOcc(8), iSym, jOcc, jSym, kAll, kOcc, lEOcc,
 real(kind=wp) :: xMin
 integer(kind=iwp), allocatable :: Pivot(:), Point(:)
 real(kind=wp), allocatable :: EOcc(:)
-integer(kind=iwp), external :: Cho_iRange
 character(len=*), parameter :: SecNam = 'Freezer'
+integer(kind=iwp), external :: Cho_iRange
 
 ! For nSym=1, simply transfer nFre to nFro1.
 ! Else initialize nFro1 array.

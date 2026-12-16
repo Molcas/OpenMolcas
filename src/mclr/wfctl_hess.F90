@@ -23,7 +23,7 @@ subroutine WfCtl_Hess(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,iRHSCIDISP,c
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipin1, ipnout, ipout, opout, W
@@ -33,12 +33,11 @@ use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: GA_Create, MT_DBL
 #endif
 use Spool, only: LuWr
-use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC, XISPSM
+use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma
-use Orbital_Spaces, only: nAsh, nSym
-use CI_Input, only: nRs2
+use Orbital_Spaces, only: nSym
 use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nTPert, PotNuc, PT2, rIn_Ene, TimeDep
-use dmrginfo, only: DoDMRG, RGRAS2
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -47,14 +46,13 @@ use MCLR_Data, only: nCMO
 #endif
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iD, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iRank, istatus, iSym, iSym_Old, Iter, jDisp, &
                      jSpin, kkkSym, kkSym, Left, lLine, lPaper, LuWR_Save, nConf3, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, &
-                 Res, res_tmp, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, Res, &
+                 rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, Response
 character(len=132) :: Line
 character(len=72) :: SLine
@@ -66,9 +64,8 @@ real(kind=wp) :: dfail
 integer(kind=iwp), allocatable :: iPre(:), List(:,:)
 real(kind=wp), allocatable :: Dens(:), dKappa(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), Sc4(:), Sigma(:), Temp1(:), &
                               Temp2(:), Temp3(:), Temp4(:)
-integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
+integer(kind=iwp), parameter :: iState = 1, iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: IsFreeUnit, niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -189,15 +186,12 @@ do
     end if
     iSym_Old = iSym
 
-    PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+    PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
     nconf1 = ncsf(PState_Sym)
     CI = .false.
     if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
 
     if (CI .and. (nconf1 == 1) .and. (isym == 1)) CI = .false.
-    ! Initiate CSF <-> SD
-    if (CI) call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
-
     ! Calculate length of the density, Fock and Kappa matrix etc
     ! notice that this matrixes not necessary are symmetric.
     ! Store pointers.
@@ -207,16 +201,11 @@ do
     !
     ! Output: Commonblocks (Pointers.fh)
 
-    PState_SYM = Mul(CI_St(iState)%STSym,iSym)
-    !nConf2 = nint(xispsm(PState_SYM,1))
+    PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
+    !nConf2 = CI_Lib_Space(iState)%nDet(PState_SYM)
     !nConf2 = ndtasm(PState_SYM)
-    nconf3 = nint(max(xispsm(PState_SYM,1),xispsm(CI_St(iState)%STSym,1)))
+    nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
     !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
-
-    if (doDMRG) then  ! yma
-      nash(:) = RGras2(:)
-      nrs2(:) = RGras2(:)
-    end if
 
     call Setup_MCLR(iSym)
     !                                                                  *
@@ -280,7 +269,7 @@ do
   if (jspin == 0) then
     nconf1 = ncsf(PState_Sym)
   else
-    nConf1 = nint(xispsm(Pstate_Sym,1))
+    nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
   end if
 
   ! Allocate areas for scratch and state variables
@@ -430,11 +419,6 @@ do
   do
     if (delta == Zero) exit
 
-    if (doDMRG) then  ! It can be deleted
-      nash(:) = RGras2(:)
-      nrs2(:) = RGras2(:)
-    end if
-
     !                                                                  *
     !*******************************************************************
     !*******************************************************************
@@ -455,7 +439,7 @@ do
       !                                                                *
 
       call ipnout(-1)
-      call RInt_generic(dKappa,rmoaa,rdum,Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+      call RInt_generic(dKappa,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
       Clock(iTimeKK) = Clock(iTimeKK)+Tim2
 
       !                                                                *
@@ -471,7 +455,7 @@ do
       !*****************************************************************
       !                                                                *
       if (CI) then
-        call CISigma(jspin,CI_St(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,.true.)
+        call CISigma(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,.true.)
         Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 #       ifdef _DEBUGPRINT_
         call ipin(ipCI)
@@ -520,7 +504,7 @@ do
       !*****************************************************************
       !                                                                *
       call ipnout(-1)
-      call CISigma(0,PState_Sym,Pstate_sym,FIMO,size(FIMO),Int2,size(Int2),rdum,1,ipCId,ipS2,.true.)
+      call CISigma(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,.true.)
       EC = rin_ene+potnuc-ERASSCF(1)
 
       call ipin(ipCId)
@@ -548,7 +532,7 @@ do
       call RecPrt('CI','(3F10.4)',W(ipCI)%A,1,nConf1)
       call RecPrt('CId','(3F10.4)',W(ipCId)%A,1,nConf1)
 #     endif
-      call CIDens(Response,ipCI,ipCId,CI_St(iState)%STSym,PState_Sym,Pens,Dens)     ! Jeppe's
+      call CIDens(Response,ipCI,ipCId,CI_Lib_Space(iState)%STSym,PState_Sym,Pens,Dens)     ! Jeppe's
 
 #     ifdef _DEBUGPRINT_
       write(LuWr,*) 'After CIDens'
@@ -753,23 +737,11 @@ do
     call UnCompress(Temp2,dKappa,isym)
 
     res = Zero ! dummy initialize
-    res_tmp = -One
     if (iBreak == 1) then
       if (abs(delta) < abs(Eps**2*delta0)) exit
     else if (ibreak == 2) then
       res = sqrt(resk**2+resci**2)
-      if (doDMRG) then ! yma
-        !write(u6,*) 'resk**2, resci**2 ',resk**2,resci**2
-        res = sqrt(resk**2+resci**2)
-        ! And a bit loose in DMRG case
-        if (res < abs(Eps)) exit
-        if (sqrt(resk**2) < abs(Eps)) then
-          if (abs(res_tmp-sqrt(resci**2)) < 1.0e-6_wp) exit
-        end if
-        res_tmp = sqrt(resci**2)
-      else
-        if (res < abs(Eps)) exit
-      end if
+      if (res < abs(Eps)) exit
     else
       if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
     end if

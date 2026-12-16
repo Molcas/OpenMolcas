@@ -57,6 +57,4 @@ call iunzip(iOpt,nData,nByte,InBuf,OutBuf)
 
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine UPKI4

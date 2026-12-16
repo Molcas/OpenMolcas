@@ -52,8 +52,8 @@ nip = nip+nZeta*3*nHer*(la+1)
 ipBxyz = nip
 nip = nip+nZeta*3*nHer*(lb+1)
 ipArr = nip
-na = (la+1)*(la+2)/2
-nb = (lb+1)*(lb+2)/2
+na = nTri_Elem1(la)
+nb = nTri_Elem1(lb)
 nip = nip+nZeta*na*nb
 if (nip-1 > nArr*nZeta) then
   call WarningMessage(2,'CntInt: nip-1 > nArr*nZeta')

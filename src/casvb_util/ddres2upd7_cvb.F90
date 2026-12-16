@@ -18,13 +18,13 @@ subroutine ddres2upd7_cvb( &
                          )
 
 use casvb_global, only: n_div
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 #include "ddres2upd_interface.fh"
 real(kind=wp) :: resnrm1, resnrm2
-real(kind=wp), external :: dnrm2_
 
 if (n_div == 0) then
   c(:) = res(:)
@@ -41,7 +41,5 @@ else
   end if
 end if
 call ddproj_cvb(c,n)
-
-return
 
 end subroutine ddres2upd7_cvb

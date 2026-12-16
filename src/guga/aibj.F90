@@ -15,7 +15,7 @@
 
 subroutine AIBJ(L0,L1,L2,L3,ITAI)
 
-use guga_global, only: IADD10, BS3, BS4, COUP, COUP1, IA, IB, ICASE, ICH, ICOUP, ICOUP1, IJ, IOUT, IRC, IVF0, IWAY, IX, J1, J2, &
+use guga_global, only: BS3, BS4, COUP, COUP1, IA, IADD10, IB, ICASE, ICH, ICOUP, ICOUP1, IJ, IOUT, IRC, IVF0, IWAY, IX, J1, J2, &
                        JM, JM1, JNDX, JRC, LN, Lu_10, MXVERT, NBUF, NMAT
 use guga_util_global, only: COP, ICOP1, nCOP
 use Constants, only: Zero
@@ -324,8 +324,6 @@ call dDAFILE(Lu_10,1,COP,NCOP,IADD10)
 call iDAFILE(Lu_10,1,iCOP1,NCOP+1,IADD10)
 write(u6,600) NMAT
 write(u6,610) (NUMM(I),I=1,7)
-
-return
 
 600 format(/,6X,'COEFFICIENTS FOR AIBJ',I9)
 610 format(6X,'DIFFERENT TYPES',7I9)

@@ -40,7 +40,7 @@ real(kind=wp), allocatable :: CGrad(:,:)
 character(len=LenIn+5), allocatable :: CNames(:)
 
 write(u6,*)
-call Banner(Label,1,len(Label)+30)
+call Banner(Label,1,len(Label,kind=iwp)+30)
 write(u6,*)
 if (iPrint == 4) then
   call mma_allocate(CGrad,3,MxAtom,label='CGrad')
@@ -48,7 +48,7 @@ if (iPrint == 4) then
   call TrGrd_Alaska(CGrad,CNames,Grad,nGrad,iCen)
   write(u6,'(1x,A,A)') ' Irreducible representation: ',lIrrep(0)
   write(u6,'(1x,A)') '--------------------------------------------------'
-  write(u6,'(1x,A)') '                    X           Y           Z     '
+  write(u6,'(1x,A)') '                    X           Y           Z'
   write(u6,'(1x,A)') '--------------------------------------------------'
   do iGrad=1,iCen
     TempX = CGrad(1,iGrad)
@@ -88,7 +88,5 @@ else
 
 end if
 write(u6,*)
-
-return
 
 end subroutine PrGrad_pcm

@@ -11,25 +11,30 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine MS_Res(IVEC,JVEC,IST,JST,Scal,CNT)
+subroutine MS_Res(IVEC,JVEC,stKet,coeff,RightKet,CNT)
 ! Compute the derivative of E^PT2 with respect to the T amplitude
+! The transition density is taken between the state stKet and sum_I coeff(I)*CI_I.
+! The state stKet is the ket of MKTG3 if RightKet, otherwise the bra.
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri3_Elem
 use caspt2_global, only: IDTCEX, LUCIEX
 use caspt2_module, only: ISCF, MXCI, NASHT, NCONF, NSTATE
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp), intent(in) :: IVEC, JVEC, IST, JST
-real(kind=wp), intent(in) :: Scal
-character(len=1), intent(in) :: CNT
+integer(kind=iwp), intent(in) :: IVEC, JVEC, stKet
+real(kind=wp), intent(in) :: coeff(NSTATE)
+logical(kind=iwp), intent(in) :: RightKet
+character, intent(in) :: CNT
 integer(kind=iwp) :: I, IDCI, NTG1, NTG2, NTG3
-real(kind=wp) :: DUMMY(1), DVALUE, OVL
-real(kind=wp), allocatable :: CI1(:), CI2(:), TG1(:), TG2(:), TG3(:)
+real(kind=wp) :: DVALUE, OVL, Scal
+real(kind=wp), allocatable :: CIBra(:), CIKet(:), TG1(:), TG2(:), TG3(:)
+integer(kind=iwp), parameter :: iState = 1
+
+if (all(coeff == Zero)) return
 
 NTG1 = NASHT**2
 NTG2 = NASHT**4
@@ -46,26 +51,34 @@ TG1(:) = Zero
 TG2(:) = Zero
 TG3(:) = Zero
 
-call mma_allocate(CI1,MXCI,Label='MCCI1')
-call mma_allocate(CI2,MXCI,Label='MCCI2')
+call mma_allocate(CIBra,MXCI,Label='CIBra')
+call mma_allocate(CIKet,MXCI,Label='CIKet')
 if (ISCF == 0) then
-  ! Read root vectors nr. IST and JST from LUCI.
+  ! Sum the other states into CIBra with CIKet as the buffer
+  Scal = One
+  CIBra(1:NCONF) = Zero
   do I=1,NSTATE
+    if ((I == stKet) .or. (coeff(I) == Zero)) cycle
     IDCI = IDTCEX(I)
-    if (I == IST) then
-      call DDAFILE(LUCIEX,2,CI1,NCONF,IDCI)
-      if (I == JST) CI2(1:NCONF) = CI1(1:NCONF)
-    else if (I == JST) then
-      call DDAFILE(LUCIEX,2,CI2,NCONF,IDCI)
-    else
-      call DDAFILE(LUCIEX,0,DUMMY,NCONF,IDCI)
-    end if
+    call DDAFILE(LUCIEX,2,CIKet,NCONF,IDCI)
+    CIBra(1:NCONF) = CIBra(1:NCONF)+coeff(I)*CIKet(1:NCONF)
   end do
+  ! Read the ket state
+  IDCI = IDTCEX(stKet)
+  call DDAFILE(LUCIEX,2,CIKet,NCONF,IDCI)
+  CIBra(1:NCONF) = CIBra(1:NCONF)+coeff(stKet)*CIKet(1:NCONF)
+else
+  ! MKTG3 ignores the CI vectors, so the coefficients are applied by MS_STRANS.
+  Scal = sum(coeff)
 end if
 
-call MKTG3(CI_St(iState)%STSym,CI_St(iState)%STSym,CI1,CI2,OVL,TG1,TG2,NTG3,TG3)
-call mma_deallocate(CI1)
-call mma_deallocate(CI2)
+if (RightKet) then
+  call MKTG3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,CIBra,CIKet,OVL,TG1,TG2,NTG3,TG3)
+else
+  call MKTG3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,CIKet,CIBra,OVL,TG1,TG2,NTG3,TG3)
+end if
+call mma_deallocate(CIBra)
+call mma_deallocate(CIKet)
 
 ! Do similar to RHS_STRANS. Multiply the solution vector (T) with
 ! the overlap-like term constructed with transition density matrices.

@@ -63,6 +63,4 @@ if (allocated(MM)) then
 
 end if
 
-return
-
 end subroutine Free_RctFld

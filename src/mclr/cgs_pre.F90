@@ -18,17 +18,16 @@ subroutine CGS_pre(nDensC,nConf1,nRoots,Kappa,dKappa,Sigma,Fancy,Sc1,ipCI,ipCId,
 use ipPage, only: ipIn, opOut, W
 use ISRotation, only: DMInvISR, InvSCF, ISR
 use cgs_mod, only: CGSvec, PCGS
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, ipCI, ipCId, ipDia, ipPre2, iPre(*), ipST, ipS1
 real(kind=wp), intent(inout) :: Kappa(*), dKappa(*), Sigma(*), Fancy(*), Sc1(*)
 real(kind=wp), intent(out) :: delta
 integer(kind=iwp), intent(inout) :: iSym, iter
 real(kind=wp) :: deltaC, deltaK
-real(kind=wp), external :: ddot_
 
 ! R0
 CGSvec%R0(1:nDensC) = Kappa(1:nDensC)

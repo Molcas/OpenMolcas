@@ -17,7 +17,7 @@ implicit none
 character(len=*), intent(in) :: FileIn1, FileIn2, FileOut
 integer(kind=iwp), intent(inout) :: nLambda, iRow_c
 integer(kind=iwp) :: i, iErr, j, Lu, Lu1, Lu2, Lu3
-logical(kind=iwp) :: Found, AuxFile
+logical(kind=iwp) :: AuxFile, Found
 character(len=180) :: Line
 character(len=6) :: Tag
 integer(kind=iwp), external :: AixRm, isFreeUnit
@@ -82,10 +82,10 @@ do i=1,2
     Line = adjustl(Get_Ln(Lu))
     call UpCase(Line)
     do while (Line(1:4) /= Tag(1:4))
-      if (index(Line,'&') == 0) then
+      if (index(Line,'&',kind=iwp) == 0) then
         iRow_c = iRow_c+1
         if (i == 2) nLambda = nLambda+1
-        if (index(Line,'=') == 0) call FixEqualSign(Line,Lu)
+        if (index(Line,'=',kind=iwp) == 0) call FixEqualSign(Line,Lu)
       end if
       write(Lu3,100) trim(Line)
       Line = adjustl(Get_Ln(Lu))
@@ -102,8 +102,6 @@ if (Lu1 /= 0) close(Lu1)
 if (Lu2 /= 0) close(Lu2)
 if (Lu3 /= 0) close(Lu3)
 if (AuxFile) call fCopy('purge',FileOut,iErr)
-
-return
 
 100 format(A)
 

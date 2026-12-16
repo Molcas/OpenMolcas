@@ -76,6 +76,4 @@ outer: do Iter=1,NTimes
   if (IRes == 0) exit
 end do outer
 
-return
-
 end subroutine SlvNt1

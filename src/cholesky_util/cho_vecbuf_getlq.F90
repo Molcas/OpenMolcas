@@ -15,7 +15,6 @@
 #endif
 
 subroutine Cho_VecBuf_GetLQ(QVec,l_QVec)
-!
 ! Purpose: extract elements corresponding to qualified diagonals
 !          from vectors in buffer.
 

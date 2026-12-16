@@ -22,6 +22,4 @@ character(len=8), intent(out) :: Nomen
 
 write(Nomen,'(a2,3(i2.2))') Schem,i,j,k
 
-return
-
 end subroutine MkNameV3

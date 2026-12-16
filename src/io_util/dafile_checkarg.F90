@@ -68,8 +68,6 @@ if ((iOpt == 3) .or. (iOpt == 4) .or. (iOpt == 9)) then
   call Error()
 end if
 
-return
-
 contains
 
 subroutine Error()

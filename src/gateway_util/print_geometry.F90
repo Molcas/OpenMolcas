@@ -64,13 +64,13 @@ write(u6,*)
 if (iOpt == 0) frmt = '(19X,A)'
 if (iOpt == 1) frmt = '(11X,A)'
 
-write(u6,frmt) ' ************************************************ '
+write(u6,frmt) ' ************************************************'
 if (iOpt == 0) then
-  write(u6,frmt) ' **** Cartesian Coordinates / bohr, angstrom **** '
+  write(u6,frmt) ' **** Cartesian Coordinates / bohr, angstrom ****'
 else
-  write(u6,frmt) ' **** Cartesian Coordinates / angstrom       **** '
+  write(u6,frmt) ' **** Cartesian Coordinates / angstrom       ****'
 end if
-write(u6,frmt) ' ************************************************ '
+write(u6,frmt) ' ************************************************'
 write(u6,*)
 if (iOpt == 0) then
   write(u6,'(A)') '     Center  Label                x              y              z'// &

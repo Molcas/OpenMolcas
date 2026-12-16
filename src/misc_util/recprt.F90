@@ -55,7 +55,7 @@ return
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 1
@@ -79,7 +79,7 @@ end if
 !----------------------------------------------------------------------*
 ! determine the printing format                                        *
 !----------------------------------------------------------------------*
-lFmt = len_trim(FmtIn)
+lFmt = len_trim(FmtIn,kind=iwp)
 if (lFmt /= 0) then
   FRMT = FmtIn
 else
@@ -93,11 +93,11 @@ else
   end do
   Pmax = Zero
   if (abs(Amax) > 1.0e-72_wp) Pmax = log10(abs(Amax))
-  iPmax = 1+int(Pmax)
+  iPmax = 1+int(Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = Zero
   if (abs(Amin) > 1.0e-72_wp) Pmin = log10(abs(Amin))
-  iPmin = 1+int(Pmin)
+  iPmin = 1+int(Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 24
   nDecim = min(16,nDigit-max(iPmin,iPmax))
@@ -133,6 +133,5 @@ call xFlush(LuWr)
 !----------------------------------------------------------------------*
 ! End procedure                                                        *
 !----------------------------------------------------------------------*
-return
 
 end subroutine RecPrt

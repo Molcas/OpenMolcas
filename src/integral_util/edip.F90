@@ -332,6 +332,4 @@ do i=1,nGrid_Eff
 end do
 #endif
 
-return
-
 end subroutine edip

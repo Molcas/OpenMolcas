@@ -13,6 +13,7 @@ subroutine gentkin(L,TKIN,nprims,exponents,rootOVLPinv)
 !bs subroutine to generate the kinetic energy
 
 use AMFI_global, only: MxprimL
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -41,7 +42,5 @@ call dgemm_('N','N',nprims,nprims,nprims,One,rootOVLPinv,MxprimL,dummy2,nprims,Z
 
 call mma_deallocate(dummy)
 call mma_deallocate(dummy2)
-
-return
 
 end subroutine gentkin

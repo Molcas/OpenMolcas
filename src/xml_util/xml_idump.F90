@@ -30,7 +30,7 @@ implicit none
 ! Dummy arguments                                                      *
 !----------------------------------------------------------------------*
 character(len=*), intent(in) :: TagName, Appear, Units
-integer(kind=iwp), intent(in) :: Content(*), nx, ny, Level
+integer(kind=iwp), intent(in) :: Level, Content(*), nx, ny
 interface
   subroutine xml_iDumpc(name_,nx_name,appear,nx_appear,units,nx_units,Level,data_,nxx,nyx) bind(C,name='xml_idumpc_')
     use, intrinsic :: iso_c_binding, only: c_char
@@ -42,10 +42,9 @@ end interface
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-call xml_iDumpc(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,Content,nx,ny)
+call xml_iDumpc(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,Content,nx,ny)
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine xml_iDump

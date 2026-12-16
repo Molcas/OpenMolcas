@@ -18,37 +18,35 @@ subroutine WfCtl_SA(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iPL)
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
-use Symmetry_Info, only: Mul
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_File_To_Basis
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
-use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, XISPSM
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
+use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, NROOTS, PT2, STEPTYPE, &
                       TWOSTEP
 use PCM_grad, only: def_solv, do_RF, iStpPCM, PCM_grad_CLag, PCM_grad_PT2
 use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_init, ISR_projection, ISR_RHS
-use cgs_mod, only: CGS, CGS_init, CGS_final
-use dmrginfo, only: DoDMRG, RGRAS2
+use cgs_mod, only: CGS, CGS_final, CGS_init
+use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: iDis, iDisp, iLen, iMode, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iR, iSym, Iter, jSpin, Left, lLine, lPaper, &
-                     Lu_50, nConf3, niPre2, nPre2
-real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk, rEss
-logical(kind=iwp) :: CI, cnvrgd, lPrint
+integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iR, iSym, Iter, jSpin, Left, lLine, lPaper, Lu_50, &
+                     nConf3, niPre2, nPre2
+real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk, rEss
+logical(kind=iwp) :: CI, cnvrgd, lPrint, Warm, WarmOK
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: dKappa(:), Fancy(:), Kappa(:), rCHC(:), Sc1(:), Sc2(:), Sigma(:), SLag(:,:), Temp3(:), Temp4(:), &
-                              wrk(:)
+                              wrk(:), X0c(:), X0k(:), X0s(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -75,15 +73,12 @@ if (lSAVE) then
   call Abend()
 end if
 isym = 1
-nconf1 = ncsf(CI_St(iState)%STSym)
+nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
 !! iStpPCM has been set somewhere; just a reminder
 iStpPCM = 1
 
 CI = .false.
 if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
-
-! Initiate CSF <-> SD
-call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 
 ! Calculate length of the density, Fock and Kappa matrix etc
 ! notice that this matrices are not necessarily symmetric.
@@ -94,7 +89,7 @@ call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 !
 ! Output: Commonblocks (Pointers.fh)
 
-nConf3 = nint(max(xispsm(CI_St(iState)%STSym,1),xispsm(CI_St(iState)%STSym,1)))
+nConf3 = CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym)
 
 call Setup_MCLR(iSym)
 
@@ -104,7 +99,7 @@ call Setup_MCLR(iSym)
 
 call mma_allocate(FANCY,nroots**3,Label='FANCY')
 call mma_allocate(rCHC,nRoots,Label='rCHC')
-call CIDia_SA(CI_St(iState)%STSym,rCHC,Fancy)
+call CIDia_SA(CI_Lib_Space(iState)%STSym,rCHC,Fancy)
 call mma_deallocate(rCHC)
 
 call ipOut(ipdia)
@@ -197,8 +192,7 @@ else
       call mma_allocate(wrk,nConf1,Label='wrk')
       do iR=1,nRoots
         wrk(:) = W(ipST)%A(nConf1*(iR-1)+1:nConf1*iR)
-        iMode = 1
-        call SG2SymG(wrk,nConf1,iMode,CI_St(iState)%STSym)
+        call CI_Lib_File_To_Basis(iState,CI_Lib_Space(iState)%STSym,nConf1,wrk)
         W(ipST)%A(nConf1*(iR-1)+1:nConf1*iR) = wrk(:)
       end do
       call mma_deallocate(wrk)
@@ -263,7 +257,47 @@ else
     call Compress(Temp3,Sigma,iSym)
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
 
-    if (PT2 .or. do_RF) then !! .or. unequal_SA) then
+    ! Warm start from the solution of the previous call (previous geometry, same target)
+    WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
+    Warm = .false.
+    if (WarmOK) then
+      call mma_allocate(X0k,nDensC,Label='X0k')
+      call mma_allocate(X0c,nConf1*nRoots,Label='X0c')
+      call mma_allocate(X0s,nRoots**2,Label='X0s')
+      call ipIn(ipCI)
+      call ZG_Load(X0k,X0c,X0s,W(ipCI)%A,Warm)
+      if (Warm) then
+        if (.not. PT2) then
+          call ipIn(ipST)
+          W(ipST)%A(1:nConf1*nRoots) = Zero
+        end if
+        dKappa(:) = X0k(:)
+        call ipIn(ipCId)
+        W(ipCId)%A(1:nConf1*nRoots) = X0c(:)
+        if (.not. InvSCF) ISR%p(:,:) = reshape(X0s,[nRoots,nRoots])
+        call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+        ! Sigma, ipST and ISR%Rvec hold -b at this point: the residual is A*x0-b.
+        ! Keep the guess only if it lowers the residual (it need not after a large step).
+        call ipIn(ipS1)
+        call ipIn(ipST)
+        R1 = ddot_(nDensC,Sigma,1,Sigma,1)+ddot_(nConf1*nRoots,W(ipST)%A,1,W(ipST)%A,1)
+        R2 = ddot_(nDensC,Sigma+Temp4,1,Sigma+Temp4,1)+ &
+             ddot_(nConf1*nRoots,W(ipST)%A+W(ipS1)%A,1,W(ipST)%A+W(ipS1)%A,1)
+        if (.not. InvSCF) then
+          R1 = R1+sum(ISR%Rvec**2)
+          R2 = R2+sum((ISR%Rvec+ISR%Ap)**2)
+        end if
+        Warm = R2 < R1
+        write(u6,'(A,2ES12.4,A)') ' ZVec_Guess: |b|, |b-Ax0|:',sqrt(R1),sqrt(R2),merge(' warm start ',' cold start ',Warm)
+        if (Warm) then
+          Sigma(:) = Sigma(:)+Temp4(:)
+          W(ipST)%A(1:nConf1*nRoots) = W(ipST)%A(1:nConf1*nRoots)+W(ipS1)%A(1:nConf1*nRoots)
+          if (.not. InvSCF) ISR%Rvec(:,:) = ISR%Rvec(:,:)+ISR%Ap(:,:)
+        end if
+      end if
+    end if
+
+    if (PT2 .or. do_RF .or. Warm) then !! .or. unequal_SA) then
       W(ipST)%A(1:nConf1*nRoots) = -W(ipST)%A(1:nConf1*nRoots)
       if (CI) then
         ! precondition (z0 = M^{-1}*r0)
@@ -314,11 +348,18 @@ else
       call cgs_pre(nDensC,nConf1,nRoots,Kappa,dKappa,Sigma,Fancy,Sc1,ipCI,ipCId,ipDia,ipPre2,iPre,ipST,ipS1,delta,iSym,iter)
     else
       deltaC = Zero
-      if (PT2) deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
+      if (PT2 .or. Warm) deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
       call ipOut(ipcid)
       deltaK = ddot_(nDensC,Kappa,1,Sigma,1)
       Kappa(:) = Zero
       delta = deltac+deltaK
+    end if
+    if (Warm) then
+      Kappa(:) = X0k(:)
+      call ipIn(ipCIT)
+      W(ipCIT)%A(1:nConf1*nRoots) = X0c(:)
+      call ipOut(ipCIT)
+      if (.not. InvSCF) ISR%Xvec(:,:) = reshape(X0s,[nRoots,nRoots])
     end if
     delta0 = delta
     iter = 1
@@ -448,7 +489,6 @@ else
         if (abs(delta) < abs(Eps**2*delta0)) exit
       else if (iBreak == 2) then
         res = sqrt(resk**2+resci**2)
-        if (doDMRG) res = sqrt(resk**2)
         if (res < abs(Eps)) exit
       else
         if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -485,6 +525,18 @@ else
     call ipin(ipCIT)
     call dDaFile(LuTemp,1,W(ipCIT)%A,iLen,iDis)
 
+    if (WarmOK) then
+      if (cnvrgd) then
+        X0s(:) = Zero
+        if (.not. InvSCF) X0s(:) = reshape(ISR%Xvec,[nRoots**2])
+        call ipIn(ipCI)
+        call ZG_Save(Kappa,W(ipCIT)%A,X0s,W(ipCI)%A)
+      end if
+      call mma_deallocate(X0s)
+      call mma_deallocate(X0c)
+      call mma_deallocate(X0k)
+    end if
+
     !MGD This last call seems unused, so I comment it
 
     !call TimesE2(Kappa,ipCIT,1,reco,jspin,ipS2,Temp4,ipS2)
@@ -513,6 +565,7 @@ call ISR_final()
 ! related to this symmetry
 
 call mma_deallocate(Fancy)
+call ExplH_SA_Free()
 call mma_deallocate(iPre)
 
 call ipclose(ipdia)
@@ -521,10 +574,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 iStpPCM = 3
 

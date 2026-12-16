@@ -16,6 +16,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Slapaf_Info, only: ANr, AtomLbl, Fragments_Bond, jStab, Magic_Bond, nStab, vdW_Bond
 use ddvdt, only: A_Bend, aAV, f_Const_Min, rAV, rkf
 use Molcas, only: LenIn
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Pi, deg2rad
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -46,7 +47,6 @@ character(len=14) :: Label
 integer(kind=iwp), parameter :: iChOp(0:7) = [1,1,1,2,1,2,2,3]
 character(len=*), parameter :: ChOp(0:7) = ['E  ','X  ','Y  ','XY ','Z  ','XZ ','YZ ','XYZ']
 integer(kind=iwp), external :: iTabRow, nCoBond
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: R_Stab_A
 
 !                                                                      *
@@ -148,14 +148,14 @@ do mAtom_=1,mAtoms
 
       call DCR(Lambda,jStab(0,iAtom),nStab(iAtom),jStab(0,jAtom),nStab(jAtom),iDCRT,nDCRT)
 #     ifdef _DEBUGPRINT_
-      write(u6,'(10A)') 'T={',(ChOp(iDCRT(i)),i=0,nDCRT-1),'}  '
+      write(u6,'(10A)') 'T={',(ChOp(iDCRT(i)),i=0,nDCRT-1),'}'
 #     endif
       kDCRT = iDCR(3)
 
 #     ifdef _DEBUGPRINT_
-      write(u6,'(10A)') 'U={',(ChOp(jStab(i,iAtom)),i=0,nStab(iAtom)-1),'}  '
-      write(u6,'(10A)') 'V={',(ChOp(jStab(i,mAtom)),i=0,nStab(mAtom)-1),'}  '
-      write(u6,'(10A)') 'X={',(ChOp(jStab(i,jAtom)),i=0,nStab(jAtom)-1),'}  '
+      write(u6,'(10A)') 'U={',(ChOp(jStab(i,iAtom)),i=0,nStab(iAtom)-1),'}'
+      write(u6,'(10A)') 'V={',(ChOp(jStab(i,mAtom)),i=0,nStab(mAtom)-1),'}'
+      write(u6,'(10A)') 'X={',(ChOp(jStab(i,jAtom)),i=0,nStab(jAtom)-1),'}'
       write(u6,'(2A)') 'T=',ChOp(kDCRT)
 #     endif
 
@@ -172,7 +172,7 @@ do mAtom_=1,mAtoms
       end if
 
 #     ifdef _DEBUGPRINT_
-      write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}  '
+      write(u6,'(10A)') 'N={',(ChOp(iStabN(i)),i=0,nStabN-1),'}'
 #     endif
 
       ! Form double coset representatives for ((iAtom,mAtom),jAtom)
@@ -181,7 +181,7 @@ do mAtom_=1,mAtoms
       kDCRR = iDCR(2)
 
 #     ifdef _DEBUGPRINT_
-      write(u6,'(10A)') 'R={',(ChOp(iDCRR(i)),i=0,nDCRR-1),'}  '
+      write(u6,'(10A)') 'R={',(ChOp(iDCRR(i)),i=0,nDCRR-1),'}'
       write(u6,'(2A)') 'R=',ChOp(kDCRR)
 #     endif
 
@@ -194,7 +194,7 @@ do mAtom_=1,mAtoms
       call Inter(jStab(0,mAtom),nStab(mAtom),iStabN,nStabN,iStabM,nStabM)
 
 #     ifdef _DEBUGPRINT_
-      write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}  '
+      write(u6,'(10A)') 'M={',(ChOp(iStabM(i)),i=0,nStabM-1),'}'
 #     endif
 
       ! Compute the degeneracy of the angle
@@ -277,7 +277,7 @@ do mAtom_=1,mAtoms
         end if
         call CoSys(Prv,Axis,Perp_Axis)
 
-        Label = ' '
+        Label = ''
         Label(1:1) = 'L'
         !do k=1,2
         do k=1,nk
@@ -308,7 +308,7 @@ do mAtom_=1,mAtoms
           write(u6,'(A,I3.3,A,I1.1,6A)') 'a',nqA,' = LAngle(',k,') ',Lbls(1)(iF1:iE1),' ',Lbls(2)(iF2:iE2),' ',Lbls(3)(iF3:iE3)
           write(u6,*) 'iDeg=',iDeg
 #         endif
-          Label = ' '
+          Label = ''
           write(Label,'(A,I3.3)') 'a',nqA
 
           if (Process) then
@@ -375,7 +375,7 @@ do mAtom_=1,mAtoms
 #       ifdef _DEBUGPRINT_
         write(u6,'(A,I3.3,6A)') 'a',nqA,' = Angle ',Lbls(1)(iF1:iE1),' ',Lbls(2)(iF2:iE2),' ',Lbls(3)(iF3:iE3)
 #       endif
-        Label = ' '
+        Label = ''
         write(Label,'(A,I3.3)') 'a',nqA
 
         if (Process) then
@@ -423,6 +423,5 @@ end do                 ! End loop over iBond
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Angle_List

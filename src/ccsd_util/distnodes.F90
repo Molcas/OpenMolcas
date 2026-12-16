@@ -309,6 +309,4 @@ efftot = sum(ideffab(1:nprocab))
 
 ideffab(1:nprocab) = ideffab(1:nprocab)/efftot
 
-return
-
 end subroutine distnodes

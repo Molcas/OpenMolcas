@@ -74,7 +74,7 @@ function FindShort(Short,Table) result(Idx)
   integer(kind=iwp) :: Idx
   integer(kind=iwp) :: i
   Idx = 0
-  do i=1,size(Table)
+  do i=1,size(Table,kind=iwp)
     if (trim(Table(i)%Shortname) == trim(Short)) then
       Idx = i
       exit
@@ -91,13 +91,13 @@ subroutine FoldEntries(Raw,Table,n)
   integer(kind=iwp) :: i, j
 
   n = 0
-  do i=1,size(Raw)
+  do i=1,size(Raw,kind=iwp)
     j = FindShort(Raw(i)%Shortname,Table(1:n))
     if (j > 0) then
       Table(j) = Raw(i)
     else
       n = n+1
-      if (n > size(Table)) then
+      if (n > size(Table,kind=iwp)) then
         write(u6,'(A)') 'FoldEntries: too many file entries, increase MaxFileEntries'
         call Abend()
       end if

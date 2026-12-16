@@ -22,8 +22,8 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nOcc(nSym), nFro(nSym)
 real(kind=wp), intent(inout) :: CMO(*)
+integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nOcc(nSym), nFro(nSym)
 integer(kind=iwp) :: iComp, iOpt, irc, iSyLbl, iSym, kC
 real(kind=wp) :: xNrm
 character(len=80) :: Txt

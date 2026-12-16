@@ -33,7 +33,7 @@ integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(inout) :: vel(natom*3)
 integer(kind=iwp) :: i, j, p
 real(kind=wp) :: pvel
-real(kind=wp), allocatable :: Mass(:), pcoo(:,:), pcoo_m(:,:), vel_m(:), newvel_m(:)
+real(kind=wp), allocatable :: Mass(:), newvel_m(:), pcoo(:,:), pcoo_m(:,:), vel_m(:)
 
 call mma_allocate(vel_m,natom*3)
 call mma_allocate(newvel_m,natom*3)
@@ -78,7 +78,5 @@ call mma_deallocate(vel_m)
 call mma_deallocate(pcoo)
 call mma_deallocate(pcoo_m)
 call mma_deallocate(Mass)
-
-return
 
 end subroutine project_in_vel

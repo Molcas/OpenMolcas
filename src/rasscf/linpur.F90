@@ -37,13 +37,13 @@ NBTOT = sum(NBAS(1:NSYM))
 call mma_allocate(LMB,NBTOT,Label='LMB')
 do IBAS=1,NBTOT
   LCHAR = BName(IBAS)(LenIn+4:LenIn+5)
-  if (LCHAR == '  ') then
+  if (LCHAR == '') then
     L = 0
-  else if (LCHAR == 'x ') then
+  else if (LCHAR == 'x') then
     L = 1
-  else if (LCHAR == 'y ') then
+  else if (LCHAR == 'y') then
     L = -1
-  else if (LCHAR == 'z ') then
+  else if (LCHAR == 'z') then
     L = 0
   else
     read(LCHAR,'(I2)') L

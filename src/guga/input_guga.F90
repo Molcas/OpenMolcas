@@ -13,6 +13,7 @@
 
 subroutine INPUT_GUGA(L0,L1,L2,L3,ISPAC)
 
+use Index_Functions, only: nTri_Elem
 use guga_global, only: IADD10, ICASE, ICH, IFIRST, ILIM, IPRINT, ISPIN, JRC, LN, LNP, Lu_10, MXVERT, N, NIORB, NSM, NSYM, S
 use guga_util_global, only: IAD10, nIOCR
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -81,7 +82,7 @@ do
     Command = Line(1:8)
     call UpCase(Command)
     if (Command(1:1) == '*') cycle
-    if (Command == ' ') cycle
+    if (Command == '') cycle
     jCmd = 0
     do iCmd=1,nCmd
       if (Command == Cmd(iCmd)) jCmd = iCmd
@@ -331,7 +332,7 @@ if (LN /= LN1+LV+NIORB) then
   write(u6,*) 'LN,LN1,LV,NIORB=',LN,LN1,LV,NIORB
   call Quit(_RC_INPUT_ERROR_)
 end if
-LNP = LN*(LN+1)/2
+LNP = nTri_Elem(LN)
 IN_ = 0
 IN3 = 0
 IN1 = LV
@@ -412,8 +413,8 @@ IR1 = (LN*IR+14)/15
 IR2 = (IR+9)/10
 
 iOpt = 1
-nJJS = size(JJS)
-nJRC = size(JRC)
+nJJS = size(JJS,kind=iwp)
+nJRC = size(JRC,kind=iwp)
 call WR_GUGA(Lu_10,iOpt,IADD10,NFREF,S,N,LN,NSYM,IR1,IR2,IFIRST,INTNUM,LSYM,NREF,LN1,NRLN1,NSH,NISH,8,JRC,nJRC,JJS,nJJS,NVAL,IOCR, &
              nIOCR)
 call iDAFILE(Lu_10,1,ICASE,IR1,IADD10)
@@ -423,8 +424,6 @@ call iDAFILE(Lu_10,1,JREFX,JRC(1),IADD10)
 call mma_deallocate(IOCR)
 call mma_deallocate(JREFX)
 call mma_deallocate(JSY)
-
-return
 
 1 format(//,6X,'ONLY SINGLE REPLACEMENTS INCLUDED')
 2 format(//,6X,'ALL SINGLE AND DOUBLE REPLACEMENTS')

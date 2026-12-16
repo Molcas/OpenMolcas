@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RSTMOL(NERR)
-!
 ! Purpose: check restart molecular info.
 
 use Cholesky, only: LUPRI, NBAS, NNSHL, NSHELL, NSYM, XNBAS, XNNSHL, XNSHELL, XNSYM

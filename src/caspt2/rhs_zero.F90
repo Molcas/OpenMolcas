@@ -24,7 +24,9 @@
 !***********************************************************************
 
 subroutine RHS_ZERO(IVEC)
+! Set vector IVEC to zero, cases iVecCaseLo..iVecCaseHi (EQSOLV) only.
 
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: NASUP, NISUP, NSYM
 use Constants, only: Zero
 use Definitions, only: iwp
@@ -34,7 +36,7 @@ integer(kind=iwp), intent(in) :: IVEC
 integer(kind=iwp) :: ICASE, ISYM, lg_W, NAS, NIS, NW
 
 !-SVC: zero out the entire RHS vector on IVEC
-do ICASE=1,13
+do ICASE=iVecCaseLo,min(13,iVecCaseHi)
   do ISYM=1,NSYM
 
     NAS = NASUP(ISYM,ICASE)

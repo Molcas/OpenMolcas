@@ -18,8 +18,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: A(*), B(*)
-character, intent(in) :: FORMA, FORMB
 integer(kind=iwp), intent(in) :: LDA, LDB, LDC, M, N
+character, intent(in) :: FORMA, FORMB
 real(kind=wp), intent(_OUT_) :: C(*)
 integer(kind=iwp) :: iCol, iRow
 
@@ -51,7 +51,5 @@ else
   write(u6,*) 'Error when calling DGESUB, forma=',FORMA,'   formb=',FORMB
   call Abend()
 end if
-
-return
 
 end subroutine dgeSub

@@ -18,8 +18,8 @@ use Definitions, only: iwp
 implicit none
 logical(kind=iwp) :: Is_First_Iter
 integer(kind=iwp) :: Iter, Iter_S, Tmp(7)
-character(len=80) :: EnvStr
 logical(kind=iwp) :: Found
+character(len=80) :: EnvStr
 
 ! If this is the first iteration in a "saddle" branch
 call qpg_iScalar('Saddle Iter',Found)

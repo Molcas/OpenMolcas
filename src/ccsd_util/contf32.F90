@@ -115,6 +115,4 @@ if (myRank == idaabb) then
 
 end if
 
-return
-
 end subroutine contf32

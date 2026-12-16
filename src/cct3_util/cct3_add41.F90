@@ -32,6 +32,4 @@ do q=p+1,dimp
   b(qp,:) = b(qp,:)-fact*a(q,:)
 end do
 
-return
-
 end subroutine cct3_add41

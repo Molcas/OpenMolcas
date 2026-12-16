@@ -36,6 +36,4 @@ do iIrrep=1,nIrrep
   end do
 end do
 
-return
-
 end function MltLbl

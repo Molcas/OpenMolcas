@@ -33,7 +33,7 @@ subroutine saamphlp2(t2aaaa,t2bbbb,t2abab,t2baba,t2abba,t2baab,noai,noaj,nobi,no
 !          3 - full T1 and T2 adaptation (only for doublets)
 !          4 - full T2 without SDVS (only for doublets)
 
-use Constants, only: Two, Six, Half, Quart
+use Constants, only: Two, Six, Twelve, Half, Quart
 use Definitions, only: wp, iwp
 
 implicit none
@@ -92,7 +92,7 @@ do j=1,ndj
         tbaab = -t2baab(a,b+nsb,j,i)
 
         t1 = Quart*(tabab+tbaba-tabba-tbaab)
-        t2 = (Two*(taaaa+tbbbb)+tabab+tbaba+tabba+tbaab)/12.0_wp
+        t2 = (Two*(taaaa+tbbbb)+tabab+tbaba+tabba+tbaab)/Twelve
 
         taaaa = Two*t2
         tbbbb = Two*t2
@@ -292,7 +292,5 @@ if (((key == 3) .or. (key == 4)) .and. (nsj > 0)) then
   end do
 
 end if
-
-return
 
 end subroutine saamphlp2

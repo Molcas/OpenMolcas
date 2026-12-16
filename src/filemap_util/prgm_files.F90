@@ -65,7 +65,6 @@ use Quater_File_Map, only: QuaterFileEntries
 use Rasscf_File_Map, only: RasscfFileEntries
 use Rassi_File_Map, only: RassiFileEntries
 use Rhodyn_File_Map, only: RhodynFileEntries
-use Rpa_File_Map, only: RpaFileEntries
 use Scf_File_Map, only: ScfFileEntries
 use Seward_File_Map, only: SewardFileEntries
 use SingleAniso_File_Map, only: SingleAnisoFileEntries
@@ -237,9 +236,6 @@ subroutine InitDefaultFileTable(ModName,Table,nTable,IsProgram)
 
     case ('rhodyn')
       call FoldEntries([RhodynFileEntries,Grp_Global],Table,nTable)
-
-    case ('rpa')
-      call FoldEntries([RpaFileEntries,Grp_Global],Table,nTable)
 
     case ('scf')
       call FoldEntries([ScfFileEntries,Grp_Global],Table,nTable)

@@ -28,7 +28,7 @@ implicit none
 logical(kind=iwp), intent(in) :: DSCF, NonEq
 integer(kind=iwp), intent(inout) :: iCharge
 integer(kind=iwp), intent(in) :: jPrint
-integer(kind=iwp) :: StrnLn, i, j, nSolvent
+integer(kind=iwp) :: i, j, nSolvent, StrnLn
 real(kind=wp) :: AArea, R_Min_Sphere
 
 if (jPrint >= 2) then
@@ -106,7 +106,5 @@ end if
 
 if (lRF) call Init_RctFld(NonEq,iCharge)
 if (DSCF) call Allok2()
-
-return
 
 end subroutine PrRF

@@ -20,6 +20,4 @@ real(kind=wp), intent(in) :: T1(nv,no)
 
 T1c(:,:) = T1(:,:)
 
-return
-
 end subroutine UpG_T1

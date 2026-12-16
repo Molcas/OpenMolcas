@@ -20,6 +20,7 @@ subroutine TR1CTL(Ovlp,HOne,Kine,CMO)
 use hdf5_utils, only: datadim, datadim_bound, file_id, hdf5_put_data
 use motra_global, only: ihdf5
 #endif
+use Index_Functions, only: nTri_Elem
 use motra_global, only: BsLbl, Debug, FnOneMO, iPrint, LuOneMO, n2max, nBas, nDel, nFro, nOrb, nOrbtt, nSym, nTot1, nTot2, PotNuc
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -44,7 +45,7 @@ IDISK = 0
 ! automatic detection of uninitialized variables.
 ECOR = Zero
 TCONEMO(:) = 0
-call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL)*len(BSLBL))
+call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL,kind=iwp)*len(BSLBL,kind=iwp))
 
 ! Write Mo coefficients to disc
 
@@ -69,9 +70,7 @@ call mma_deallocate(DSQ)
 call mma_deallocate(FSQ)
 
 ECOR = POTNUC+ECOR
-if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
-  write(u6,'(6X,A,ES20.10)') 'TOTAL CORE ENERGY:',ECOR
-end if
+if ((IPRINT >= 5) .or. (DEBUG /= 0)) write(u6,'(6X,A,ES20.10)') 'TOTAL CORE ENERGY:',ECOR
 
 ! Transform one-electron Fock matrix
 
@@ -87,7 +86,7 @@ if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
     if (NORB(ISYM) > 0) then
       write(u6,'(6X,A,I2)') ' symmetry species:',ISYM
       call TRIPRT(' ',' ',FMO(ISTLT),NORB(ISYM))
-      ISTLT = ISTLT+NORB(ISYM)*(NORB(ISYM)+1)/2
+      ISTLT = ISTLT+nTri_Elem(NORB(ISYM))
     end if
   end do
 end if
@@ -135,7 +134,7 @@ if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
     if (NORB(ISYM) > 0) then
       write(u6,'(6X,A,I2)') ' symmetry species:',ISYM
       call TRIPRT(' ',' ',KMO(ISTLT),NORB(ISYM))
-      ISTLT = ISTLT+NORB(ISYM)*(NORB(ISYM)+1)/2
+      ISTLT = ISTLT+nTri_Elem(NORB(ISYM))
     end if
   end do
 end if
@@ -157,11 +156,9 @@ call mma_deallocate(OVP)
 
 TCONEMO(5) = IDISK
 IDISK = 0
-call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL)*len(BSLBL))
+call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL,kind=iwp)*len(BSLBL,kind=iwp))
 call DACLOS(LUONEMO)
 
 call mma_deallocate(BSLBL)
-
-return
 
 end subroutine TR1CTL

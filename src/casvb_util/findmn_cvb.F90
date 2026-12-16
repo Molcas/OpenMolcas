@@ -37,6 +37,4 @@ else
   vmn = 1.0e20_wp
 end if
 
-return
-
 end subroutine findmn_cvb

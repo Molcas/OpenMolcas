@@ -55,6 +55,4 @@ do IBACK=2,N
   X(I) = (X(I)-RSUM)/UL(IP,I)
 end do
 
-return
-
 end subroutine SOLVE

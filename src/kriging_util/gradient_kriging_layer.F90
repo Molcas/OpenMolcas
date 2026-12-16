@@ -22,7 +22,7 @@ integer(kind=iwp), intent(in) :: nInter
 real(kind=wp), intent(in) :: qInt(nInter)
 real(kind=wp), intent(out) :: Grad(nInter,nSet)
 integer(kind=iwp) :: iSet
-real(kind=wp), allocatable :: qInt_s(:), Grad_s(:,:)
+real(kind=wp), allocatable :: Grad_s(:,:), qInt_s(:)
 
 call mma_allocate(qInt_s,nInter,label='qInt_s')
 call mma_allocate(Grad_s,nInter,nSet,label='Grad_s')

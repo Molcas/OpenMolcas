@@ -23,6 +23,4 @@ character(len=20) :: s
 write(s,'(a,i16)') ' = ',N1
 call SysPuts('Value: ',Text1,s)
 
-return
-
 end subroutine SysValueWarnMsg

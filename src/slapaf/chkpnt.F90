@@ -14,9 +14,13 @@
 module Chkpnt
 
 #ifdef _HDF5_
+use Symmetry_Info, only: nIrrep
+use Slapaf_Info, only: ApproxNADC, AtomLbl, Coor, Cx, dMass, dMEPStep, EDiffZero, Energy, Gx, Gx0, iCoSet, IRC, iState, iter, MEP, &
+                       NAC, NADC, nDimBC, nStab, rMEP, RootMap, Smmtrc, Track, TwoRunFiles
 use mh5, only: mh5_close_attr, mh5_close_dset, mh5_close_file, mh5_create_attr_int, mh5_create_dset_int, mh5_create_dset_real, &
                mh5_create_dset_str, mh5_create_file, mh5_exists_dset, mh5_fetch_attr, mh5_get_attr, mh5_init_attr, mh5_is_hdf5, &
                mh5_open_attr, mh5_open_dset, mh5_open_file_rw, mh5_put_attr, mh5_put_dset, mh5_resize_dset
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp
 #endif
 use Molcas, only: LenIn
@@ -25,7 +29,7 @@ use Definitions, only: iwp
 implicit none
 private
 
-# ifdef _HDF5_
+#ifdef _HDF5_
 character(len=*), parameter :: basename = 'SLAPAFCHK'
 
 integer(kind=iwp) :: chkpnt_appnadc, chkpnt_coor, chkpnt_ener, chkpnt_force, chkpnt_gd, chkpnt_hess, chkpnt_id, chkpnt_iter, &
@@ -40,8 +44,6 @@ contains
 
 subroutine Chkpnt_open()
 # ifdef _HDF5_
-  use Symmetry_Info, only: nIrrep
-  use Slapaf_Info, only: Coor, IRC, iter
   integer(kind=iwp) :: tmp
   logical(kind=iwp) :: create
   character(len=3) :: level
@@ -85,7 +87,7 @@ subroutine Chkpnt_open()
     call mh5_fetch_attr(chkpnt_id,'NSYM',tmp)
     if (tmp /= nIrrep) create = .true.
     call mh5_fetch_attr(chkpnt_id,'NATOMS_UNIQUE',tmp)
-    if (tmp /= size(Coor,2)) create = .true.
+    if (tmp /= size(Coor,2,kind=iwp)) create = .true.
     call mh5_fetch_attr(chkpnt_id,'ITERATIONS',tmp)
     if (IRC == -1) then
       if (Iter >= tmp) create = .true.
@@ -108,14 +110,10 @@ end subroutine Chkpnt_open
 #ifdef _HDF5_
 subroutine Chkpnt_init()
   use Phase_Info, only: iPhase
-  use Symmetry_Info, only: nIrrep
   use Index_Functions, only: nTri_Elem
-  use Slapaf_Info, only: AtomLbl, Coor, dMass, dMEPStep, EDiffZero, iCoSet, iState, MEP, NADC, nDimBC, nStab, rMEP, Smmtrc, Track, &
-                         TwoRunFiles
-  use stdalloc, only: mma_allocate, mma_deallocate
-  character :: lIrrep(24)
   integer(kind=iwp) :: Columbus, dsetid, i, j, k, mAtom, nRoots, nRoots2
   logical(kind=iwp) :: Found
+  character :: lIrrep(24)
   integer(kind=iwp), allocatable :: desym(:,:), symdof(:,:)
   real(kind=wp), allocatable :: charges(:)
 
@@ -128,27 +126,27 @@ subroutine Chkpnt_init()
   call Get_cArray('Irreps',lIrrep,24)
   call mh5_init_attr(chkpnt_id,'IRREP_LABELS',1,[nIrrep],lIrrep,3)
 
-  call mh5_init_attr(chkpnt_id,'NATOMS_UNIQUE',size(Coor,2))
+  call mh5_init_attr(chkpnt_id,'NATOMS_UNIQUE',size(Coor,2,kind=iwp))
 
   call mh5_init_attr(chkpnt_id,'DOF',nDimBC)
 
   ! atom labels
-  dsetid = mh5_create_dset_str(chkpnt_id,'CENTER_LABELS',1,[size(Coor,2)],LenIn)
+  dsetid = mh5_create_dset_str(chkpnt_id,'CENTER_LABELS',1,[size(Coor,2,kind=iwp)],LenIn)
   call mh5_init_attr(dsetid,'DESCRIPTION','Unique center labels arranged as one [NATOMS_UNIQUE] block')
   call mh5_put_dset(dsetid,AtomLbl)
   call mh5_close_dset(dsetid)
 
   ! atom masses
-  dsetid = mh5_create_dset_real(chkpnt_id,'CENTER_MASSES',1,[size(Coor,2)])
+  dsetid = mh5_create_dset_real(chkpnt_id,'CENTER_MASSES',1,[size(Coor,2,kind=iwp)])
   call mh5_init_attr(dsetid,'DESCRIPTION','Nuclear masses, stored as array of size [NATOMS_UNIQUE]')
   call mh5_put_dset(dsetid,dMass)
   call mh5_close_dset(dsetid)
 
   ! atom charges
-  dsetid = mh5_create_dset_real(chkpnt_id,'CENTER_CHARGES',1,[size(Coor,2)])
+  dsetid = mh5_create_dset_real(chkpnt_id,'CENTER_CHARGES',1,[size(Coor,2,kind=iwp)])
   call mh5_init_attr(dsetid,'DESCRIPTION','Nuclear charges, stored as array of size [NATOMS_UNIQUE]')
-  call mma_allocate(charges,size(Coor,2))
-  call Get_dArray('Nuclear Charge',charges,size(Coor,2))
+  call mma_allocate(charges,size(Coor,2,kind=iwp))
+  call Get_dArray('Nuclear Charge',charges,size(Coor,2,kind=iwp))
   call mh5_put_dset(dsetid,charges)
   call mma_deallocate(charges)
   call mh5_close_dset(dsetid)
@@ -158,21 +156,21 @@ subroutine Chkpnt_init()
 
   ! atom coordinates (new iteration)
   !   use the same dataset name as in run2hdf5
-  chkpnt_new = mh5_create_dset_real(chkpnt_id,'CENTER_COORDINATES',2,[3,size(Coor,2)])
+  chkpnt_new = mh5_create_dset_real(chkpnt_id,'CENTER_COORDINATES',2,[3,size(Coor,2,kind=iwp)])
   call mh5_init_attr(chkpnt_new,'DESCRIPTION','Atom coordinates for new iteration, matrix of size [NATOMS_UNIQUE,3], stored '// &
                      'with atom index varying slowest')
 
   if (nIrrep > 1) then
 
     mAtom = 0
-    do i=1,size(Coor,2)
+    do i=1,size(Coor,2,kind=iwp)
       mAtom = mAtom+nIrrep/nStab(i)
     end do
     call mma_allocate(desym,4,mAtom)
     call mma_allocate(symdof,2,nDimBC)
     mAtom = 0
     k = 0
-    do i=1,size(Coor,2)
+    do i=1,size(Coor,2,kind=iwp)
       do j=0,nIrrep/nStab(i)-1
         mAtom = mAtom+1
         desym(1,mAtom) = i
@@ -240,12 +238,12 @@ subroutine Chkpnt_init()
   end if
 
   ! atom coordinates
-  chkpnt_coor = mh5_create_dset_real(chkpnt_id,'COORDINATES',3,[3,size(Coor,2),0],dyn=.true.)
+  chkpnt_coor = mh5_create_dset_real(chkpnt_id,'COORDINATES',3,[3,size(Coor,2,kind=iwp),0],dyn=.true.)
   call mh5_init_attr(chkpnt_coor,'DESCRIPTION','Atom coordinates, matrix of size [ITERATIONS,NATOMS_UNIQUE,3], stored with '// &
                      'iteration varying slowest, then atom index')
 
   ! Cartesian forces (F = -g)
-  chkpnt_force = mh5_create_dset_real(chkpnt_id,'FORCES',3,[3,size(Coor,2),0],dyn=.true.)
+  chkpnt_force = mh5_create_dset_real(chkpnt_id,'FORCES',3,[3,size(Coor,2,kind=iwp),0],dyn=.true.)
   call mh5_init_attr(chkpnt_force,'DESCRIPTION','Cartesian forces, matrix of size [ITERATIONS,NATOMS_UNIQUE,3], stored with '// &
                      'iteration varying slowest, then atom index')
 
@@ -287,7 +285,7 @@ subroutine Chkpnt_init()
                          'within this array, while ROOT_INDICES column 0 selects within ROOT_ENERGIES')
     end if
 
-    chkpnt_gd = mh5_create_dset_real(chkpnt_id,'GRADIENT_DIFFERENCE',3,[3,size(Coor,2),0],dyn=.true.)
+    chkpnt_gd = mh5_create_dset_real(chkpnt_id,'GRADIENT_DIFFERENCE',3,[3,size(Coor,2,kind=iwp),0],dyn=.true.)
     call mh5_init_attr(chkpnt_gd,'DESCRIPTION','Gradient difference between the two states referenced by ROOT_INDICES (column '// &
                        '1 gradient minus column 0 gradient), matrix of size [ITERATIONS,NATOMS_UNIQUE,3], stored with '// &
                        'iteration varying slowest, then atom index')
@@ -310,7 +308,7 @@ subroutine Chkpnt_init()
     ! is queried live where the array is filled, not taken from the input.
     have_NAC = NADC .and. (Columbus /= 1)
     if (have_NAC) then
-      chkpnt_nac = mh5_create_dset_real(chkpnt_id,'NAC',3,[3,size(Coor,2),0],dyn=.true.)
+      chkpnt_nac = mh5_create_dset_real(chkpnt_id,'NAC',3,[3,size(Coor,2,kind=iwp),0],dyn=.true.)
       call mh5_init_attr(chkpnt_nac,'DESCRIPTION','Nonadiabatic coupling derivative vector between the two states referenced '// &
                          'by ROOT_INDICES, or (when APPROX_NADC is set for that iteration) a normalized dimensionless '// &
                          'branching-plane vector instead, matrix of size [ITERATIONS,NATOMS_UNIQUE,3], stored with iteration '// &
@@ -338,8 +336,6 @@ end subroutine Chkpnt_init
 
 subroutine Chkpnt_update()
 # ifdef _HDF5_
-  use Slapaf_Info, only: ApproxNADC, Cx, Energy, Gx, Gx0, iState, iter, NAC, nDimBC, RootMap, TwoRunFiles
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp) :: i, ij, j, nRoots, nRoots2
   logical(kind=iwp) :: Found, FoundRoots
   real(kind=wp), allocatable :: Hss_X(:), RootEner(:), RootEner2(:)
@@ -396,13 +392,13 @@ subroutine Chkpnt_update()
     call mh5_put_dset(chkpnt_rootmap,RootMap,[nRoots,1],[0,Iter_all-1])
   end if
   ! coordinates
-  call mh5_resize_dset(chkpnt_coor,[3,size(Cx,2),Iter_all])
-  call mh5_put_dset(chkpnt_coor,Cx(:,:,Iter),[3,size(Cx,2),1],[0,0,Iter_all-1])
+  call mh5_resize_dset(chkpnt_coor,[3,size(Cx,2,kind=iwp),Iter_all])
+  call mh5_put_dset(chkpnt_coor,Cx(:,:,Iter),[3,size(Cx,2,kind=iwp),1],[0,0,Iter_all-1])
   ! new coordinates
   call mh5_put_dset(chkpnt_new,Cx(1,1,Iter+1))
   ! forces
-  call mh5_resize_dset(chkpnt_force,[3,size(Cx,2),Iter_all])
-  call mh5_put_dset(chkpnt_force,Gx(:,:,Iter),[3,size(Cx,2),1],[0,0,Iter_all-1])
+  call mh5_resize_dset(chkpnt_force,[3,size(Cx,2,kind=iwp),Iter_all])
+  call mh5_put_dset(chkpnt_force,Gx(:,:,Iter),[3,size(Cx,2,kind=iwp),1],[0,0,Iter_all-1])
   ! Hessian
   if (Found) then
     call mh5_put_dset(chkpnt_hess,Hss_X(1))
@@ -410,13 +406,13 @@ subroutine Chkpnt_update()
   end if
   ! conical intersection / MECI data
   if (have_CI) then
-    call mh5_resize_dset(chkpnt_gd,[3,size(Cx,2),Iter_all])
-    call mh5_put_dset(chkpnt_gd,Gx0(:,:,Iter),[3,size(Cx,2),1],[0,0,Iter_all-1])
+    call mh5_resize_dset(chkpnt_gd,[3,size(Cx,2,kind=iwp),Iter_all])
+    call mh5_put_dset(chkpnt_gd,Gx0(:,:,Iter),[3,size(Cx,2,kind=iwp),1],[0,0,Iter_all-1])
     call mh5_resize_dset(chkpnt_rootidx,[2,Iter_all])
     call mh5_put_dset(chkpnt_rootidx,iState,[2,1],[0,Iter_all-1])
     if (have_NAC) then
-      call mh5_resize_dset(chkpnt_nac,[3,size(Cx,2),Iter_all])
-      call mh5_put_dset(chkpnt_nac,NAC(:,:,Iter),[3,size(Cx,2),1],[0,0,Iter_all-1])
+      call mh5_resize_dset(chkpnt_nac,[3,size(Cx,2,kind=iwp),Iter_all])
+      call mh5_put_dset(chkpnt_nac,NAC(:,:,Iter),[3,size(Cx,2,kind=iwp),1],[0,0,Iter_all-1])
       call mh5_resize_dset(chkpnt_appnadc,[Iter_all])
       call mh5_put_dset(chkpnt_appnadc,[merge(1,0,ApproxNADC)],[1],[Iter_all-1])
     end if

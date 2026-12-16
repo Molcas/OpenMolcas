@@ -77,6 +77,4 @@ do k=1,n
   end if
 end do
 
-return
-
 end subroutine HighFm

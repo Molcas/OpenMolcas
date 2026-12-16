@@ -120,7 +120,7 @@ pure function OrbitalTable_length(table)
   integer(kind=iwp) :: OrbitalTable_length
   type(OrbitalTable), intent(in) :: table
 
-  OrbitalTable_length = size(table%values)
+  OrbitalTable_length = size(table%values,kind=iwp)
 
 end function OrbitalTable_length
 
@@ -183,7 +183,7 @@ subroutine fill_fock(fock_table,Fock,cutoff)
   if (present(cutoff)) cutoff_ = cutoff
 
   n = 0
-  do i=1,size(Fock)
+  do i=1,size(Fock,kind=iwp)
     if (abs(Fock(i)) >= cutoff_) then
       n = n+1
       call one_el_idx(i,fock_table%idx(:,n))
@@ -254,7 +254,7 @@ subroutine fill_2ElInt(two_el_table,TUVX,cutoff)
 
   type(TwoElIntTable), intent(inout) :: two_el_table
   real(kind=wp), intent(in) :: TUVX(:)
-  real(kind=wp), optional :: cutoff
+  real(kind=wp), optional, intent(in) :: cutoff
   integer(kind=iwp) :: i, l_twoel_test, n
   real(kind=wp) :: cutoff_
   integer(kind=iwp), parameter :: max_test = 20
@@ -263,7 +263,7 @@ subroutine fill_2ElInt(two_el_table,TUVX,cutoff)
   if (present(cutoff)) cutoff_ = cutoff
 
   n = 0
-  do i=1,size(TUVX)
+  do i=1,size(TUVX,kind=iwp)
     if (abs(TUVX(i)) >= cutoff_) then
       n = n+1
       call two_el_idx(i,two_el_table%idx(:,n))

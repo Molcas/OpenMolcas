@@ -36,14 +36,14 @@ call Get_cArray('ChDisp',ChDisp,(LenIn+6)*nChDisp)
 iIRInt = 0
 do iHarm=1,nDim,Inc
   Jnc = min(Inc,nDim-iHarm+1)
-  Label = ' '
+  Label = ''
   write(frmt,'(A,I3,A)') '(5X,A,1x,',Jnc,'(I7,3X))'
   write(u6,frmt) Label,(i,i=iHarm,iHarm+Jnc-1)
   write(u6,*)
 
   Label = 'Frequency:'
   write(frmt,'(A,I3,A)') '(5X,A,1x,',Jnc,'F10.2)'
-  Line = ' '
+  Line = ''
   write(Line,frmt) Label,(EVal(i),i=iHarm,iHarm+Jnc-1)
 
   ! Replace minus signs with sign for imaginary unit.
@@ -93,7 +93,5 @@ if (ictl /= 0) then
   end do
   !write(Lu_10,*) '*END PROJECTED DIPOLE TRANSITIONS'
 end if
-
-return
 
 end subroutine GF_Print

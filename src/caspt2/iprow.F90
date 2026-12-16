@@ -15,6 +15,7 @@ pure function IPROW(IROW,NQOT,NREM)
 
 use Definitions, only: iwp
 
+implicit none
 integer(kind=iwp) :: IPROW
 integer(kind=iwp), intent(in) :: IROW, NQOT, NREM
 integer(kind=iwp) :: TMP

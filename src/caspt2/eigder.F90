@@ -17,56 +17,27 @@
 ! SWEDEN                                     *
 !--------------------------------------------*
 
-subroutine EigDer(NBSQT,nAshT,DPT2,DPT2C,FPT2AO,FPT2CAO,DRDM,CMO,Trf,FPT2,FPT2C,FIFA,FIMO,RDM)
+subroutine EigDer(NBSQT,nAshT,DPT2,DPT2C,DRDM,Trf,FPT2,FPT2C,FIFA,FIMO,RDM)
 
 use caspt2_global, only: OLag
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NFROT, NISH, NORB, NSYM
+use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nAshT
-real(kind=wp), intent(in) :: DPT2(NBSQT), DPT2C(NBSQT), FPT2AO(NBSQT), FPT2CAO(NBSQT), CMO(NBSQT), Trf(NBSQT), FPT2(NBSQT), &
-                             FPT2C(NBSQT), FIFA(NBSQT), FIMO(NBSQT), RDM(nAshT**2)
+real(kind=wp), intent(in) :: DPT2(NBSQT), DPT2C(NBSQT), Trf(NBSQT), FPT2(NBSQT), FPT2C(NBSQT), FIFA(NBSQT), FIMO(NBSQT), &
+                             RDM(nAshT**2)
 real(kind=wp), intent(inout) :: DRDM(nAshT**2)
-integer(kind=iwp) :: iAO, iCMO, iSQ, iSQA, iSym, iT, iTabs, iTU, iTUA, iU, iUabs, nAshI, nBasI, nCor, nFroI, nIshI, nOrbI
-real(kind=wp), allocatable :: FPT2_loc(:), FPT2C_loc(:), RDMqc(:), WRK1(:)
+integer(kind=iwp) :: iSQ, iSQA, iSym, iT, iTabs, iTU, iTUA, iU, iUabs, nAshI, nCor, nFroI, nIshI, nOrbI
+real(kind=wp), allocatable :: RDMqc(:), WRK1(:)
 
 call mma_allocate(WRK1,NBSQT,Label='WRK1')
-call mma_allocate(FPT2_loc,NBSQT,Label='FPT2_loc')
-call mma_allocate(FPT2C_loc,NBSQT,Label='FPT2C_loc')
 
-!! AO -> MO transformation
-iCMO = 1
-iAO = 1
-if (nfrot /= 0) then
-  FPT2_loc(1:NBSQT) = FPT2(1:NBSQT)
-  FPT2C_loc(1:NBSQT) = FPT2C(1:NBSQT)
-else
-  do iSym=1,nSym
-    iCMO = iCMO+nBas(iSym)*nFro(iSym)
-    !iOFF = iWTMP+nBas(iSym)*nBas(iSym)
-    if (nOrb(iSym) > 0) then
-      nBasI = nBas(iSym)
-      nOrbI = nOrb(iSym)
-      !! First, FPT2(AO) -> FPT2(MO)
-      call DGEMM_('T','N',nOrbI,nBasI,nBasI,One,CMO(iCMO),nBasI,FPT2AO(iAO),nBasI,Zero,WRK1,nOrbI)
-      call DGEMM_('N','N',nOrbI,nOrbI,nBasI,One,WRK1,nOrbI,CMO(iCMO),nBasI,Zero,FPT2_loc(iAO),nOrbI)
-      !! Second, FPT2C(AO) -> FPT2C(MO)
-      call DGEMM_('T','N',nOrbI,nBasI,nBasI,One,CMO(iCMO),nBasI,FPT2CAO(iAO),nBasI,Zero,WRK1,nOrbI)
-      call DGEMM_('N','N',nOrbI,nOrbI,nBasI,One,WRK1,nOrbI,CMO(iCMO),nBasI,Zero,FPT2C_loc(iAO),nOrbI)
-    end if
-    iCMO = iCMO+nBas(iSym)*(nOrb(iSym)+nDel(iSym))
-    iAO = iAO+nBasI*nBasI
-    !iMO = iMO+nBasI*nBasI
-  end do
-end if
-
-FPT2_loc(:) = Two*FPT2_loc(:)
-FPT2C_loc(:) = Two*FPT2C_loc(:)
-!! construct Fock in MO
+!! FPT2 and FPT2C are the Fock matrices in MO, and only the occupied columns are needed
 
 iSQ = 1
 do iSym=1,nSym
@@ -78,7 +49,7 @@ do iSym=1,nSym
   ! nDelI = nDel(iSym)
   nCor = nFroI+nIshI
   !! Inactive orbital contributions: (p,q) = (all,inact)
-  OLAG(iSQ:iSQ+nOrbI*nCor-1) = OLAG(iSQ:iSQ+nOrbI*nCor-1)+Two*FPT2_loc(iSQ:iSQ+nOrbI*nCor-1)
+  OLAG(iSQ:iSQ+nOrbI*nCor-1) = OLAG(iSQ:iSQ+nOrbI*nCor-1)+Four*FPT2(iSQ:iSQ+nOrbI*nCor-1)
   !! Active orbital contributions: (p,q) = (all,act)
   call mma_allocate(RDMqc,nAshI**2,Label='RDMqc')
   ! Construct the active density of the orbital energy
@@ -99,7 +70,7 @@ do iSym=1,nSym
   call DGemm_('T','N',nAshT,nAshT,nAshT,One,Trf(iSQ+nBasT*nCor+nCor),nBasT,RDMqc,nAshT,Zero,WRK1,nAshT)
   call DGemm_('N','N',nAshT,nAshT,nAshT,One,WRK1,nAshT,Trf(iSQ+nBasT*nCor+nCor),nBasT,Zero,RDMqc,nAshT)
   ! Then just multiply with G(DPT2)
-  call DGEMM_('N','N',nOrbI,nAshI,nAshI,One,FPT2_loc(iSQ+nOrbI*nCor),nOrbI,RDMqc,nAshI,One,OLAG(iSQ+nOrbI*nCor),nOrbI)
+  call DGEMM_('N','N',nOrbI,nAshI,nAshI,Two,FPT2(iSQ+nOrbI*nCor),nOrbI,RDMqc,nAshI,One,OLAG(iSQ+nOrbI*nCor),nOrbI)
   call mma_deallocate(RDMqc)
   !! From the third term of U_{ij}
   ! FIFA is already in quasi-canonical basis
@@ -120,7 +91,7 @@ do iSym=1,nSym
   call DGEMM_('T','N',nOrbI,nOrbI,nOrbI,One,FIMO(iSQ),nOrbI,DPT2C(iSQ),nOrbI,One,OLAG,nOrbI)
   !end if
   !! Implicit derivative of inactive orbitals (DPT2C)
-  OLAG(iSQ:iSQ+nOrbI*nCor-1) = OLAG(iSQ:iSQ+nOrbI*nCor-1)+Two*FPT2C_loc(iSQ:iSQ+nOrbI*nCor-1)
+  OLAG(iSQ:iSQ+nOrbI*nCor-1) = OLAG(iSQ:iSQ+nOrbI*nCor-1)+Four*FPT2C(iSQ:iSQ+nOrbI*nCor-1)
   iSQ = iSQ+nOrbI*nOrbI
 end do
 
@@ -140,7 +111,7 @@ do iSym=1,nSym
       iUabs = nCor+iU
       iTU = iTabs-1+nOrbI*(iUabs-1)
       iTUA = iT-1+nAshI*(iU-1)
-      DRDM(iSQA+iTUA) = DRDM(iSQA+iTUA)+FPT2_loc(iSq+iTU)
+      DRDM(iSQA+iTUA) = DRDM(iSQA+iTUA)+Two*FPT2(iSq+iTU)
       !write(u6,'(2i3,f20.10)') it,iu,FPT2(iSq+iTU)
     end do
   end do
@@ -149,7 +120,5 @@ do iSym=1,nSym
 end do
 
 call mma_deallocate(WRK1)
-call mma_deallocate(FPT2_loc)
-call mma_deallocate(FPT2C_loc)
 
 end subroutine EigDer

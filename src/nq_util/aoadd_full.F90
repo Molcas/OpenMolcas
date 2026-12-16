@@ -31,7 +31,7 @@ integer(kind=iwp) :: iBfn, Indi, Indj, jBfn, nBfn
 !***********************************************************************
 !                                                                      *
 
-nBfn = size(iBfn_index,2)
+nBfn = size(iBfn_index,2,kind=iwp)
 do iBfn=1,nBfn
   Indi = iBfn_Index(1,iBfn)
 
@@ -43,7 +43,5 @@ do iBfn=1,nBfn
     PrpInt(iTri(Indi,Indj),:) = PrpInt(iTri(Indi,Indj),:)+Dens_AO(iBfn,jBfn,:)
   end do
 end do
-
-return
 
 end subroutine AOAdd_Full

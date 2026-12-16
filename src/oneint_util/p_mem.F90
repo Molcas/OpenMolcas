@@ -27,6 +27,4 @@ unused_var(lr)
 Mem = 1
 nHer = 0
 
-return
-
 end subroutine P_Mem

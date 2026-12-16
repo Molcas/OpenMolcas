@@ -28,6 +28,4 @@ e1 = Zero
 dim_1 = nv*no
 call mr0u3wt(dim_1,dim_1,dim_1,1,1,T1n,Fvo,e1)
 
-return
-
 end subroutine Energy_E1

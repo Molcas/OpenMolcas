@@ -64,7 +64,7 @@ subroutine Open_NQ_Data(Coor)
   real(kind=wp), intent(in) :: Coor(:,:)
   integer(kind=iwp) :: iNQ, nNQ
 
-  nNQ = size(Coor,2)
+  nNQ = size(Coor,2,kind=iwp)
   call mma_allocate(NQ_data,nNQ,'NQ_data')
   do iNQ=1,nNQ
     NQ_data(iNQ)%Coor(:) = Coor(1:3,iNQ)
@@ -79,7 +79,7 @@ subroutine Close_Info_Ang()
 
   integer(kind=iwp) :: iAngular
 
-  do iAngular=1,size(Info_Ang)
+  do iAngular=1,size(Info_Ang,kind=iwp)
     Info_Ang(iAngular)%L_eff = 0
     Info_Ang(iAngular)%nPoints = 0
     call mma_deallocate(Info_Ang(iAngular)%R,safe='*')
@@ -92,7 +92,7 @@ subroutine Close_NQ_Data()
   integer(kind=iwp) :: iNQ
 
   ! Cleanup and close
-  do iNQ=1,size(NQ_data)
+  do iNQ=1,size(NQ_data,kind=iwp)
     call mma_deallocate(NQ_data(iNQ)%R_Quad,safe='*')
     call mma_deallocate(NQ_data(iNQ)%Angular,safe='*')
   end do

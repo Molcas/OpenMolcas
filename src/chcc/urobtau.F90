@@ -53,6 +53,4 @@ end do
 !2 rewind file
 rewind(LunTau)
 
-return
-
 end subroutine UrobTau

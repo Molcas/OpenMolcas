@@ -9,19 +9,18 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-! This subroutine should be in a module, to avoid explicit interfaces
-#ifndef _IN_MODULE_
-#error "This file must be compiled inside a module"
-#endif
-
 subroutine Build_Mp2Dens(TriDens,nTriDens,MP2X_e,CMO,mSym,nOrbAll,Diagonalize)
 
 use Index_Functions, only: iTri, nTri_Elem
 use Data_Structures, only: V2
 use cOrbInf, only: nDel, nFro, nOcc, nOrb
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
+#ifdef _DEBUGPRINT_
+use Definitions, only: u6
+#endif
 
 implicit none
 integer(kind=iwp), intent(in) :: nTriDens, mSym, nOrbAll(8)
@@ -31,9 +30,9 @@ real(kind=wp), intent(in) :: CMO(*)
 logical(kind=iwp), intent(in) :: Diagonalize
 integer(kind=iwp) :: i, iLen, indx, ipSymLin(8), ipSymRec(8), ipSymTri(8), iSym, iUHF, lRecTot, LuMP2, nOrbAllMax, nOrbAllTot
 character(len=30) :: Note
+integer(kind=iwp), allocatable :: IndT(:,:)
 real(kind=wp), allocatable :: AORecBlock(:), AOTriBlock(:), EigenValBlock(:), EigenValTot(:), EigenVecBlock(:), EigenVecTot(:), &
                               Energies(:), MOTriBlock(:), TmpRecBlock(:)
-integer(kind=iwp), allocatable :: IndT(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *
@@ -88,9 +87,7 @@ do iSym=1,mSym
     ! needs to be treated to be diagonal we get a transformation from
     ! AO to canonical basis. Also sets the energies to zero since they
     ! have no physical relevance in this basis.
-    if (Diagonalize) then
-      EigenVecBlock(1:nOrbAll(iSym)**2) = CMO(ipSymRec(iSym)+1:ipSymRec(iSym)+nOrbAll(iSym)**2)
-    end if
+    if (Diagonalize) EigenVecBlock(1:nOrbAll(iSym)**2) = CMO(ipSymRec(iSym)+1:ipSymRec(iSym)+nOrbAll(iSym)**2)
     ! Transform the symmetryblock to AO-density
     call DGEMM_('N','N',nOrbAll(iSym),nOrbAll(iSym),nOrbAll(iSym),One,CMO(ipSymRec(iSym)+1),nOrbAll(iSym),MP2X_e(iSym)%A, &
                 nOrbAll(iSym),Zero,TmpRecBlock,nOrbAll(iSym))
@@ -173,7 +170,5 @@ if (Diagonalize) then
   call mma_deallocate(Energies)
   call mma_deallocate(IndT)
 end if
-
-return
 
 end subroutine Build_Mp2Dens

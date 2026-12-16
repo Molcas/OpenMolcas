@@ -36,6 +36,4 @@ else
   cpu_prev = cpu_prev+tim_cvb(cpu0)
 end if
 
-return
-
 end subroutine stat2_cvb

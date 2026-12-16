@@ -71,6 +71,4 @@ do INDA=1,IRL
   end if
 end do
 
-return
-
 end subroutine DIAGC

@@ -44,6 +44,4 @@ do jel=1,iel-1
   iocc(jel) = jel
 end do
 
-return
-
 end subroutine loopstr_cvb

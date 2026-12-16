@@ -24,11 +24,11 @@ implicit none
 #include "mem_interface.fh"
 procedure(int_mem) :: CntMem, EFMem, MltMem, NAMem
 
-if (PLabel == 'NAInt ') then
+if (PLabel == 'NAInt') then
   call PVMem(nHer,Mem,la,lb,lr,NAMem)
 else if (PLabel == 'MltInt') then
   call PVMem(nHer,Mem,la,lb,lr,MltMem)
-else if (PLabel == 'EFInt ') then
+else if (PLabel == 'EFInt') then
   call PVMem(nHer,Mem,la,lb,lr,EFMem)
 else if (PLabel == 'CntInt') then
   call PVMem(nHer,Mem,la,lb,lr,CntMem)
@@ -37,7 +37,5 @@ else
   write(u6,*) '       PLabel=',PLabel
   call Abend()
 end if
-
-return
 
 end subroutine PXMem

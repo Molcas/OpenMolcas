@@ -41,7 +41,7 @@ integer(kind=iwp), intent(in) :: Mode, nState
 real(kind=wp), intent(in) :: UEFF(NSTATE,NSTATE), U0(nState,nState)
 integer(kind=iwp) :: iComp, IDISK, IDMAT, IDMOFF, IERR, II, II2, IJ, IJ2, IndType(7,8), iOpt, iRc, ISTATE, iSyLbl, ISYM, iUHF, &
                      KSTATE, LUTMP, N, nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
-real(kind=wp) :: Dummy(2), DUM(1), SCAL
+real(kind=wp) :: DUM(1), Dummy(2), SCAL
 logical(kind=iwp) :: Do_ESPF, FullMlk, GradSav, lSave
 character(len=128) :: FILENAME, MDNAME
 character(len=80) :: Note
@@ -108,7 +108,8 @@ if (MODE == 0) then
   call mma_allocate(LISTS,NLSTOT,LABEL='LISTS')
   call MKLIST(LISTS,NLSTOT)
   GradSav = do_grad
-  if ((MSTATE(JSTATE) /= iRlxRoot) .and. (.not. IFMSCOUP)) do_grad = .false.
+  ! iRlxRoot is the CASPT2 state of the relaxation root (PROCINP)
+  if ((JSTATE /= iRlxRoot) .and. (.not. IFMSCOUP)) do_grad = .false.
   call DENS(IVECX,NDMAT,NSTATE,DMAT,UEFF)
   do_grad = GradSav
   call mma_deallocate(LISTS)
@@ -129,8 +130,8 @@ else
     NO = NBAS(ISYM)
     do II=1,NO
       do IJ=1,II
-        !! second-order (DPT2) and first-order (DPT2C)
-        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+II+NO*(IJ-1))*Quart
+        !! second-order (DPT2) and first-order (DPT2C, symmetrized as in AddDPTC)
+        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+(DPT2C_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+IJ+NO*(II-1)))*Quart
         if (.not. DO_NAC) then
           !! Add the reference density matrix (inactive)
           if ((II == IJ) .and. (II <= NFRO(ISYM)+NISH(ISYM))) DMAT(1+IDMAT) = DMAT(1+IDMAT)+Two
@@ -201,7 +202,7 @@ call NATORB_CASPT2(DMAT,nDMAT,CMO,nCMO,OCC,nOCC,CNAT,nCMO)
 call mma_deallocate(CMO_Internal)
 nullify(CMO)
 ! Backtransform density matrix to original MO basis before storing
-call TRANSFOCK(TORB,size(TORB),DMAT,NDMAT,-1)
+call TRANSFOCK(TORB,size(TORB,kind=iwp),DMAT,NDMAT,-1)
 call PT2WFN_DENSSTORE(DMAT,NDMAT)
 call mma_deallocate(DMAT)
 if (MODE == 1) then
@@ -276,7 +277,7 @@ if (IPRGLB >= VERBOSE) then
     if (OUTFMT == 'LONG') then
       THRENE = Two**31
       THROCC = -Two**31
-    else if (OUTFMT == 'DEFAULT ') then
+    else if (OUTFMT == 'DEFAULT') then
       THRENE = Five
       THROCC = 5.0e-4_wp
     end if
@@ -300,7 +301,7 @@ if (IPRGLB >= USUAL) then
   Label = 'Mltpl  0'
   call RdOne(iRc,iOpt,Label,iComp,Scr,iSyLbl)
   if (iRc == 0) then
-    lSave = MSTATE(JSTATE) == irlxroot
+    lSave = JSTATE == iRlxRoot
     call Charge(nSym,nBas,bName,CNAT,OCC,Scr,2,FullMlk,lSave)
   end if
   call mma_deallocate(Scr)
@@ -330,7 +331,7 @@ call Prpt()
 !nf
 !------- ESPF analysis
 call DecideOnESPF(Do_ESPF)
-lSave = MSTATE(JSTATE) == irlxroot
+lSave = JSTATE == iRlxRoot
 if (Do_ESPF) call espf_analysis(lSave)
 !nf
 

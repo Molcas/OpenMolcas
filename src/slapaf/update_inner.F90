@@ -32,6 +32,7 @@ subroutine Update_inner(kIter,Beta,Beta_Disp,Step_Trunc,nWndw,mIter,Kriging_Hess
 use Slapaf_Info, only: BMx, Curvilinear, Degen, dqInt, Energy, FindTS, GNrm, GNrm_Threshold, GrdMax, HrmFrq_Show, iInt, iNeg, &
                        iOptC, iOptH, iRow_c, Lambda, Lbl, Mode, nBVec, nDimBC, nFix, nLambda, nStab, qInt, Shift, Smmtrc, StpMax, &
                        TSConstraints, UpMeth
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten, Half
 use Definitions, only: wp, iwp
@@ -58,7 +59,6 @@ real(kind=wp), allocatable :: AMat(:), BM(:,:), BVec(:,:), CInt(:), CInt0(:), d2
                               dEdx(:,:), dRdq(:,:,:), du(:), dx(:,:), dy(:), EMtrx(:,:), Energy_L(:), ErrVec(:,:), Hessian(:,:), &
                               Mult(:), R(:,:), RHS(:), Scr1(:), Scr2(:), T(:,:), Tmp(:), Val(:), Value0(:), Wess(:,:), x(:,:)
 character(len=8), allocatable :: Lbl_Tmp(:)
-real(kind=wp), external :: DDot_
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -72,8 +72,8 @@ real(kind=wp), allocatable :: QC(:,:,:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nQQ = size(qInt,1)
-nsAtom = size(Degen,2)
+nQQ = size(qInt,1,kind=iwp)
+nsAtom = size(Degen,2,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -161,7 +161,7 @@ if (HrmFrq_Show) call GF_on_the_fly(iDo_DipM)
 ! after Kriging microiterations failed to converge
 
 call qpg_darray('TanVec',Found,nRP)
-if (FindTS .and. First_MicroIteration .and. UpMeth(1:3) /= 'RVO') then
+if (FindTS .and. First_MicroIteration .and. (UpMeth(1:3) /= 'RVO')) then
   File1 = 'UDC'
   File2 = 'TSC'
   if (.not. TSConstraints) File2 = ''
@@ -337,10 +337,10 @@ else
 
   Energy_L(:) = Energy(1:kIter)
 
-  if (nQQ+nLambda > size(Lbl)) then
+  if (nQQ+nLambda > size(Lbl,kind=iwp)) then
     call mma_allocate(Lbl_tmp,nQQ+nLambda,Label='Lbl_tmp')
     Lbl_tmp(:) = ''
-    Lbl_tmp(1:size(Lbl)) = Lbl(:)
+    Lbl_tmp(1:size(Lbl,kind=iwp)) = Lbl(:)
     call mma_deallocate(Lbl)
     call mma_allocate(Lbl,nQQ+nLambda,Label='Lbl')
     Lbl(:) = Lbl_tmp(:)
@@ -651,7 +651,5 @@ call mma_Deallocate(AMat)
 #ifdef _WARNING_WORKAROUND_
 if (Smmtrc(1,1)) i = nDimBC
 #endif
-
-return
 
 end subroutine Update_inner

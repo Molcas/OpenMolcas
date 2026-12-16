@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
-!
 ! Thomas Bondo Pedersen, Jan. 2008.
 !
 ! Purpose: check Cholesky decomposition of the (ai|bj) integrals

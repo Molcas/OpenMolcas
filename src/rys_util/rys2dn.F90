@@ -94,6 +94,4 @@ do iOrdOp=1,2
 end do
 #endif
 
-return
-
 end subroutine Rys2DN

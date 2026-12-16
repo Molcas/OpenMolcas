@@ -32,7 +32,7 @@ integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(inout) :: force(natom*3)
 integer(kind=iwp) :: i, j, p
 real(kind=wp) :: pforce
-real(kind=wp), allocatable :: Mass(:), pcoo(:,:), pcoo_m(:,:), force_m(:)
+real(kind=wp), allocatable :: force_m(:), Mass(:), pcoo(:,:), pcoo_m(:,:)
 
 call mma_allocate(force_m,natom*3)
 call mma_allocate(pcoo,POUT,natom*3)
@@ -74,7 +74,5 @@ call mma_deallocate(force_m)
 call mma_deallocate(pcoo)
 call mma_deallocate(pcoo_m)
 call mma_deallocate(Mass)
-
-return
 
 end subroutine project_out_for

@@ -58,6 +58,4 @@ if (iPrint >= 8) then
 end if
 call mma_deallocate(rBdiQ)
 
-return
-
 end subroutine BornMayerBK

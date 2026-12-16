@@ -78,6 +78,4 @@ end do
 call mma_deallocate(CU)
 call mma_deallocate(Mass)
 
-return
-
 end subroutine Get_Mass_All

@@ -39,6 +39,4 @@ do p=1,dime
   pq = pq+p
 end do
 
-return
-
 end subroutine Exp1

@@ -17,13 +17,13 @@ subroutine Integral_ijij( &
 ! if IntOrd_jikl == .true. integral order within symblk: jikl
 !                    else  integral order within symblk: ijkl
 
+use BLAS_wrappers, only: idamax_
 use Definitions, only: wp, iwp
 
 implicit none
 #include "int_wrout_interface.fh"
 integer(kind=iwp) :: iCmp(4), iMax
 integer(kind=iwp), parameter :: inc = 1
-integer(kind=iwp), external :: iDAMax_
 
 #include "macros.fh"
 unused_var(iSOSym)
