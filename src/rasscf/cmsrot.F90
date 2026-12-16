@@ -28,7 +28,6 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(in) :: TUVX(NACPR2)
 integer(kind=iwp) :: iPrLev
-character(len=16) :: VecName
 real(kind=wp), allocatable :: DDG(:,:,:,:), GDMat(:,:,:), Gtuvx(:,:,:,:), RotMat(:,:)
 #include "warnings.h"
 
@@ -46,11 +45,7 @@ if (IPRLEV >= USUAL) then
   write(u6,*)
   write(u6,*) '    CMS INTERMEDIATE-STATE OPTIMIZATION'
 end if
-if (trim(CMSStartMat) == 'XMS') then
-  call ReadMat('ROT_VEC',VecName,RotMat,lroots,lroots,7,16,'N')
-else
-  call ReadMat(trim(CMSStartMat),VecName,RotMat,lroots,lroots,len_trim(CMSStartMat,kind=iwp),16,'N')
-end if
+call InitRotMat(RotMat,lRoots,trim(CMSStartMat),len_trim(CMSStartMat,kind=iwp),'N')
 if (IPRLEV >= USUAL) call CMSHeader(trim(CMSStartMat))
 
 call LoadGtuvx(TUVX,Gtuvx)
