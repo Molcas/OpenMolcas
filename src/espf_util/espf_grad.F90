@@ -207,8 +207,9 @@ call mma_deallocate(Temp)
 
 opnuc = Zero
 ncmp = 1
+! iAddPot = -1: use the variational density (D1aoVar) like the rest of the
+! one-electron gradient in alaska; -2 would use the plain state-specific D1ao
 iAddPot = -1
-iAddPot = -2
 call mma_allocate(D2,nGrdPt,label='D2')
 call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot,0)
 if (iPL >= 4) then
@@ -236,7 +237,7 @@ call mma_deallocate(D2)
 if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
   ncmp = 3
   nOrdOp = 1
-  iAddPot = -2
+  iAddPot = -1
   call mma_allocate(Fld,ncmp,nGrdPt,label='ESPF_Fld')
   call DrvPot(Grid,opnuc,ncmp,Fld,nGrdPt,iAddPot,nOrdOp)
   iQM = 0
@@ -265,7 +266,7 @@ if (DoQCon) then
     ntdg = ntdg+nTri_Elem(nBas(iIrrep))
   end do
   call mma_allocate(D1ao,ntdg,label='D1ao')
-  call Get_dArray_chk('D1ao',D1ao,ntdg)
+  call Get_D1ao_Var(D1ao,ntdg)
 
   ! N_el = Tr(P S), reading the AO overlap matrix from ONEINT
 
