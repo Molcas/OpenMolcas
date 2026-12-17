@@ -11,7 +11,7 @@
 
 subroutine Init_Dynamix()
 
-use Dynamix_globals, only: DT, iPrint, lH5Restart, PIN, POUT, RESTART, TEMP, THERMO, VELO
+use Dynamix_globals, only: DT, iPrint, lH5Restart, lRed, PIN, POUT, RedDyn, RESTART, TEMP, THERMO, VELO
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp
 
@@ -56,6 +56,8 @@ iPrint = 2
 DT = Ten
 RESTART = Zero
 lH5Restart = .false.
+lRed = .false.
+RedDyn(:) = ''
 
 !Etot0 = Zero
 

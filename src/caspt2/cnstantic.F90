@@ -16,15 +16,15 @@ subroutine CnstAntiC(DPT2Canti,UEFF,U0)
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iRoot1, iRoot2, OLagFull
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: ENERGY, NASHT, NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NISH, NORB, NSTATE, NSYM
+use caspt2_module, only: ENERGY, NAES, NASHT, NBAS, NBAST, NBSQT, NCONF, NFRO, NISH, NSTATE, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: DPT2Canti(*)
 real(kind=wp), intent(in) :: UEFF(nState,nState), U0(*)
-integer(kind=iwp) :: i, iMO1, iMO2, iOrb0, iOrb2, iStat, iSym, j, jOrb0, jOrb2, jStat, nOrbI1, nOrbI2
+integer(kind=iwp) :: i, iMO, iOff, iStat, iSym, j, jStat, nBasI
 real(kind=wp) :: Scal
 real(kind=wp), allocatable :: CI1(:), CI2(:), G1(:,:), SGM1(:), SGM2(:), TG1(:,:), WRK1(:), WRK2(:)
 integer(kind=iwp), parameter :: istate = 1
@@ -61,26 +61,17 @@ call mma_deallocate(TG1)
 !! The DPT2Canti computed so far has been doubled
 DPT2Canti(1:nBasT**2) = DPT2Canti(1:nBasT**2)*Half
 
-iMO1 = 1
-iMO2 = 1
+iMO = 1
 do iSym=1,nSym
-  nOrbI1 = nOrb(iSym)
-  nOrbI2 = nBas(iSym)-nDel(iSym)
-  if (nOrbI2 > 0) then
+  nBasI = nBas(iSym)
+  if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
-    do iOrb0=1,nAsh(iSym)
-      !iOrb1 = nIsh(iSym)+iOrb0
-      iOrb2 = nFro(iSym)+nIsh(iSym)+iOrb0
-      do jOrb0=1,nAsh(iSym)
-        !jOrb1 = nIsh(iSym)+jOrb0
-        jOrb2 = nFro(iSym)+nIsh(iSym)+jOrb0
-        DPT2Canti(iMO2+iOrb2-1+nOrbI2*(jOrb2-1)) = DPT2Canti(iMO2+iOrb2-1+nOrbI2*(jOrb2-1))+G1(iOrb0,jOrb0)
-      end do
-    end do
+    iOff = nFro(iSym)+nIsh(iSym)
+    if (nAsh(iSym) > 0) call dgeAcc(One,G1(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N', &
+                                    DPT2Canti(iMO+iOff*(nBasI+1)),nBasI,nAsh(iSym),nAsh(iSym))
   end if
-  iMO1 = iMO1+nOrbI1*nOrbI1
-  iMO2 = iMO2+nOrbI2*nOrbI2
+  iMO = iMO+nBasI*nBasI
 end do
 call mma_deallocate(G1)
 

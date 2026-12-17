@@ -17,8 +17,8 @@ use Index_Functions, only: nTri_Elem
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: CLag, CLagFull, CMOPT2, do_csf, do_nac, DPT2_tot, FIFA, FIFA_all, FIFASA_all, if_equalW, iRoot1, iRoot2, &
                          NDREF, nOLag, OLag, RDMSCF, TORB
-use caspt2_module, only: ENERGY, IFDW, IFRMS, IFXMS, MXCI, NASHT, NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NISH, NROOTS, NSTATE, &
-                         ORBIN, REFENE, ZETA
+use caspt2_module, only: ENERGY, IFDW, IFRMS, IFXMS, MXCI, NASHT, NBAS, NBAST, NBSQT, NCONF, NFRO, NISH, NROOTS, NSTATE, ORBIN, &
+                         REFENE, ZETA
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
@@ -30,7 +30,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: H0(nState,nState), U0(nState,nState), OMGDER(nState,nState)
 real(kind=wp), intent(inout) :: UEFF(nState,nState)
-integer(kind=iwp) :: I, iStat, iState, jAsh, jStat, kStat, nBasI, nCor, nLev, nOrbI
+integer(kind=iwp) :: I, iStat, iState, jAsh, jStat, kStat, nBasI, nCor, nLev
 real(kind=wp) :: EDIFF, EEI, EEJ, EINACT, fact, Scal, TRC, Wgt
 real(kind=wp), allocatable :: CI1(:), CI2(:), DPT2(:), DPT2_AO(:), DRDMSA(:,:), G1(:,:), RDMSA(:,:), SGM1(:), SLag(:,:), TG1(:,:), &
                               Trf(:), WGTU(:,:), WGTUEFF(:,:), WRK1(:), WRK2(:)
@@ -187,17 +187,15 @@ if (IFXMS .or. IFRMS) then
   call mma_deallocate(CI1)
   call SQUARE(WRK1,RDMSA,1,nAshT,nAshT)
 
-  nOrbI = nBas(1)-nDel(1) !! nOrb(1)
   nBasI = nBas(1)
-  !call SQUARE(FIFA,FIFA_all,1,nOrbI,nOrbI)
   !! FIFASA_all is in natural orbital basis
   Trf(1:NBSQT) = Zero
   call CnstTrf(NBSQT,TOrb,Trf)
 
   !! FIFA: natural -> quasi-canonical
   if (IFDW .or. IFRMS) then
-    call DGemm_('T','N',nOrbI,nOrbI,nOrbI,One,Trf,nBasI,FIFASA_all,nOrbI,Zero,WRK1,nOrbI)
-    call DGemm_('N','N',nOrbI,nOrbI,nOrbI,One,WRK1,nOrbI,Trf,nBasI,Zero,FIFASA_all,nOrbI)
+    call DGemm_('T','N',nBasI,nBasI,nBasI,One,Trf,nBasI,FIFASA_all,nBasI,Zero,WRK1,nBasI)
+    call DGemm_('N','N',nBasI,nBasI,nBasI,One,WRK1,nBasI,Trf,nBasI,Zero,FIFASA_all,nBasI)
   end if
   FIFA_all(1:NBSQT) = FIFASA_all(1:NBSQT)
 

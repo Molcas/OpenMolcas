@@ -35,8 +35,8 @@ use caspt2_global, only: do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar
                          nAmp_OLagNS, NCMO, NTAT, NTORB
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iSCF, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, &
-                         nBTri, nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, &
-                         nSMx, nSsh, nSshT, nState, nSym, nTGTU, nTU, nTUV, Zeta
+                         nBTri, nCases, nConf, nDelT, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, &
+                         nOTri, nSMx, nSsh, nSshT, nState, nSym, nTGTU, nTU, nTUV, Zeta
 use SC_NEVPT2, only: SC_Prop
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NAMX
@@ -324,7 +324,7 @@ if (do_grad) then
   if (do_nac) ngrad1 = ngrad1+NBSQT
   if (nFroT /= 0) ngrad1 = ngrad1+nFroT**2
   if (if_SSDM) ngrad1 = ngrad1+nAshT**2
-  if ((nFroT /= 0) .and. IfChol) ngrad1 = ngrad1+nAshT**2
+  if (((nFroT /= 0) .or. (nDelT /= 0)) .and. IfChol) ngrad1 = ngrad1+nAshT**2
 
   ! memory in the whole dens (DMAT, LISTS, DPT, DSUM, VECROT)
   ngrad2_1 = NOTRI+NLSTOT+2*NOSQT+nState
@@ -336,7 +336,7 @@ if (do_grad) then
   if (.not. if_invar) ngrad2 = ngrad2+2*nAshT**2
   ! DIA, DI (until the frozen part)
   ngrad2_2 = 0
-  if ((nFroT /= 0) .or. (.not. if_invaria)) ngrad2_2 = 2*NBSQT
+  if ((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria)) ngrad2_2 = 2*NBSQT
 
   membase = MXLEFT-ngrad1-ngrad2-ngrad2_2-NBOTTOM
 
@@ -450,6 +450,8 @@ if (do_grad) then
     end do
   end do
   ngrad6_1 = MMX+iPARDIV(NG3TOT,NG2)
+  ! BDN_YD (at the end of CLagD)
+  if (HZERO == 'DYALL') ngrad6_1 = max(ngrad6_1,3*iPARDIV(NG3TOT,NG2)/4+NASHT**6+NASHT**5+11*NASHT**4+2*NASHT**2)
   ! CnstCLag (derfg3)
   ngrad6_2 = NCONF+3*iPARDIV(NG3TOT,NG2)/4
   if ((ISCF == 0) .and. (NASHT > 0)) then
@@ -463,7 +465,7 @@ if (do_grad) then
   if (HZERO == 'DYALL') then
     ! DERE4 (inside CLagX)
     N = MXCI+(NASHT+1)*(4*MXCI+3*NASHT**2+nTri_Elem(NASHT**2))
-    ngrad6_3 = 3*NASHT**2+max(N+(N+18)/19+1,NASHT**6+3*NASHT**4+NASHT**2)
+    ngrad6_3 = 3*NASHT**2+N+(N+18)/19+1
     ngrad6 = max(ngrad6,ngrad6_3+ngrad6_4)
   end if
 
@@ -544,14 +546,15 @@ if (do_grad) then
   if (IFCHOL) M = M+nBasT**2+nTri_Elem(nBasT)
   if (IFCHOL .and. IFMSCOUP) M = max(M,NumChT**2)
   ngrad9 = max(1,NumChT**2)+N+max(ngrad9,2*nBasT**2+M)
-  ! Fock transformation of the frozen-inactive density
-  if (IFCHOL .and. ((nFroT /= 0) .or. (.not. if_invaria))) then
+  ! Fock transformation of the frozen-inactive and secondary-deleted density
+  if (IFCHOL .and. ((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria))) then
     nDens = 2
-    if (nFroT /= 0) nDens = 4
+    if ((nFroT /= 0) .or. (nDelT /= 0)) nDens = 4
     M = nBasT**2*(nDens+1)
+    if (nDelT /= 0) nOcc = nBasT
     if ((2+4*nDens)*nOcc < 4*nDens*nBasT) M = nBasT*nOcc*(nDens+2)
     M = 2*nDens*NBSQT+M+nBasT**2+nTri_Elem(nBasT)
-    if (nFroT /= 0) M = M+2*NBSQT
+    if ((nFroT /= 0) .or. (nDelT /= 0)) M = M+2*NBSQT
     ngrad9 = max(ngrad9,M)
   end if
 

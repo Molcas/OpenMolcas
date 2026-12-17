@@ -13,36 +13,28 @@
 
 subroutine OLagFro0(NOSQT,NBSQT,DPT2_ori,DPT2)
 
-use caspt2_module, only: NBAS, NDEL, NFRO, NORB, NSYM
+use caspt2_module, only: NBAS, NFRO, NORB, NSYM
+use Constants, only: One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NOSQT, NBSQT
 real(kind=wp), intent(in) :: DPT2_ori(NOSQT)
 real(kind=wp), intent(inout) :: DPT2(NBSQT)
-integer(kind=iwp) :: iMO1, iMO2, iOrb, iOrb1, iOrb2, iSym, jOrb, jOrb1, jOrb2, nFroI, nOrbI1, nOrbI2
+integer(kind=iwp) :: iMO, iSQ, iSym, nBasI, nFroI, nOrbI
 
-iMO1 = 1
-iMO2 = 1
+iMO = 1
+iSQ = 1
 do iSym=1,nSym
-  nOrbI1 = nOrb(iSym)
-  nOrbI2 = nBas(iSym)-nDel(iSym)
-  if (nOrbI1 > 0) then
+  nOrbI = nOrb(iSym)
+  nBasI = nBas(iSym)
+  if (nOrbI > 0) then
     nFroI = nFro(iSym)
     !! Do for all orbitals
-    do iOrb=1,nOrbI1
-      iOrb1 = iOrb
-      iOrb2 = iOrb+nFroI
-      do jOrb=1,nOrbI1
-        jOrb1 = jOrb
-        jOrb2 = jOrb+nFroI
-        DPT2(iMO2+iOrb2-1+nOrbI2*(jOrb2-1)) = DPT2_ori(iMO1+iOrb1-1+nOrbI1*(jOrb1-1))
-        DPT2(iMO2+jOrb2-1+nOrbI2*(iOrb2-1)) = DPT2_ori(iMO1+jOrb1-1+nOrbI1*(iOrb1-1))
-      end do
-    end do
+    call dgeAcc(One,DPT2_ori(iMO),nOrbI,'N',DPT2(iSQ+nFroI*(nBasI+1)),nBasI,nOrbI,nOrbI)
   end if
-  iMO1 = iMO1+nOrbI1*nOrbI1
-  iMO2 = iMO2+nOrbI2*nOrbI2
+  iMO = iMO+nOrbI*nOrbI
+  iSQ = iSQ+nBasI*nBasI
 end do
 
 end subroutine OLagFro0

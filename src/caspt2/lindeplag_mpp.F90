@@ -20,7 +20,7 @@ subroutine LinDepLag_MPP(lg_BDER,lg_SDER,lg_SDerRHS,lg_SCDer,nAS,nIN,iSym,iCase)
 use Index_Functions, only: iTri, nTri_Elem
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 #ifdef _SCALAPACK_
-use scalapack_mod, only: GA_PDSYEVX_
+use scalapack_mod, only: GA_PDSYEVD_
 #endif
 use caspt2_global, only: idBoriMat, LUSBT, LUSTD
 use caspt2_module, only: HZERO, IFDORTHO, IFMSCOUP, MAXIT, THRSHN
@@ -85,7 +85,7 @@ call mma_allocate(EIG,NAS,Label='EIG')
 EIG(:) = Zero
 #ifdef _SCALAPACK_
 call PSBMAT_GETMEM('VMAT',lg_Vec,NAS)
-call GA_PDSYEVX_(lg_S,lg_Vec,EIG,0)
+call GA_PDSYEVD_(lg_S,lg_Vec,EIG,0)
 bSTAT = GA_Destroy(lg_S)
 #else
 ! here for the non-ScaLAPACK version: copy matrix to master process,

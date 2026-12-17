@@ -20,8 +20,7 @@
 subroutine CnstTrf(nTrf,Trf0,Trf)
 
 use caspt2_global, only: TraFro
-use Orbital_Spaces, only: NASH
-use caspt2_module, only: IfChol, NBAS, NDEL, NFRO, NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
+use caspt2_module, only: IfChol, NBAS, NFRO, NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -29,110 +28,34 @@ implicit none
 integer(kind=iwp), intent(in) :: nTrf
 real(kind=wp), intent(in) :: Trf0(nTrf)
 real(kind=wp), intent(inout) :: Trf(nTrf)
-integer(kind=iwp) :: I, iAsh, iIsh, IJ, ipTrfL, iSQ, iSsh, iSym, iTOrb, J, jAsh, jIsh, jSsh, nAshI, nBasI, nCor, nDelI, nFroI, &
-                     nIshI, NR1, NR2, NR3, nSshI, nVir
+integer(kind=iwp) :: I, iBlk, iOff, iSQ, iSym, iTOrb, nBasI, nBlk(5), nFroI
 
 iSQ = 0
-iTOrb = 1 ! LTOrb
-ipTrfL = 0
+iTOrb = 1
 do iSym=1,nSym
   nBasI = nBas(iSym)
   nFroI = nFro(iSym)
-  nIshI = nIsh(iSym)
-  nAshI = nAsh(iSym)
-  nSshI = nSsh(iSym)
-  nDelI = nDel(iSym)
-  NR1 = nRAS1(iSym)
-  NR2 = nRAS2(iSym)
-  NR3 = nRAS3(iSym)
-  nCor = nFroI+nIshI
-  nVir = nSshI+nDelI
-  ipTrfL = ipTrfL+iSQ
-  !! frozen + inactive
-  !do iIsh=1,nFroI+nIshI
-  !  Trf(ipTrfL+iIsh+nBasI*(iIsh-1)) = One
-  !end do
   !! frozen
   if (IfChol) then
-    do J=1,nFroI
-      Trf(ipTrfL+nBasI*(J-1)+1:ipTrfL+nBasI*(J-1)+nFroI) = TraFro(nFroI*(J-1)+1:nFroI*J)
-    end do
+    if (nFroI > 0) call dgeAcc(One,TraFro,nFroI,'N',Trf(iSQ+1),nBasI,nFroI,nFroI)
   else
-    do iIsh=1,nFroI
-      Trf(ipTrfL+iIsh+nBasI*(iIsh-1)) = One
+    do I=1,nFroI
+      Trf(iSQ+I+nBasI*(I-1)) = One
     end do
   end if
-  !! inactive
-  do I=1,nIshI
-    iIsh = nFroI+I
-    do J=1,nIshI
-      jIsh = nFroI+J
-      IJ = I-1+nIshI*(J-1)
-      Trf(ipTrfL+iIsh+nBasI*(jIsh-1)) = Trf0(iTOrb+IJ)
-    end do
+  !! inactive, RAS1, RAS2, RAS3, and secondary, in the same order in Trf0 and along the diagonal of Trf
+  nBlk(:) = [nIsh(iSym),nRAS1(iSym),nRAS2(iSym),nRAS3(iSym),nSsh(iSym)]
+  iOff = nFroI
+  do iBlk=1,5
+    if (nBlk(iBlk) > 0) call dgeAcc(One,Trf0(iTOrb),nBlk(iBlk),'N',Trf(iSQ+iOff+1+nBasI*iOff),nBasI,nBlk(iBlk),nBlk(iBlk))
+    iOff = iOff+nBlk(iBlk)
+    iTOrb = iTOrb+nBlk(iBlk)**2
   end do
-  iTOrb = iTOrb+nIshI*nIshI
-  !! RAS1 space
-  do I=1,NR1
-    iAsh = nCor+I
-    do J=1,NR1
-      jAsh = nCor+J
-      IJ = I-1+NR1*(J-1)
-      Trf(ipTrfL+iAsh+nBasI*(jAsh-1)) = Trf0(iTOrb+IJ)
-    end do
+  !! deleted
+  do I=iOff+1,nBasI
+    Trf(iSQ+I+nBasI*(I-1)) = One
   end do
-  iTOrb = iTOrb+NR1*NR1
-  !! RAS2 space
-  do I=1,NR2
-    iAsh = nCor+NR1+I
-    do J=1,NR2
-      jAsh = nCor+NR1+J
-      IJ = I-1+NR2*(J-1)
-      Trf(ipTrfL+iAsh+nBasI*(jAsh-1)) = Trf0(iTOrb+IJ)
-    end do
-  end do
-  iTOrb = iTOrb+NR2*NR2
-  !! RAS3 space
-  do I=1,NR3
-    iAsh = nCor+NR1+NR2+I
-    do J=1,NR3
-      jAsh = nCor+NR1+NR2+J
-      IJ = I-1+NR3*(J-1)
-      Trf(ipTrfL+iAsh+nBasI*(jAsh-1)) = Trf0(iTOrb+IJ)
-    end do
-  end do
-  iTOrb = iTOrb+NR3*NR3
-  !call sqprt(trf,12)
-  !! Active
-  !do iAsh0=1,nAshI
-  !  iAsh = nCor+iAsh0
-  !  do jAsh0=1,nAshI
-  !    jAsh = nCor+jAsh0
-  !    Work(ipTrfL+iAsh-1+nBasI*(jAsh-1)) = Work(iTOrb+nIshI*nIshI+iAsh0-1+nAshI*(jAsh0-1))
-  !    Trf(ipTrfL+iAsh+nBasI*(jAsh-1)) = Trf0(iTOrb+iAsh0-1+nAshI*(jAsh0-1))
-  !  end do
-  !end do
-  !call sqprt(trf,12)
-  !! virtual + deleted (deleted is not needed, though)
-  !do iSsh=nOcc+1,nOcc+nVir
-  !  Trf(ipTrfL+iSsh+nBasI*(iSsh-1)) = One
-  !end do
-  do I=1,nVir
-    iSsh = nCor+nAshI+I
-    do J=1,nVir
-      jSsh = nCor+nAshI+J
-      IJ = I-1+nVir*(J-1)
-      Trf(ipTrfL+iSsh+nBasI*(jSsh-1)) = Trf0(iTOrb+IJ)
-    end do
-  end do
-  iTOrb = iTOrb+nSshI*nSshI
-  !call sqprt(trf,12)
   iSQ = iSQ+nBasI*nBasI
-
-  !n123 = nAshI*nAshI !! just for CAS at present
-  !iTOrb = iTOrb+n123+nSshI*nSshI
-  !write(u6,*) 'transformation matrix'
-  !call sqprt(trf,nbasi)
 end do
 
 end subroutine CnstTrf

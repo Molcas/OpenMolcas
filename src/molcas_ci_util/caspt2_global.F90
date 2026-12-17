@@ -75,7 +75,8 @@ integer(kind=iwp) :: CompressMPS = 0, idBoriMat(8,13) = 0, IDSAVGRD = 0, idSCMat
                      LuGAMMA = 0, LUGRAD = 0, LUH0T(4), LUHLF1, LUHLF2, LUHLF3, LUINTM, LUONEM, LuPT2 = 0, LURHS(10), LUSBT, &
                      LUSOLV, LuSTD = 0, nAmp_OLagNS = 0, nbuf1_grad = 0, nCLag = 0, NCMO = 0, NDREF = 0, nOLag = 0, NPREF = 0, &
                      nStpGrd = 1, nTasks_grad = 0, NTAT = 0, NTORB = 0, nWLag = 0, sigma_p_exponent = 2
-real(kind=wp) :: cmpThr, cntThr, dnmThr, EMP2, imag_shift = Zero, ipea_shift = Zero, real_shift = Zero, sigma_p_epsilon = Zero
+real(kind=wp) :: cmpThr, cntThr, dnmThr, EMP2 = Zero, imag_shift = Zero, ipea_shift = Zero, real_shift = Zero, &
+                 sigma_p_epsilon = Zero
 logical(kind=iwp) :: do_csf = .false., do_grad = .false., do_lindep = .false., do_nac = .false., if_equalW = .true., &
                      if_FroSCF = .false., if_invar = .true., if_invaria = .true., if_SSDM = .false.
 integer(kind=iwp), allocatable :: IDCIEX(:), IDSCT(:), IDTCEX(:), IDXB(:), iTasks_grad(:), LISTS(:)
