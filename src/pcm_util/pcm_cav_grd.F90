@@ -11,7 +11,7 @@
 
 subroutine PCM_Cav_grd(Grad,nGrad)
 
-use PCM_arrays, only: dCntr, dPnt, dRad, dTes, PCM_N, PCM_SQ, PCMiSph, PCMSph, PCMTess
+use PCM_arrays, only: dCntr, dPnt, dRad, dTes, PCM_SQ, PCMiSph, PCMSph, PCMTess
 use PCM_alaska, only: lSA, PCM_SQ_ind
 use rctfld_module, only: Conductor, Eps, iSLPar, nS, nTS
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -34,9 +34,9 @@ call Get_nAtoms_All(MaxAto)
 call mma_allocate(PCMGrd,3,MaxAto,label='PCMGrd')
 LcNAtm = ISlPar(42)
 if (lSA) then
-  call GeoDer(LcNAtm,Conductor,nTs,nS,Eps,PCMSph,PCMiSph,PCM_N,PCMTess,PCM_SQ,PCM_SQ_ind,DerDM,PCMGrd,dTes,dPnt,dRad,dCntr)
+  call GeoDer(LcNAtm,Conductor,nTs,nS,Eps,PCMSph,PCMiSph,PCMTess,PCM_SQ,PCM_SQ_ind,DerDM,PCMGrd,dTes,dPnt,dRad,dCntr)
 else
-  call GeoDer(LcNAtm,Conductor,nTs,nS,Eps,PCMSph,PCMiSph,PCM_N,PCMTess,PCM_SQ,PCM_SQ,DerDM,PCMGrd,dTes,dPnt,dRad,dCntr)
+  call GeoDer(LcNAtm,Conductor,nTs,nS,Eps,PCMSph,PCMiSph,PCMTess,PCM_SQ,PCM_SQ,DerDM,PCMGrd,dTes,dPnt,dRad,dCntr)
 end if
 !call RecPrt('PCM_Cav_Grd','(5G20.10)',PCMGrd,3,MaxAto)
 call GrdTr_Alaska(PCMGrd,MaxAto,Grad,nGrad)
