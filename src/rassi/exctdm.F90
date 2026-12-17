@@ -21,7 +21,7 @@ use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Exc_IO, only: Exc_PutR, ExcCMO, ExcG, ExcM, ExcShell
-use Exc_Orb, only: Exc_Orb_AO, Exc_Orb_Pair
+use Exc_Orb, only: Exc_Orb_Pair
 use frenkel_global_vars, only: doexch, doK, eNucB, labb, nbas_totA, nbas_totAB, nbas_totB, p1ex, VNucB
 use Cntrl, only: IFSO, MLTPLT, NJOB, NSTATE
 use rassi_data, only: CHFRACMEM, NASHT, NBASF, NCMO, NISHT, NTDMAB, NTDMZZ
@@ -373,8 +373,8 @@ if (p1ex .or. doK) then
   end if
   call NameRun('#Pop')    ! switch back to old RUNFILE
 
-  if ((NJOB > 1) .or. Exc_Orb_AO()) then
-    ! several JobIphs: common orbitals of all of them (or the check in the AO basis)
+  if (NJOB > 1) then
+    ! several JobIphs: common orbitals of all of them
     call Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
   else
     ! CMOs of this monomer in the dimer basis (A block first, then B)

@@ -25,11 +25,6 @@ module Exc_Orb
 ! U_i and U_j are written as item ExcTra; calc_sapt transforms the densities with
 ! them: D(X) = U_i*D*U_j^T. No approximation is made.
 ! With one JobIph, none of this is needed and the item ExcTra is not written.
-!
-! Check of the transformation (MOLCAS_EXC_AOCHECK=YES, also with one JobIph): X are
-! the basis functions themselves (X = 1, U_i = C_i). All terms of P1EX/KCOUL are then
-! computed with the densities (1- and 2-TDMs) and integrals in the basis of the
-! atomic orbitals, and they must not change.
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: nIrrep
@@ -43,13 +38,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-! AOMode: check in the AO basis (MOLCAS_EXC_AOCHECK): -1 not read yet, 0 no, 1 yes
-! nCom:   number of common orbitals X
-! SX:     S*X (basis functions of the monomer, nCom)
-integer(kind=iwp) :: AOMode = -1, nCom = 0
+! nCom: number of common orbitals X
+! SX:   S*X (basis functions of the monomer, nCom)
+integer(kind=iwp) :: nCom = 0
 real(kind=wp), allocatable :: SX(:,:)
 
-public :: Desym_Occ, Exc_Orb_AO, Exc_Orb_Free, Exc_Orb_Pair
+public :: Desym_Occ, Exc_Orb_Free, Exc_Orb_Pair
 
 contains
 
@@ -77,22 +71,6 @@ subroutine Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
   call mma_deallocate(U)
 
 end subroutine Exc_Orb_Pair
-
-function Exc_Orb_AO()
-! check of the transformation in the basis of the atomic orbitals (MOLCAS_EXC_AOCHECK=YES)
-
-  logical(kind=iwp) :: Exc_Orb_AO
-  character(len=16) :: Env
-
-  if (AOMode < 0) then
-    call get_environment_variable('MOLCAS_EXC_AOCHECK',Env)
-    call UpCase(Env)
-    AOMode = 0
-    if (Env == 'YES') AOMode = 1
-  end if
-  Exc_Orb_AO = AOMode == 1
-
-end function Exc_Orb_AO
 
 subroutine Exc_Orb_Free()
 
@@ -181,7 +159,6 @@ subroutine Common_Orbitals()
   end if
   nOcc = sum(NOSH(1:nIrrep))
   nXmax = min(nB,NJOB*nOcc)
-  if (Exc_Orb_AO()) nXmax = nB
 
   ! overlap of the basis functions (SEWARD keyword EXOE, first dimer run)
   n = nTri_Elem(nbas_totAB(1))
@@ -229,9 +206,6 @@ subroutine Common_Orbitals()
       call Abend()
     end if
 
-    ! check in the basis of the atomic orbitals: X = 1
-    if (Exc_Orb_AO()) cycle
-
     ! project out the orbitals found so far
     do iPass=1,2
       if (nX > 0) call Project(C,nOcc)
@@ -261,25 +235,11 @@ subroutine Common_Orbitals()
                                               ', largest part of an orbital outside the previous JobIphs: ',Diff
   end do
   nCom = nX
-  if (Exc_Orb_AO()) then
-    nCom = nB
-    do iPnt=1,nB
-      X(iPnt,iPnt) = One
-    end do
-    write(u6,'(1X,A,I0,A)') 'Exc_Orb: check with MOLCAS_EXC_AOCHECK, P1EX/KCOUL in the basis of the ',nB, &
-                            ' atomic orbitals of this monomer'
-  else
-    write(u6,'(1X,A,I0,A,I0,A,I0,A)') 'Exc_Orb: ',NJOB,' JobIphs with ',nOcc,' occupied orbitals each, ',nCom, &
-                                      ' common orbitals for P1EX/KCOUL'
-  end if
+  write(u6,'(1X,A,I0,A,I0,A,I0,A)') 'Exc_Orb: ',NJOB,' JobIphs with ',nOcc,' occupied orbitals each, ',nCom, &
+                                    ' common orbitals for P1EX/KCOUL'
 
   call mma_allocate(SX,nB,nCom,Label='SX')
-  if (Exc_Orb_AO()) then
-    ! U_i = C_i: the densities become contravariant AO densities
-    SX(:,:) = X(:,1:nCom)
-  else
-    call dgemm_('N','N',nB,nCom,nB,One,S,nB,X,nB,Zero,SX,nB)
-  end if
+  call dgemm_('N','N',nB,nCom,nB,One,S,nB,X,nB,Zero,SX,nB)
 
   ! in the dimer basis, stored row by row (as in exctdm)
   call mma_allocate(CMO_com,nbas_totAB(1),nbas_totAB(1),Label='CMO_com')

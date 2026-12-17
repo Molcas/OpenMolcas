@@ -22,7 +22,7 @@ use Symmetry_Info, only: nIrrep
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Exc_Desym_Mod, only: exc_desym
 use Exc_IO, only: Exc_PutR, ExcCMO, ExcG, ExcM, ExcShell
-use Exc_Orb, only: Desym_Occ, Exc_Orb_AO, Exc_Orb_Pair
+use Exc_Orb, only: Desym_Occ, Exc_Orb_Pair
 use frenkel_global_vars, only: doexch, doK, eNucB, labb, nbas_A, nbas_B, nbas_totA, nbas_totAB, nbas_totB, p1ex, VNucB
 use RASSI_aux, only: IPGLOB
 use Cntrl, only: LSYM1, LSYM2, MLTPLT, NJOB, NSTATE
@@ -442,8 +442,8 @@ end if
 ! for P1EX and KCOUL: the CMOs in the dimer basis (A block first, then B), to read
 ! them later in exc_cho_trdens and prep_sapt. They are written in column major order
 ! for the routines used later (cho_x_getvtra)
-if ((p1ex .or. doK) .and. ((NJOB > 1) .or. Exc_Orb_AO())) then
-  ! several JobIphs: common orbitals of all of them (or the check in the AO basis)
+if ((p1ex .or. doK) .and. (NJOB > 1)) then
+  ! several JobIphs: common orbitals of all of them
   call Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
 else if (p1ex .or. doK) then
   call mma_allocate(CMO_f,NBSQ)

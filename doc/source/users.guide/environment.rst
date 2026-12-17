@@ -413,22 +413,6 @@ The complete list of |molcas|-related environment variables:
               </HELP>
               </KEYWORD>
 
-:variable:`MOLCAS_EXC_AOCHECK`
-  Check of the excitonic couplings of :program:`RASSI` with :kword:`P1EX` or :kword:`KCOUL`.
-  If set to ``YES`` in the RASSI runs of both monomers, all exchange and overlap terms are
-  computed with the transition densities and integrals in the basis of the atomic orbitals
-  instead of the orbitals of the monomers. The results must not change. Expensive; for
-  small test cases only.
-
-  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_EXC_AOCHECK" APPEAR="Exciton AO check" KIND="CHOICE" LIST="----,YES" LEVEL="ADVANCED">
-              %%Keyword: MOLCAS_EXC_AOCHECK <advanced>
-              <HELP>
-              Check of the excitonic couplings of RASSI (P1EX, KCOUL): with YES in the RASSI
-              runs of both monomers, the exchange and overlap terms are computed in the basis
-              of the atomic orbitals. The results must not change. For small test cases only.
-              </HELP>
-              </KEYWORD>
-
 :variable:`MOLCAS_FIM`
   Activates the Files In Memory I/O layer. See :numref:`MT:sec:fim` for more details.
   *Note that this setting is available only in* |molcas| *compiled without Global
