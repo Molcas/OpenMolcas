@@ -14,7 +14,7 @@
 !               2023,2026, Andy Kaiser                                 *
 !***********************************************************************
 
-module desymmetrize_mod_exc
+module Exc_Desym_Mod
 
 use Definitions, only: wp, iwp, u6
 
@@ -54,14 +54,14 @@ subroutine exc_desym(CMO,AO)
 
   real(kind=wp), intent(inout) :: CMO(:)
   real(kind=wp), intent(out) :: AO(:,:)
-  integer(kind=iwp) :: i, iAtom, iB, ic, iCntr, iCnttp, icontr, iDeg, iIrrep, ii, ik, ipc, iShell, j, k, kk, l, mdc, nAtom, nB, &
+  integer(kind=iwp) :: i, iAtom, iB, ic, iCntr, iCnttp, icontr, iDeg, ii, iIrrep, ik, ipc, iShell, j, k, kk, l, mdc, nAtom, nB, &
                        nBasisi, nDeg
   logical(kind=iwp) :: exists, found
   integer(kind=iwp), allocatable :: Cent(:), Center(:), iBas_Lab(:), nCent(:), Phase(:)
   real(kind=wp), allocatable :: CMO2(:), Coor(:,:), Znuc(:)
-  character(len=LenIn), allocatable :: AtomLabel(:)
-  character(len=LenIn+8), allocatable :: Label(:)
   character(len=LenIn+9), allocatable :: gtolabel(:)
+  character(len=LenIn+8), allocatable :: Label(:)
+  character(len=LenIn), allocatable :: AtomLabel(:)
   character(len=*), parameter :: baslab_0(1) = ['01s     '], &
                                  baslab_1(3) = ['02px    ','02py    ','02pz    '], &
                                  baslab_2(5) = ['03d02-  ','03d01-  ','03d00   ','03d01+  ','03d02+  '], &
@@ -129,7 +129,7 @@ subroutine exc_desym(CMO,AO)
 
             select case (l)
               case (0)
-                do i=1,size(baslab_0)
+                do i=1,size(baslab_0,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_0(i)//number(icontr)
@@ -137,7 +137,7 @@ subroutine exc_desym(CMO,AO)
                   end do
                 end do
               case (1)
-                do i=1,size(baslab_1)
+                do i=1,size(baslab_1,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_1(i)//number(icontr)
@@ -145,7 +145,7 @@ subroutine exc_desym(CMO,AO)
                   end do
                 end do
               case (2)
-                do i=1,size(baslab_2)
+                do i=1,size(baslab_2,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_2(i)//number(icontr)
@@ -153,7 +153,7 @@ subroutine exc_desym(CMO,AO)
                   end do
                 end do
               case (3)
-                do i=1,size(baslab_3)
+                do i=1,size(baslab_3,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_3(i)//number(icontr)
@@ -161,7 +161,7 @@ subroutine exc_desym(CMO,AO)
                   end do
                 end do
               case (4)
-                do i=1,size(baslab_4)
+                do i=1,size(baslab_4,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_4(i)//number(icontr)
@@ -169,7 +169,7 @@ subroutine exc_desym(CMO,AO)
                   end do
                 end do
               case (5)
-                do i=1,size(baslab_5)
+                do i=1,size(baslab_5,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_5(i)//number(icontr)
@@ -208,7 +208,7 @@ subroutine exc_desym(CMO,AO)
   Cent(:) = 0
   call SOout(Label,Cent,Phase)
   do i=1,nB
-    nCent(i) = count(Cent(8*(i-1)+1:8*i) /= 0)
+    nCent(i) = count(Cent(8*(i-1)+1:8*i) /= 0,kind=iwp)
   end do
 
   ! Back transformation:
@@ -268,4 +268,4 @@ subroutine exc_desym(CMO,AO)
 
 end subroutine exc_desym
 
-end module desymmetrize_mod_exc
+end module Exc_Desym_Mod

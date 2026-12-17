@@ -25,7 +25,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: PROP(NSTATE,NSTATE,NPROP), ENERGY(NSTATE)
-integer(kind=iwp) :: iCmp, iProp, iPrD(3)
+integer(kind=iwp) :: iCmp, iPrD(3), iProp
 real(kind=wp), allocatable :: Dip(:,:,:)
 
 call Exc_PutR(ExcEner,0,0,ENERGY,NSTATE)

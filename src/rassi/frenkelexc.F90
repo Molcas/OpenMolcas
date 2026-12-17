@@ -31,6 +31,7 @@ subroutine frenkelexc(Frenkeltri,dim,nst1,nst2,ovlp,H0_arr,M_arr,tag)
 !              P = 0 and Sigma2 = 0 (no normalisation and no Lowdin term)
 !              (results stored as E_FRENKEL_K and FRENKEL_OSCSTR_K)
 
+use Index_Functions, only: nTri_Elem
 use Exc_IO, only: Exc_GetR, Exc_Len, ExcDip, ExcEner
 use frenkel_global_vars, only: excl, iTyp, jTyp, nestla, nestlb, SizeCons, valst
 use BLAS_wrappers, only: dgemm_
@@ -41,35 +42,30 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: dim, nst1, nst2
+real(kind=wp), intent(inout) :: Frenkeltri(nTri_Elem(dim)), ovlp(nTri_Elem(dim)), H0_arr(nTri_Elem(dim))
+real(kind=wp), intent(in) :: M_arr(nTri_Elem(dim))
 character(len=*), intent(in) :: tag
-real(kind=wp), intent(inout) :: Frenkeltri(dim*(dim+1)/2), ovlp(dim*(dim+1)/2), H0_arr(dim*(dim+1)/2)
-real(kind=wp), intent(in) :: M_arr(dim*(dim+1)/2)
-integer(kind=iwp) :: a, b, I, info, iPL, J, K, L, lwork, ntrans, run, tri
-real(kind=wp) :: DIPNORM, GS
-real(kind=wp), allocatable :: Frenkelquad(:,:), Frenkelsq(:), H0_mtx(:,:), ovlp_mtx(:,:)
-! normalisation of H by subtraction (see below)
-integer(kind=iwp) :: ij
-real(kind=wp), allocatable :: H0el(:), Pdiag(:)
-! normalisation terms for the analysis output (packed, hartree) and diagonal parts
-real(kind=wp) :: corr1
-real(kind=wp), allocatable :: corrN(:), H0d(:), tmpm(:,:)
-! Lowdin term -(Sigma2*M + M*Sigma2), M = elstat + K (hartree)
-real(kind=wp), allocatable :: corrL(:,:), Mmat(:,:), Sig2(:,:)
+! ij, H0el, Pdiag:  normalisation of H by subtraction (see below)
+! corr1, corrN, H0d, tmpm: normalisation terms for the analysis output (packed, hartree) and diagonal parts
+! corrL, Mmat, Sig2: Lowdin term -(Sigma2*M + M*Sigma2), M = elstat + K (hartree)
 ! keyword SIZE (SizeCons): couplings, normalisation term and Sigma2 between the
 ! ground state |11> and the excited states are set to zero (size consistency)
 ! withS: .true. for P1EX (overlap, normalisation and Lowdin analysis printed),
 ! .false. for KCOUL (S = 1)
+integer(kind=iwp) :: a, b, I, ij, info, iPL, J, K, L, lwork, ntrans, run, tri
+real(kind=wp) :: corr1, DIPNORM, GS
 logical(kind=iwp) :: withS
-real(kind=wp), allocatable :: Dip1(:,:,:), Dip2(:,:,:), DipFrintermx(:,:), &
-                              DipFrintermx2(:,:), DipFrintermy(:,:), DipFrintermy2(:,:), DipFrintermz(:,:), &
-                              DipFrintermz2(:,:), DipFrx(:,:), DipFry(:,:), DipFrz(:,:), E_FRENKEL(:), EDIFF(:), EigEn(:), &
-                              EigEnHa(:), eigval(:), OSCSTR(:), Rassi1(:), Rassi2(:), work1(:)
+real(kind=wp), allocatable :: corrL(:,:), corrN(:), Dip1(:,:,:), Dip2(:,:,:), DipFrintermx(:,:), DipFrintermx2(:,:), &
+                              DipFrintermy(:,:), DipFrintermy2(:,:), DipFrintermz(:,:), DipFrintermz2(:,:), DipFrx(:,:), &
+                              DipFry(:,:), DipFrz(:,:), E_FRENKEL(:), EDIFF(:), EigEn(:), EigEnHa(:), eigval(:), Frenkelquad(:,:), &
+                              Frenkelsq(:), H0_mtx(:,:), H0d(:), H0el(:), Mmat(:,:), OSCSTR(:), ovlp_mtx(:,:), Pdiag(:), &
+                              Rassi1(:), Rassi2(:), Sig2(:,:), tmpm(:,:), work1(:)
 character(len=8), allocatable :: Hamelembra(:), Hamelemket(:)
 integer(kind=iwp), external :: iPrintLevel
 #ifdef _DEBUGPRINT_
-logical(kind=iwp) :: debug_rassi_code = .true.
+logical(kind=iwp), parameter :: debug_rassi_code = .true.
 #else
-logical(kind=iwp) :: debug_rassi_code = .false.
+logical(kind=iwp), parameter :: debug_rassi_code = .false.
 #endif
 
 2 format(5X,(1x,I4,3x,I4,3x,F18.8,3x,F18.8,3x,F18.8,3x,F18.8,3x,F18.8,3x,F18.8))
@@ -77,7 +73,7 @@ logical(kind=iwp) :: debug_rassi_code = .false.
 443 format(3x,I4,3x,I4,3x,F18.8,3x,F18.8,3x,F18.8)
 551 format(5X,A,4x,A,10x,A,20x,A,20x,A)
 
-withS = (len_trim(tag) == 0)
+withS = (len_trim(tag,kind=iwp) == 0)
 write(u6,*)
 if (withS) then
   write(u6,*) '***** Frenkel exciton Hamiltonian: Lowdin-transformed H up to O(S^2) (P1EX) *****'
@@ -93,7 +89,7 @@ else
   write(u6,'(1X,A)') '(S = 1: no normalisation term, no Lowdin term)'
 end if
 write(u6,*)
-call GETPRINTLEVEL
+call GETPRINTLEVEL()
 iPL = iPrintLevel(-1)
 
 call mma_allocate(Frenkelsq,dim*dim)
@@ -106,9 +102,7 @@ call mma_allocate(E_FRENKEL,dim)
 ! read in rassi energies of both monomers to add them
 ! to the diagonal elements
 !=======================================================================
-if (debug_rassi_code) then
-  write(u6,*) 'iTyp=',iTyp,'jTyp=',jTyp
-end if
+if (debug_rassi_code) write(u6,*) 'iTyp=',iTyp,'jTyp=',jTyp
 
 if (iTyp < jTyp) then
   write(u6,*) 'Monomer B was calculated first.'
@@ -135,7 +129,7 @@ do i=1,nst2
 end do
 
 ! H0 without the monomer energies (= elstat), needed for the normalisation term
-call mma_allocate(H0el,dim*(dim+1)/2,Label='H0el')
+call mma_allocate(H0el,nTri_Elem(dim),Label='H0el')
 H0el(:) = H0_arr(:)
 
 tri = 0
@@ -150,8 +144,8 @@ do a=1,nst1
       end if
     end if
     tri = tri+1
-    Frenkeltri((tri*(tri+1))/2) = Frenkeltri((tri*(tri+1))/2)+Rassi1(a)+Rassi2(b)
-    H0_arr((tri*(tri+1))/2) = H0_arr((tri*(tri+1))/2)+Rassi1(a)+Rassi2(b)
+    Frenkeltri(nTri_Elem(tri)) = Frenkeltri(nTri_Elem(tri))+Rassi1(a)+Rassi2(b)
+    H0_arr(nTri_Elem(tri)) = H0_arr(nTri_Elem(tri))+Rassi1(a)+Rassi2(b)
     if (debug_rassi_code) then
       write(u6,*) 'tri counter',tri
       write(u6,*) 'add energies 1 and 2',Rassi1(a),Rassi2(b)
@@ -170,7 +164,7 @@ end do
 !=======================================================================
 call mma_allocate(Pdiag,dim,Label='Pdiag')
 do i=1,dim
-  Pdiag(i) = (ovlp((i*(i+1))/2)-One)/Two
+  Pdiag(i) = (ovlp(nTri_Elem(i))-One)/Two
 end do
 if (withS) then
   write(u6,*) 'P_II = <Psi_I|P|Psi_I> = (S_II-1)/2 of the basis states:'
@@ -179,12 +173,12 @@ if (withS) then
   end do
 end if
 
-call mma_allocate(corrN,dim*(dim+1)/2,Label='corrN')
+call mma_allocate(corrN,nTri_Elem(dim),Label='corrN')
 corrN(:) = Zero
 do i=1,dim
   do j=1,i
     if (SizeCons .and. (j == 1) .and. (i > 1)) cycle
-    ij = (i*(i-1))/2+j
+    ij = nTri_Elem(i-1)+j
     corr1 = -(Pdiag(i)+Pdiag(j))*H0el(ij)
     Frenkeltri(ij) = Frenkeltri(ij)+corr1
     corrN(ij) = corr1
@@ -193,7 +187,7 @@ end do
 ! diagonal part for the analysis output: elstat_II
 call mma_allocate(H0d,dim,Label='H0d')
 do i=1,dim
-  H0d(i) = H0el((i*(i+1))/2)
+  H0d(i) = H0el(nTri_Elem(i))
 end do
 call mma_deallocate(H0el)
 
@@ -212,7 +206,7 @@ Sig2(:,:) = Zero
 do i=2,dim
   do j=1,i-1
     if (SizeCons .and. (j == 1)) cycle
-    Sig2(i,j) = ovlp((i*(i-1))/2+j)/Two
+    Sig2(i,j) = ovlp(nTri_Elem(i-1)+j)/Two
     Sig2(j,i) = Sig2(i,j)
   end do
 end do
@@ -225,7 +219,7 @@ do i=1,dim
 end do
 do i=1,dim
   do j=1,i
-    ij = (i*(i-1))/2+j
+    ij = nTri_Elem(i-1)+j
     Frenkeltri(ij) = Frenkeltri(ij)+corrL(i,j)
   end do
 end do
@@ -235,7 +229,7 @@ call mma_deallocate(tmpm)
 ! subtract gs energy (after the normalisation and the Lowdin term, before the diagonalisation)
 gs = Frenkeltri(1)
 do i=1,dim
-  Frenkeltri((i*(i+1))/2) = Frenkeltri((i*(i+1))/2)-gs
+  Frenkeltri(nTri_Elem(i)) = Frenkeltri(nTri_Elem(i))-gs
 end do
 
 ! convert to eV
@@ -312,7 +306,7 @@ if (withS) then
   write(u6,*) 'Normalisation term on the diagonal, -2*P_I*elstat_II:'
   write(u6,'(1X,A8,1X,A16,1X,A18,1X,A22)') 'state','P_I','elstat_II [Eh]','-2P_I*elstat [eV]'
   do i=1,dim
-    write(u6,'(1X,A8,1X,ES16.8,1X,ES18.8,1X,ES22.10)') Hamelembra(i),Pdiag(i),H0d(i),corrN((i*(i+1))/2)*auToEV
+    write(u6,'(1X,A8,1X,ES16.8,1X,ES18.8,1X,ES22.10)') Hamelembra(i),Pdiag(i),H0d(i),corrN(nTri_Elem(i))*auToEV
   end do
 
   call mma_allocate(tmpm,dim,dim,Label='tmpm')
@@ -624,7 +618,7 @@ do i=1,dim
   end do
 end do
 
-call Add_Info('FRENKEL_OSCSTR'//trim(tag),OSCSTR,dim*(dim-1)/2,6)
+call Add_Info('FRENKEL_OSCSTR'//trim(tag),OSCSTR,nTri_Elem(dim-1),6)
 
 if (iPL >= 3) then
   run = 0

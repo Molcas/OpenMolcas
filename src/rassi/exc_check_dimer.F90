@@ -32,7 +32,7 @@ subroutine Exc_Check_Dimer(DimerRun)
 
 use frenkel_global_vars, only: iTyp
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Angstrom, Zero
+use Constants, only: Zero, Angstrom
 use Definitions, only: wp, iwp, u6
 
 implicit none

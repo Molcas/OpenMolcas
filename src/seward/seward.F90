@@ -66,10 +66,10 @@ integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, iComp, iOpt, iOption, iRC, iRout, iSyLbl, Lu_One, LuSpool, MaxDax, nChoV(8), nDiff, nDNA, nLT
 real(kind=wp) :: ChFracMem, DiagErr(4), Dummy(2), TCpu1, TCpu2, TWall1, Twall2
 logical(kind=iwp) :: Do_OneEl, DoRys, Exists, IsBorn, lOPTO, PrPrt_Save
-character(len=8) :: Label
-real(kind=wp), allocatable :: SAO(:)
 !-SVC: identify runfile with a fingerprint
 character(len=256) :: cDNA
+character(len=8) :: Label
+real(kind=wp), allocatable :: SAO(:)
 procedure(int_wrout) :: Integral_WrOut2
 logical(kind=iwp), external :: Reduce_Prt
 interface

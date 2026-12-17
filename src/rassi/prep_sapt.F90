@@ -13,6 +13,7 @@
 
 subroutine PREP_SAPT()
 
+use Index_Functions, only: nTri_Elem
 use Exc_IO, only: Exc_GetR, Exc_Len, ExcCMO
 use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, E1_AB, E2_BA, Epot1_MO, Epot2_MO, nbas_totA, nbas_totAB, nbas_totB, &
                                nvec, SMO
@@ -27,8 +28,8 @@ real(kind=wp) :: rdimx(1)
 logical(kind=iwp) :: Found
 character(len=8) :: AuxName
 real(kind=wp), allocatable :: cho_array(:), CMOa(:,:), CMOa_full(:,:), CMOaT(:,:), CMOb(:,:), CMOb_full(:,:), CMObT(:,:), E1(:,:), &
-                              E2(:,:), Epot1(:), Epot1_mtx(:,:), Epot2(:), Epot2_mtx(:,:), intermAA(:,:), &
-                              intermAB(:,:), intermBA(:,:), intermBB(:,:), SAO(:), SAO_BA_mtx(:,:), SAO_mtx(:,:)
+                              E2(:,:), Epot1(:), Epot1_mtx(:,:), Epot2(:), Epot2_mtx(:,:), intermAA(:,:), intermAB(:,:), &
+                              intermBA(:,:), intermBB(:,:), SAO(:), SAO_BA_mtx(:,:), SAO_mtx(:,:)
 #ifdef _DEBUGPRINT_
 logical(kind=iwp), parameter :: debug_rassi_code = .true.
 #else
@@ -135,7 +136,7 @@ do i=1,nbas_totB(1)
 end do
 
 ! SAO
-nb = nbas_totAB(1)*(nbas_totAB(1)+1)/2
+nb = nTri_Elem(nbas_totAB(1))
 call mma_allocate(SAO,nb)
 call mma_allocate(SAO_mtx,nbas_totAB(1),nbas_totAB(1))
 call NameRun('AUXRFIL1')

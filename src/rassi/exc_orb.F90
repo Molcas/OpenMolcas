@@ -31,8 +31,11 @@ module Exc_Orb
 ! computed with the densities (1- and 2-TDMs) and integrals in the basis of the
 ! atomic orbitals, and they must not change.
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NBASF, NBSQ, NCMO, NOSH
+use Exc_IO, only: Exc_PutR, ExcCMO, ExcTra
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -40,8 +43,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-integer(kind=iwp) :: nCom = 0, AOMode = -1
-real(kind=wp), allocatable :: SX(:,:) ! S*X (basis functions of the monomer, nCom)
+! AOMode: check in the AO basis (MOLCAS_EXC_AOCHECK): -1 not read yet, 0 no, 1 yes
+! nCom:   number of common orbitals X
+! SX:     S*X (basis functions of the monomer, nCom)
+integer(kind=iwp) :: AOMode = -1, nCom = 0
+real(kind=wp), allocatable :: SX(:,:)
 
 public :: Desym_Occ, Exc_Orb_AO, Exc_Orb_Free, Exc_Orb_Pair
 
@@ -49,9 +55,6 @@ contains
 
 subroutine Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
 ! orbitals CMO1 (istate) and CMO2 (jstate) of a state pair in the common orbitals
-
-  use Exc_IO, only: Exc_PutR, ExcTra
-  use BLAS_wrappers, only: dgemm_
 
   integer(kind=iwp), intent(in) :: istate, jstate
   real(kind=wp), intent(in) :: CMO1(NCMO), CMO2(NCMO)
@@ -61,7 +64,7 @@ subroutine Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
   ! common orbitals of all JobIphs, at the first state pair
   if (.not. allocated(SX)) call Common_Orbitals()
 
-  nB = size(SX,1)
+  nB = size(SX,1,kind=iwp)
   nOcc = sum(NOSH(1:nIrrep))
   call mma_allocate(C,nB,nOcc,Label='COcc')
   call mma_allocate(U,nCom,nOcc,2,Label='UOcc')
@@ -69,7 +72,7 @@ subroutine Exc_Orb_Pair(istate,jstate,CMO1,CMO2)
   call dgemm_('T','N',nCom,nOcc,nB,One,SX,nB,C,nB,Zero,U(:,:,1),nCom)
   call Occ_Orbitals(CMO2,C)
   call dgemm_('T','N',nCom,nOcc,nB,One,SX,nB,C,nB,Zero,U(:,:,2),nCom)
-  call Exc_PutR(ExcTra,istate,jstate,U,size(U))
+  call Exc_PutR(ExcTra,istate,jstate,U,size(U,kind=iwp))
   call mma_deallocate(C)
   call mma_deallocate(U)
 
@@ -93,7 +96,7 @@ end function Exc_Orb_AO
 
 subroutine Exc_Orb_Free()
 
-  if (allocated(SX)) call mma_deallocate(SX)
+  call mma_deallocate(SX,safe='*')
   nCom = 0
 
 end subroutine Exc_Orb_Free
@@ -103,7 +106,7 @@ subroutine Desym_Occ(CMO,CMOm)
 ! CMOm(:,p) with p = all orbitals, irrep by irrep; the columns of the secondary
 ! orbitals are zero (they do not contribute to the densities)
 
-  use desymmetrize_mod_exc, only: exc_desym
+  use Exc_Desym_Mod, only: exc_desym
 
   real(kind=wp), intent(in) :: CMO(NCMO)
   real(kind=wp), intent(out) :: CMOm(:,:)
@@ -136,9 +139,9 @@ subroutine Occ_Orbitals(CMO,C)
   real(kind=wp), allocatable :: CMOm(:,:)
 
   if (nIrrep == 1) then
-    C(:,:) = reshape(CMO,shape(C))
+    C(:,:) = reshape(CMO,shape(C,kind=iwp))
   else
-    nB = size(C,1)
+    nB = size(C,1,kind=iwp)
     call mma_allocate(CMOm,nB,nB,Label='CMOm')
     call Desym_Occ(CMO,CMOm)
     iOcc = 0
@@ -157,19 +160,16 @@ subroutine Common_Orbitals()
 ! orthonormal set X of the occupied orbitals of all JobIphs (pivoted Gram-Schmidt
 ! with the overlap S of the basis functions); X is written as item ExcCMO
 
-  use Exc_IO, only: Exc_PutR, ExcCMO
   use frenkel_global_vars, only: labb, nbas_totA, nbas_totAB, nbas_totB
   use Cntrl, only: NJOB
-  use BLAS_wrappers, only: dgemm_
 
   integer(kind=iwp) :: iOff, iPass, iPiv, iPnt, JOB, n, nB, nData, nOcc, nX, nXmax
   real(kind=wp) :: Dev, Diff, VMax
   logical(kind=iwp) :: Found
   real(kind=wp), allocatable :: C(:,:), CMO(:), CMO_com(:,:), CSC(:,:), S(:,:), S_com(:,:), SAO(:), SC(:,:), V(:), X(:,:), XSC(:)
-  ! orbitals with a smaller remainder are already contained in X
-  real(kind=wp), parameter :: Thr = 1.0e-8_wp
-  ! largest deviation of C^T*S*C from the unit matrix
-  real(kind=wp), parameter :: ThrS = 1.0e-3_wp
+  ! Thr:  orbitals with a smaller remainder are already contained in X
+  ! ThrS: largest deviation of C^T*S*C from the unit matrix
+  real(kind=wp), parameter :: Thr = 1.0e-8_wp, ThrS = 1.0e-3_wp
 
   ! basis functions of this monomer in the dimer basis (A first, then B)
   if (labb) then
@@ -184,7 +184,7 @@ subroutine Common_Orbitals()
   if (Exc_Orb_AO()) nXmax = nB
 
   ! overlap of the basis functions (SEWARD keyword EXOE, first dimer run)
-  n = nbas_totAB(1)*(nbas_totAB(1)+1)/2
+  n = nTri_Elem(nbas_totAB(1))
   call NameRun('AUXRFIL1')
   call Qpg_dArray('Exciton SAO',Found,nData)
   if ((.not. Found) .or. (nData /= n)) then
@@ -297,7 +297,7 @@ subroutine Common_Orbitals()
   call mma_deallocate(V)
   call mma_deallocate(XSC)
 
-contains
+  contains
 
   subroutine Project(W,nW)
   ! W = W - X*X^T*S*W

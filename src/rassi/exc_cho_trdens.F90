@@ -14,7 +14,7 @@
 !***********************************************************************
 
 subroutine Exc_Cho_TrDens(irc,DLT,istate,jstate,p1ex)
-!
+
 ! Author:  F. Aquilante and F. Segatta, Bologna ca. Oct 2015
 ! Modified by A. Kaiser, 2022
 ! Exciton version of CHO_TRDENS (src/cholesky_util)
@@ -47,8 +47,8 @@ integer(kind=iwp), intent(out) :: irc
 type(DSBA_Type), intent(in) :: DLT(1)
 integer(kind=iwp), intent(in) :: istate, jstate
 logical(kind=iwp), intent(in) :: p1ex
-integer(kind=iwp) :: dimX, iAdMO(4), iAddr, iBatch, iCase, iFil, iLoc, IREDC, iSwap, iSym, IVEC2, iVrs, JNUM, JRED, JRED_, iWK, &
-                     JRED1, JRED2, JSYM, JVEC, kMOs, LREAD, LuCho, LWork, mBatch, MUSED, mVec, nBatch, nBas2, nDen, nMOs, nRS, &
+integer(kind=iwp) :: dimX, iAddr, iAdMO(4), iBatch, iCase, iFil, iLoc, IREDC, iSwap, iSym, IVEC2, iVrs, iWK, JNUM, JRED, JRED_, &
+                     JRED1, JRED2, JSYM, JVEC, kMOs, LREAD, LuCho, LWork, mBatch, MUSED, mVec, nBas2, nBatch, nDen, nMOs, nRS, &
                      nSet, NUMV, nVec, nVrs
 real(kind=wp) :: dimX_real(1), TCC1, TCC2, tcoul(2), TCR1, TCR2, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), &
                  TWC1, TWC2, TWR1, TWR2
@@ -269,7 +269,7 @@ if (timings) then
   write(u6,CFmt) '-----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)

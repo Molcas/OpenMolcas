@@ -21,12 +21,13 @@ subroutine exccoupl()
 ! The Coulomb part builds on the Cholesky intermediates of F. Aquilante and
 ! F. Segatta (Bologna, 2015), see Exc_Cho_TrDens.
 
-use Symmetry_Info, only: nSym => nIrrep
+use Index_Functions, only: iTri, nTri_Elem
+use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
 use Exc_IO, only: Exc_GetR, Exc_Len, Exc_nState, ExcWK
-use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, E1_AB, E2_BA, eNucB, Epot1_MO, Epot2_MO, &
-                               excl, free_sapt_integrals, iTyp, jTyp, nbas_totA, nbas_totAB, nbas_totB, nestla, nestlb, p1ex, &
-                               SizeCons, SMO, valst
+use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, E1_AB, E2_BA, eNucB, Epot1_MO, Epot2_MO, excl, &
+                               free_sapt_integrals, iTyp, jTyp, nbas_totA, nbas_totAB, nbas_totB, nestla, nestlb, p1ex, SizeCons, &
+                               SMO, valst
 use RASSI_aux, only: IPGLOB
 use Cntrl, only: IFSO
 use Molcas, only: mxroot
@@ -46,10 +47,9 @@ character :: labi, labj
 !   WKA(:,ip), WKB(:,ip) with ip = p*(p-1)/2+q, p >= q
 ! WKA_exists, WKB_exists: 1 if the intermediate of the pair exists, 0 otherwise
 integer(kind=iwp), allocatable :: nestl_tmp(:), WKA_exists(:), WKB_exists(:)
-real(kind=wp), allocatable :: Charge(:), Frenkeltri(:), Frenkelunknwn(:), H0_arr(:), H0_unknwn(:), ovlp(:), ovlp_unknwn(:), &
-                              rBvA(:), WKA(:,:), WKB(:,:)
-! KCOUL: H = E + elstat + K (HP exchange), ordinary eigenvalue problem
-real(kind=wp), allocatable :: FrenK(:), H0K(:), K_unknwn(:), ovlpK(:)
+! FrenK, H0K, K_unknwn, ovlpK: KCOUL, H = E + elstat + K (HP exchange), ordinary eigenvalue problem
+real(kind=wp), allocatable :: Charge(:), FrenK(:), Frenkeltri(:), Frenkelunknwn(:), H0_arr(:), H0_unknwn(:), H0K(:), K_unknwn(:), &
+                              ovlp(:), ovlp_unknwn(:), ovlpK(:), rBvA(:), WKA(:,:), WKB(:,:)
 #ifdef _DEBUGPRINT_
 logical(kind=iwp), parameter :: debug_rassi_code = .true.
 #else
@@ -60,7 +60,7 @@ call StatusLine('RASSI:','Starting Excitonic Coupling Section')
 labi = 'A'
 labj = 'B'
 if (iTyp == 0) then
-  write(u6,*) ' MONA or MONB keyword missing! '
+  write(u6,*) ' MONA or MONB keyword missing!'
   call Abend()
 else
   jTyp = 1+mod(iTyp,2)    ! 1 or 2
@@ -74,7 +74,7 @@ end if
 ! monomer of this RASSI run (iTyp, outer loops) and nestlb to the other one (jTyp)
 if (excl) then
   if ((.not. allocated(nestla)) .or. (.not. allocated(nestlb))) then
-    write(u6,*) ' EXAL and EXBL must be given together! '
+    write(u6,*) ' EXAL and EXBL must be given together!'
     call Quit_OnUserError()
   end if
   if (iTyp == 2) then
@@ -85,14 +85,14 @@ if (excl) then
 end if
 
 call NameRun('AUXRFIL1')
-if (debug_rassi_code) write(u6,*) 'nSym exccoupl',nSym
+if (debug_rassi_code) write(u6,*) 'nIrrep exccoupl',nIrrep
 call Get_iArray('nBas',nBas,1)
 nbas_tot = nBas(0)
-nbas_totAB = nBas(0)
+nbas_totAB(1) = nBas(0)
 call NameRun('#Pop')    ! switch back to old RUNFILE
 if (IPGLOB >= 3) write(u6,*) 'total num of basis functions exccoupl',nbas_tot
 
-write(u6,*) ' '
+write(u6,*)
 write(u6,'(1X,A)') repeat('*',72)
 write(u6,'(1X,A)') ' Excitonic couplings section'
 write(u6,'(1X,A)') ' Matrix elements between the product states |I> = |(i)A(k)B>,'
@@ -108,7 +108,7 @@ write(u6,'(1X,A)') '   Vexch  <I|VP+PV|J>, all exchange/overlap terms, incl. K  
 write(u6,'(1X,A)') '   H      elstat + Vexch (P1EX), elstat + K (KCOUL), elstat (Coulomb)'
 write(u6,'(1X,A)') ' With SIZE, H is set to zero between |11> and the excited states.'
 write(u6,'(1X,A)') repeat('*',72)
-write(u6,*) ' '
+write(u6,*)
 
 if (debug_rassi_code) then
   write(u6,*) 'nbas AB',nbas_totAB
@@ -117,11 +117,11 @@ if (debug_rassi_code) then
   write(u6,*) 'mxroot',mxroot
 end if
 
-call mma_allocate(rBvA,mxroot*(mxroot+1)/2,Label='Wnn_ab')
+call mma_allocate(rBvA,nTri_Elem(mxroot),Label='Wnn_ab')
 rBvA(:) = Zero
 ! <rhoB|VnucA> from the renamed runfile AUXRFIL1
 call NameRun('AUXRFIL1')
-call Get_dArray('<rhoB|VnucA>',rBvA,mxroot*(mxroot+1)/2)
+call Get_dArray('<rhoB|VnucA>',rBvA,nTri_Elem(mxroot))
 call Get_iScalar('Unique atoms',nAtoms)
 if (debug_rassi_code) write(u6,*) 'nAtoms',nAtoms
 call mma_allocate(Charge,nAtoms,Label='Zcharge')
@@ -155,13 +155,13 @@ do iState=1,nstat1
 end do
 if (debug_rassi_code) write(u6,*) 'number of basis states',dimn
 ! allocate array with more entries than needed first
-call mma_allocate(Frenkelunknwn,dimn*(dimn+1)/2)
+call mma_allocate(Frenkelunknwn,nTri_Elem(dimn))
 Frenkelunknwn(:) = Zero
-call mma_allocate(ovlp_unknwn,dimn*(dimn+1)/2)
+call mma_allocate(ovlp_unknwn,nTri_Elem(dimn))
 ovlp_unknwn(:) = Zero
-call mma_allocate(H0_unknwn,dimn*(dimn+1)/2)
+call mma_allocate(H0_unknwn,nTri_Elem(dimn))
 H0_unknwn(:) = Zero
-call mma_allocate(K_unknwn,dimn*(dimn+1)/2)
+call mma_allocate(K_unknwn,nTri_Elem(dimn))
 K_unknwn(:) = Zero
 
 ! prepare sapt if K (P1EX or KCOUL)
@@ -180,13 +180,13 @@ end if
 ! read the Coulomb intermediates WK of all state pairs of A and B once
 !=======================================================================
 lWK = Exc_Len(iTyp,ExcWK,1,1)
-call mma_allocate(WKA,lWK,nstat1*(nstat1+1)/2,Label='WKA')
-call mma_allocate(WKB,lWK,nstat2*(nstat2+1)/2,Label='WKB')
-call mma_allocate(WKA_exists,nstat1*(nstat1+1)/2,Label='WKAex')
-call mma_allocate(WKB_exists,nstat2*(nstat2+1)/2,Label='WKBex')
+call mma_allocate(WKA,lWK,nTri_Elem(nstat1),Label='WKA')
+call mma_allocate(WKB,lWK,nTri_Elem(nstat2),Label='WKB')
+call mma_allocate(WKA_exists,nTri_Elem(nstat1),Label='WKAex')
+call mma_allocate(WKB_exists,nTri_Elem(nstat2),Label='WKBex')
 do iState=1,nstat1
   do jState=1,iState
-    ipA = iState*(iState-1)/2+jState
+    ipA = nTri_Elem(iState-1)+jState
     WKA(:,ipA) = Zero
     WKA_exists(ipA) = 0
     if (Exc_Len(iTyp,ExcWK,iState,jState) > 0) then
@@ -197,7 +197,7 @@ do iState=1,nstat1
 end do
 do kState=1,nstat2
   do lstate=1,kState
-    ipB = kState*(kState-1)/2+lstate
+    ipB = nTri_Elem(kState-1)+lstate
     WKB(:,ipB) = Zero
     WKB_exists(ipB) = 0
     if (Exc_Len(jTyp,ExcWK,kState,lstate) > 0) then
@@ -220,9 +220,7 @@ do iState=1,nstat1
   do kState=1,nstat2
     if ((iState /= 1) .or. (kState /= 1)) then
       if (excl) then
-        if ((all(nestla /= iState)) .or. (all(nestlb /= kState))) then
-          cycle
-        end if
+        if ((all(nestla /= iState)) .or. (all(nestlb /= kState))) cycle
       else
         if ((iState <= valst) .and. (kState <= valst)) cycle
         if ((iState > valst) .and. (kState > valst)) cycle
@@ -233,7 +231,7 @@ do iState=1,nstat1
     ! loop over J
     do jState=1,nstat1
       ! Coulomb intermediate of the pair (istate,jstate) of A
-      ipA = max(iState,jState)*(max(iState,jState)-1)/2+min(iState,jState)
+      ipA = iTri(iState,jState)
       if (WKA_exists(ipA) == 0) then
         write(u6,*) ' Coulomb intermediate missing: monomer',iTyp,', states',max(iState,jState),min(iState,jState)
         call Abend()
@@ -243,9 +241,7 @@ do iState=1,nstat1
       do lstate=1,nstat2
         if ((jState /= 1) .or. (lstate /= 1)) then
           if (excl) then
-            if ((all(nestla /= jState)) .or. (all(nestlb /= lstate))) then
-              cycle
-            end if
+            if ((all(nestla /= jState)) .or. (all(nestlb /= lstate))) cycle
           else
             if ((jState <= valst) .and. (lstate <= valst)) cycle
             if ((jState > valst) .and. (lstate > valst)) cycle
@@ -253,19 +249,17 @@ do iState=1,nstat1
         end if
         a = a+1
         if (a <= b) then
-          ipB = max(kState,lstate)*(max(kState,lstate)-1)/2+min(kState,lstate)
+          ipB = iTri(kState,lstate)
           if (WKB_exists(ipB) == 0) then
             write(u6,*) ' Coulomb intermediate missing: monomer',jTyp,', states',max(kState,lstate),min(kState,lstate)
             call Abend()
           end if
           AB_Nuc = Zero
           EBNucA = Zero
-          if (iState == jState) then
-            EBNucA = rBvA(kState*(kState-1)/2+lstate)
-          end if
+          if (iState == jState) EBNucA = rBvA(nTri_Elem(kState-1)+lstate)
           EANucB = Zero
           if (kState == lstate) then
-            EANucB = eNucB(iState*(iState-1)/2+jState)
+            EANucB = eNucB(nTri_Elem(iState-1)+jState)
             if (iState == jState) AB_Nuc = Vnn_AB
           end if
 
@@ -339,7 +333,7 @@ do iState=1,nstat1
             siteovlp = Zero
           end if
           if (p1ex .or. doK) then
-            if (nSym > 1) then
+            if (nIrrep > 1) then
               call calc_sapt_symm(inn,jn,kn,ln,EECoupl,EANucB,EBNucA,AB_Nuc,VNN_AB_perm,sapt_tot,siteovlp,exCoupl,Kexch,swapA, &
                                   swapB)
             else
@@ -397,13 +391,10 @@ do iState=1,nstat1
             call prt_ev('H       = elstat',tot_coupl)
           end if
           if (doK) call prt_ev('H KCOUL = elstat + K',elstat_K+Kexch)
-          write(u6,*) ' '
+          write(u6,*)
 
           run = run+1
-          if (debug_rassi_code) then
-            write(u6,'(A,1x,E18.8,1x,A,1x,E18.8,1x,A,1x,E18.8,1x,A,1x,E18.8,1x)') 'eeCoupl',EECoupl,'eAnucB',EANucB,'eBnucA', &
-                                                                                  EBNucA,'AB_nuc',AB_Nuc
-          end if
+          if (debug_rassi_code) write(u6,'(4(A,1x,E18.8,1x))') 'eeCoupl',EECoupl,'eAnucB',EANucB,'eBnucA',EBNucA,'AB_nuc',AB_Nuc
           ! write into the Frenkel basis matrix (triangular)
           ! H0 = Coulomb part without exchange (exCoupl is contained in sapt_tot)
           H0_unknwn(run) = elstat
@@ -433,27 +424,27 @@ if (p1ex .or. doK) then
     call WarningMessage(1,'Excitonic couplings: the densities used for K and Vexch do not give the Coulomb term.')
 end if
 
-write(u6,*) ' '
+write(u6,*)
 write(u6,*) '  Total Nr of couplings: ',nijkl
 write(u6,*) ' ************************************************'
-write(u6,*) ' '
+write(u6,*)
 ! determine dimensions of Hamiltonian
 Discrim = 1+4*2*nijkl
 dimn = int((-1+sqrt(Discrim))/2,kind=iwp)
 write(u6,'(A,I3.3,A,I3.3)') 'determined Hamiltonian dimensions:',dimn,'x',dimn
 
-call mma_allocate(Frenkeltri,dimn*(dimn+1)/2,Label='frenkeltri')
+call mma_allocate(Frenkeltri,nTri_Elem(dimn),Label='frenkeltri')
 Frenkeltri(:) = Zero
-N = dimn*(dimn+1)/2
+N = nTri_Elem(dimn)
 do I=1,N
   Frenkeltri(I) = Frenkelunknwn(I)
 end do
-call mma_allocate(ovlp,dimn*(dimn+1)/2)
+call mma_allocate(ovlp,nTri_Elem(dimn))
 ovlp(:) = Zero
 do I=1,N
   ovlp(I) = ovlp_unknwn(I)
 end do
-call mma_allocate(H0_arr,dimn*(dimn+1)/2,Label='H0_arr')
+call mma_allocate(H0_arr,nTri_Elem(dimn),Label='H0_arr')
 H0_arr(:) = Zero
 do I=1,N
   H0_arr(I) = H0_unknwn(I)
@@ -462,9 +453,7 @@ end do
 if (.not. IFSO) then
   ! P1EX (or pure Coulomb): Lowdin-transformed H up to O(S^2), ordinary
   ! eigenvalue problem; K_unknwn = elstat + K is M of the Lowdin term
-  if (p1ex .or. (.not. doK)) then
-    call frenkelexc(Frenkeltri,dimn,nstat1,nstat2,ovlp,H0_arr,K_unknwn(1:N),'')
-  end if
+  if (p1ex .or. (.not. doK)) call frenkelexc(Frenkeltri,dimn,nstat1,nstat2,ovlp,H0_arr,K_unknwn(1:N),'')
   ! KCOUL: H = E + elstat + K (HP + PH exchange) in an orthogonal basis,
   ! S = 1 (then P_I = 0, no normalisation term)
   if (doK) then
@@ -475,7 +464,7 @@ if (.not. IFSO) then
     H0K(:) = H0_unknwn(1:N)
     ovlpK(:) = Zero
     do I=1,dimn
-      ovlpK((I*(I+1))/2) = One
+      ovlpK(nTri_Elem(I)) = One
     end do
     call frenkelexc(FrenK,dimn,nstat1,nstat2,ovlpK,H0K,K_unknwn(1:N),'_K')
     call mma_deallocate(FrenK)
@@ -484,22 +473,20 @@ if (.not. IFSO) then
   end if
 end if
 
-if (IFSO) then
-  write(u6,*) 'SOC called in excitons'
-end if
+if (IFSO) write(u6,*) 'SOC called in excitons'
 
 ! free the 2e integral blocks cached by calc_sapt and the MO quantities
 ! allocated by prep_sapt (P1EX or KCOUL)
 call free_sapt_integrals()
-if (allocated(CHOAA)) call mma_deallocate(CHOAA)
-if (allocated(CHOAB)) call mma_deallocate(CHOAB)
-if (allocated(CHOBA)) call mma_deallocate(CHOBA)
-if (allocated(CHOBB)) call mma_deallocate(CHOBB)
-if (allocated(SMO)) call mma_deallocate(SMO)
-if (allocated(E1_AB)) call mma_deallocate(E1_AB)
-if (allocated(E2_BA)) call mma_deallocate(E2_BA)
-if (allocated(Epot1_MO)) call mma_deallocate(Epot1_MO)
-if (allocated(Epot2_MO)) call mma_deallocate(Epot2_MO)
+call mma_deallocate(CHOAA,safe='*')
+call mma_deallocate(CHOAB,safe='*')
+call mma_deallocate(CHOBA,safe='*')
+call mma_deallocate(CHOBB,safe='*')
+call mma_deallocate(SMO,safe='*')
+call mma_deallocate(E1_AB,safe='*')
+call mma_deallocate(E2_BA,safe='*')
+call mma_deallocate(Epot1_MO,safe='*')
+call mma_deallocate(Epot2_MO,safe='*')
 
 call mma_deallocate(Frenkeltri)
 call mma_deallocate(ovlp)
@@ -522,8 +509,8 @@ subroutine read_wk(iMon,i1,i2,wk)
   real(kind=wp), intent(out) :: wk(:)
   integer(kind=iwp) :: lw
   lw = Exc_Len(iMon,ExcWK,i1,i2)
-  if (lw /= size(wk)) then
-    write(u6,*) ' Size of WK array mismatch! ',iMon,i1,i2,lw,size(wk)
+  if (lw /= size(wk,kind=iwp)) then
+    write(u6,*) ' Size of WK array mismatch!',iMon,i1,i2,lw,size(wk,kind=iwp)
     call Abend()
   end if
   call Exc_GetR(iMon,ExcWK,i1,i2,wk,lw)

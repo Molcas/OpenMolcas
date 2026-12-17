@@ -44,9 +44,9 @@ integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, i
                      iPrDyyy, iPrDyyz, iPrDyz, iPRDZ, iPrDzD, iPrDzM, iPrDzx, iPrDzy, iPrDzz, iPrDzzx, iPrDzzy, iPrDzzz, iPrint, &
                      iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), iQuad, iSet, iStart_, iState, &
                      iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
-                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, &
-                     Mask, Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, &
-                     nLST, nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
+                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, Mask, &
+                     Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, nLST, &
+                     nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
 real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, Dx2, Dxx, Dxx2, DxxDyy, DxxDzz, DxxxDx, DxxyDy, &
                  DxxzDz, Dxy, Dxy2, DxyDz, Dxz, Dxz2, DxzDy, Dy, Dy2, DysThr, DyxDz, Dyy, Dyy2, DyyDzz, DyyxDx, DyyyDy, DyyzDz, &
                  Dyz, Dyz2, DyzDx, Dz, Dz2, DzxDy, DzyDx, Dzz, Dzz2, DzzxDx, DzzyDy, DzzzDz, E0, E1, E2, E3, EDiff, EDiff2, &

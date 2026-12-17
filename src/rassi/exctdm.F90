@@ -16,7 +16,8 @@ subroutine exctdm(SIJ,TRAD,TDMAB,iRC,CMO1,CMO2,TDMZZ,TRASD,TSDMAB,TSDMZZ,istate,
 ! symmetry, in the dimer basis: interaction with the nuclei of the other
 ! monomer, Cholesky intermediates and, for P1EX/KCOUL, the files for calc_sapt
 
-use Symmetry_Info, only: nSym => nIrrep
+use Index_Functions, only: nTri_Elem
+use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Exc_IO, only: Exc_PutR, ExcCMO, ExcG, ExcM, ExcShell
@@ -51,48 +52,46 @@ if (debug_rassi_code) write(u6,*) 'NSTATE in exctdm',NSTATE
 ! get number of basis functions for different monomers
 
 if (labb) then
-  nbas_B = NBASF(1)
+  nbas_B(1) = NBASF(1)
   if (debug_rassi_code) write(u6,*) 'basis functions of mon B',nbas_B
   call NameRun('AUXRFIL1')
   ! dimer runfile without symmetry: nBas has length 1
   call Get_iArray('nBas',nBas,1)
-  nbas_tot = nBas(0)
+  nbas_tot(1) = nBas(0)
   call NameRun('#Pop')    ! switch back to old RUNFILE
-  if (debug_rassi_code) then
-    write(u6,*) 'total num of basis functions',nbas_tot
-  end if
-  nbas_A = nbas_tot-nbas_B
+  if (debug_rassi_code) write(u6,*) 'total num of basis functions',nbas_tot
+  nbas_A(1) = nbas_tot(1)-nbas_B(1)
   if (debug_rassi_code) write(u6,*) 'basis functions of mon A',nbas_A
-  nbas_totAB = nbas_tot(1)
-  nbas_totA = nbas_A(1)
-  nbas_totB = nbas_B(1)
+  nbas_totAB(1) = nbas_tot(1)
+  nbas_totA(1) = nbas_A(1)
+  nbas_totB(1) = nbas_B(1)
 end if
 
 if (.not. labb) then
-  nbas_A = NBASF(1)
+  nbas_A(1) = NBASF(1)
   if (debug_rassi_code) write(u6,*) 'basis functions of mon A',nbas_A
   call NameRun('AUXRFIL1')
   ! dimer runfile without symmetry: nBas has length 1
   call Get_iArray('nBas',nBas,1)
-  nbas_tot = nBas(0)
+  nbas_tot(1) = nBas(0)
   call NameRun('#Pop')    ! switch back to old RUNFILE
   if (debug_rassi_code) write(u6,*) 'total num of basis functions',nbas_tot
-  nbas_B = nbas_tot-nbas_A
+  nbas_B(1) = nbas_tot(1)-nbas_A(1)
   if (debug_rassi_code) write(u6,*) 'basis functions of mon B',nbas_B
-  nbas_totAB = nbas_tot(1)
-  nbas_totA = nbas_A(1)
-  nbas_totB = nbas_B(1)
+  nbas_totAB(1) = nbas_tot(1)
+  nbas_totA(1) = nbas_A(1)
+  nbas_totB(1) = nbas_B(1)
 end if
 ! get the dimensions of the packed lower triangular TDM
-NNLTD = nbas_tot(1)*(nbas_tot(1)+1)/2
-m = nbas_tot
-n = nbas_tot
+NNLTD = nTri_Elem(nbas_tot(1))
+m(1) = nbas_tot(1)
+n(1) = nbas_tot(1)
 
 !> regular-TDM
 call MKTDAB(SIJ,TRAD,TDMAB,iRC)
 !> transform to AO basis
 call MKTDZZ(CMO1,CMO2,TDMAB,TDMZZ,iRC)
-call Allocate_DT(DLT(1),n,m,nSym,aCase='TRI')
+call Allocate_DT(DLT(1),n,m,nIrrep,aCase='TRI')
 
 if (doexch) then
   ! for the exchange part we need the spin density
@@ -102,14 +101,14 @@ if (doexch) then
   call MKTDZZ(CMO1,CMO2,TSDMAB,TSDMZZ,iRC)
   ! alpha part of the spin density
   if ((MLTPLT(1) > 1) .or. IFSO) then
-    call Allocate_DT(Salpha(1),nbas_tot,nbas_tot,nSym)
-    call Allocate_DT(Sbeta(1),nbas_tot,nbas_tot,nSym)
+    call Allocate_DT(Salpha(1),nbas_tot,nbas_tot,nIrrep)
+    call Allocate_DT(Sbeta(1),nbas_tot,nbas_tot,nIrrep)
     ! allocate matrix for the spin density difference
-    call Allocate_DT(SDLT(1),nbas_tot,nbas_tot,nSym)
+    call Allocate_DT(SDLT(1),nbas_tot,nbas_tot,nIrrep)
     SDLT(1)%A00(:) = Zero
   else
-    call Allocate_DT(Salpha(1),nbas_tot,nbas_tot,nSym)
-    call Allocate_DT(DCMO(1),nbas_tot,nbas_tot,nSym)
+    call Allocate_DT(Salpha(1),nbas_tot,nbas_tot,nIrrep)
+    call Allocate_DT(DCMO(1),nbas_tot,nbas_tot,nIrrep)
   end if
 end if
 
@@ -357,14 +356,14 @@ if (.not. labb) then
   call mma_deallocate(TDMZZ_new)
 end if
 
-IPNB = istate*(istate-1)/2+jstate
+IPNB = nTri_Elem(istate-1)+jstate
 ! calculate rho-nuc interaction (TDM with core potential)
 eNucB(IPNB) = ddot_(NNLTD,DLT(1)%A0,1,VNucB(1),1)
 
 ! files for calc_sapt are needed for P1EX and for KCOUL
 if (p1ex .or. doK) then
   ! AO overlap of the dimer basis (SEWARD keyword EXOE, first dimer run), read in prep_sapt
-  nb = nbas_tot(1)*(nbas_tot(1)+1)/2
+  nb = nTri_Elem(nbas_tot(1))
   call NameRun('AUXRFIL1')
   call Qpg_dArray('Exciton SAO',Found,nData)
   if ((.not. Found) .or. (nData /= nb)) then
@@ -413,7 +412,7 @@ if (p1ex .or. doK) then
   end if
 end if
 
-if (allocated(TDMZZ_mtx)) call mma_deallocate(TDMZZ_mtx)
+call mma_deallocate(TDMZZ_mtx,safe='*')
 
 call NameRun('AUXRFIL1')
 call Cho_X_Init(iRC,CHFRACMEM)

@@ -42,7 +42,7 @@ integer(kind=iwp), intent(in) :: dima, dimb
 real(kind=wp), intent(in) :: gamma2a(dima,dima,dima,dima), gamma2b(dimb,dimb,dimb,dimb), SMOc(dimb,dima)
 real(kind=wp), intent(out) :: S4val
 integer(kind=iwp) :: i, j, l, u, v, x
-real(kind=wp), allocatable :: W1(:,:,:,:), W2(:,:,:,:), W3(:,:,:,:), G(:,:,:,:)
+real(kind=wp), allocatable :: G(:,:,:,:), W1(:,:,:,:), W2(:,:,:,:), W3(:,:,:,:)
 
 ! G(j,x,l,v) = sum_{t,k,u,i} S(j,t) S(x,k) S(l,u) S(v,i) gamma2a(t,k,u,i)
 ! 1st index: W1(j,k,u,i) = sum_t S(j,t) gamma2a(t,k,u,i)

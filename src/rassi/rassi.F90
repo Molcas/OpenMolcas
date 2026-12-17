@@ -115,9 +115,7 @@ if (doCoul) then
     end do
   end do
   ! monomer calculated with symmetry: symmetry info for calc_sapt_symm
-  if (nIrrep > 1) then
-    call prepsym(nIrrep)
-  end if
+  if (nIrrep > 1) call prepsym(nIrrep)
   call mma_allocate(eNucB,nTri_Elem(mxroot),Label='eNuc')
   eNucB(:) = Zero
   NZcoul = 0  ! (NBAS is already used...)
@@ -342,8 +340,8 @@ if (DoCoul) then
     call mma_deallocate(eNucB)
   end if
   ! allocated by prepsym (monomer with symmetry), as in the old rassi.f
-  if (allocated(nbas_A)) call mma_deallocate(nbas_A)
-  if (allocated(nbas_B)) call mma_deallocate(nbas_B)
+  call mma_deallocate(nbas_A,safe='*')
+  call mma_deallocate(nbas_B,safe='*')
   call Exc_Orb_Free()
   call Exc_IO_Close()
 end if

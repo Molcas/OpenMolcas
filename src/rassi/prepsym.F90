@@ -21,8 +21,8 @@ use Basis_Info, only: nBas
 use Exc_IO, only: Exc_PutI, ExcSymm
 use frenkel_global_vars, only: labb, nbas_A, nbas_B, nbas_totA, nbas_totAB, nbas_totB, nsymA, nsymB
 use rassi_data, only: NASH, NBASF, NISH
-use stdalloc, only: mma_allocate, mma_deallocate
 use RASSI_aux, only: IPGLOB
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
@@ -41,9 +41,9 @@ if (LABB) then
   do i=1,nSym
     nbas_B(i) = NBASF(i)
   end do
-  nbas_totB = 0
+  nbas_totB(1) = 0
   do i=1,nSym
-    nbas_totB = nbas_totB+nbas_B(i)
+    nbas_totB(1) = nbas_totB(1)+nbas_B(i)
   end do
   if (IPGLOB >= 3) write(u6,*) 'basis functions of mon B'
   do i=1,nsym
@@ -52,19 +52,19 @@ if (LABB) then
   if (IPGLOB >= 3) write(u6,*) 'total nr B',nbas_totB
   call NameRun('AUXRFIL1')
   call get_iArray('nBas',nBas,1)
-  nbas_totAB = nBas(0)
+  nbas_totAB(1) = nBas(0)
   call NameRun('#Pop')    ! switch back to old RUNFILE
   if (IPGLOB >= 3) write(u6,*) 'total num of basis functions',nbas_totAB
-  nbas_totA = nbas_totAB-nbas_totB
+  nbas_totA(1) = nbas_totAB(1)-nbas_totB(1)
   if (IPGLOB >= 3) write(u6,*) 'total basis functions of mon A',nbas_totA
 else
   nsymA = nsym
   do i=1,nSym
     nbas_A(i) = NBASF(i)
   end do
-  nbas_totA = 0
+  nbas_totA(1) = 0
   do i=1,nSym
-    nbas_totA = nbas_totA+nbas_A(i)
+    nbas_totA(1) = nbas_totA(1)+nbas_A(i)
   end do
   if (IPGLOB >= 3) write(u6,*) 'basis functions of mon A'
   if (IPGLOB >= 3) write(u6,*) 'nsym',nsym
@@ -74,8 +74,8 @@ else
   if (IPGLOB >= 3) write(u6,*) 'total nr A',nbas_totA
   call NameRun('AUXRFIL1')
   call get_iArray('nBas',nBas,1)
-  nbas_totAB = nBas(0)
-  nbas_totB = nbas_totAB-nbas_totA
+  nbas_totAB(1) = nBas(0)
+  nbas_totB(1) = nbas_totAB(1)-nbas_totA(1)
   call NameRun('#Pop')    ! switch back to old RUNFILE
   if (IPGLOB >= 3) write(u6,*) 'total num of basis functions',nbas_totAB
 end if

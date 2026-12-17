@@ -45,8 +45,7 @@ private
 
 integer(kind=iwp), parameter :: ExcCMO = 1, ExcShell = 2, ExcSymm = 3, ExcEner = 4, ExcDip = 5, ExcM = 6, ExcG = 7, ExcWK = 8, &
                                 ExcTra = 9
-integer(kind=iwp), parameter :: nSingle = 5, nPairKind = 4, nHdr0 = 8, Magic = 1785062915, Version = 3, &
-                                tReal = 1, tInt = 2
+integer(kind=iwp), parameter :: Magic = 1785062915, nHdr0 = 8, nPairKind = 4, nSingle = 5, tInt = 2, tReal = 1, Version = 3
 
 type Exc_File_Type
   logical(kind=iwp) :: IsOpen = .false.
@@ -57,8 +56,8 @@ end type Exc_File_Type
 type(Exc_File_Type) :: ExcF(2)
 integer(kind=iwp) :: iOwn = 0
 
-public :: Exc_GetI, Exc_GetR, Exc_IO_Close, Exc_IO_Open, Exc_Len, Exc_nState, Exc_PutI, Exc_PutR, ExcCMO, ExcDip, ExcEner, &
-          ExcG, ExcM, ExcShell, ExcSymm, ExcTra, ExcWK
+public :: Exc_GetI, Exc_GetR, Exc_IO_Close, Exc_IO_Open, Exc_Len, Exc_nState, Exc_PutI, Exc_PutR, ExcCMO, ExcDip, ExcEner, ExcG, &
+          ExcM, ExcShell, ExcSymm, ExcTra, ExcWK
 
 contains
 
@@ -99,7 +98,7 @@ subroutine Exc_PutR(iKind,i,j,Buf,n)
 ! write a real item of the current monomer (i, j: state pair, ignored for single items)
 
   integer(kind=iwp), intent(in) :: iKind, i, j, n
-  real(kind=wp), intent(in) :: Buf(*)
+  real(kind=wp), intent(in) :: Buf(n)
   integer(kind=iwp) :: iDisk, iSlot
   real(kind=wp), allocatable :: Tmp(:)
 
@@ -116,8 +115,7 @@ end subroutine Exc_PutR
 subroutine Exc_PutI(iKind,i,j,Buf,n)
 ! write an integer item of the current monomer
 
-  integer(kind=iwp), intent(in) :: iKind, i, j, n
-  integer(kind=iwp), intent(in) :: Buf(*)
+  integer(kind=iwp), intent(in) :: iKind, i, j, n, Buf(n)
   integer(kind=iwp) :: iDisk, iSlot
   integer(kind=iwp), allocatable :: Tmp(:)
 
@@ -135,7 +133,7 @@ subroutine Exc_GetR(iMon,iKind,i,j,Buf,n)
 ! read the first n elements of a real item of monomer iMon
 
   integer(kind=iwp), intent(in) :: iMon, iKind, i, j, n
-  real(kind=wp), intent(out) :: Buf(*)
+  real(kind=wp), intent(out) :: Buf(n)
   integer(kind=iwp) :: iDisk
 
   call Get_Slot(iMon,iKind,i,j,n,tReal,iDisk)
@@ -147,7 +145,7 @@ subroutine Exc_GetI(iMon,iKind,i,j,Buf,n)
 ! read the first n elements of an integer item of monomer iMon
 
   integer(kind=iwp), intent(in) :: iMon, iKind, i, j, n
-  integer(kind=iwp), intent(out) :: Buf(*)
+  integer(kind=iwp), intent(out) :: Buf(n)
   integer(kind=iwp) :: iDisk
 
   call Get_Slot(iMon,iKind,i,j,n,tInt,iDisk)
@@ -309,7 +307,7 @@ subroutine Open_Read(iMon)
   ExcF(iMon)%nSlot = Hdr0(7)
   call mma_allocate(Hdr,nHdr0+3*ExcF(iMon)%nSlot,Label='ExcHdr')
   iDisk = 0
-  call iDaFile(ExcF(iMon)%Lu,2,Hdr,size(Hdr),iDisk)
+  call iDaFile(ExcF(iMon)%Lu,2,Hdr,size(Hdr,kind=iwp),iDisk)
   call mma_allocate(ExcF(iMon)%Toc,3,ExcF(iMon)%nSlot,Label='ExcToc')
   ExcF(iMon)%Toc(:,:) = reshape(Hdr(nHdr0+1:),[3,ExcF(iMon)%nSlot])
   call mma_deallocate(Hdr)
@@ -333,7 +331,7 @@ subroutine Write_Header(iMon,iComplete)
   Hdr(7) = ExcF(iMon)%nSlot
   Hdr(nHdr0+1:) = reshape(ExcF(iMon)%Toc(:,:),[3*ExcF(iMon)%nSlot])
   iDisk = 0
-  call iDaFile(ExcF(iMon)%Lu,1,Hdr,size(Hdr),iDisk)
+  call iDaFile(ExcF(iMon)%Lu,1,Hdr,size(Hdr,kind=iwp),iDisk)
   if (iComplete == 0) ExcF(iMon)%iDiskEnd = iDisk
   call mma_deallocate(Hdr)
 

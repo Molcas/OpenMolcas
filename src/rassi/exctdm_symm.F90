@@ -17,9 +17,10 @@ subroutine exctdm_symm(SIJ,TRAD,TDMAB,iRC,CMO1,CMO2,TDMZZ,TRASD,TSDMAB,TSDMZZ,is
 ! TRAD refers to the orbitals CMO1 (istate) and CMO2 (jstate). States of different
 ! JobIphs have different orbitals, they are then biorthonormal (see FINDT)
 
-use Symmetry_Info, only: nSym => nIrrep
+use Index_Functions, only: nTri_Elem
+use Symmetry_Info, only: nIrrep
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
-use desymmetrize_mod_exc, only: exc_desym
+use Exc_Desym_Mod, only: exc_desym
 use Exc_IO, only: Exc_PutR, ExcCMO, ExcG, ExcM, ExcShell
 use Exc_Orb, only: Desym_Occ, Exc_Orb_AO, Exc_Orb_Pair
 use frenkel_global_vars, only: doexch, doK, eNucB, labb, nbas_A, nbas_B, nbas_totA, nbas_totAB, nbas_totB, p1ex, VNucB
@@ -48,7 +49,7 @@ sym = 1
 if (IPGLOB >= 3) write(u6,*) 'NSTATE in exctdm_symm',NSTATE
 
 ! get the dimensions of the packed lower triangular TDM
-NNLTD = nbas_totAB(1)*(nbas_totAB(1)+1)/2
+NNLTD = nTri_Elem(nbas_totAB(1))
 m(1) = nbas_totAB(1)
 n(1) = nbas_totAB(1)
 
@@ -88,7 +89,7 @@ if (labb) then
   call mma_allocate(CMO2m_,nbas_totB(1),nbas_totB(1))
   call mma_allocate(MOm,nbas_totB(1),nbas_totB(1))
 
-  shift = nSym+1
+  shift = nIrrep+1
   call mma_allocate(bas_shift,shift)
   TDMZZ_mtx(:,:) = Zero
   TDMZZ_new(:) = Zero
@@ -100,7 +101,7 @@ if (labb) then
   end do
   maxi = 0
   mini = 0
-  do i=1,nSym
+  do i=1,nIrrep
     maxi = maxi+NSSH(i)
     mini = mini+NFRO(i)+NISH(i)
   end do
@@ -113,7 +114,7 @@ if (labb) then
 
   ! array with labels of zero rows and columns of TRAD
   run = 0
-  do k=1,nSym
+  do k=1,nIrrep
     do i=1,nbas_B(k)
       if (i > (nbas_B(k)-NSSH(k))) then
         run = run+1
@@ -124,7 +125,7 @@ if (labb) then
   if (IPGLOB >= 3) write(u6,*) 'zeros of TRAD in r&c:',TRzr(:)
   ! array with labels of zero rows and columns except diags of TRAD
   run = 0
-  do k=1,nSym
+  do k=1,nIrrep
     do i=1,nbas_B(k)
       if (i <= NISH(k)) then
         run = run+1
@@ -265,7 +266,7 @@ if (.not. labb) then
   call mma_allocate(CMO1m_,nbas_totA(1),nbas_totA(1))
   call mma_allocate(CMO2m_,nbas_totA(1),nbas_totA(1))
   call mma_allocate(MOm,nbas_totA(1),nbas_totA(1))
-  shift = nSym+1
+  shift = nIrrep+1
   call mma_allocate(bas_shift,shift)
   TDMZZ_mtx(:,:) = Zero
   TDMZZ_new(:) = Zero
@@ -276,7 +277,7 @@ if (.not. labb) then
   end do
   maxi = 0
   mini = 0
-  do i=1,nSym
+  do i=1,nIrrep
     maxi = maxi+NSSH(i)
     mini = mini+NFRO(i)+NISH(i)
   end do
@@ -289,7 +290,7 @@ if (.not. labb) then
 
   ! array with labels of zero rows and columns of TRAD
   run = 0
-  do k=1,nSym
+  do k=1,nIrrep
     do i=1,nbas_A(k)
       if (i > (nbas_A(k)-NSSH(k))) then
         run = run+1
@@ -301,7 +302,7 @@ if (.not. labb) then
 
   ! array with labels of zero rows and columns except diags of TRAD
   run = 0
-  do k=1,nSym
+  do k=1,nIrrep
     do i=1,nbas_A(k)
       if (i <= NISH(k)) then
         run = run+1
@@ -375,7 +376,7 @@ if (.not. labb) then
     STDMZZ_mtx(:,:) = Zero
     STDMZZ_symm_mtx(:,:) = Zero
     STDMZZ_new(:) = Zero
-    do k=1,nSym
+    do k=1,nIrrep
       run = 0
       do i=1,nbas_A(k)
         do j=1,nbas_A(k)
@@ -473,15 +474,15 @@ end if
 
 ! for SAPT with symmetry; all info about irreps, active spaces and basis
 if (IPGLOB >= 3) then
-  write(u6,'(6X,A,I2)') 'Nr of irreps:',nSym
-  write(u6,'(6X,A,I4,4X,8I4)') 'INACTIVE    ',NISHT,(NISH(i),i=1,nSym)
-  write(u6,'(6X,A,I4,4X,8I4)') 'ACTIVE      ',NASHT,(NASH(i),i=1,nSym)
-  write(u6,'(6X,A,I4,4X,8I4)') 'SECONDARY   ',NSSHT,(NSSH(i),i=1,nSym)
-  write(u6,'(6X,A,I4,4X,8I4)') 'BASIS       ',sum(NBASF(1:nSym)),(NBASF(i),i=1,nSym)
+  write(u6,'(6X,A,I2)') 'Nr of irreps:',nIrrep
+  write(u6,'(6X,A,I4,4X,8I4)') 'INACTIVE    ',NISHT,(NISH(i),i=1,nIrrep)
+  write(u6,'(6X,A,I4,4X,8I4)') 'ACTIVE      ',NASHT,(NASH(i),i=1,nIrrep)
+  write(u6,'(6X,A,I4,4X,8I4)') 'SECONDARY   ',NSSHT,(NSSH(i),i=1,nIrrep)
+  write(u6,'(6X,A,I4,4X,8I4)') 'BASIS       ',sum(NBASF(1:nIrrep)),(NBASF(i),i=1,nIrrep)
   write(u6,*)
 end if
 
-ipnb = istate*(istate-1)/2+jstate
+ipnb = nTri_Elem(istate-1)+jstate
 
 ! calculate rho-nuc interaction (TDM with core potential)
 eNucB(ipnb) = ddot_(NNLTD,DLT(1)%A0,1,VNucB(1),1)

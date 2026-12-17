@@ -26,13 +26,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: in, jn, kn, ln, swapAn, swapBn
 real(kind=wp), intent(in) :: eeCoupl, eAnucB, eBnucA, AB_nuc, VNN_AB
-real(kind=wp), intent(out) :: sapt_tot, siteovlp
+real(kind=wp), intent(out) :: sapt_tot, siteovlp, Kexch
 real(kind=wp), intent(inout) :: exCoupl
-real(kind=wp), intent(out) :: Kexch
 integer(kind=iwp) :: i, iac, icount, inac, iType, j, jType, k, nashta, nashtb, nishta, nishtb, nsyma, nsymb, shift
 character(len=48) :: STLNE1, STLNE2
-integer(kind=iwp), allocatable :: aA(:), aB(:), ASA(:), ASB(:), iA(:), iB(:), NASHa(:), NASHb(:), NBASFa(:), NBASFb(:), &
-                                  NISHa(:), NISHb(:), srt_acA(:), srt_acB(:), srt_inA(:), srt_inB(:), SymInfo(:)
+integer(kind=iwp), allocatable :: aA(:), aB(:), ASA(:), ASB(:), iA(:), iB(:), NASHa(:), NASHb(:), NBASFa(:), NBASFb(:), NISHa(:), &
+                                  NISHb(:), srt_acA(:), srt_acB(:), srt_inA(:), srt_inB(:), SymInfo(:)
 #ifdef _DEBUGPRINT_
 logical(kind=iwp), parameter :: debug_rassi_code = .true.
 #else
@@ -53,7 +52,7 @@ jType = 2 !B
 !=======================================================================
 ! item ExcSymm: nsym, then nbas, nish, nash for each irrep
 call mma_allocate(SymInfo,Exc_Len(iType,ExcSymm,0,0),Label='SymInfo')
-call Exc_GetI(iType,ExcSymm,0,0,SymInfo,size(SymInfo))
+call Exc_GetI(iType,ExcSymm,0,0,SymInfo,size(SymInfo,kind=iwp))
 nsyma = SymInfo(1)
 call mma_allocate(NBASFa,nsyma)
 call mma_allocate(NISHa,nsyma)
@@ -66,7 +65,7 @@ end do
 call mma_deallocate(SymInfo)
 
 call mma_allocate(SymInfo,Exc_Len(jType,ExcSymm,0,0),Label='SymInfo')
-call Exc_GetI(jType,ExcSymm,0,0,SymInfo,size(SymInfo))
+call Exc_GetI(jType,ExcSymm,0,0,SymInfo,size(SymInfo,kind=iwp))
 nsymb = SymInfo(1)
 call mma_allocate(NBASFb,nsymb)
 call mma_allocate(NISHb,nsymb)
@@ -80,11 +79,11 @@ call mma_deallocate(SymInfo)
 
 nishta = 0
 nashta = 0
-nbas_totA = 0
+nbas_totA(1) = 0
 do i=1,nsyma
   nishta = nishta+nisha(i)
   nashta = nashta+nasha(i)
-  nbas_totA = nbas_totA+NBASFa(i)
+  nbas_totA(1) = nbas_totA(1)+NBASFa(i)
 end do
 if (debug_rassi_code) write(u6,'(6X,A,I2)') 'Nr of irreps A:',NSYMa
 if (debug_rassi_code) write(u6,'(6X,A,I4,4X,8I4)') 'INACTIVE    ',NISHTa,(NISHa(I),I=1,NSYMa)
@@ -93,11 +92,11 @@ if (debug_rassi_code) write(u6,'(6X,A,I4,4X,8I4)') 'BASIS       ',nbas_totA,(NBA
 
 nishtb = 0
 nashtb = 0
-nbas_totB = 0
+nbas_totB(1) = 0
 do i=1,nsymb
   nishtb = nishtb+nishb(i)
   nashtb = nashtb+nashb(i)
-  nbas_totB = nbas_totB+NBASFb(i)
+  nbas_totB(1) = nbas_totB(1)+NBASFb(i)
 end do
 if (debug_rassi_code) write(u6,'(6X,A,I2)') 'Nr of irreps B:',NSYMb
 if (debug_rassi_code) write(u6,'(6X,A,I4,4X,8I4)') 'INACTIVE    ',NISHTb,(NISHb(I),I=1,NSYMb)

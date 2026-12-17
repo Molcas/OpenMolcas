@@ -15,6 +15,7 @@ set (sources
      atens_rassi.F90
      binat.F90
      calc_sapt.F90
+     calc_sapt_core.F90
      calc_sapt_symm.F90
      cho_rassi_rdinp.F90
      cntrl.F90
@@ -36,7 +37,7 @@ set (sources
      exccoupl.F90
      exc_check_dimer.F90
      exc_cho_trdens.F90
-     exc_desym.F90
+     exc_desym_mod.F90
      exc_io.F90
      exc_orb.F90
      exc_store_monomer.F90
