@@ -28,8 +28,9 @@ subroutine CALC_SAPT_CORE(in,jn,kn,ln,eeCoupl,eAnucB,eBnucA,AB_nuc,VNN_AB,sapt_t
 
 use Index_Functions, only: nTri_Elem
 use Exc_IO, only: Exc_GetR, Exc_Len, ExcG, ExcM, ExcTra
-use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, E1_AB, E2_BA, Epot1_MO, Epot2_MO, free_sapt_integrals, &
-                               Kint_AAAB, Kint_AABA, Kint_AABB, Kint_ABBA, Kint_ABBB, Kint_BABB, nbas_totA, nVec, p1ex, SMO
+use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, doS4, E1_AB, E2_BA, E_SAPT, Epot1_MO, Epot2_MO, &
+                               free_sapt_integrals, Kint_AAAB, Kint_AABA, Kint_AABB, Kint_ABBA, Kint_ABBB, Kint_BABB, nbas_totA, &
+                               nVec, p1ex, S2S4, SMO
 use BLAS_wrappers, only: ddot_, dgemm_
 use RASSI_aux, only: IPGLOB
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -229,15 +230,17 @@ end do
 frst = ddot_(dima*dimb,frst1_ar,1,frst2_ar,1)
 
 ovlp = Two*frst
-! for comparison (printed only): sums of the overlap matrix and the fourth-order
-! overlap term S4 (spin-summed, see s4.F90)
-if (IPGLOB >= 3) then
+! keyword S4OV, for comparison (printed in exccoupl, not used in the couplings):
+! the fourth-order overlap term S4 (spin-summed, see s4.F90) next to S2
+if (doS4) then
   call S4(dima,dimb,gamma2a,gamma2b,SMOc,S4val)
-  Ssum = sum(SMOc(:,:))
-  write(u6,*) 'S2 only',(Two*Ssum)**2
-  write(u6,*) 'S4 only',(Two*Ssum)**4
-  write(u6,*) 'S2',ovlp
-  write(u6,*) 'S4',S4val
+  S2S4(:) = [ovlp,S4val]
+  if (IPGLOB >= 3) then
+    ! the same with the sum of the overlap matrix only
+    Ssum = sum(SMOc(:,:))
+    write(u6,'(1X,A,T48,ES18.8)') 'S2 only',(Two*Ssum)**2
+    write(u6,'(1X,A,T48,ES18.8)') 'S4 only',(Two*Ssum)**4
+  end if
 end if
 ! with the electrostatic interaction (SAPT)
 frst = ovlp*(eeCoupl+eAnucB+eBnucA+AB_nuc-VNN_AB)
@@ -857,6 +860,8 @@ call prt_ev('PH-Sab*Sba*integral(AB|AB)*gammaA*gammaB',fftL_sum)
 if (IPGLOB >= 3) write(u6,*) '--------------------------------'
 
 sapt_tot = total
+! keyword SAPT: printed in exccoupl
+E_SAPT = total
 call prt_ev('SAPT 1 (Eexch(S^2))',sapt_tot)
 
 ! without the electrostatic interaction, HP part

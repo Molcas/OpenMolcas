@@ -26,7 +26,7 @@ use Cntrl, only: ALGO, ALPHZ, Atens_Req, AutoSel_GFac, BANGRES, BETAE, BINA, BIN
                  RHODYN, RSPR, RSThr, SDFlip, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, SOThr_Prt, &
                  TDIPMIN, TDYS, TINCRE, TMAXP, TMAXS, TMGR_Thrs, TMINP, TMINS, ToFile, TOLERANCE, TRACK, TSTART, WriteSOWeights
 use Fock_util_global, only: Deco, Estimate, PseudoChoMOs, Update
-use frenkel_global_vars, only: DoCoul, DoExcitonics, doK, excl, iTyp, labB, nestla, nestlb, p1ex, SizeCons, valst
+use frenkel_global_vars, only: DoCoul, DoExcitonics, doK, doS4, doSAPT, excl, iTyp, labB, nestla, nestlb, p1ex, SizeCons, valst
 use kVectors, only: e_Vector, k_Vector, nk_Vector
 use Lebedev_quadrature, only: available_table, rule_max
 use rassi_data, only: CHFRACMEM
@@ -165,6 +165,14 @@ do
 
     case ('P1EX')
       p1ex = .true.
+
+    case ('SAPT')
+      ! print the SAPT sums for each coupling (with P1EX)
+      doSAPT = .true.
+
+    case ('S4OV')
+      ! compute the fourth-order overlap term S4 for each coupling (with P1EX)
+      doS4 = .true.
 
     case ('MONA')
       DoCoul = .true.

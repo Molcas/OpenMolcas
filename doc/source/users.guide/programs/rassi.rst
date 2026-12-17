@@ -1768,6 +1768,34 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SAPT`
+  Prints, for each coupling element, the first-order exchange energy of symmetry-adapted perturbation theory (SAPT)
+  in the :math:`S^2` approximation, :math:`E^{(10)}_\text{exch}(S^2)`.
+  It is only printed for comparison, it is not used in the Frenkel Hamiltonian.
+  Requires :kword:`P1EX` and only has an effect in the :program:`RASSI` section with :kword:`EXCItonics`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SAPT" APPEAR="Exciton SAPT exchange terms" KIND="SINGLE" REQUIRE="P1EX" LEVEL="ADVANCED">
+              %%Keyword: SAPT <advanced>
+              <HELP>
+              Prints the first-order SAPT exchange energy in the S^2 approximation for each coupling (not used in the couplings).
+              Requires P1EX.
+              </HELP>
+              </KEYWORD>
+
+:kword:`S4OVerlap`
+  Computes, for each coupling element, the fourth-order term :math:`S^4` of the intermolecular overlap and prints it next to
+  the second-order term :math:`S^2`. :math:`S^4` is only printed for comparison, it is not used in the Frenkel Hamiltonian.
+  The cost grows with the fourth power of the number of occupied orbitals of each monomer.
+  Requires :kword:`P1EX` and only has an effect in the :program:`RASSI` section with :kword:`EXCItonics`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="S4OVERLAP" APPEAR="Exciton S4 overlap term" KIND="SINGLE" REQUIRE="P1EX" LEVEL="ADVANCED">
+              %%Keyword: S4OV <advanced>
+              <HELP>
+              Computes the fourth-order overlap term S4 of each coupling and prints it next to S2 (not used in the couplings).
+              Requires P1EX.
+              </HELP>
+              </KEYWORD>
+
 :kword:`EXAList`
   Number of states of monomer A in the Frenkel exciton calculation, followed by the list of these states in the next line.
   The Frenkel Hamiltonian is set up for all products of the states in :kword:`EXAList` and :kword:`EXBList`, and the product of the two ground states.

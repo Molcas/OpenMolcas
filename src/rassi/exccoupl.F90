@@ -25,9 +25,9 @@ use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
 use Exc_IO, only: Exc_GetR, Exc_Len, Exc_nState, ExcWK
-use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, E1_AB, E2_BA, eNucB, Epot1_MO, Epot2_MO, excl, &
-                               free_sapt_integrals, iTyp, jTyp, nbas_totA, nbas_totAB, nbas_totB, nestla, nestlb, p1ex, SizeCons, &
-                               SMO, valst
+use frenkel_global_vars, only: CHOAA, CHOAB, CHOBA, CHOBB, DevCoul, doK, doS4, doSAPT, E1_AB, E2_BA, E_SAPT, eNucB, Epot1_MO, &
+                               Epot2_MO, excl, free_sapt_integrals, iTyp, jTyp, nbas_totA, nbas_totAB, nbas_totB, nestla, nestlb, &
+                               p1ex, S2S4, SizeCons, SMO, valst
 use RASSI_aux, only: IPGLOB
 use Cntrl, only: IFSO
 use Molcas, only: mxroot
@@ -163,6 +163,9 @@ call mma_allocate(H0_unknwn,nTri_Elem(dimn))
 H0_unknwn(:) = Zero
 call mma_allocate(K_unknwn,nTri_Elem(dimn))
 K_unknwn(:) = Zero
+
+! SAPT and S4OV belong to the exchange and overlap terms of P1EX
+if ((doSAPT .or. doS4) .and. (.not. p1ex)) call WarningMessage(1,'Excitonic couplings: SAPT and S4OV need P1EX, they are ignored.')
 
 ! prepare sapt if K (P1EX or KCOUL)
 if (p1ex .or. doK) then
@@ -366,6 +369,19 @@ do iState=1,nstat1
           call prt_ev('elstat',elstat)
           if (p1ex .or. doK) call prt_ev('K',Kexch)
           if (p1ex) call prt_ev('Vexch (incl. K)',sapt_tot)
+          ! keyword SAPT: the first-order SAPT exchange energy in the S^2 approximation
+          ! (for comparison, not used in the couplings)
+          if (p1ex .and. doSAPT) then
+            call prt_ev('SAPT E(10)exch(S^2)',E_SAPT)
+            ! (absolute values: the sign depends on the phases of the states)
+            call Add_Info('EXC_SAPT',[abs(E_SAPT)],1,6)
+          end if
+          ! keyword S4OV: the overlap terms S2 and S4 (S4 is not used in the couplings)
+          if (p1ex .and. doS4) then
+            write(u6,'(5X,A,T50,ES18.8)') 'S2',S2S4(1)
+            write(u6,'(5X,A,T50,ES18.8)') 'S4',S2S4(2)
+            call Add_Info('EXC_S2S4',abs(S2S4),2,7)
+          end if
 
           ! total coupling for P1EX (exchange and overlap terms in sapt_tot)
           tot_coupl = elstat+sapt_tot
