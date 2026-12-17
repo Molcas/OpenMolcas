@@ -24,7 +24,6 @@ use Cntrl, only: AutoSel_GFac, BINA, CIH5, CILib, CILib_Kw, CITHR, DCHO, DCHS, D
                  OSThr_DipR, OSThr_QIPR, PNAME, PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, &
                  PRXVR, PRXVS, PTYPE, QIALL, QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, SONTOSTATES, &
                  SOPRNM, SOPRTP, SOThr_Prt, TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK, WriteSOWeights
-use rassi_data, only: WFTYPE
 use hfc_logical, only: MagX2C_Avail
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -266,8 +265,6 @@ if (IPGLOB >= 4) then
   write(u6,*) '     Force_NON_AO_TDM:',Force_NON_AO_TDM
 end if
 
-! DEFAULT WAVE FUNCTION TYPE:
-WFTYPE = 'GENERAL'
 if (IPGLOB > 3) write(u6,*) ' ***** INIT ENDS **********'
 
 end subroutine INIT_RASSI
