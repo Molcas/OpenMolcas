@@ -141,7 +141,7 @@ subroutine StoreDens(EigVec)
   use Constants, only: Zero
 
   real(kind=wp), intent(in) :: EigVec(nState,nState)
-  integer(kind=iwp) :: iDisk, iEmpty, iGo, iOpt, iState, iSy12, iSym1, iSym2, Job1, Job2, jState, k, l, nThisTDMZZ
+  integer(kind=iwp) :: iDisk, iEmpty, iGo, iOpt, iState, iSy12, iSym, iSym1, iSym2, Job1, Job2, jState, k, l, nThisTDMZZ
   real(kind=wp) :: f1, f2
   logical(kind=iwp) :: isZero(3)
   real(kind=wp), allocatable :: TDMIJ(:), TDMZZ(:), TSDMIJ(:), TSDMZZ(:), WDMIJ(:), WDMZZ(:)
@@ -171,6 +171,12 @@ subroutine StoreDens(EigVec)
           Job2 = JbNum(l)
           iSym2 = Irrep(Job2)
           iSy12 = Mul(iSym1,iSym2)
+          ! only the symmetry blocks of the transition are defined (nTDMZZ is the
+          ! size for a totally symmetric TDM)
+          nThisTDMZZ = 0
+          do iSym=1,nIrrep
+            nThisTDMZZ = nThisTDMZZ+NBASF(iSym)*NBASF(Mul(iSy12,iSym))
+          end do
           iDisk = iDisk_TDM(k,l,1)
           iEmpty = iDisk_TDM(k,l,2)
           iOpt = 2
@@ -179,36 +185,31 @@ subroutine StoreDens(EigVec)
           call dens2file(TDMZZ,TSDMZZ,WDMZZ,nTDMZZ,LuTDM,iDisk,iEmpty,iOpt,iGo,k,l)
           if (btest(iEmpty,0)) then
             isZero(1) = .false.
-            if (abs(f1) >= Thrs) TDMIJ(:) = TDMIJ(:)+f1*TDMZZ(:)
+            if (abs(f1) >= Thrs) TDMIJ(1:nThisTDMZZ) = TDMIJ(1:nThisTDMZZ)+f1*TDMZZ(1:nThisTDMZZ)
             if ((k /= l) .and. (abs(f2) >= Thrs)) then
               call Transpose_TDM(TDMZZ,iSy12)
-              TDMIJ(:) = TDMIJ(:)+f2*TDMZZ(:)
+              TDMIJ(1:nThisTDMZZ) = TDMIJ(1:nThisTDMZZ)+f2*TDMZZ(1:nThisTDMZZ)
             end if
           end if
           if (btest(iEmpty,1)) then
             isZero(2) = .false.
-            if (abs(f1) >= Thrs) TSDMIJ(:) = TSDMIJ(:)+f1*TSDMZZ(:)
+            if (abs(f1) >= Thrs) TSDMIJ(1:nThisTDMZZ) = TSDMIJ(1:nThisTDMZZ)+f1*TSDMZZ(1:nThisTDMZZ)
             if ((k /= l) .and. (abs(f2) >= Thrs)) then
               call Transpose_TDM(TSDMZZ,iSy12)
-              TSDMIJ(:) = TSDMIJ(:)+f2*TSDMZZ(:)
+              TSDMIJ(1:nThisTDMZZ) = TSDMIJ(1:nThisTDMZZ)+f2*TSDMZZ(1:nThisTDMZZ)
             end if
           end if
           if (IFSO .and. btest(iEmpty,2)) then
             isZero(3) = .false.
-            if (abs(f1) >= Thrs) WDMIJ(:) = WDMIJ(:)+f1*WDMZZ(:)
+            if (abs(f1) >= Thrs) WDMIJ(1:nThisTDMZZ) = WDMIJ(1:nThisTDMZZ)+f1*WDMZZ(1:nThisTDMZZ)
             if ((k /= l) .and. (abs(f2) >= Thrs)) then
               call Transpose_TDM(WDMZZ,iSy12)
-              WDMIJ(:) = WDMIJ(:)+f2*WDMZZ(:)
+              WDMIJ(1:nThisTDMZZ) = WDMIJ(1:nThisTDMZZ)+f2*WDMZZ(1:nThisTDMZZ)
             end if
           end if
         end do
       end do
       if (all(isZero)) cycle
-      nThisTDMZZ = 0
-      do iSym1=1,nIrrep
-        iSym2 = Mul(iSy12,iSym1)
-        nThisTDMZZ = nThisTDMZZ+NBASF(iSym1)*NBASF(iSym2)
-      end do
       if (.not. isZero(1)) call mh5_put_dset(wfn_sfs_tdm,TDMIJ,[nThisTDMZZ,1,1],[0,iState-1,jState-1])
       if (.not. isZero(2)) call mh5_put_dset(wfn_sfs_tsdm,TSDMIJ,[nThisTDMZZ,1,1],[0,iState-1,jState-1])
       if (IFSO .and. (.not. isZero(3))) call mh5_put_dset(wfn_sfs_wetdm,WDMIJ,[nThisTDMZZ,1,1],[0,iState-1,jState-1])
