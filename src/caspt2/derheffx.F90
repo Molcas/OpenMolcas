@@ -58,6 +58,9 @@ integer(kind=iwp) :: ICASE, iHi1, iHi2, iLo1, iLo2, ISYM, jHi1, jHi2, jLo1, jLo2
 !     Deallocate VEC1 and VEC2
 !  End of loop.
 
+! zero if there is no vector block (e.g. no inactive and no secondary orbitals)
+OVL = Zero
+
 do ICASE=1,13
   do ISYM=1,NSYM
     NAS = NASUP(ISYM,ICASE)
