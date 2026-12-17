@@ -1955,6 +1955,12 @@ if (DYSO) then
   end do ! I
   call CollapseOutput(0,'Dyson amplitudes Biorth. corrected (spin-free states):')
   write(u6,*)
+  ! for the checkfile: the Dyson intensities of all pairs of input states
+  do J=2,NSTATE
+    do I=1,J-1
+      call Add_Info('DYSON_SF',[DYSAMPS2(I,J)**2],1,6)
+    end do
+  end do
   call mma_deallocate(DYSAMPS2)
 end if
 ! +++ J. Norell

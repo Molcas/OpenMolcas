@@ -64,6 +64,7 @@ integer(kind=iwp), intent(in) :: nFMO, nTUVX, IFINAL
 real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
 integer(kind=iwp) :: iDisk, ItLimit, jRoot, m_Sel, mSel, nMaxSel
 real(kind=wp) :: ESize, Threshold, ThrRule
+logical(kind=iwp) :: No_CI
 integer(kind=iwp), allocatable :: iSel(:)
 real(kind=wp), allocatable :: CI_conv(:,:,:), CIVEC(:), ExplE(:), ExplV(:,:), Vec(:)
 integer(kind=iwp), parameter :: iState = 1
@@ -71,6 +72,11 @@ integer(kind=iwp), parameter :: iState = 1
 !-----------------------------------------------------------------------
 ! INITIALIZE THE DAVIDSON DIAGONALIZATION
 !-----------------------------------------------------------------------
+
+! No CI to do (no active orbitals, or no active electrons: the only CSF is
+! the empty active space): the energy is the core energy EMY
+No_CI = (NAC == 0)
+if (.not. No_CI) No_CI = (CI_Lib_Space(iState)%nActEl == 0)
 
 lRoots = lRoots+hroots
 call Ini_David(lRoots,nConf,nDet,nSel,n_keep,nAc,LuDavid)
@@ -82,7 +88,7 @@ call Ini_David(lRoots,nConf,nDet,nSel,n_keep,nAc,LuDavid)
 ! CIVEC: TEMPORARY CI VECTOR IN CSF BASIS
 
 call mma_allocate(CIVEC,NCONF,label='CIVEC')
-if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID,nFMO,FMO,nTUVX,TUVX)
+if (.not. No_CI) call CIDIA(NCONF,CIVEC,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 
 !-----------------------------------------------------------------------
 ! OBTAIN STARTING VECTORS
@@ -90,7 +96,7 @@ if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 
 mSel = nSel
 m_Sel = mSel
-if (NAC == 0) m_Sel = 0
+if (No_CI) m_Sel = 0
 call mma_allocate(iSel,m_Sel,label='iSel')
 call mma_allocate(ExplE,m_Sel,label='ExplE')
 call mma_allocate(ExplV,m_Sel,mSel,label='ExplV')
@@ -110,7 +116,7 @@ if (m_Sel > 0) then
   call Rank0_Bcast(ExplE)
   call Rank0_Bcast(ExplV)
 end if
-if ((NAC > 0) .and. Rank0_Active()) then
+if ((.not. No_CI) .and. Rank0_Active()) then
   call mma_allocate(Vec,nConf,label='Vec')
   call Load_H_diag(nConf,Vec,LuDavid)
   call Rank0_Bcast(Vec)
@@ -147,7 +153,7 @@ else
 end if
 ! End of new rule, PAM Jun 2006
 Threshold = max(Threshold,1.0e-9_wp)
-if (NAC == 0) then
+if (No_CI) then
   ESize = abs(EMY)
 else
   ESize = abs(ExplE(1))
@@ -157,7 +163,7 @@ Threshold = max(Threshold,ESize*1.0e-14_wp)
 ! CI_conv: CONVERGENCE PARAMETERS
 call mma_allocate(CI_conv,2,lRoots,MAXJT,label='CI_conv')
 ITERCI = 1
-if (NAC == 0) then
+if (No_CI) then
   ENER(1,ITER) = EMY
 else
   if ((nSel == nConf) .or. (Space_Removals(HEXS_DEXS_Inp) .and. (nSel == CI_Lib_Space(iState)%nCSF_Kept))) then
