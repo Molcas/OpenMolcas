@@ -1097,8 +1097,23 @@ subroutine CLagDX_MPP()
     ! The Dyall B matrix is differentiated with the replicated derivatives
     call mma_allocate(BDER,NAS**2,Label='BDER')
     call mma_allocate(SDER,NAS**2,Label='SDER')
-    call GA_GET(lg_BDER,1,NAS,1,NAS,BDER,NAS)
-    call GA_GET(lg_SDER,1,NAS,1,NAS,SDER,NAS)
+    BDER(:) = Zero
+    SDER(:) = Zero
+    call GA_Distribution(lg_BDER,myRank,ILO,IHI,JLO,JHI)
+    if ((ILO > 0) .and. (JLO > 0)) then
+      call GA_Access(lg_BDER,ILO,IHI,JLO,JHI,mBDER,LDV)
+      call GA_Access(lg_SDER,ILO,IHI,JLO,JHI,mSDER,LDV)
+      do j=JLO,JHI
+        do i=ILO,IHI
+          BDER(i+NAS*(j-1)) = DBL_MB(mBDER+i-ILO+LDV*(j-JLO))
+          SDER(i+NAS*(j-1)) = DBL_MB(mSDER+i-ILO+LDV*(j-JLO))
+        end do
+      end do
+      call GA_Release(lg_BDER,ILO,IHI,JLO,JHI)
+      call GA_Release(lg_SDER,ILO,IHI,JLO,JHI)
+    end if
+    call GADGOP(BDER,NAS**2,'+')
+    call GADGOP(SDER,NAS**2,'+')
     if (iCase == 1) then
       call BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
     else if (iCase == 4) then

@@ -30,7 +30,7 @@ use PCM_arrays, only: PCM_SQ, PCMTess
 use PCM_alaska, only: lSA, PCM_SQ_ind
 use NAC, only: isNAC
 use External_Centers, only: iXPolType, nOrd_XF, nXF, XF
-use rctfld_module, only: Conductor, lLangevin, lMax, lRF, MM, nTS, PCM
+use rctfld_module, only: lLangevin, lMax, lRF, MM, nTS, PCM
 use Disp, only: Dirct, IndDsp
 use Symmetry_Info, only: iChBas, nIrrep
 use PrintLevel, only: nPrint
@@ -548,15 +548,13 @@ else if (lRF .and. PCM) then
 
   ! Add contribution due to the electric field on the tiles.
 
-  if (Conductor) then
-    Temp(:) = Zero
-    call PCM_EF_grd(Temp,nGrad)
-    if (iPrint >= 15) then
-      Lab = ' The EF PCM Contribution'
-      call PrGrad(Lab,Temp,nGrad)
-    end if
-    call DaXpY_(nGrad,-One,Temp,1,Grad,1)
+  Temp(:) = Zero
+  call PCM_EF_grd(Temp,nGrad)
+  if (iPrint >= 15) then
+    Lab = ' The EF PCM Contribution'
+    call PrGrad(Lab,Temp,nGrad)
   end if
+  call DaXpY_(nGrad,-One,Temp,1,Grad,1)
 
 end if
 

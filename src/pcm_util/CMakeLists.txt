@@ -52,7 +52,6 @@ set (sources
      ncalph.F90
      numsolv.F90
      oneel_g_pcm.F90
-     over.F90
      pcm_arrays.F90
      pcm_cav_grd.F90
      pcm_driver.F90

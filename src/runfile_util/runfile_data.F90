@@ -161,6 +161,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``D1ao_PCM``'                 One particle density matrix in AO that polarizes ASCs during RASSCF
 !> - '``SolventWeight``'            Weight of the density matrix used for generating reaction-field
 !> - '``LPDFT RCTFLD``'             Slow reaction-field component saved by an equilibrium L-PDFT run.
+!> - '``Prev_Geom``'                Geometry at the previous time step, used by the Verlet integrator in DYNAMIX.
 
 character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'Analytic Hessian','Center of Charge','Center of Mass  ','CMO_ab          ', & !   1-  4
@@ -214,7 +215,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'P2INTER         ','D1AO_MS         ','D1SAO_MS        ','MS_FINAL_ROT    ', & ! 193-196
                                 'F1_PDFT         ','F2_PDFT         ','FxyMS           ','SH_Ovlp_Save    ', & ! 297-200
                                 'Old_Phase       ','<rhoB|VnucA>    ','D1ao_PCM        ','SolventWeight   ', & ! 201-204
-                                'ExtFuncParams   ','LPDFT RCTFLD    ','                ','                ', & ! 205-208
+                                'ExtFuncParams   ','LPDFT RCTFLD    ','Prev_Geom       ','                ', & ! 205-208
                                 '                ','                ','                ','                ', & ! 209-212
                                 '                ','                ','                ','                ', & ! 213-216
                                 '                ','                ','                ','                ', & ! 217-220

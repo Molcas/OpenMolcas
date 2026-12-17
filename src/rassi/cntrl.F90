@@ -171,7 +171,7 @@ logical(kind=iwp) :: AutoSel_GFac, BINA, ChkHop, CIH5, CILib_Kw, DCHS, DIAG_MISS
 character(len=LenIn+8) :: bNAME(mxOrb)
 character(len=128) :: JBNAME(MXJOB), MINAME(MXJOB)
 character(len=16) :: OCAA(20)
-character(len=8) :: CILib, FnEig, FnToM, PNAME(MXPROP), PTYPE(MXPROP), RASTYP(MXJOB), SOPRNM(MXPROP), SOPRTP(MXPROP)
+character(len=8) :: CILib, FnEig, FnToM, PNAME(MXPROP), PTYPE(MXPROP), SOPRNM(MXPROP), SOPRTP(MXPROP)
 character(len=4) :: TITLE1(18,mxTit)
 character(len=2) :: HEAD1(72)
 integer(kind=iwp), allocatable :: LCSTATES(:), NucMass(:), SODIAG(:), SONAT(:), SONTO(:,:)
@@ -190,7 +190,7 @@ public :: ALGO, AlphZ, Atens_Req, AutoSel_GFac, BAngRes, BetaE, BINA, BIncre, bN
           NPNMR_Calc, NPROP, NQUAD, NrNATO, NROOT1, NROOTS, NRS11, NRS21, NRS31, Nscreen, NSOPR, NSOThr_Prt, NSpin_set, NSTAT, &
           NSTATE, NSYM1, NTP, NTS, nTStep, NucMass, NucSpin, OCAA, OCAN, ONLY_OVERLAPS, OSThr_DiPr, OSThr_QIPR, PNAME, pNMR_req, &
           PNUC, PORIG, PRCI, PRDIPCOM, PrDipVec, PRMEE, PRMER, PRMES, PRORB, PrRaw, PRSXY, PRTRA, PrWeight, PRXVE, PRXVR, PRXVS, &
-          PTYPE, QDPT2EV, QDPT2SC, QIAll, QIPR, RASTYP, REDUCELOOP, RefEne, RFPert, RhoDyn, RSPR, RSThr, SAVEDENS, SDFlip, SODIAG, &
+          PTYPE, QDPT2EV, QDPT2SC, QIAll, QIPR, REDUCELOOP, RefEne, RFPert, RhoDyn, RSPR, RSThr, SAVEDENS, SDFlip, SODIAG, &
           SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, SOPRTP, SOThr_Prt, TDipMin, TDYS, TIncre, TITLE1, TMaxp, &
           TMaxs, TMGR_Thrs, TMINP, TMins, ToFile, Tolerance, TRACK, TStart, WriteSOWeights
 

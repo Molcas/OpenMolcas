@@ -230,7 +230,7 @@ if (IFF == 1) then
 # endif
 end if
 
-call CLagSym(nLev,DG1,DG2,DF1,DF2,2)
+DF1(:,:) = Half*(DF1(:,:)+transpose(DF1(:,:)))
 
 call mma_MaxDBLE(memmax)
 
@@ -452,7 +452,7 @@ do issg1=1,nsym
         iu = CI_Lib_Space(istate)%L2Act(iulev)
         !write(u6,'('itlev,iulev,it,iu = ',4i3)') itlev,iulev,it,iu
         !! DG1 contribution
-        SCAL = DG1(iT,iU)+DG1(iT,iU)
+        SCAL = DG1(iT,iU)+DG1(iU,iT)
         CLag(1:nsgm1) = CLag(1:nsgm1)+SCAL*BUF1(1:nsgm1,ib)
 
         if (IFF == 1) then

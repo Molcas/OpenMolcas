@@ -15,7 +15,7 @@ subroutine DEPSAOff(nConf,nState,nAshT,nOLag,NBSQT,CLag,OLag,DEPSA,DEPSA_can,CDe
 
 use caspt2_global, only: IDTCEX, LUCIEX
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: ISCF, NAES, NBAS, NDEL, NFRO, NISH, NSYM
+use caspt2_module, only: ISCF, NAES, NBAS, NFRO, NISH, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Half
 use Definitions, only: wp, iwp
@@ -24,7 +24,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nConf, nState, nAshT, nOLag, NBSQT
 real(kind=wp), intent(in) :: CLag(nConf,nState), OLag(nOLag), DEPSA_can(nAshT,nAshT), CDensF(nAshT,nAshT), FIFA(NBSQT)
 real(kind=wp), intent(inout) :: DEPSA(nAshT,nAshT)
-integer(kind=iwp) :: ID, iMO, iState, iSym, iT, iTabs, iTtot, iU, iUabs, iUtot, nAshI, nBasI, nFroI, nIshI, nOrbI
+integer(kind=iwp) :: ID, iMO, iState, iSym, iT, iTabs, iTtot, iU, iUabs, iUtot, nAshI, nBasI, nFroI, nIshI
 real(kind=wp) :: EigT, EigU, Tmp
 real(kind=wp), allocatable :: CDens(:,:), CI(:), G1(:,:), SGM(:)
 real(kind=wp), parameter :: ThrDeg = 1.0e-8_wp
@@ -77,11 +77,10 @@ end if
 iMO = 1
 do iSym=1,nSym
   nAshI = nAsh(iSym)
-  nOrbI = nBas(iSym)-nDel(iSym)
+  nBasI = nBas(iSym)
   if (nAshI /= 0) then
     nFroI = nFro(iSym)
     nIshI = nIsh(iSym)
-    nBasI = nBas(iSym)
     do iT=1,nAshI
       iTabs = iT+nAES(iSym)
       iTtot = iT+nFroI+nIshI
@@ -93,7 +92,7 @@ do iSym=1,nSym
         if (abs(EigT-EigU) < ThrDeg) then
           Tmp = DEPSA_can(iTabs,iUabs) ! avoid singular
         else
-          Tmp = OLag(iMO+iTtot-1+nOrbI*(iUtot-1))-OLag(iMO+iUtot-1+nOrbI*(iTtot-1))+CDens(iTabs,iUabs)-CDens(iUabs,iTabs)
+          Tmp = OLag(iMO+iTtot-1+nBasI*(iUtot-1))-OLag(iMO+iUtot-1+nBasI*(iTtot-1))+CDens(iTabs,iUabs)-CDens(iUabs,iTabs)
           Tmp = -Tmp/(EigT-EigU)*Half
         end if
 
@@ -102,7 +101,7 @@ do iSym=1,nSym
       end do
     end do
   end if
-  iMO = iMO+nOrbI*nOrbI
+  iMO = iMO+nBasI*nBasI
 end do
 
 call mma_deallocate(CDens)
