@@ -38,7 +38,7 @@ real(kind=wp), intent(in) :: SIJ, TRAD(NASHT**2), CMO1(NCMO), CMO2(NCMO), TRASD(
 real(kind=wp), intent(out) :: TDMAB(NTDMAB), TDMZZ(NTDMZZ)
 integer(kind=iwp), intent(out) :: iRC
 real(kind=wp), intent(inout) :: TSDMAB(NTDMAB), TSDMZZ(NTDMZZ)
-integer(kind=iwp) :: dim, i, integ, ipnb, j, k, m(1), maxi, mini, n(1), NNLTD, run, shift, sym
+integer(kind=iwp) :: dim, i, integ, ipnb, j, k, maxi, mini, NNLTD, run, shift, sym
 type(DSBA_Type) :: DLT(1), Salpha(1), Sbeta(1), SDLT(1)
 integer(kind=iwp), allocatable :: bas_shift(:), TRtwo(:), TRzr(:)
 real(kind=wp), allocatable :: AO(:), CMO1m_(:,:), CMO2m_(:,:), CMO_com(:,:), CMO_f(:), deAO(:,:), deAOinterm(:,:), MOm(:,:), &
@@ -50,8 +50,6 @@ if (IPGLOB >= 3) write(u6,*) 'NSTATE in exctdm_symm',NSTATE
 
 ! get the dimensions of the packed lower triangular TDM
 NNLTD = nTri_Elem(nbas_totAB(1))
-m(1) = nbas_totAB(1)
-n(1) = nbas_totAB(1)
 
 !> regular-TDM
 call MKTDAB(SIJ,TRAD,TDMAB,iRC)
