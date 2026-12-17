@@ -37,7 +37,8 @@ use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MxCI, NASHT
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use Para_Info, only: Is_Real_Par
+use GA_Wrapper, only: GA_NNodes, GA_NodeId
 #endif
 use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -50,12 +51,21 @@ real(kind=wp), intent(in) :: CI1(MXCI), CI2(MXCI)
 real(kind=wp), intent(out) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
 integer(kind=iwp) :: IL, IND1, IND2, IND3, IP, IP1, IP1END, IP1STA, IP1STAU, IP2, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, &
                      ISSG2, ISTAU, IT, IT1, IT2, IT3, ITG3, ITS, IU, IU1, IU2, IU3, IUS, IV, IVS, IVX, IX, IXS, IY, IYS, IZ, IZS, &
-                     JL, jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, NB, NCI1, NTAU, NTG3WRK, NTUBUF, NVECS, NVX, NVXBUF, NYZBUF, &
-                     TAG1, TAG2
+                     JL, jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, MyRank, NB, NCI1, nProcs, NTAU, NTG3WRK, NTUBUF, NVECS, NVX, &
+                     NVXBUF, NYZBUF, TAG1, TAG2
 real(kind=wp) :: OCC, VAL
 integer(kind=iwp), allocatable :: P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: TG3BUF(:), TG3WRK(:)
 integer(kind=iwp), parameter :: istate = 1
+
+MyRank = 0
+nProcs = 1
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) then
+  MyRank = GA_NodeId()
+  nProcs = GA_NNodes()
+end if
+#endif
 
 ! Put in zeroes. Recognize special cases:
 OVL = One
@@ -116,8 +126,9 @@ if (ISCF == 0) then
   NVECS = NTG3WRK/MXCI
   NTG3WRK = NVECS*MXCI
   ! Find optimal subdivision of available vectors.
-  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors.
-  NVXBUF = max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2)
+  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors,
+  ! and at most 32 (= NCOL*NBATMX = 32 in mkfg3.F90)
+  NVXBUF = min(32,max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2))
   NYZBUF = nint(real(NVECS-NVXBUF,kind=wp)/real(NASHT,kind=wp),kind=iwp)
   NYZBUF = max(1,NYZBUF)
   NTUBUF = min(NASHT**2,NVECS-NVXBUF-NYZBUF)
@@ -152,6 +163,11 @@ if (ISCF == 0) then
       IYS = IASYM(IY)
       IZS = IASYM(IZ)
       ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
+      ! Only the IP3 of this rank need Sigma2
+      if (IP3_Rank(IP3) /= MyRank) then
+        LTO = LTO+MXCI
+        cycle
+      end if
       TG3WRK(LTO:LTO+MXCI-1) = Zero
       ! LTO is first element of Sigma2 = E(YZ) Psi2
       call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
@@ -180,12 +196,10 @@ if (ISCF == 0) then
       ! Now compute as many elements as possible:
       LFROM = LSGM2
       do IP3=IP3STA,IP3END
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par() .and. (mod(IP3-1,nProcs) /= MyRank)) then
+        if (IP3_Rank(IP3) /= MyRank) then
           LFROM = LFROM+MXCI
           cycle
         end if
-#       endif
         IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
         IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
         ! LFROM will be start element of Sigma2=E(YZ) Psi2
@@ -259,6 +273,7 @@ if (ISCF == 0) then
 
 # ifdef _MOLCAS_MPP_
   if (Is_Real_Par()) then
+    call GADGOP(TG1,NASHT**2,'+')
     call GADGOP(TG2,NASHT**4,'+')
     call GADGOP(TG3,NTG3,'+')
   end if
@@ -379,5 +394,21 @@ else
   end do
 
 end if
+
+contains
+
+function IP3_Rank(IP3_)
+
+  integer(kind=iwp) :: IP3_Rank
+  integer(kind=iwp), intent(in) :: IP3_
+
+  ! Rank (0-based) that handles the pair index IP3_.
+  ! The work per IP3 decreases with IP3, so the ranks are dealt in turn
+  ! forward and backward (0..nProcs-1, nProcs-1..0, ...) to balance it.
+
+  IP3_Rank = mod(IP3_-1,nProcs)
+  if (mod((IP3_-1)/nProcs,2) == 1) IP3_Rank = nProcs-1-IP3_Rank
+
+end function IP3_Rank
 
 end subroutine MKTG3

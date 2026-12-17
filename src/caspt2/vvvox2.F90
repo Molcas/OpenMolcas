@@ -21,7 +21,7 @@ use Cholesky, only: InfVec, nnBstR
 use caspt2_global, only: LuGAMMA
 use ChoCASPT2, only: MXNVC, NCHSPC, numcho_pt2
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NFROT, NISH, NSSH, NSYM
+use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NDELT, NFROT, NISH, NSSH, NSYM
 use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Half
@@ -189,7 +189,7 @@ do JRED=JRED1,JRED2
 
     ! ----- Fock-like transformations (if needed) -----
 
-    if (nFroT == 0) then
+    if ((nFroT == 0) .and. (nDelT == 0)) then
       do iVec=1,JNUM
         call FDGTRF(CHSPC(1+nBasT**2*(iVec-1):),DPT2AO,FPT2AO)
         call FDGTRF(CHSPC(1+nBasT**2*(iVec-1):),DPT2CAO,FPT2CAO)
@@ -246,7 +246,7 @@ if (NewPath) then
 end if
 
 !! Have to (?) symmetrize Fock-transformed matrices
-if (nFroT == 0) then
+if ((nFroT == 0) .and. (nDelT == 0)) then
   do i=1,nBasI
     do j=1,i-1
       tmp = (FPT2AO(i+nBasI*(j-1))+FPT2AO(j+nBasI*(i-1)))*Half

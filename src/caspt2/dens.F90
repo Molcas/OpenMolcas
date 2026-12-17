@@ -31,8 +31,8 @@ use caspt2_global, only: CLag, CLagFull, CMOPT2, DMIX, do_csf, do_grad, DPT2_AO_
                          if_invaria, if_SSDM, imag_shift, iPrGlb, iRoot1, iRoot2, jStLag, NDREF, nOLag, OLag, OMGDER, RDMSCF, &
                          real_shift, sigma_p_epsilon, SLag, TORB, Weight
 use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF, iRlxRoot, JSTATE, MAXIT, NAES, NASHT, NASUP, &
-                         NBAS, NBAST, NBSQT, NCONF, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, NSYM, &
-                         ORBIN, ZETA
+                         NBAS, NBAST, NBSQT, NCONF, NDELT, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, &
+                         NSYM, ORBIN, ZETA
 use BDerNEV, only: BDerNEV_final1, BDerNEV_final2, BDerNEV_initial
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 use Schur_Solver, only: HSrc_Zero, Schur_DirectH_End, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_H_Src
@@ -50,9 +50,9 @@ integer(kind=iwp), intent(in) :: IVEC, NDMAT, NSTATE
 real(kind=wp), intent(inout) :: DMAT(NDMAT)
 real(kind=wp), intent(in) :: UEFF(nState,nState)
 integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, ISYM, &
-                     IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, nDens, &
+                     IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, nDens, &
                      NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
-real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
+real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
 real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &
                               DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
@@ -210,7 +210,7 @@ if (do_grad) then
   CLag(:,:) = Zero
   OLag(:) = Zero
 
-  if ((nFroT /= 0) .or. (.not. if_invaria)) then
+  if ((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria)) then
     call mma_allocate(DIA,NBSQT,Label='DIA')
     call mma_allocate(DI,NBSQT,Label='DI')
   else
@@ -231,7 +231,7 @@ if (do_grad) then
   !! Note also that unrelaxed (w/o Z-vector) dipole moments with
   !! frozen orbitals must be wrong.
   !dpt(:) = Zero
-  if ((nFroT == 0) .and. if_invaria) then
+  if ((nFroT == 0) .and. (nDelT == 0) .and. if_invaria) then
     DPT2(1:nOsqT) = DSUM(1:nOsqT)
   else
     call OLagFro0(NOSQT,NBSQT,DSUM,DPT2)
@@ -293,13 +293,7 @@ if (do_grad) then
   !write(u6,*) 'original depsa'
   !call sqprt(depsa,nasht)
   !write(u6,*) 'original depsa (sym)'
-  do i=1,nasht
-    do j=1,i-1
-      val = (DEPSA(i,j)+DEPSA(j,i))*Half
-      DEPSA(i,j) = val
-      DEPSA(j,i) = val
-    end do
-  end do
+  DEPSA(:,:) = Half*(DEPSA(:,:)+transpose(DEPSA(:,:)))
   !call sqprt(depsa,nasht)
 
   if (NRAS1T+NRAS3T /= 0) then
@@ -433,8 +427,8 @@ if (do_grad) then
 
   ! ----- Construct orbital Lagrangian -----
 
-  if ((nFroT /= 0) .or. (.not. if_invaria)) then
-    !! If frozen orbitals exist, we need to obtain
+  if ((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria)) then
+    !! If frozen or deleted orbitals exist, or if not invariant, we need to obtain
     !! electron-repulsion integrals with frozen orbitals to
     !! construct the orbital Lagrangian.
     if (.not. IfChol) call TRAFRO(1)
@@ -496,7 +490,7 @@ if (do_grad) then
     !call sqprt(dpt2c,nbast)
 
     !! MO -> AO transformations for DPT2 and DPT2C
-    if (((.not. IfChol) .or. (iALGO /= 1)) .or. ((nFroT == 0) .and. if_invaria)) then
+    if (((.not. IfChol) .or. (iALGO /= 1)) .or. ((nFroT == 0) .and. (nDelT == 0) .and. if_invaria)) then
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2,DPT2_AO,WRK1)
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2C,DPT2C_AO,WRK1)
       !write(u6,*) 'dpt2'
@@ -534,7 +528,7 @@ if (do_grad) then
     !call abend()
 
     !! AO -> MO transformations for FPT2AO and FPT2CAO
-    if (((.not. IfChol) .or. (iALGO /= 1)) .or. ((nFroT == 0) .and. if_invaria)) then
+    if (((.not. IfChol) .or. (iALGO /= 1)) .or. ((nFroT == 0) .and. (nDelT == 0) .and. if_invaria)) then
       call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2,FPT2_AO,WRK1)
       call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2C,FPT2C_AO,WRK1)
     end if
@@ -554,12 +548,12 @@ if (do_grad) then
   !write(u6,*) 'olag after olagns'
   !call sqprt(olag,nbast)
 
-  !! If frozen orbitals exist, frozen-inactive part of the
-  !! unrelaxed PT2 density matrix is computed using the orbital
+  !! If frozen or deleted orbitals exist, the frozen-inactive and secondary-deleted parts of the
+  !! unrelaxed PT2 density matrix are computed using the orbital
   !! Lagrangian. Additionally, Fock transformation is also
   !! required.
-  if ((nFroT /= 0) .or. (.not. if_invaria)) then
-    !! Compute DPT2 density for frozen-inactive
+  if ((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria)) then
+    !! Compute DPT2 density for frozen-inactive and secondary-deleted
     !write(u6,*) 'dpt2 before frozen'
     !call sqprt(dpt2,nbast)
     !! Construct FIFA and FIMO
@@ -592,8 +586,8 @@ if (do_grad) then
     !! Now, compute pseudo-density using orbital Lagrangian
     !! DSUM does not contain frozen orbitals,
     !! so the properties using this density may be inaccurate
-    ! With if_FroSCF, the frozen part is kept in DFro, because it is coupled with the SCF density.
-    if (nFroT /= 0) then
+    ! With if_FroSCF, the frozen and deleted parts are kept in DFro, because they are coupled with the SCF density.
+    if ((nFroT /= 0) .or. (nDelT /= 0)) then
       call mma_allocate(DFro,NBSQT,Label='DFro')
       call OLagFro1(NBSQT,nOLag,Trf,DFro,OLag)
       if (.not. if_FroSCF) then
@@ -621,10 +615,12 @@ if (do_grad) then
       !! It seems that it is not possible to do this transformation in OLagVVVO, because the frozen-part of
       !! the DPT2 is obtained after OLagVVVO.
       ! With if_FroSCF, the frozen part (3) and the SCF minus the present active density (4) are transformed at the same time.
-      ! Only the occupied columns of the MO Fock matrices are used in EigDer.
+      ! Only the occupied columns of the MO Fock matrices are used in EigDer,
+      ! but with deleted orbitals FSCF is also needed in the virtual columns, where DFro has the secondary-deleted part.
       nDens = 2
       if (if_FroSCF) nDens = 4
       nOcc = nFro(iSym)+nIsh(iSym)+nAsh(iSym)
+      if (if_FroSCF .and. (nDelT /= 0)) nOcc = nBas(iSym)
       call mma_allocate(DAOs,NBSQT,nDens,Label='DAOs')
       call mma_allocate(FMOs,NBSQT,nDens,Label='FMOs')
       DAOs(:,1) = DPT2_AO(:)
@@ -643,7 +639,7 @@ if (do_grad) then
         call mma_allocate(FFro,NBSQT,Label='FFro')
         call mma_allocate(FSCF,NBSQT,Label='FSCF')
         FFro(:) = FMOs(:,3)
-        ! FSCF is used with the frozen-inactive DFro in EigDer, so its occupied columns are enough
+        ! FSCF is used with DFro in EigDer
         FSCF(:) = FMOs(:,4)+FIFA_all(1:NBSQT)
       end if
       call mma_deallocate(DAOs)
@@ -661,7 +657,7 @@ if (do_grad) then
     !call sqprt(fimo_all,12)
     !! Construct FIFA and FIMO
     !call OLagFro3(NBSQT,FIFA_all,FIMO_all,WRK1,WRK2)
-  else ! there are no frozen orbitals
+  else ! there are no frozen and deleted orbitals
     iSQ = 0
     iTR = 0
     do iSym=1,nSym
@@ -812,7 +808,7 @@ if (do_grad) then
 
   !! Restore integrals without frozen orbitals, although not sure
   !! this operation is required.
-  if (((nFroT /= 0) .or. (.not. if_invaria)) .and. (.not. IfChol)) call TRAFRO(2)
+  if (((nFroT /= 0) .or. (nDelT /= 0) .or. (.not. if_invaria)) .and. (.not. IfChol)) call TRAFRO(2)
 
   IDCIEX(:) = ISAV(:)
   call mma_deallocate(ISAV)
@@ -838,27 +834,6 @@ if (do_grad) then
     if (do_csf) call DPT2_TrfStore(One,NBSQT,DPT2Canti,DPT2Canti_tot,Trf,WRK1)
   end if
   !call RecPrt('DPT2 after','',DPT2_tot,nBast,nBast)
-  !! Save MO densities for post MCLR
-  !call DGemm_('N','N',nBasT,nBasT,nBasT,One,Trf,nBasT,DPT,nBasT,Zero,WRK1,nBasT)
-  !call DGemm_('N','T',nBasT,nBasT,nBasT,One,WRK1,nBasT,Trf,nBasT,Zero,WRK2,nBasT)
-  !iSQ = 0
-  !do iSym=1,nSym
-  !  nOrbI = nBas(iSym)-nDel(iSym)
-  !  nSQ = nOrbI*nOrbI
-  !  DPT2_tot(iSQ+1:iSQ+nSQ) = DPT2_tot(iSQ+1:iSQ+nSQ)+WRK2(iSQ+1:iSQ+nSQ)
-  !  iSQ = iSQ+nSQ
-  !end do
-
-  !! Do the same for DPT2C Save MO densities for post MCLR
-  !call DGemm_('N','N',nBasT,nBasT,nBasT,One,Trf,nBasT,DPT2C,nBasT,Zero,WRK1,nBasT)
-  !call DGemm_('N','T',nBasT,nBasT,nBasT,One,WRK1,nBasT,Trf,nBasT,Zero,WRK2,nBasT)
-  !iSQ = 0
-  !do iSym=1,nSym
-  !  nOrbI = nBas(iSym)-nDel(iSym)
-  !  nSQ = nOrbI*nOrbI
-  !  DPT2C_tot(iSQ+1:iSQ+nSQ) = DPT2C_tot(iSQ+1:iSQ+nSQ)+Two*WRK2(iSQ+1:iSQ+nSQ)
-  !  iSQ = iSQ+nSQ
-  !end do
   !call abend()
   !call sqprt(DRDMFock,nAshT)
 
