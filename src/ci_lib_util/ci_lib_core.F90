@@ -87,7 +87,8 @@ use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Dia
                  SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
-use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, SG_Sigma_Free
+use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
+                       SG_Sigma_Free
 use Symmetry_Info, only: Mul
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -1877,7 +1878,7 @@ subroutine CI_SG_Sigma_Run(iState,iCSym,iOp,Square,nA,nTU,TU,n2,G,nC,C,nS,S)
     call mma_allocate(PR,nR,Label='PR')
     call mma_allocate(SR,nR,Label='SR')
     call CI_SG_Rel_Embed(iState,iCSym,nC,C,PR)
-    call sg_h_psi_ras(SGS(iR),CIS(iR),EXS(iR),PR,nR,iCSym,SR,G,n2,TU,nTU)
+    call sg_h_psi_rel(SGS(iR),CIS(iR),EXS(iR),PR,nR,iCSym,SR,G,n2,TU,nTU)
     call CI_SG_Rel_Project(iState,iCSym,nS,SR,S)
     call mma_deallocate(SR)
     call mma_deallocate(PR)
