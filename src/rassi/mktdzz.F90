@@ -65,6 +65,9 @@ do ISY1=1,nIrrep
   ISTCA = ISTCA+NB1*NO1
   ISTTZ = ISTTZ+NB1*NB2
 end do
+! NTDMZZ is the size for a totally symmetric TDM; for ISY12 /= 1 the
+! blocks fill less of TDMZZ, the rest must still be defined
+TDMZZ(ISTTZ:) = Zero
 call mma_deallocate(SCR)
 
 end subroutine MKTDZZ
