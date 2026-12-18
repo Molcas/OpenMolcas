@@ -161,6 +161,7 @@ subroutine StoreDens(EigVec)
       TSDMIJ(:) = Zero
       WDMIJ(:) = Zero
       isZero(:) = [.true.,.true.,.true.]
+      nThisTDMZZ = 0
       do k=1,nState
         Job1 = JbNum(k)
         iSym1 = Irrep(Job1)
