@@ -25,9 +25,9 @@
 !   LK_Screen      screening of orbital k: Y(l)[k], shell maxima MLk, sorted significant shells
 !                  (one MO set, or two: the pair screening of a kappa-rotated set, MCLR)
 !   LK_MOtr        half transformation La,J[k] = sum_b L(aJ,b) C(b)[k] of one orbital (DGEMV)
-!   LK_MOtr_Batch  the same for all orbitals of shell a at once (DGEMM; lSym >= kSym)
+!   LK_MOtr_Batch  the same for all orbitals of shell a at once (DGEMM; any lSym, kSym)
 !   LK_Exch        exchange of one orbital: K(a,b) = K(a,b) + fX sum_J L(a,J)[k] L(b,J)[k]
-!   LK_Exch_Batch  the same for shell row a, summed over all orbitals (DGEMM; lSym >= kSym);
+!   LK_Exch_Batch  the same for shell row a, summed over all orbitals (DGEMM; any lSym, kSym);
 !                  triangular (one set) or square K blocks (KSq, non-symmetric K of two sets)
 !   LK_XVec_IO     the set-1 vectors of a batch to or from a unit, one record (MCLR's LuIChoVec cache)
 !   LK_Act_Tr1     first half transformation of the batch to one set of active orbitals
@@ -450,7 +450,8 @@ subroutine LK_MOtr(W,jK,iThr,iSl)
 end subroutine LK_MOtr
 
 subroutine LK_MOtr_Batch(W,iaSh,iThr,nLB,LabBig)
-! Half-transformed vectors La,J[k] of shell iaSh for all orbitals k at once (lSym >= kSym) and
+! Half-transformed vectors La,J[k] of shell iaSh for all orbitals k at once (always in the layout
+! a fastest; for lSym < kSym transposed from the vectors stored as L(b,J,a)) and
 ! each MO set: one DGEMM per shell pair (iaSh,ibSh) over the orbitals that pass the same screening
 ! as in LK_MOtr (UseCut: the cut CutV(k,set) from LK_ThrV, else thrv). Result in the n1 x nO block
 ! of set iSet at (iSet-1)*nLD+iOffLab(iaSh) of LabBig (LabP(iaSh,k) for set 1). With SkipSet1 the
@@ -517,7 +518,7 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg,nLB,LabBig)
   integer(kind=iwp), intent(out) :: kS(nO)
   real(kind=wp), intent(out) :: Cg(W%MxBasSh,nO), Tg(n1,nO)
   real(kind=wp), target, intent(inout) :: LabBig(nLB)
-  integer(kind=iwp) :: i1, ibSh, iOffShb, iShp, j, jK, jK_a, k, kk, nb, nS
+  integer(kind=iwp) :: i1, ibSh, iJ, iOffShb, iShp, j, jK, jK_a, k, kk, na, nb, nS
   logical(kind=iwp) :: Contrib, Full
 
   kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
@@ -559,6 +560,26 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg,nLB,LabBig)
     if (W%SkipSet1 .and. (iSet == 1)) cycle ! read by LK_XVec_IO
 
     iOffShb = W%kOffSh(ibSh,W%kSym)
+
+    if (W%lSym < W%kSym) then
+      ! the vectors of this symmetry pair are stored as L(b,J,a) (block of kSym, see LK_MOtr):
+      ! LJa,[k] = sum_b  L(b,Ja) * C(b)[k] into Tg (J fastest), added to LabBig as La,J[k]
+      i1 = 1
+      if (ibSh < iaSh) i1 = 2
+      na = nBasSh(W%lSym,iaSh)
+      do j=1,nS
+        Cg(1:nb,j) = C(iOffShb+1:iOffShb+nb,kS(j))
+      end do
+      call DGEMM_('T','N',n1,nS,nb,ONE,W%L_Full%SPB(W%kSym,W%iShp_rs(iShp),i1)%A12,nb,Cg,W%MxBasSh,ZERO,Tg,n1)
+      do j=1,nS
+        k = kk+(kS(j)-1)*n1
+        do iJ=1,W%JNUM
+          LabBig(k+(iJ-1)*na+1:k+iJ*na) = LabBig(k+(iJ-1)*na+1:k+iJ*na)+Tg(iJ:n1:W%JNUM,j)
+        end do
+      end do
+      cycle
+    end if
+
     i1 = 1
     if (iaSh < ibSh) i1 = 2
 
@@ -1041,7 +1062,8 @@ end subroutine LK_Work_Check
 !***********************************************************************
 subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 ! Exchange of the density and symmetry block set in W (LK_Work_Block), added to W%K:
-!  - slots of the half-transformed vectors in W%LabBig: for lSym >= kSym (batched path) one per
+!  - slots of the half-transformed vectors in W%LabBig: batched path (lSym >= kSym, or two MO
+!    sets or square K for any lSym, kSym) one per
 !    orbital and set, per shell iaSh an n1 x nO block at (set-1)*nLD+iOffLab(iaSh)
 !    (n1 = nBasSh(lSym,iaSh)*JNUM); otherwise one per thread (one set, triangular K only);
 !  - screening of all orbitals (if DoScreen), then either the batched MO transformation and
@@ -1070,10 +1092,11 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
   logical(kind=iwp) :: Batch
 
   nO = W%nO
-  ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym (else the per-orbital path)
-  Batch = (W%lSym >= W%kSym)
-  if ((.not. Batch) .and. ((W%nSet > 1) .or. W%KSq .or. present(XLu))) &
-    call SysAbendMsg('LK_Exch_Block','two MO sets, square K and the vector cache need lSym >= kSym','(C1 only)')
+  ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym, and for lSym < kSym with
+  ! two MO sets or square K (which only the batched exchange has); else the per-orbital path
+  Batch = (W%lSym >= W%kSym) .or. (W%nSet > 1) .or. W%KSq
+  if ((W%lSym < W%kSym) .and. present(XLu)) &
+    call SysAbendMsg('LK_Exch_Block','the vector cache needs lSym >= kSym','(nSym = 1 only)')
 
   ! Lab slots: one per orbital (batched; per shell an n1 x nO block) or one per thread
   iOff = 0
@@ -1109,7 +1132,7 @@ subroutine LK_Exch_Run(W,nK,K,nLB,LabBig,nThr,Batch,DoScreen,KBuf,XLu,XRead,iAdr
 ! not see the contiguous pointer components W%K, W%LabBig as contiguous; with sections of them as
 ! DGEMM operands (W%K(iOffAB+1:), W%LabBig(kk+1:)) the batched exchange was lost (K = 0 in C1,
 ! test:intel13 of !1004). The entry check aborts if a copy-in temporary was made for K or LabBig.
-!   Batch     (in)     lSym >= kSym (batched path), as in LK_Exch_Block
+!   Batch     (in)     the batched path, as in LK_Exch_Block
 !   others as in LK_Exch_Block
 
   type(LK_Work_Type), intent(inout) :: W

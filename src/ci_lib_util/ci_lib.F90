@@ -34,14 +34,14 @@ use CI_Verify_Options, only: CI_Verify
 use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, &
                        CI_Lib_Cnf_Layout, CI_LIb_Input_State, CI_Lib_Level_Map, CI_Lib_nCnf, CI_Lib_SGEX, CI_Lucia_Block, &
                        CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Map, Raw_Block => CI_Lib_Block, Raw_Dens => CI_Lib_Dens, &
-                       Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, Raw_Sigma_Det => CI_Lib_Sigma_Det, &
-                       Raw_Transform => CI_Lib_Transform
+                       Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, Raw_Transform => CI_Lib_Transform
+! (the determinant format of CASVB and its sigma vector)
+use CI_Lib_Dets, only: CI_Lib_CSF_To_Dets, CI_Lib_Dets_To_CSF, CI_Lib_Dets_VB_Spin, CI_Lib_Sigma_Det
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_Verify_Lucia_Walk
 use CI_Input, only: iDoGAS
 use Lucia_Interface, only: Lucia_Util
 use Lucia_Data, only: DSTmp, DTmp, IREFSM, MINOP, NCNFTP, NCSFTP, NDTFTP, NTYP, PATmp, PTmp, SDREO, Sigma_on_disk
-use sguga, only: CIS, EXS, SG_Cnf_Avg_Diag, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, SG_Select_Explicit, sg_traci, &
-                 SGCnfList, SGS
+use sguga, only: CIS, EXS, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Explicit_Block, SG_Select_Explicit, sg_traci, SGCnfList, SGS
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -52,10 +52,10 @@ private
 !private :: Block_Col_Ref, Block_Columns, Block_Compare, Block_Eigenvalues, Block_Ref, Check_Block, Check_Diag_Faro, &
 !           Check_Diag_Faro_SG, Check_Diag_Lucia, Check_Diag_SG, Check_PDMs, Check_Sigma, Check_T1DM, CheckSum, CI_Cnf_Rank, &
 !           Diag_To_Lucia, Exact_Diag_Lucia, Lucia_Avg_Diag, Lucia_Sigma_Ref, Raw_Block, Raw_Dens, Raw_Diag, Raw_Sigma, &
-!           Raw_Sigma_Det, Raw_Transform, Sel_PHP, Verify_SG_Explicit
+!           Raw_Transform, Sel_PHP, Verify_SG_Explicit
 
-public :: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lib_Block, CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Sigma, CI_Lib_Sigma_Det, &
-          CI_Lib_Transform, CI_Timer, CI_Verify, CI_Work_Need
+public :: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lib_Block, CI_Lib_CSF_To_Dets, CI_Lib_Dens, CI_Lib_Dets_To_CSF, &
+          CI_Lib_Dets_VB_Spin, CI_Lib_Diag, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_Timer, CI_Verify, CI_Work_Need
 
 contains
 
@@ -500,11 +500,11 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
   integer(kind=iwp) :: i
   real(kind=wp) :: MaxDev
-  type(SGCnfList) :: Cnf
   real(kind=wp), allocatable :: DSG(:), Idx(:), Map(:)
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
-  call SG_Mk_Cnf_List(iState,CI_Lib_Space(iState)%STSym,Cnf)
+  Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
   call mma_allocate(DSG,n,Label='DSG')
   call SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,DSG)
   call CI_HEXS_Proj(CI_HEXS_Keep_SG,DSG)
@@ -523,7 +523,6 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   call mma_deallocate(Map)
   call mma_deallocate(Idx)
   call mma_deallocate(DSG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Check_Diag_Faro_SG
 
@@ -756,56 +755,6 @@ subroutine CI_Lib_Sigma(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX
   call CI_Tim_Off(CI_Tim_HPsi,TimT)
 
 end subroutine CI_Lib_Sigma
-
-!> The sigma vector in the determinant basis of RASSCF's Lucia (CASVB): the
-!> core's CI_Lib_Sigma_Det (see there). Under MOLCAS_CI_VERIFY=SIGMA
-!> compared with the SGUGA sigma vector, which is then used (CAS without
-!> symmetry only: the SD/CSF codec exists for CAS, the comparison in the
-!> determinant basis needs one symmetry).
-subroutine CI_Lib_Sigma_Det(iState,iSym,nTU,TU,nTUVX,TUVX,nDet,C,S)
-
-  use CI_SD_CSF_Codec, only: CSF_to_SD, SD_CSF_Codec, SD_to_CSF
-
-  integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nDet
-  real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
-  real(kind=wp), intent(inout) :: C(nDet)
-  real(kind=wp), intent(out) :: S(nDet)
-  integer(kind=iwp) :: iDet, nCSF
-  real(kind=wp) :: TimT(2)
-  real(kind=wp), allocatable :: T1(:), T2(:)
-
-  call CI_Tim_On(TimT)
-  call Raw_Sigma_Det(iState,iSym,nTU,TU,nTUVX,TUVX,nDet,C,S)
-  if (CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (CI_Lib_Space(iState)%nRsPrt == 1) .and. &
-      (CI_Lib_Space(iState)%nSym == 1)) then
-    nCSF = CI_Lib_Space(iState)%nCSF(iSym)
-    call mma_allocate(T1,nDet,Label='T1')
-    call mma_allocate(T2,nDet,Label='T2')
-    ! Lucia determinants -> Lucia CSFs -> split-graph CSFs
-    T2(:) = C(:)
-    T1(:) = Zero
-    call SD_CSF_Codec(T2,T1,SD_to_CSF,iSym)
-    call CI_SG_ReOrd(iState,iSym,0,nCSF,T1,T2)
-    call CI_SG_HPsi(iState,T2,nCSF,iSym,T1,TUVX,nTUVX,TU,nTU,.false.)
-    ! and back
-    call CI_SG_ReOrd(iState,iSym,1,nCSF,T1,T2)
-    call SD_CSF_Codec(T1,T2,CSF_to_SD,iSym)
-    do iDet=1,nDet
-      if (abs(T1(iDet)-S(iDet)) > 1.0e-10_wp) then
-        write(u6,*) 'CI_Lib_Sigma_Det: Abs(temp1(iDet)-Sigma_vec(iDet))>1.0e-10_wp)'
-        write(u6,*) ' iDet=',iDet
-        write(u6,*) 'temp1(iDet)=    ',T1(iDet)
-        write(u6,*) 'Sigma_vec(iDet)=',S(iDet)
-        call Abend()
-      end if
-    end do
-    S(:) = T1(:)
-    call mma_deallocate(T2)
-    call mma_deallocate(T1)
-  end if
-  call CI_Tim_Off(CI_Tim_HPsi,TimT)
-
-end subroutine CI_Lib_Sigma_Det
 
 !> CI development (SIGMA): the sigma vector S of C (H of the state iState
 !> in its symmetry LSM) against Lucia (SGCI, FARO) and SGUGA; S is replaced
@@ -1276,7 +1225,7 @@ subroutine Block_Columns(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nP,IdxP,HP)
 end subroutine Block_Columns
 
 !> CI development (SIGMA): SGUGA's own configuration list and explicit
-!> subspace (SG_Mk_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
+!> subspace (SG_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
 !> the library in use: (1) each configuration of the library is exactly one
 !> SGUGA configuration (same CSFs), (2) the two selections are compared (the
 !> keys differ: the configuration average of the library, the mean exact CSF
@@ -1288,14 +1237,14 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP))
   integer(kind=iwp) :: I, iOffL, k, kG, nBoth, nConf, nGCSF, nGSel, nLSel
   real(kind=wp) :: Dev
-  type(SGCnfList) :: Cnf
   integer(kind=iwp), allocatable :: CnfOfG(:), GCSF(:), GSel(:), GtoL(:), LtoG(:), LtoGCnf(:), nCSFL(:)
   real(kind=wp), allocatable :: DSG(:), EG(:), EL(:), HG(:), Idx(:), Map(:)
   logical(kind=iwp), allocatable :: SelG(:), SelL(:)
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   nConf = CI_Lib_Space(iState)%nCSF(iSym)
-  call SG_Mk_Cnf_List(iState,iSym,Cnf)
+  Cnf => SG_Cnf_List(iState,iSym)
   ! library CSF -> split-graph CSF, and the SGUGA configuration of each
   call mma_allocate(Idx,nConf,Label='Idx')
   call mma_allocate(Map,nConf,Label='Map')
@@ -1392,7 +1341,6 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   call mma_deallocate(nCSFL)
   call mma_deallocate(CnfOfG)
   call mma_deallocate(LtoG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Verify_SG_Explicit
 

@@ -60,6 +60,7 @@ set (sources
      rassi_sd_data.F90
      rassi_sd_free.F90
      rassi_sd_tables.F90
+     sd_rows.F90
      sd_tdm1_spin.F90
      sdchs.F90
      sgmop.F90

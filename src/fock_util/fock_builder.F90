@@ -89,7 +89,8 @@
 ! LK screening options (Fock_Opt): LKExactBound (exact shell bound, SCF; non-exact, CASSCF and
 ! MCLR) and LKOrbCut. With LKOrbCut the vectors are cut per orbital k and set by LK_ThrV (module
 ! Cho_LK_Kernels) instead of one threshold thrv, and the thresholds of a density are, with
-! LKThr = Cho_LK_ScreeningThreshold(dFmat), n = sum(nX) and N = all reduced-set elements:
+! LKThr = Cho_LK_ScreeningThreshold(dFmat), n = sum(nX) and N = all reduced-set elements (the
+! defaults of dmpk and nScreen: see Fock_Opt and Fock_Build):
 !   tau = LKThr/n*min(dmpk,YNorm)/N,  xtau(X) = sqrt(LKThr/n*dmpk)/sqrt(N),
 !   xtau(Y) = sqrt(LKThr/n*dmpk)*YNorm/sqrt(N)   (with Y; YNorm absent: min(dmpk,YNorm) = dmpk)
 ! (/N only with the Cholesky option Estimate). A density with Y needs LKOrbCut (the pair screening
@@ -142,9 +143,10 @@
 ! Fock_Build_LK_Mod), full and reduced Cholesky (P3), conventional (P4); direct is reserved.
 ! Backends not implemented yet return Fock_ErrInput. The LK backend supports the extras
 ! Ext_IntPWXY (one), Ext_IntJK2 (any number) and the active group above (one Ext_FockAct); not
-! the packed Ext_IntTUVX or a standalone Ext_Q/Ext_Vec (P2). Densities with Y, Sym /= 1 or
-! square exchange (REC outputs) only for nSym = 1 (MCLR with Cholesky is C1 only; the batched
-! kernels need sym(l) >= sym(k)); returns Fock_ErrInput otherwise.
+! the packed Ext_IntTUVX or a standalone Ext_Q/Ext_Vec (P2). Densities with Y and square
+! exchange (REC outputs) with any nSym (the batched kernels transpose the vectors stored for
+! sym(l) < sym(k)); densities with Sym /= 1 and the vector cache only for nSym = 1 (MCLR with
+! Cholesky is C1 only); returns Fock_ErrInput otherwise.
 !
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
@@ -167,6 +169,7 @@ use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUV
                       Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, XVec_Read, &
                       XVec_Store, XVec_Uncut
 use Fock_Build_LK_Mod, only: Fock_Build_LK
+use Fock_util_global, only: dmpk, Nscreen
 use Data_Structures, only: DSBA_Type
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -189,7 +192,8 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 !   Dens    (in)     the densities, nDen = size(Dens)
 !   F       (inout)  the outputs, nOut = size(F), incremented
 !   cJ, cK  (in)     coefficients (nOut,nDen)
-!   Opt     (in)     options (backend, LK screening, threads, memory, timing)
+!   Opt     (in)     options (backend, LK screening, threads, memory, timing); the LK defaults
+!                    (nScreen, dmpk < 0) are resolved here into a local copy (see Fock_Opt)
 !   Ext     (inout)  optional extra requests; Res and the units are written
 !   SymK    (in)     optional (nOut): symmetrised exchange for output m
 
@@ -201,8 +205,18 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   type(Fock_Extra), intent(inout), optional :: Ext(:)
   logical(kind=iwp), intent(in), optional :: SymK(:)
   integer(kind=iwp) :: Backend, i, m, nDen, nOut, nRes, SymM
+  type(Fock_Opt) :: OptR
 
   rc = Fock_ErrInput
+
+  ! LK screening defaults: nScreen < 0 and dmpk < 0 take the values of the running program's
+  ! Cholesky input (keywords SCRN and DMPK, module Fock_util_global), else the initializers of
+  ! that module; in RASSCF this includes CHO_CAS_DRV's 1e-2 reduction of dmpk. 0 is a legal value.
+  ! dFmat < 0 needs no default: Cho_LK_ScreeningThreshold then applies no damping.
+  OptR = Opt
+  if (OptR%nScreen < 0) OptR%nScreen = Nscreen
+  if (OptR%dmpk < Zero) OptR%dmpk = dmpk
+
   nDen = size(Dens,kind=iwp)
   nOut = size(F,kind=iwp)
   if ((size(cJ,1,kind=iwp) /= nOut) .or. (size(cJ,2,kind=iwp) /= nDen) .or. (size(cK,1,kind=iwp) /= nOut) .or. &
@@ -271,7 +285,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     end do
   end if
 
-  Backend = Fock_Backend(Opt)
+  Backend = Fock_Backend(OptR)
 
   ! required members per backend: the LK exchange needs the factor orbitals, the other
   ! backends the AO density
@@ -288,8 +302,8 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   select case (Backend)
     case (Fock_ChoLK)
-      if (.not. LK_Supported(Dens,F,cK,Opt,Ext,SymK)) return
-      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
+      if (.not. LK_Supported(Dens,F,cK,OptR,Ext,SymK)) return
+      call Fock_Build_LK(rc,Dens,F,cJ,cK,OptR,Ext,SymK)
     case default
       ! the backends are added phase by phase (LK in P1, full/reduced Cholesky in P3,
       ! conventional in P4); none is implemented yet
@@ -363,8 +377,8 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
       end if
     end do
   end if
-  if ((nSym > 1) .and. (KRec .or. any(Dens(:)%Sym /= 1) .or. any([(associated(Dens(i)%Y),i=1,size(Dens,kind=iwp))]))) then
-    write(u6,*) 'Fock_Build: Y, Sym /= 1 or REC exchange outputs need nSym = 1 in the LK backend (for now)'
+  if ((nSym > 1) .and. (any(Dens(:)%Sym /= 1) .or. any(Dens(:)%XVec_Mode /= XVec_None))) then
+    write(u6,*) 'Fock_Build: Sym /= 1 or the vector cache (XVec_Mode) need nSym = 1 in the LK backend (for now)'
     return
   end if
 

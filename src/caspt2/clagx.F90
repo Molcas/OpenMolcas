@@ -108,9 +108,6 @@ if (IPRGLB >= VERBOSE) then
   !# endif
 end if
 
-!! Some symmetrizations are likely required
-call CLagSym(nAshT,DG1,DG2,DF1,DF2,0)
-
 !! Do for the derivative of EASUM
 !! EASUM=EASUM+EPSA(IT)*DREF(IT,IT)
 if (IFF == 1) then

@@ -21,7 +21,7 @@ use Cholesky, only: InfVec, nnBstR
 use caspt2_global, only: LuGAMMA
 use ChoCASPT2, only: MXNVC, NCHSPC, numcho_pt2
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NFROT, NISH, NSSH, NSYM
+use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NDELT, NFROT, NISH, NSSH, NSYM
 use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Half
@@ -189,7 +189,7 @@ do JRED=JRED1,JRED2
 
     ! ----- Fock-like transformations (if needed) -----
 
-    if (nFroT == 0) then
+    if ((nFroT == 0) .and. (nDelT == 0)) then
       do iVec=1,JNUM
         call FDGTRF(CHSPC(1+nBasT**2*(iVec-1):),DPT2AO,FPT2AO)
         call FDGTRF(CHSPC(1+nBasT**2*(iVec-1):),DPT2CAO,FPT2CAO)
@@ -246,7 +246,7 @@ if (NewPath) then
 end if
 
 !! Have to (?) symmetrize Fock-transformed matrices
-if (nFroT == 0) then
+if ((nFroT == 0) .and. (nDelT == 0)) then
   do i=1,nBasI
     do j=1,i-1
       tmp = (FPT2AO(i+nBasI*(j-1))+FPT2AO(j+nBasI*(i-1)))*Half
@@ -289,57 +289,64 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nRow)
   integer(kind=iwp), intent(in) :: NCHSPC, NVEC, IBSTA, IBEND, nRow
   real(kind=wp), intent(in) :: CMO(nBasI,nOrbI)
   real(kind=wp), intent(inout) :: CHSPC_(NCHSPC), HTSPC_(nRow,nBasI,NVEC)
-  integer(kind=iwp) :: IPQ, jVec, nBra
+  integer(kind=iwp) :: IPQ, jVec, ldA, nBra
   integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
+
+  ! leading dimension of the Cholesky blocks with active rows: at least 1, also without active orbitals
+  ldA = max(1,nAshI)
 
   !! BraAI
   call Get_Cholesky_VectorsD(Inactive,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nAshI*nIshI
   do jVec=1,NVEC
     ! a. AI -> mu I
-    call DGemm_('T','T',nIshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nAshI,CMO(1,1+nIshI),nBasI,Zero,HTSPC_(1,1,jVec),nRow)
+    call DGemm_('T','T',nIshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),ldA,CMO(1,1+nIshI),nBasI,Zero,HTSPC_(1,1,jVec),nRow)
     ! a. AI -> A mu
-    call DGemm_('N','T',nAshI,nBasI,nIshI,One,CHSPC_(1+IPQ*(jVec-1)),nAshI,CMO(1,1),nBasI,Zero,HTSPC_(1+nIshI,1,jVec),nRow)
+    call DGemm_('N','T',nAshI,nBasI,nIshI,One,CHSPC_(1+IPQ*(jVec-1)),ldA,CMO(1,1),nBasI,Zero,HTSPC_(1+nIshI,1,jVec),nRow)
   end do
 
-  !! BraSI
-  call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
-  IPQ = nIshI*nSshI
-  do jVec=1,NVEC
-    ! b. SI -> mu I
-    call DGemm_('T','T',nIshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI,One,HTSPC_(1,1,jVec),nRow)
-    ! a. SI -> S mu
-    if (NewPath) then
-      GVirOcc(:,1:nIshI,jVec) = reshape(CHSPC_(1+IPQ*(jVec-1):IPQ*jVec),[nSshI,nIshI])
-    else
-      call DGemm_('N','T',nSshI,nBasI,nIshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1),nBasI,Zero,HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
-    end if
-  end do
+  ! the SI and SA blocks are empty without secondary orbitals (and their CMO and HTSPC_ columns/rows do not exist)
+  if (nSshI > 0) then
+    !! BraSI
+    call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+    IPQ = nIshI*nSshI
+    do jVec=1,NVEC
+      ! b. SI -> mu I
+      call DGemm_('T','T',nIshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI,One,HTSPC_(1,1,jVec),nRow)
+      ! a. SI -> S mu
+      if (NewPath) then
+        GVirOcc(:,1:nIshI,jVec) = reshape(CHSPC_(1+IPQ*(jVec-1):IPQ*jVec),[nSshI,nIshI])
+      else
+        call DGemm_('N','T',nSshI,nBasI,nIshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1),nBasI, &
+                    Zero,HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
+      end if
+    end do
 
-  !! BraSA
-  call Get_Cholesky_VectorsD(Active,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
-  IPQ = nAshI*nSshI
-  do jVec=1,NVEC
-    ! d. SA -> mu A
-    call DGemm_('T','T',nAshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI, &
-                One,HTSPC_(1+nIshI,1,jVec),nRow)
-    ! b. SA -> S mu
-    if (NewPath) then
-      GVirOcc(:,nIshI+1:nOcc,jVec) = reshape(CHSPC_(1+IPQ*(jVec-1):IPQ*jVec),[nSshI,nAshI])
-    else
-      call DGemm_('N','T',nSshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI),nBasI, &
-                  One,HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
-    end if
-  end do
+    !! BraSA
+    call Get_Cholesky_VectorsD(Active,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+    IPQ = nAshI*nSshI
+    do jVec=1,NVEC
+      ! d. SA -> mu A
+      call DGemm_('T','T',nAshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI, &
+                  One,HTSPC_(1+nIshI,1,jVec),nRow)
+      ! b. SA -> S mu
+      if (NewPath) then
+        GVirOcc(:,nIshI+1:nOcc,jVec) = reshape(CHSPC_(1+IPQ*(jVec-1):IPQ*jVec),[nSshI,nAshI])
+      else
+        call DGemm_('N','T',nSshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI),nBasI, &
+                    One,HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
+      end if
+    end do
+  end if
 
   !! BraAA
   call Get_Cholesky_VectorsD(Active,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nAshI*nAshI
   do jVec=1,NVEC
     ! b. AA -> mu A
-    call DGemm_('T','T',nAshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nAshI,CMO(1,1+nIshI),nBasI,One,HTSPC_(1+nIshI,1,jVec),nRow)
+    call DGemm_('T','T',nAshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),ldA,CMO(1,1+nIshI),nBasI,One,HTSPC_(1+nIshI,1,jVec),nRow)
     ! c. AA -> A mu
-    call DGemm_('N','T',nAshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nAshI,CMO(1,1+nIshI),nBasI,One,HTSPC_(1+nIshI,1,jVec),nRow)
+    call DGemm_('N','T',nAshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),ldA,CMO(1,1+nIshI),nBasI,One,HTSPC_(1+nIshI,1,jVec),nRow)
   end do
 
 end subroutine VVVOTRA_RI

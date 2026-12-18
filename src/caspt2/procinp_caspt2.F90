@@ -39,8 +39,8 @@ use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iSym, J, nCore(mxSym), nDiff, NFI, NSD
-logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, RootOK
+integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iRlxRootIn, iSym, J, nCore(mxSym), nDiff, NFI, NSD
+logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RlxAbsent, RootOK
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
@@ -48,7 +48,10 @@ logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
+! iRlxRootIn: relaxation root as a root number (RASSCF numbering); iRlxRoot is the CASPT2 state of that root
+! RlxAbsent: the relaxation root is not one of the CASPT2 states
 ! RootOK: with ONLY, the relaxation root is the ONLY root
+! OrderOK: the CASPT2 states are the RASSCF roots in RASSCF order (needed by analytic gradients)
 ! Env: Environment
 ! mstate1: NAC or not
 ! iGroup: State selection
@@ -342,18 +345,26 @@ do I=1,NSTATE
 end do
 
 ! Relax root selection
+! RLXRoot is a root number, as in RASSCF: the CASPT2 input, else the root RASSCF relaxes ('Relax CASSCF root', which
+! CASPT2 itself writes only as a root number, in GRDCLS; NumGradRoot is not used, since after a CASPT2 run it is the
+! state number of that run). iRlxRoot is the CASPT2 state of that root (ROOT2STATE); default: the last state.
+! A root that is not a CASPT2 state is an input error for gradients, NAC, geometry optimizations and an explicit
+! RLXRoot (checked below, once these are known); otherwise the last state is used, with a warning.
 
-iRlxRoot = -1
-call Qpg_iScalar('NumGradRoot',Is_iRlxRoot_Set)
-if (Is_iRlxRoot_Set) call Get_iScalar('NumGradRoot',iRlxRoot)
-if (Input%RlxRoot > 0) iRlxRoot = Input%RlxRoot
-if (iRlxRoot == -1) iRlxRoot = NSTATE
-if (iRlxRoot > NSTATE) then
-  if (IPRGLB >= TERSE) then
-    call WarningMessage(1,'Too large iRlxRoot.')
-    write(u6,*) ' Reset to NSTATE=',NSTATE
-  end if
+iRlxRootIn = 0
+call Qpg_iScalar('Relax CASSCF root',Is_iRlxRoot_Set)
+if (Is_iRlxRoot_Set) call Get_iScalar('Relax CASSCF root',iRlxRootIn)
+if (Input%RlxRoot > 0) iRlxRootIn = Input%RlxRoot
+RlxAbsent = .false.
+if (iRlxRootIn <= 0) then
   iRlxRoot = NSTATE
+else
+  iRlxRoot = 0
+  if (iRlxRootIn <= size(ROOT2STATE,kind=iwp)) iRlxRoot = ROOT2STATE(iRlxRootIn)
+  if (iRlxRoot == 0) then
+    RlxAbsent = .true.
+    iRlxRoot = NSTATE
+  end if
 end if
 
 !***********************************************************************
@@ -649,6 +660,13 @@ if ((input%GRDT .or. input%NAC) .and. (SuperName(1:18) /= 'numerical_gradient') 
                         'decomposition.')
     call quit_onUserError()
   end if
+
+  ! FNO-CASPT2 etc. are not yet supported
+  if (Input%modify_correlating_MOs) then
+    call warningMessage(2,'Analytic gradients not available with FNOC, LOVC, AFREeze or GHOSt.')
+    call quit_onUserError()
+  end if
+
 # ifdef _MOLCAS_MPP_
   ! No parallel without RI/CD
   if ((.not. ifChol) .and. (nProcs > 1)) then
@@ -691,6 +709,8 @@ if (isStructure() == 1) then
     if (ifMSCoup .and. (.not. ifChol)) do_grad = .false.
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
+    if (any(nDel(1:nSym) /= 0) .and. (.not. ifChol)) do_grad = .false.
+    if (Input%modify_correlating_MOs) do_grad = .false. ! FNO-CASPT2 etc. are not yet supported
   end if
 end if
 
@@ -714,11 +734,7 @@ if (F12_On()) then
   end if
 end if
 
-! compute full unrelaxed density for gradients
-if (do_grad) ifDens = .true.
-
 if (do_grad) then
-  call put_iScalar('mp2prpt',2)
   do_nac = input%NAC
 
   !! If states to be computed are requested by ALASKA
@@ -749,14 +765,58 @@ if (do_grad) then
       iRoot2 = input%iNACRoot2
     end if
   end if
+
+  ! The gradient interface works in RASSCF root order: CASPT2 writes the CI and state Lagrangians (PT2_Lag) with one
+  ! column per state, which MCLR reads as one column per state-averaged root, and the roots of the gradient or NAC
+  ! (iRoot1, iRoot2) are passed on as state numbers, which MCLR takes as root numbers. Both are
+  ! right only if the states are all the state-averaged roots in the CIRoot order (MSTATE = IROOT) and the requested
+  ! roots have the same number in both lists. Otherwise an explicit request is an input error, and the implicit one of
+  ! a geometry optimization falls back to numerical gradients.
+  OrderOK = nState == nRoots
+  if (OrderOK) OrderOK = all(mState(1:nState) == iRoot(1:nState))
+  if (OrderOK) OrderOK = (min(iRoot1,iRoot2) >= 1) .and. (max(iRoot1,iRoot2) <= nState)
+  if (OrderOK) OrderOK = (iRoot(iRoot1) == iRoot1) .and. (iRoot(iRoot2) == iRoot2)
+  if (.not. OrderOK) then
+    if (input%GRDT .or. input%NAC) then
+      call warningMessage(2,'Analytic gradients and NAC need all the CASSCF roots as CASPT2 states, in the order of '// &
+                          'the CIRoot list of RASSCF, and a relaxed root (or NAC roots) numbered as in RASSCF.')
+      call quit_onUserError()
+    end if
+    do_grad = .false.
+    do_nac = .false.
+    iRoot1 = 0
+    iRoot2 = 0
+  end if
+end if
+
+! compute full unrelaxed density for gradients
+if (do_grad) then
+  ifDens = .true.
+  call put_iScalar('mp2prpt',2)
+end if
+
+! the relaxation root must be a CASPT2 state when it is used (see the relax root selection above)
+if (RlxAbsent) then
+  if (input%GRDT .or. input%NAC .or. (isStructure() == 1) .or. (Input%RlxRoot > 0)) then
+    write(u6,'(1X,A,I4,A)') 'The relaxation root (RLXRoot) ',iRlxRootIn,' is not one of the CASPT2 states.'
+    call warningMessage(2,'The relaxation root (RLXRoot) must be one of the CASPT2 states.')
+    call quit_onUserError()
+  else if (IPRGLB >= TERSE) then
+    call WarningMessage(1,'The relaxation root is not a CASPT2 state.')
+    write(u6,'(1X,A,I4,A,I4,A)') 'Root ',iRlxRootIn,' is not one of the CASPT2 states; state ',iRlxRoot,' is used instead.'
+  end if
+end if
+! with the CASPT2 states not in root order, say which state the relaxation root is
+if ((IPRGLB >= TERSE) .and. (.not. RlxAbsent) .and. (iRlxRootIn > 0)) then
+  if (any(MSTATE(1:NSTATE) /= [(I,I=1,NSTATE)])) &
+    write(u6,'(1X,A,I4,A,I4)') 'Relaxation root ',iRlxRootIn,' = CASPT2 state ',iRlxRoot
 end if
 
 ! Without MS coupling, ONLY computes one state (state NLYROOT, root MSTATE(NLYROOT)); its gradient is the only one that
-! is computed (PRPCTL tests iRlxRoot == MSTATE(JSTATE)) and the only energy that is defined, so the relaxation root of
-! a gradient or a geometry optimization must be that root
+! is computed (PRPCTL tests JSTATE == iRlxRoot) and the only energy that is defined, so the relaxation root of a
+! gradient or a geometry optimization must be that root
 if ((NLYROOT /= 0) .and. (.not. do_nac) .and. (do_grad .or. (isStructure() == 1))) then
-  RootOK = NLYROOT <= NSTATE
-  if (RootOK) RootOK = MSTATE(NLYROOT) == iRlxRoot
+  RootOK = NLYROOT == iRlxRoot
   if (.not. RootOK) then
     call warningMessage(2,'With ONLY, RlxRoot must be the ONLY root.')
     call quit_onUserError()
@@ -768,6 +828,15 @@ if (do_nac) then
   if (isStructure() == 1) do_csf = .false. !! omit the CSF term during (any) geometry optimizations
 end if
 
+! The state-averaged density of SADREF (also set for XMULtistate with NEVPT2) is built from the densities of the CASPT2
+! states, with the weight of root K for state K (GRPINI, DENS, GRDINI), so it is the RASSCF state-averaged density only
+! if the states are all the state-averaged roots in the CIRoot order; with fewer states it holds too few electrons and
+! the H0 is wrong
+if (input%SADREF .and. ((nState /= nRoots) .or. any(mState(1:nState) /= iRoot(1:nState)))) then
+  call warningMessage(2,'SADRef (and XMULtistate with NEVPT2) needs all the CASSCF roots of the state average as CASPT2 '// &
+                      'states, in the order of the CIRoot list of RASSCF.')
+  call quit_onUserError()
+end if
 IFSADREF = input%SADREF
 IFDORTHO = input%DORTHO
 do_lindep = do_grad ! Adding this contribution improves the accuracy

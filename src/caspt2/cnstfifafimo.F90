@@ -15,7 +15,7 @@ subroutine CnstFIFAFIMO(MODE)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: CMOPT2, FIFA, FIFA_all, FIFASA_all, FIMO, FIMO_all, OLag, TraFro
-use caspt2_module, only: IfChol, IFDW, IFRMS, IFXMS, NBAS, NBSQT, NFRO, NFROT, NSYM
+use caspt2_module, only: IfChol, IFDW, IFRMS, IFXMS, NBAS, NBSQT, NDELT, NFRO, NFROT, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -39,7 +39,7 @@ if (IfChol) then
     ! nOrbI = nOrb(iSym)
     nBasI = nBas(iSym)
     !! FIFA
-    if (nFroT == 0) then
+    if ((nFroT == 0) .and. (nDelT == 0)) then
       if ((MODE == 0) .and. ((IFXMS .and. IFDW) .or. IFRMS)) then
         call SQUARE(FIFA(1+iTr),FIFASA_all(1+iSQ),1,nBasI,nBasI)
       else if (MODE == 1) then
@@ -80,7 +80,7 @@ if (IfChol) then
 
     !! FIMO
     !if (MODE == 0) then
-    if (nFroT == 0) then
+    if ((nFroT == 0) .and. (nDelT == 0)) then
       call SQUARE(FIMO(1+iTr),FIMO_all(1+iSQ),1,nBasI,nBasI)
     else
       call SQUARE(FIMO_all(1+iTr),WRK1,1,nBasI,nBasI)
@@ -97,7 +97,7 @@ if (IfChol) then
 
   if (IFXMS .and. (.not. IFDW)) FIFASA_all(1:NBSQT) = FIFA_all(1:NBSQT)
 else
-  if (nFroT == 0) then
+  if ((nFroT == 0) .and. (nDelT == 0)) then
     iSQ = 0
     iTR = 0
     do iSym=1,nSym

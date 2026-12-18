@@ -19,8 +19,8 @@
 module SGUGA_Setup
 
 use Molcas, only: MxLev, MxSym
-use SGUGA_Core, only: CIS, EXS, MK_FLAT_Epq, SG_Free, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_Init_Light, &
-                      SG_MxState, SGG, SGS, State_is_used, TRStruct
+use SGUGA_Core, only: CIS, EXS, MK_FLAT_Epq, SG_Free, SG_Free_CDC, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, &
+                      SG_Init_Light, SG_MxState, SGG, SGS, State_is_used, TRStruct
 use SGUGA_Tables, only: MKCOUP, MKMAW, MkNRCOUP, MKSEG, MKTRANS, TRANS_Free
 use SGUGA_Dets, only: Mk_CDC, Mk_SDREO_SGUGA
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -31,7 +31,7 @@ use Definitions, only: iwp, u6
 implicit none
 private
 
-public :: SG_Free_Group, SG_Init, SG_Init_Group, SG_Mk_SDREO
+public :: SG_Free_Group, SG_In_Group, SG_Init, SG_Init_Group, SG_Mk_SDREO
 
 contains
 
@@ -99,12 +99,14 @@ end subroutine SG_Make_Tables
 !> rebuilt with their persistent vertex order and midlevel, so the CSF order
 !> of a state does not change while it exists (the first state of a group
 !> has the order of its graph alone). Full: also the tables of SG_Init.
-subroutine SG_Init_Group(iState,iGroup,Full,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,xNLEV,xNSM,xLevel,xL2Act,xnRasMx)
+!> xMidLev > 0: the midlevel of the group, set by its first state (e.g. that
+!> of a graph of one head, so that their CSFs map by half walks).
+subroutine SG_Init_Group(iState,iGroup,Full,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,xNLEV,xNSM,xLevel,xL2Act,xnRasMx,xMidLev)
 
   integer(kind=iwp), intent(in) :: iState, iGroup, nSym, nActEl, iSpin, nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt), xNLEV, &
                                    xNSM(MxLev)
   logical(kind=iwp), intent(in) :: Full
-  integer(kind=iwp), optional, intent(in) :: xLevel(MxLev), xL2Act(MxLev), xnRasMx(nRsPrt)
+  integer(kind=iwp), optional, intent(in) :: xLevel(MxLev), xL2Act(MxLev), xnRasMx(nRsPrt), xMidLev
   integer(kind=iwp) :: i, L2Act(MxLev), Level(MxLev), nRasMx(nRsPrt)
   logical(kind=iwp) :: Same
 
@@ -139,6 +141,7 @@ subroutine SG_Init_Group(iState,iGroup,Full,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt
     SGG(iGroup)%NSM(:) = 0
     SGG(iGroup)%NSM(1:xNLEV) = xNSM(1:xNLEV)
     SGG(iGroup)%MidLev = 0
+    if (present(xMidLev)) SGG(iGroup)%MidLev = xMidLev
   else
     Same = (SGG(iGroup)%nSym == nSym) .and. (SGG(iGroup)%nLev == xNLEV) .and. (SGG(iGroup)%nRsPrt == nRsPrt)
     if (Same) Same = all(SGG(iGroup)%nRas(:,1:nRsPrt) == nRas(:,:)) .and. all(SGG(iGroup)%nRasEl(1:nRsPrt) == nRasEl(:)) .and. &
@@ -210,6 +213,14 @@ subroutine SG_Free_Group(iState)
 
 end subroutine SG_Free_Group
 
+!> The state iState is a member of a group (SG_Init_Group; it is freed by
+!> SG_Free_Group, not by SG_Free).
+function SG_In_Group(iState) result(InGroup)
+  integer(kind=iwp), intent(in) :: iState
+  logical(kind=iwp) :: InGroup
+  InGroup = SG_Grp(iState) /= 0
+end function SG_In_Group
+
 !> The index of the head (nEl, iSpin) of group iGroup (0: none).
 function Group_Head(iGroup,nEl,iSpin) result(iH)
   integer(kind=iwp), intent(in) :: iGroup, nEl, iSpin
@@ -250,7 +261,8 @@ subroutine Group_Rebuild(iGroup)
                          xMidLev=SGG(iGroup)%MidLev, &
                          xVOrd=SGG(iGroup)%VOrd)
     else
-      ! the first build of the group: its own midlevel and order
+      ! the first build of the group: its own order, and its own midlevel
+      ! unless the first state set one (SGG(iGroup)%MidLev > 0)
       call SG_Init_Light(jS,SGG(iGroup)%nSym,SGG(iGroup)%HeadEl(iH),SGG(iGroup)%HeadSpin(iH), &
                          SGG(iGroup)%nRas(:,1:SGG(iGroup)%nRsPrt),SGG(iGroup)%nRasEl(1:SGG(iGroup)%nRsPrt),SGG(iGroup)%nRsPrt, &
                          xLevel=SGG(iGroup)%Level, &
@@ -260,7 +272,8 @@ subroutine Group_Rebuild(iGroup)
                          xnRasMx=SGG(iGroup)%nRasMx(1:SGG(iGroup)%nRsPrt), &
                          xHeadEl=SGG(iGroup)%HeadEl(1:SGG(iGroup)%nHead), &
                          xHeadSpin=SGG(iGroup)%HeadSpin(1:SGG(iGroup)%nHead), &
-                         xIHead=iH)
+                         xIHead=iH, &
+                         xMidLev=SGG(iGroup)%MidLev)
       SGG(iGroup)%MidLev = SGS(jS)%MidLev
     end if
     ! the order of this build is the persistent order of the group
@@ -275,15 +288,21 @@ end subroutine Group_Rebuild
 !> Build the determinant reordering (SDREO) for state iState, if not yet
 !> done. It is needed only by the SD/CSF codec (CASVB with Faroald, and the
 !> MOLCAS_CI_VERIFY=SIGMA checks). Only available for CAS, where SG_Init has
-!> already built the CDCInfo tables it relies on.
-subroutine SG_Mk_SDREO(iState)
+!> already built the CDCInfo tables it relies on. With ms2 present, the
+!> tables are those of the determinants of 2M_S = ms2 (rebuilt if they were
+!> made for another M_S); without it, those that exist (by default M_S = S).
+subroutine SG_Mk_SDREO(iState,ms2)
   integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp), intent(in), optional :: ms2
+  if (present(ms2)) then
+    if (allocated(SGS(iState)%CDCInfo) .and. (SGS(iState)%Det_MS2 /= ms2)) call SG_Free_CDC(SGS(iState))
+  end if
   if (allocated(SGS(iState)%SDREO)) return
   if (SGS(iState)%nRsPrt /= 1) then
     write(u6,*) 'SG_Mk_SDREO: the SD/CSF codec is only available for CASSCF'
     call Abend()
   end if
-  if (.not. allocated(SGS(iState)%CDCInfo)) call Mk_CDC(SGS(iState))
+  if (.not. allocated(SGS(iState)%CDCInfo)) call Mk_CDC(SGS(iState),ms2)
   call Mk_SDREO_SGUGA(SGS(iState))
 end subroutine SG_Mk_SDREO
 

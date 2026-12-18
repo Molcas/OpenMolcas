@@ -800,6 +800,10 @@ Keywords
 :kword:`GRDT`
   Enable the calculation of quantities required by :program:`MCLR` to obtain the
   Lagrange multipliers for computing the analytical nuclear gradients.
+  The CASPT2 states must be all the roots of the :program:`RASSCF` state average, in the order of its
+  :kword:`CIROot` list (the default, or :kword:`MULTistate` = ``all``, or the same list given explicitly), and the
+  relaxed root (:kword:`RLXRoot`) must have the same number in that list as in :program:`RASSCF`; otherwise the input
+  is rejected (in a geometry optimization without :kword:`GRDT`, numerical gradients are used instead).
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="GRDT" APPEAR="Gradient" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: GRDT <advanced>
@@ -814,6 +818,7 @@ Keywords
   (derivative coupling, to be precise; see :kword:`NOCSf`).
   This keyword expects two 2 integers specifying the two states for which the NAC
   vector should be computed.
+  The same restrictions on the CASPT2 states as for :kword:`GRDT` apply, for both states of the NAC.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="NAC" APPEAR="Non-adiabatic coupling" KIND="INTS" SIZE="2" LEVEL="ADVANCED">
               %%Keyword: NAC <advanced>
@@ -838,6 +843,9 @@ Keywords
 
 :kword:`SADRef`
   Use the state-averaged density matrix, as weighted in the reference RASSCF, in the generalized Fock operator for all states.
+  All the roots of the :program:`RASSCF` state average must be CASPT2 states, in the order of its :kword:`CIROot` list
+  (no subset or other order in :kword:`MULTistate`); the same holds for :kword:`XMULtistate` with NEVPT2, which uses
+  this density.
   This keyword is mainly intended for development purposes and should not be activated in other situations.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SADREF" APPEAR="State-average density" KIND="SINGLE" LEVEL="ADVANCED">
@@ -880,8 +888,12 @@ Keywords
 
 :kword:`RLXRoot`
   Specifies which root to be relaxed in a geometry optimization of a
-  multi-state CASPT2 wave function. Defaults to the highest root or
-  root defined by the same keyword in the :program:`RASSCF` module.
+  multi-state CASPT2 wave function. Defaults to the root defined by the same keyword in the :program:`RASSCF`
+  module, else the last CASPT2 state. The root is numbered as in :program:`RASSCF` (not by its position in the
+  :kword:`MULTistate` list). It must be one of the CASPT2 states when it is given here, and for gradients,
+  nonadiabatic couplings and geometry optimizations; otherwise the input is rejected (in an energy calculation, an
+  inherited root that is not a CASPT2 state gives a warning and the last state is used). If the CASPT2 states are not
+  in root order, the output says which state the root is.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
               %%Keyword: RLXRoot <advanced>
@@ -889,7 +901,10 @@ Keywords
               Which root to use in a geometry optimization of a
               multi-state CASPT2 wave function. Default: root
               defined by RLXROOT in the RASSCF module, if any,
-              else the highest root.
+              else the last CASPT2 state. The root is numbered as
+              in RASSCF, not by its position in the MULTistate list,
+              and must be one of the CASPT2 states when given here,
+              and for gradients, NAC and geometry optimizations.
               </HELP>
               </KEYWORD>
 
@@ -974,9 +989,9 @@ Keywords
   standard preconditioned conjugate gradient method over all excitation cases, including the
   BJAI excitations, instead of the Schur-complement solver (see :kword:`SCHUr`). The solution
   is the same to within the convergence threshold. :kword:`SCHDisk` and :kword:`HDIRect` have no
-  effect with :kword:`FULLpcg`. :kword:`FULLpcg` and :kword:`SCHUr` cannot be given together.
+  effect with :kword:`FULLpcg`. :kword:`FULLpcg` cannot be given together with :kword:`SCHUr` or :kword:`SGSPrec`.
 
-  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="FULLPCG" APPEAR="Standard PCG solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="SCHUR">
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="FULLPCG" APPEAR="Standard PCG solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="SCHUR,SGSPREC">
               %%Keyword: FullPCG <advanced>
               <HELP>
               Use the standard PCG solver over all excitation cases, including the BJAI
@@ -1041,9 +1056,9 @@ Keywords
 :kword:`HDMAx`
   With :kword:`HDIRect`: on the next line, the maximum memory in MB (per process in parallel runs) for the copies of
   case H that :kword:`HDIRect` keeps in memory. The value must be a positive integer. Without the keyword the limit is
-  half of the available memory. For energies (see :kword:`HDIRect`), and with :kword:`HDCHunks` for single-state
-  analytic gradients in serial runs, case H that does not fit in the limit is split into chunks; for other gradients
-  (without :kword:`HDCHunks`, multi-state, parallel), nonadiabatic couplings, :kword:`PROP`, and other integrals or
+  half of the available memory. For energies (see :kword:`HDIRect`), and with :kword:`HDCHunks` for analytic
+  gradients and nonadiabatic couplings in serial runs, case H that does not fit in the limit is split into chunks; for
+  other gradients (without :kword:`HDCHunks`, parallel, :kword:`MAXIter` 0), :kword:`PROP`, and other integrals or
   right-hand side algorithms, it is stored on disk instead, with a message, as when it does not fit in the available
   memory.
 
@@ -1051,21 +1066,24 @@ Keywords
               %%Keyword: HDMax <advanced>
               <HELP>
               With HDIRect: maximum memory in MB (per process) for case H in memory; for energies
-              (and with HDCHunks serial single-state gradients) with RI/CD integrals, case H that does not
+              (and with HDCHunks serial gradients and NAC) with RI/CD integrals, case H that does not
               fit is split into chunks, otherwise it is stored on disk.
               </HELP>
               </KEYWORD>
 
 :kword:`HDCHunks`
-  Implies :kword:`HDIRect`. A single-state analytic gradient (:kword:`GRDT`) that cannot keep two copies of case H in
-  memory (see :kword:`HDIRect` and :kword:`HDMAx`) keeps case H in chunks instead of storing it on disk: the BJAI
+  Implies :kword:`HDIRect`. An analytic gradient (:kword:`GRDT`; single-state, MS, XMS, RMS or XDW) or a nonadiabatic
+  coupling (:kword:`NAC`) that cannot keep two copies of case H in memory (see :kword:`HDIRect` and :kword:`HDMAx`)
+  keeps case H in chunks instead of storing it on disk: the BJAI
   amplitudes and multipliers are formed again, batch by batch, for each part of the density and Lagrangian code that
   reads them, and the inactive part of the density needs every pair of batches, so that this extra work grows with
   the square of the number of batches. This is slower than case H on disk, and it saves memory only where case H sets
   the peak; use it when there is little scratch disk space or the disk is slow. The limit must also hold the
   accumulators of the sigma derivative (the sigma blocks of the excitation cases that couple to case H), whatever the
-  chunks; if even one column does not fit, case H is stored on disk. It applies only to serial single-state gradients
-  with RI/CD integrals and the default right-hand side algorithm, without :kword:`PROP` or :kword:`NAC`.
+  chunks; if even one column does not fit, case H is stored on disk. Multi-state gradients and nonadiabatic couplings
+  run CASPT2 twice (all states, then the gradient); each pass decides between two copies and chunks by itself. It
+  applies only to serial runs with RI/CD integrals and the default right-hand side algorithm, with :kword:`MAXIter`
+  larger than 0 and without :kword:`PROP`; otherwise the message says why case H is stored on disk.
   :kword:`DENS` and :kword:`PROP` without a gradient keep two copies of case H or store it on disk. In
   parallel runs the keyword is ignored (whole blocks per process, or disk). With :kword:`FULLpcg` or :kword:`SCHDisk`,
   or with CASPT2-F12, it is ignored like :kword:`HDIRect`, with the same message. The results are the same as without
@@ -1074,8 +1092,31 @@ Keywords
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDCHUNKS" APPEAR="Case H in chunks for gradients" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: HDChunks <advanced>
               <HELP>
-              Implies HDIRect. A serial single-state gradient that cannot keep two copies of case H in
-              memory keeps it in chunks (formed again in every pass, slower) instead of on disk.
+              Implies HDIRect. A serial gradient (also MS, XMS, RMS, XDW) or NAC that cannot keep two copies
+              of case H in memory keeps it in chunks (formed again in every pass, slower) instead of on disk.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SGSPrec`
+  With the Schur-complement solver (the default; an input error with :kword:`FULLpcg`): precondition the conjugate
+  gradients of the reduced system (cases A--G) by a symmetric Gauss--Seidel sweep over the excitation cases in case
+  order, instead of by the diagonal. It is applied with Eisenstat's trick, so that one iteration costs about one sigma
+  operation, as without it. It applies to the amplitude equations and to the lambda equations of analytic gradients.
+  The equations and the convergence threshold are unchanged, and the solver stops only when the true residual is below
+  it, so the results are the same as without the keyword to within the threshold. The number of iterations drops by
+  about 60 %. The solve time drops by about 40 % for an iron porphyrin with ANO-RCC-VDZP. For ferrocene it drops by
+  about 35 % with ANO-RCC-VTZP and by about 20--25 % with ANO-RCC-VDZP, where the cost of setting up the sweeps weighs
+  more in the short solve. A solve that needs no iterations costs a little more than without it. The sweeps need two
+  more vectors of cases A--G on disk (:file:`RHS_09`, :file:`RHS_10`), and with case H on disk also case H on one of
+  them. If an element of the diagonal (energy denominators with the shifts) is not positive, as with intruder states
+  or negative shifts, the preconditioner is not used, which the output says, and the solver uses the diagonal.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SGSPREC" APPEAR="SGS preconditioner" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="FULLPCG">
+              %%Keyword: SGSPrec <advanced>
+              <HELP>
+              With the Schur solver: symmetric Gauss-Seidel preconditioner in case order for the conjugate
+              gradients instead of the diagonal. Fewer iterations, same results; two more vectors on disk. Not used
+              if the diagonal is not positive.
               </HELP>
               </KEYWORD>
 

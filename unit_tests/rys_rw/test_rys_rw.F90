@@ -8,25 +8,35 @@
 ! For more details see the full text of the license in the file        *
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
-! Copyright (C) 1996-2006, Thorstein Thorsteinsson                     *
-!               1996-2006, David L. Cooper                             *
+! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-subroutine reord2_cvb(cfrom,cto,imode)
-! Front-end routine for molcas reord2, transforms
-! from SGA CSFs to split-graph-GUGA CSFs.
+program test_rys_rw
 
-use CI_Lib_States, only: CI_ReOrd
-use CI_Input, only: STSYM
-use rasscf_global, only: nConf
-use Definitions, only: wp, iwp
+use fruit, only: fruit_finalize, fruit_summary, get_failed_count, init_fruit, run_test_case
+use test_rys_rw_mod, only: init_rys_state, test_rtswgh, test_vrysrw
+use Prgm, only: PrgmFree
+use Definitions, only: iwp
 
 implicit none
-real(kind=wp), intent(in) :: cfrom(nConf)
-real(kind=wp), intent(out) :: cto(nConf)
-integer(kind=iwp), intent(in) :: imode
-integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp) :: failed_count
 
-call CI_ReOrd(iState,stsym,imode,nConf,cfrom,cto)
+call init_fruit()
+call inimem()
+call Init_LinAlg()
+call init_rys_state()
 
-end subroutine reord2_cvb
+call run_test_case(test_vrysrw,'test_vrysrw')
+call run_test_case(test_rtswgh,'test_rtswgh')
+
+call CloseR()
+call Free_HerRW()
+call PrgmFree()
+
+call fruit_summary()
+call fruit_finalize()
+call get_failed_count(failed_count)
+
+if (failed_count /= 0) error stop
+
+end program test_rys_rw

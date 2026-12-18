@@ -11,14 +11,14 @@
 
 subroutine RDJOB(JOB,READ_STATES)
 
-use Cntrl, only: bNAME, HAVE_DIAG, HAVE_HEFF, HEAD1, HEff, IDCMO, IFEJOB, IFHEFF, IROOT1, IRREP, ISTAT, iTOC15, JBNAME, LROT1, &
-                 LSYM1, LuIPH, MLTPLT, MPLET1, NACTE, NACTE1, NASH1, NBAS1, NCONF, NCONF1, NDEL1, NELE3, NELE31, NFRO1, NHOL11, &
-                 NHOLE1, NISH1, NROOT1, NRS11, NRS21, NRS31, NSTAT, NSTATE, NSYM1, RASTYP, RefEne, TITLE1
+use Cntrl, only: bNAME, DIAG_MISSING, HAVE_DIAG, HAVE_HEFF, HEAD1, HEff, HEFF_MISSING, IDCMO, IFEJOB, IFHEFF, IROOT1, IRREP, &
+                 ISTAT, iTOC15, JBNAME, LROT1, LSYM1, LuIPH, MLTPLT, MPLET1, NACTE, NACTE1, NASH1, NBAS1, NCONF, NCONF1, NDEL1, &
+                 NELE3, NELE31, NFRO1, NHOL11, NHOLE1, NISH1, NROOT1, NRS11, NRS21, NRS31, NSTAT, NSTATE, NSYM1, RefEne, TITLE1
 use Molcas, only: LenIn, MxLev, MxOrb, MxRoot, MxSym
 use CI_Input, only: NRS1, NRS2, NRS3
 use RASDim, only: MxIter, MxTit
 use rassi_aux, only: ipglob, Level
-use rassi_data, only: NASH, NASH, NBASF, NDEL, NDEL, NFRO, NFRO, NISH, NISH, NOSH, NSSH, WFTYPE
+use rassi_data, only: NASH, NASH, NBASF, NDEL, NDEL, NFRO, NFRO, NISH, NISH, NOSH, NSSH
 use rassi_global_arrays, only: JBNUM, LROOT
 use Symmetry_Info, only: nIrrep
 use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
@@ -175,6 +175,8 @@ if (mh5_is_hdf5(jbname(job))) then
         REFENE(istate) = ref_Heff(ISNUM,ISNUM)
       end do
     else
+      ! no REFENE for this JobIph
+      DIAG_MISSING = .true.
       write(u6,'(2x,a)') ' Effective Hamiltonian from MRPT2 in action'
       write(u6,'(2x,a)') ' ------------------------------------------'
       do I=1,NSTAT(JOB)
@@ -214,6 +216,10 @@ if (mh5_is_hdf5(jbname(job))) then
       HEff(iState,iState) = ref_energies(ISNUM)
     end do
     call mma_deallocate(ref_energies)
+  else
+    ! no energies on this JobIph
+    DIAG_MISSING = .true.
+    HEFF_MISSING = .true.
   end if
   call mma_deallocate(root2state)
 
@@ -305,11 +311,6 @@ if (mh5_is_hdf5(jbname(job))) then
     end do
   end if
 
-  WFTYPE = 'GENERAL'
-  if (ref_nactel == 2*sum(NASH(1:nIrrep))) WFTYPE = 'CLOSED'
-  if (ref_nactel == 0) WFTYPE = 'EMPTY'
-  RASTYP(JOB) = WFTYPE
-
   if (IPGLOB >= 2) then
     write(u6,'(A,I9)') '  STATE IRREP:        ',IRREP(JOB)
     write(u6,'(A,I9)') '  SPIN MULTIPLICITY:  ',MLTPLT(JOB)
@@ -320,7 +321,6 @@ if (mh5_is_hdf5(jbname(job))) then
       write(u6,'(A,I9)') '  NR OF CONFIG:       ',NCONF(JOB)
     end if
   end if
-  if (IPGLOB >= 3) write(u6,*) '  Wave function type WFTYPE=',WFTYPE
 
   call mma_deallocate(ref_rootid)
   call mh5_close_file(refwfn_id)
@@ -431,6 +431,21 @@ else
       ISTATE = ISTAT(JOB)-1+I
       REFENE(istate) = EREAD(istate)
     end do
+  end if
+
+  ! Without EJOB, keep the energies for the diagonal of H that another
+  ! (HDF5) JobIph may switch on (HAVE_DIAG or HAVE_HEFF, inpprc), as an
+  ! HDF5 JobIph with ROOT_ENERGIES does (HEFF overwrites them below)
+  if (.not. IFEJOB) then
+    if (NMAYBE > 0) then
+      do ISTATE=ISTAT(JOB),ISTAT(JOB)+NSTAT(JOB)-1
+        REFENE(ISTATE) = EREAD(ISTATE)
+        HEff(ISTATE,ISTATE) = EREAD(ISTATE)
+      end do
+    else
+      DIAG_MISSING = .true.
+      if (.not. IFHEFF) HEFF_MISSING = .true.
+    end if
   end if
 
   ! Using effective Hamiltonian from JobIph file?
@@ -548,19 +563,6 @@ else
     write(u6,'(A,I9)') '  MAX RAS3 ELECTRONS: ',NELE31
     write(u6,'(A,I9)') '  NR OF CONFIG:       ',NCONF1
   end if
-  WFTYPE = 'GENERAL'
-  !if (MPLET1 == (SUM(NASH(1:nIrrep))+1)) WFTYPE = 'HISPIN'
-  ! Note: the HISPIN case may be buggy and is not used presently.
-  if (MPLET1 == (sum(NASH(1:nIrrep))+1)) then
-    write(u6,*) ' This wave function is of HISPIN type.'
-    write(u6,*) ' However, the special handling for that case'
-    write(u6,*) ' is suspected to be buggy. So the variable'
-    write(u6,*) ' WFTYPE is set to GENERAL.'
-  end if
-  if (NACTE1 == 2*sum(NASH(1:nIrrep))) WFTYPE = 'CLOSED'
-  if (NACTE1 == 0) WFTYPE = 'EMPTY'
-  RASTYP(JOB) = WFTYPE
-  if (IPGLOB >= 3) write(u6,*) '  Wave function type WFTYPE=',WFTYPE
   NACTE(JOB) = NACTE1
   MLTPLT(JOB) = MPLET1
   IRREP(JOB) = LSYM1

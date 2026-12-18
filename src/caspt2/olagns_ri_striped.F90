@@ -29,9 +29,9 @@ use caspt2_global, only: do_csf, iPrGlb, LURHS
 use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: NASH
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
-use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASHT, NASUP, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, &
-                         NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
-                         NTUES, NTUV, NTUVES
+use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASHT, NASUP, NBAS, NBTCH, NBTCHES, NFRO, NIES, &
+                         NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, &
+                         NTU, NTUES, NTUV, NTUVES
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
 use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -553,8 +553,7 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NT, NJ, NV, NX, NCHO
   real(kind=wp), intent(in) :: Cho_Bra(NT*NJ,NCHO), Cho_Ket(NV*NX,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NT*NJ,NCHO), Cho_KetD(NV*NX,NCHO)
-  integer(kind=iwp) :: iDen, IJ, IJEND, IJSTA, ISYJ, ISYM, ISYT, ISYV, ISYX, IT, ITABS, IV, IVABS, IW, IX, JHI, JLO, NJMX, NJSZ, &
-                       nOrbT
+  integer(kind=iwp) :: iDen, IJ, IJEND, IJSTA, ISYJ, ISYM, ISYT, ISYV, ISYX, IT, ITABS, IV, IVABS, IW, IX, JHI, JLO, NJMX, NJSZ
   real(kind=wp), allocatable :: TA(:,:), TAanti(:,:)
   real(kind=wp), pointer, contiguous :: TJVX(:,:,:,:)
 
@@ -571,11 +570,10 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
   if (JHI >= JLO) then
 
     ! ONEADD contributions
-    nOrbT = nFro(ISYT)+nIsh(ISYT)+nAsh(ISYT)+nSsh(ISYT)
     if ((ISYV == ISYX) .and. (IBGRP == 1)) then
       do IJ=JLO,JHI
         do IT=1,NT
-          iDen = IT+nFro(ISYT)+nIsh(ISYT)+nOrbT*(IJ+nFro(ISYJ)-1)
+          iDen = IT+nFro(ISYT)+nIsh(ISYT)+nBas(ISYT)*(IJ+nFro(ISYJ)-1)
           do IV=1,NV
             IVABS = IV+NAES(ISYV)
             IW = KTUV(IT+NAES(ISYT),IVABS,IVABS)-NTUVES(ISYM)
@@ -726,8 +724,7 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NV, NX, NCHO
   real(kind=wp), intent(in) :: Cho_Bra(NA*NU,NCHO), Cho_Ket(NV*NX,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NA*NU,NCHO), Cho_KetD(NV*NX,NCHO)
-  integer(kind=iwp) :: IA, IAEND, IASTA, iDen, IROFF, ISYA, ISYM, ISYU, ISYV, ISYX, IU, IV, IVX, IW, IY, JHI, JLO, NAMX, NASZ, &
-                       nOrbA, NVX
+  integer(kind=iwp) :: IA, IAEND, IASTA, iDen, IROFF, ISYA, ISYM, ISYU, ISYV, ISYX, IU, IV, IVX, IW, IY, JHI, JLO, NAMX, NASZ, NVX
   real(kind=wp) :: Val
   real(kind=wp), allocatable :: TC(:,:), TCanti(:,:)
   real(kind=wp), pointer, contiguous :: AUVX(:,:)
@@ -745,13 +742,12 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
   if (JHI >= JLO) then
     NVX = NV*NX
     IROFF = KTUV(1+NAES(ISYU),1+NAES(ISYV),1+NAES(ISYX))-NTUVES(ISYM)-1
-    nOrbA = nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nSsh(ISYA)
 
     ! ONEADD contributions
     if ((ISYV == ISYX) .and. (IBGRP == 1)) then
       do IA=JLO,JHI
         do IU=1,NU
-          iDen = IA+nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nOrbA*(IU+nFro(ISYU)+nIsh(ISYU)-1)
+          iDen = IA+nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nBas(ISYA)*(IU+nFro(ISYU)+nIsh(ISYU)-1)
           do IV=1,NV
             IW = KTUV(IU+NAES(ISYU),IV+NAES(ISYV),IV+NAES(ISYV))-NTUVES(ISYM)
             DPT2C_(iDen) = DPT2C_(iDen)+Two*TC(IW,IA)
@@ -804,7 +800,7 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
   real(kind=wp), intent(in) :: Cho_Bra(NA*NJ,NCHO), Cho_Ket(NV*NX,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NA*NJ,NCHO), Cho_KetD(NV*NX,NCHO)
   integer(kind=iwp) :: IA, IAEND, IAHI, IALO, IASTA, iDen, IJ, IOFFD, IROFF, ISA, ISYA, ISYJ, ISYM, ISYV, ISYX, IV, IW, JHI, JLO, &
-                       NAMX, NASZ, nOrbA, NVX
+                       NAMX, NASZ, NVX
   real(kind=wp), allocatable :: TD(:,:), TDanti(:,:)
   real(kind=wp), pointer, contiguous :: AJVX(:,:)
 
@@ -827,7 +823,6 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
   call Get_Stripe(5,ISYM,IVECC2,TD,JLO,JHI)
   if (do_csf) call Get_Stripe(5,ISYM,7,TDanti,JLO,JHI)
   if (JHI >= JLO) then
-    nOrbA = nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nSsh(ISYA)
     NAMX = max(1,NWRK/NVX)
     do IJ=1,NJ
       ! the a of this j in the stripe
@@ -839,7 +834,7 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
       ! ONEADD contributions
       if ((ISYV == ISYX) .and. (IBGRP == 1)) then
         do IA=IALO,IAHI
-          iDen = IA+nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nOrbA*(IJ+nFro(ISYJ)-1)
+          iDen = IA+nFro(ISYA)+nIsh(ISYA)+nAsh(ISYA)+nBas(ISYA)*(IJ+nFro(ISYJ)-1)
           do IV=1,NV
             IW = KTU(IV+NAES(ISYV),IV+NAES(ISYV))-NTUES(ISYM)
             DPT2C_(iDen) = DPT2C_(iDen)+Two*TD(IW,IOFFD+IJ+NJ*(IA-1))

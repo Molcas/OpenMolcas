@@ -77,7 +77,7 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, Do_CC_CI, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, Do_CC_CI, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
                          iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, &
                          iRoot, iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, &
                          MaxIt, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, &
@@ -92,7 +92,7 @@ use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
-use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
+use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_Coupled_Check, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
 use SO_WMK_Step, only: Create_WMK_Step
 #ifdef _FDE_
@@ -1076,6 +1076,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Coupled_Check(CMO,DMAT,PMAT,FI)
     call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take

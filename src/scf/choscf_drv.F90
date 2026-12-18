@@ -52,6 +52,7 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   integer(kind=iwp), parameter :: MaxDs = 3
   integer(kind=iwp) :: i, ikk, iSym, j, ja, k, kj, loff1, MinMem(nSym), n2BSF(8,8), nDen, nForb(8,2), nIorb(8,2), nmat, &
                        nnBSF(8,8), numV, numV1, numV2, rc
+  integer(kind=iwp), target :: nOccJ(8)
   real(kind=wp) :: FactC(MaxDs), FactX(MaxDs), Thr, xFac, YMax
   logical(kind=iwp) :: DoCoulomb(MaxDs), DoExchange(MaxDs), ReOrd_Set = .false.
   character(len=512) :: ww
@@ -352,7 +353,9 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
         call deallocate_DT(DDec(2))
         call deallocate_DT(DDec(1))
 
-        pNocc(1)%I1(1:) => nVec(:,1) ! dummy
+        ! density 1 (alpha+beta, Coulomb only): every irrep with alpha or beta occupation
+        nOccJ(1:nSym) = max(nVec(:,1),nVec(:,2))
+        pNocc(1)%I1(1:) => nOccJ(1:nSym)
         pNocc(2)%I1(1:) => nVec(:,1) ! alpha occup. numbers
         pNocc(3)%I1(1:) => nVec(:,2) ! beta occup. numbers
 
@@ -360,7 +363,9 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
         call Allocate_DT(MSQ(2),nBas,nBas,nSym,Ref=Vec(1)%A0)
         call Allocate_DT(MSQ(3),nBas,nBas,nSym,Ref=Vec(2)%A0)
       else
-        pNocc(1)%I1(1:) => nOcc(:) ! dummy assignement
+        ! density 1 (alpha+beta, Coulomb only): every irrep with alpha or beta occupation
+        nOccJ(1:nSym) = max(nOcc(:),nOcc_ab(:))
+        pNocc(1)%I1(1:) => nOccJ(1:nSym)
         pNocc(2)%I1(1:) => nOcc(:) ! occup. numbers alpha MOs
         pNocc(3)%I1(1:) => nOcc_ab(:) ! occup. numbers beta MOs
 

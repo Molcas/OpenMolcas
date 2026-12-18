@@ -16,11 +16,12 @@ module Fock_util_interface
 implicit none
 private
 
-public :: cho_lr_mos, choras_drv
+public :: cho_lr_mos, cho_nmax_occ, choras_drv
 
 contains
 
 #include "cho_lr_mos.F90"
+#include "cho_nmax_occ.F90"
 #include "choras_drv.F90"
 
 end module Fock_util_interface

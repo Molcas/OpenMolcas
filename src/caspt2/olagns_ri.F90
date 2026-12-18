@@ -76,7 +76,7 @@ use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cho
 use PrintLevel, only: DEBUG, VERBOSE
 use EQSOLV, only: HOnDisk, IVECC, IVECC2, IVECR
 use ADDRHS, only: H_J_Range
-use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, Schur_H_Chunk, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
+use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, MSComb, Schur_H_Chunk, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
                         Schur_H_Handle, Schur_H_nBatch
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
@@ -88,9 +88,9 @@ use Definitions, only: RtoB
 #endif
 use caspt2_global, only: do_csf, iPrGlb, iStpGrd
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, NIGEJES, NIGTJ, &
-                         NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
-                         NTUES, NTUV, NTUVES
+use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBAS, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, NIGEJES, &
+                         NIGTJ, NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, &
+                         NTU, NTUES, NTUV, NTUVES
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGEJ, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
 use BLAS_wrappers, only: dgemm_
@@ -107,9 +107,10 @@ integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB
                      ICLSTA, IJABS, IJEND, IJGEL, IJGTL, iJtot, ILABS, ILEND, ILMAX, IO, IO1, IO2, IOFFCV, ipT, ipTanti, ipTM, &
                      ipTP, ISAB, ISI, ISIJ, iStpGrd_sav, ISYA, ISYAC, ISYC, ISYII, ISYJ, ISYJL, ISYL, iSym, ISYT, ISYU, ISYV, &
                      ISYX, ITABS, iTtot, IUABS, iUtot, IVABS, IVMAX, iVtot, IW, IW1, IW2, IXABS, IXMAX, iXtot, JBEND, JBGRP, &
-                     JBSTA, JGEL, JGTL, JOFFCV, JSYM, KAJ, KCL, MXBGRP, MXPIQK, NADDBUF, NAS, NAS1, NASM, NASP, NASZ, NBGRP, nBra, &
-                     NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, NLSZ, nOrbA, &
-                     nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, NWHP
+                     JBSTA, JGEL, JGTL, JOFFCV, JSYM, KAJ, KCL, MXBGRP, MXPIQK, NADDBUF, NAS, NAS1, NASM, NASP, NASZ, nBasA, &
+                     NBGRP, nBra, NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, &
+                     NLSZ, nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, &
+                     NWHP
 real(kind=wp) :: SCL, SCL1, SCLNEL
 logical(kind=iwp) :: HChunkPass, HChunks
 integer(kind=iwp), allocatable :: BGRP(:,:)
@@ -132,7 +133,7 @@ if (SC_Prop) call SC_NEVPT2_NINDEP(1)
 
 !iVec = iVecX
 iSym = iSym0
-! With direct case H in chunks (single-state gradient, Schur_Solver) the case-H term of BRAD(Inactive,Virtual) is formed
+! With direct case H in chunks (analytic gradient, Schur_Solver) the case-H term of BRAD(Inactive,Virtual) is formed
 ! batch by batch for all JSYM before the loop over JSYM (OLagNS_RI_HPass) and stored with the other D vectors; the loop
 ! then starts BRAD(Inactive,Virtual) from them and skips the case-H term
 HChunks = DirectH_Chunks .and. DirectH_Grad
@@ -465,7 +466,7 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   real(kind=wp), intent(out) :: TJVX(NT,NJ,NV,NX)
   real(kind=wp), intent(in) :: Cho_Bra(NT,NJ,NCHO), Cho_Ket(NV,NX,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NT,NJ,NCHO), Cho_KetD(NV,NX,NCHO)
-  integer(kind=iwp) :: IJ, IT, IV, IX, nOrbT_
+  integer(kind=iwp) :: IJ, IT, IV, IX
 
   ISYJ = ISYI
   ISYX = ISYK
@@ -495,7 +496,6 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   TJVX(:,:,:,:) = Zero
 
-  nOrbT_ = nFro(iSyT)+nIsh(iSyT)+nAsh(iSyT)+nSsh(iSyT)
   do IT=1,NT
     ITABS = IT+NAES(ISYT)
     iTtot = iT+nFro(iSyT)+nIsh(iSyT)
@@ -511,8 +511,8 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
           IW2 = IJ
           IW = IW1+NAS*(IW2-1)
 
-          DPT2C(iTtot+nOrbT_*(iJtot-1)) = DPT2C(iTtot+nOrbT_*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
-          if (do_csf) DPT2Canti(iTtot+nOrbT_*(iJtot-1)) = DPT2Canti(iTtot+nOrbT_*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+          DPT2C(iTtot+nBas(iSyT)*(iJtot-1)) = DPT2C(iTtot+nBas(iSyT)*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
+          if (do_csf) DPT2Canti(iTtot+nBas(iSyT)*(iJtot-1)) = DPT2Canti(iTtot+nBas(iSyT)*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
         end if
         do IX=1,NX
           IXABS = IX+NAES(ISYX)
@@ -697,7 +697,7 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   AUVX(:,:,:,:) = Zero
 
-  nOrbA = nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)+nSsh(iSyA)
+  nBasA = nBas(iSyA)
   do IA=1,NA
     iAtot = iA+nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)
     do IU=1,NU
@@ -714,8 +714,8 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
           ValCF = GA_Arrays(ipT)%A(IW)*Two
           if (IBGRP == 1) then
-            DPT2C(iAtot+nOrbA*(iUtot-1)) = DPT2C(iAtot+nOrbA*(iUtot-1))+ValCF
-            if (do_csf) DPT2Canti(iAtot+nOrbA*(iUtot-1)) = DPT2Canti(iAtot+nOrbA*(iUtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+            DPT2C(iAtot+nBasA*(iUtot-1)) = DPT2C(iAtot+nBasA*(iUtot-1))+ValCF
+            if (do_csf) DPT2Canti(iAtot+nBasA*(iUtot-1)) = DPT2Canti(iAtot+nBasA*(iUtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
           end if
           ValCF = ValCF*SCLNEL
         end if
@@ -798,7 +798,7 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
       IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
       AJVX(:,:,1:NASZ*NJSZ) = Zero
 
-      nOrbA = nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)+nSsh(iSyA)
+      nBasA = nBas(iSyA)
       IAJ = 0
       do IJ=IJSTA,IJEND
         iJtot = iJ+nFro(iSyJ)
@@ -816,8 +816,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
               IW = IW1+NAS*(IW2-1)
 
               if ((iVtot == iXtot) .and. (IBGRP == 1)) then
-                DPT2C(iAtot+nOrbA*(iJtot-1)) = DPT2C(iAtot+nOrbA*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
-                if (do_csf) DPT2Canti(iAtot+nOrbA*(iJtot-1)) = DPT2Canti(iAtot+nOrbA*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+                DPT2C(iAtot+nBasA*(iJtot-1)) = DPT2C(iAtot+nBasA*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
+                if (do_csf) DPT2Canti(iAtot+nBasA*(iJtot-1)) = DPT2Canti(iAtot+nBasA*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
               end if
               AJVX(IV,IX,IAJ) = GA_Arrays(ipT)%A(IW)
             end do
@@ -1737,7 +1737,7 @@ subroutine Grp_Free()
 end subroutine Grp_Free
 
 subroutine OLagNS_RI_HPass()
-  !! With direct case H in chunks (single-state gradient, serial): the case-H term of BRAD(Inactive,Virtual) for every
+  !! With direct case H in chunks (analytic gradient, serial): the case-H term of BRAD(Inactive,Virtual) for every
   !! symmetry JSYM and all groups of batches of Cholesky vectors, stored as their D vectors (Put_Cholesky_VectorsD),
   !! which the loop over JSYM and the groups then starts from. Called before that loop. Per batch of case H
   !! (Schur_H_Get, once per batch for all JSYM), the amplitudes of case H of IVECC2, T + lambda/2 (DENS), are formed
@@ -1753,12 +1753,14 @@ subroutine OLagNS_RI_HPass()
   call Schur_H_Get_Begin(IVECR)
   do iB=1,nB
     call Schur_H_Get(iB,IVECC)
-    ! x_H + lambda_H/2 in place: the arrays of the batch are spoiled for any later reader, but every Schur_H_Get forms
-    ! its batch anew
+    ! x_H + lambda_H/2 in place (multi-state: Schur_H_Get formed a x_H + b lambda_H in place of lambda_H, MSComb, which
+    ! is copied): the arrays of the batch are spoiled for any later reader, but every Schur_H_Get forms its batch anew
     do iCH=12,13
       do iSH=1,nSym
         call Schur_H_Chunk(iSH,iCH,lgX,lgL,jLo,jHi)
-        if (lgX /= 0) call RHS_DAXPY(nASup(iSH,iCH),jHi-jLo+1,Half,lgL,lgX)
+        if (lgX == 0) cycle
+        if (MSComb) call RHS_SCAL(nASup(iSH,iCH),jHi-jLo+1,lgX,Zero)
+        call RHS_DAXPY(nASup(iSH,iCH),jHi-jLo+1,merge(One,Half,MSComb),lgL,lgX)
       end do
     end do
     HChunkPass = .true.

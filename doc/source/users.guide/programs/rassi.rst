@@ -828,6 +828,11 @@ Keywords
   If coupled with :kword:`CIPRint` and :kword:`ORBItals` keywords print them also to output file.
   Needed for the interface to :program:`SCAMPI` program.
   Note that it can be enabled only if no more than two :file:`JOBIPH` files are computed at a time.
+  The determinants of a :file:`JOBIPH` file are those of its pairs, at their :math:`M_S`
+  (:math:`M_S = S` for the original coefficients; for the transformed ones the :math:`M_S` of the pair
+  with the other :file:`JOBIPH` file, which is :math:`\min(S_1,S_2)` for different spins).
+  The datasets are as long as the largest determinant space at the lowest :math:`M_S`;
+  the rows after the determinants of a state are blank (occupations) and zero (coefficients).
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CIH5" APPEAR="Put additional CI info to HDF5" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: CIH5 <advanced>
@@ -842,9 +847,16 @@ Keywords
   states whose wave functions share one CI graph (the same number of active electrons, spin and RAS
   restrictions): the overlap, the one-body (spin-free and spin) and the two-body transition density
   matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
-  Both give the same results within round-off. The pairs of spins :math:`S` and :math:`S\pm 1` are done
-  by ``FAROALD`` in either case; the other pairs (different numbers of electrons or RAS restrictions)
-  use the determinant code of :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
+  Both give the same results within round-off. The selected library also gives the one-body
+  transition spin density of the pairs of spins :math:`S` and :math:`S\pm 1` (the same electrons and RAS
+  restrictions; SGUGA through the intermediate states with :math:`N-1` electrons, Faroald from a
+  common determinant space), which enters the spin-orbit coupling (:kword:`SPINorbit`). For the pairs
+  with :math:`N` and :math:`N-1` electrons the selected library also gives the Dyson orbitals
+  (:kword:`DYSOn`) and the Auger (2h1p) amplitudes (:kword:`TDYSOn`), in either order of the
+  JobIph files.
+  The other pairs (other
+  differences in the number of electrons, or different RAS restrictions) use the determinant code of
+  :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
   to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
   default can also be set with the environment variable :variable:`MOLCAS_RASSI_CILIB` (``SGUGA`` or
   ``FAROALD``); the keyword takes precedence.
@@ -1388,6 +1400,8 @@ Keywords
   Computes spectral intensity of double-core hole states similar to Dyson norm (see :cite:`Tenorio:2021jcp`).
   Double core hole wave functions are generated with the DEXS keyword on RASSCF input (See :kword:`DEXS` keyword).
   The next line specifies the orbital number of the double-core hole (normally it is 1, that is, the first active orbital).
+  The pair amplitudes :math:`\langle N-2|a_{i\alpha} a_{i\beta}|N\rangle` come from the CI library of :kword:`CILIbrary`.
+  The JobIph files with :math:`N` and :math:`N-2` electrons may come in either order.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="DCHS" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: DCHS <advanced>
@@ -1400,6 +1414,9 @@ Keywords
   Prints Auger density matrices to ASCII files (see :cite:`Tenorio:2022jctc`). Required to run :program:`Auger-OCA` program found in the :file:`Tools/` folder.
   Requires the :kword:`DYSOn` keyword.
   It starts by an integer number specifying the number of scattering centers, followed by the same number of lines. Each line contains strings with the type of Auger scattering centers. An example for the computation of Auger matrix elements of carbon K-edge is "TDYS = 1; C 1s".
+  The amplitudes :math:`\sum_\sigma \langle N-1|a^\dagger_{i\sigma} a_{l\tau} a_{j\sigma}|N\rangle` come from the
+  CI library of :kword:`CILIbrary`. The JobIph files with :math:`N` and :math:`N-1` electrons may come in
+  either order; each file starts with the state with :math:`N-1` electrons and its orbitals (CMO1).
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="TDYS" KIND="STRINGS" SIZE="2" LEVEL="ADVANCED">
                    %%Keyword: TDYSOn <advanced>

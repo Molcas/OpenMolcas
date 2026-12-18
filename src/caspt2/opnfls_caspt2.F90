@@ -25,12 +25,14 @@ subroutine OpnFls_CASPT2()
 
 use caspt2_global, only: LUCIEX, LUDMAT, LUDRA, LUDRATOT, LUH0T, LUHLF1, LUHLF2, LUHLF3, LUINTM, LUONEM, LURHS, LUSBT, LUSOLV
 use caspt2_module, only: IfChol
+use InputData, only: Input
 use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: iMat, iOpt, iRC, iVec, LUINTA
 logical(kind=iwp) :: Found2, IfDirect
 character(len=2) :: CMAT, CVEC
+integer(kind=iwp), external :: isFreeUnit
 
 !----------------------------------------------------------------------*
 !  Start
@@ -109,6 +111,15 @@ else
     write(u6,*) 'OPNFLS Error: Failed to open the ORDINT file.'
     call ABEND()
   end if
+end if
+! Two more RHS vectors (9, 10) for the sweeps of the SGS preconditioner (keyword SGSPrec, Schur_Solver); opened last,
+! so that the units chosen here do not collide with the fixed ones above
+if (Input%SchurSGS) then
+  do IVEC=9,10
+    LURHS(IVEC) = isFreeUnit(50+IVEC)
+    write(CVEC,'(I2.2)') IVEC
+    call DANAME_MF_WA(LURHS(IVEC),'RHS_'//CVEC)
+  end do
 end if
 
 !----------------------------------------------------------------------*

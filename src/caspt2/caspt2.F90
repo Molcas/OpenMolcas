@@ -295,7 +295,8 @@ STATELOOP: do IGROUP=1,NGROUP
     ! for that the serial LUSOLV file is needed, in that case copy
     ! the distributed LURHS() to LUSOLV here.
     ! Only PRPCTL below reads it, and only for the properties.
-    if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= MSTATE(JSTATE)))) then
+    ! iRlxRoot is the CASPT2 state of the relaxation root (PROCINP)
+    if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= JSTATE))) then
       if (do_FIC) then
         call PCOLLVEC(IRHS,0)
         call PCOLLVEC(IVECX,0)
@@ -306,7 +307,7 @@ STATELOOP: do IGROUP=1,NGROUP
       end if
     end if
 
-    if (IFPROP .or. (do_grad .and. (iRlxRoot == MSTATE(JSTATE)))) then
+    if (IFPROP .or. (do_grad .and. (iRlxRoot == JSTATE))) then
 
       call PRPCTL(0,UEFF,U0,nState)
       call IO_Stamp('Properties')
