@@ -12,7 +12,7 @@
 subroutine espf_analysis(lSave)
 
 use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, lMorok, &
-                       DoCEFld, DoQCon, lESPFDataRead
+                       DoCEFld, DoQCon, lESPFDataRead, LebW, LebDW
 use Index_Functions, only: nTri_Elem1
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -158,6 +158,8 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp)
 call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
+if (allocated(LebW)) call mma_deallocate(LebW)
+if (allocated(LebDW)) call mma_deallocate(LebDW)
 
 call ClsSew()
 

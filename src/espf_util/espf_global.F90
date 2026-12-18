@@ -63,8 +63,26 @@ real(kind=wp) :: PhiAv = Zero
 real(kind=wp) :: N_el = Zero
 real(kind=wp) :: dQ = Zero
 
+!----------------------------------------------------------------------!
+! Smooth Lebedev grid weights. The hard vdW cutoff in LebGrid makes    !
+! nGrdPt geometry-dependent and produces jumps in finite-difference    !
+! energies. Instead, every candidate Lebedev point gets a weight      !
+!   w_p = prod_A F((|r_p-r_A|-R_A)/sigma),  F(x)=0.5*(1+erf(x))      !
+! so that points deep inside any QM vdW sphere have w_p=0 and points   !
+! outside have w_p=1. Points with w_p <= GridWMin are still discarded,  !
+! but the discarded contribution is below GridWMin and therefore      !
+! negligible. LebW/LebDW are the weights and their Cartesian         !
+! derivatives; they are allocated only for iGrdTyp == 3.                 !
+!----------------------------------------------------------------------!
+
+real(kind=wp), parameter :: GridSmoothSigma = 0.10_wp/Angstrom   ! 0.10 angstrom, in bohr
+real(kind=wp), parameter :: GridWMin = 1.0e-12_wp
+real(kind=wp), allocatable :: LebW(:)        ! (nGrdPt)
+real(kind=wp), allocatable :: LebDW(:,:,:)  ! (nGrdPt,3,nAtQM)
+
 public :: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, nGrdPt, nAtMM, nAtQM, DeltaR
 public :: Forces, DoTinker, lMorok, DoCEFld, DynExtPot, Show_espf, DoQCon, lESPFDataRead
 public :: PhiAv, N_el, dQ
+public :: GridSmoothSigma, GridWMin, LebW, LebDW
 
 end module espf_global

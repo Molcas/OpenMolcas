@@ -20,6 +20,8 @@ subroutine CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Coord,Grid,T,TT,DT,DTT,DTTTT,DTT
 ! 5) dTTT = d((TtT)**-1)*Tt + ((TtT)**-1)*dTt
 
 use Data_Structures, only: Alloc4DArray_Type
+use espf_global, only: LebW, LebDW
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three
 use Definitions, only: wp, iwp, u6
 
@@ -29,8 +31,9 @@ real(kind=wp), intent(in) :: Coord(3,natom), Grid(3,nGrdPt), T(nMult,nGrdPt), TT
 real(kind=wp), intent(out) :: DT(nMult,nGrdPt,3,nAtQM), DTT(nMult,nMult,3,nAtQM), DTTTT(nMult,nMult,3,nAtQM), &
                               DTTT(nMult,nGrdPt,3,nAtQM)
 type(Alloc4DArray_Type), intent(in) :: DGrid
-integer(kind=iwp) :: iAt, iMlt, iPL, iPnt, iQM, jMlt, jPnt, jQM, kMlt, nOrd
-real(kind=wp) :: DG(3,3), dIJ, R, R2, R3, R5, X, Y, Z
+integer(kind=iwp) :: iAt, iMlt, iPL, iPnt, iQM, iXYZ, jMlt, jPnt, jQM, kMlt, nOrd
+real(kind=wp) :: DG(3,3), dIJ, DWfac(3), R, R2, R3, R5, Wfac, X, Y, Z
+real(kind=wp), allocatable :: DWT(:,:,:,:), WT(:,:)
 integer(kind=iwp), external :: iPL_espf
 
 iPL = iPL_espf()
@@ -93,14 +96,50 @@ if (iPL >= 4) then
   end do
 end if
 
+! For the smoothed Lebedev grid, InitB builds the normal matrix with a
+! SINGLE weight per grid point, TT = sum_p w_p T_p T_p^T, and the
+! pseudoinverse TTT(p,i) = sum_k TT^-1(k,i) w_p T(k,p).  Step 5 below uses
+! WT = w*T and DWT = d(w*T) = dw*T + w*dT, which is exactly the derivative
+! of that TTT.  Step 2 must differentiate the same TT (single weight!):
+! using WT/WT there would give d(sum_p w_p^2 T T), inconsistent with InitB.
+
+call mma_allocate(WT,nMult,nGrdPt,label='WT')
+WT(:,:) = T(:,:)
+if (allocated(LebW)) then
+  do iPnt=1,nGrdPt
+    do iMlt=1,nMult
+      WT(iMlt,iPnt) = LebW(iPnt)*T(iMlt,iPnt)
+    end do
+  end do
+end if
+call mma_allocate(DWT,nMult,nGrdPt,3,nAtQM,label='DWT')
+DWT(:,:,:,:) = DT(:,:,:,:)
+if (allocated(LebW) .and. allocated(LebDW)) then
+  do iQM=1,nAtQM
+    do iPnt=1,nGrdPt
+      do iMlt=1,nMult
+        do iXYZ=1,3
+          DWT(iMlt,iPnt,iXYZ,iQM) = LebDW(iPnt,iXYZ,iQM)*T(iMlt,iPnt)+LebW(iPnt)*DT(iMlt,iPnt,iXYZ,iQM)
+        end do
+      end do
+    end do
+  end do
+end if
+
 ! Step 2
+! dTT = sum_p [dw_p T_p T_p^T + w_p (dT_p T_p^T + T_p dT_p^T)]
 
 DTT(:,:,:,:) = Zero
 do iMlt=1,nMult
   do jMlt=1,nMult
     do iQM=1,nAtQM
       do iPnt=1,nGrdPt
-        DTT(iMlt,jMlt,:,iQM) = DTT(iMlt,jMlt,:,iQM)+T(iMlt,iPnt)*DT(jMlt,iPnt,:,iQM)+DT(iMlt,iPnt,:,iQM)*T(jMlt,iPnt)
+        Wfac = One
+        if (allocated(LebW)) Wfac = LebW(iPnt)
+        DWfac(:) = Zero
+        if (allocated(LebDW)) DWfac(:) = LebDW(iPnt,:,iQM)
+        DTT(iMlt,jMlt,:,iQM) = DTT(iMlt,jMlt,:,iQM)+DWfac(:)*T(iMlt,iPnt)*T(jMlt,iPnt) &
+                              +Wfac*(DT(iMlt,iPnt,:,iQM)*T(jMlt,iPnt)+T(iMlt,iPnt)*DT(jMlt,iPnt,:,iQM))
       end do
     end do
     if (iPL >= 4) then
@@ -157,7 +196,7 @@ do iMlt=1,nMult
   do iPnt=1,nGrdPt
     do iQM=1,nAtQM
       do jMlt=1,nMult
-        DTTT(iMlt,iPnt,:,iQM) = DTTT(iMlt,iPnt,:,iQM)+TT(iMlt,jMlt)*DT(jMlt,iPnt,:,iQM)+DTT(iMlt,jMlt,:,iQM)*T(jMlt,iPnt)
+        DTTT(iMlt,iPnt,:,iQM) = DTTT(iMlt,iPnt,:,iQM)+TT(iMlt,jMlt)*DWT(jMlt,iPnt,:,iQM)+DTT(iMlt,jMlt,:,iQM)*WT(jMlt,iPnt)
       end do
     end do
     if (iPL >= 4) then
@@ -168,5 +207,8 @@ do iMlt=1,nMult
     end if
   end do
 end do
+
+call mma_deallocate(WT)
+call mma_deallocate(DWT)
 
 end subroutine CalcDT

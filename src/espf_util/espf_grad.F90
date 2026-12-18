@@ -14,7 +14,7 @@ subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,DoTinker,iGrdTyp,DGri
 
 use espf_global, only: MxExtPotComp, DoQCon, PhiAv, N_el, DoCEFld
 use Data_Structures, only: Alloc4DArray_Type
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
 use Disp, only: lDisp
@@ -36,9 +36,9 @@ real(kind=wp) :: FX(4), MTot, opnuc(1), wC, XCExt(3)
 logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label
-integer(kind=iwp), allocatable :: lOper(:)
 real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), Sovl(:), Temp(:), &
                               TempS(:), XC(:)
+integer(kind=iwp), allocatable :: lOper(:)
 procedure(grd_kernel) :: OvrGrd
 procedure(grd_mem) :: OvrMmG
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit, LHR
@@ -253,10 +253,17 @@ if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
 end if
 
 ! Total charge enforcement (QCON): derivative of the -PhiAv*S term present
-! in the ESPF one-electron operator (eq. 28 and 34 of Huix-Rotllant & Ferre,
-! JCTC 17, 538 (2021)):
+! in the ESPF one-electron operator (eq. 28, 33 and 34 of Huix-Rotllant &
+! Ferre, JCTC 17, 538 (2021)):
 !   d/dq[-PhiAv*Tr(P S)] = -PhiAv*Tr(P dS/dq) - (dPhiAv/dq)*N_el
-! with dPhiAv/dq_(l,C) = Ext(l+1,C)/N_QM and N_el = Tr(P S)
+!                          - PhiAv*Tr(dP/dq S)
+! with dPhiAv/dq_(l,C) = Ext(l+1,C)*(1/N_QM - m_C/M) (constant field
+! referenced to the center of mass) and N_el = Tr(P S).  The wavefunction
+! response -PhiAv*Tr(dP/dq S) is already contained in the variational
+! density D1aoVar (the wave function is optimized with the ESPF-modified
+! one-electron operator, which contains -PhiAv*S), so only the explicit
+! terms -PhiAv*Tr(P dS/dq) (eq. 34 contains -PhiAv*S^x_C) and
+! -(dPhiAv/dq)*N_el are added here.
 
 if (DoQCon) then
   call Get_iScalar('nSym',nSym)
@@ -292,17 +299,22 @@ if (DoQCon) then
   N_el = ddot_(ntdg,D1ao,1,Sovl,1)
   call mma_deallocate(Sovl)
 
-  ! Tr(P dS/dq) for all the atoms, with the overlap gradient kernel
+  ! Explicit -PhiAv*Tr(P dS/dq) term: overlap-derivative integrals contracted
+  ! with the variational density (same pattern as the renormalization term in
+  ! alaska/drvh1, but contracted with D1aoVar instead of the Fock matrix)
 
   ncmp = 1
   nOrdOp = 0
   call mma_allocate(Coor,3,ncmp,label='Coor')
   Coor(:,:) = Zero
   call mma_allocate(lOper,ncmp,label='lOper')
-  lOper(1) = 1
+  lOper(:) = 1
   call mma_allocate(TempS,nGrad,label='TempS')
   DiffOp = .false.
   call OneEl_g(OvrGrd,OvrMmG,TempS,nGrad,DiffOp,Coor,D1ao,ntdg,lOper,ncmp,nOrdOp,' ESPF QCON: Tr(P dS/dq)')
+
+  ! Explicit -(dPhiAv/dq)*N_el term together with -PhiAv*Tr(P dS/dq)
+
   do iAt=1,natom
     if (IsMM(iAt) == 1) cycle
     wC = Zero
@@ -315,7 +327,7 @@ if (DoQCon) then
   call mma_deallocate(lOper)
   call mma_deallocate(Coor)
   call mma_deallocate(D1ao)
-  if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF charge-conservation S derivatives',Grad,lDisp(0))
+  if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF charge-conservation PhiAv and overlap derivatives',Grad,lDisp(0))
 end if
 
 if (DoCEFld) call mma_deallocate(Mass)

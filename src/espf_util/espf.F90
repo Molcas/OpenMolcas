@@ -12,7 +12,7 @@
 subroutine espf(ireturn,StandAlone)
 
 use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, Forces, DoTinker, &
-                       DynExtPot, lMorok, DoCEFld, Show_espf, DoQCon
+                       DynExtPot, lMorok, DoCEFld, Show_espf, DoQCon, LebW, LebDW
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
@@ -194,6 +194,8 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp%A)
 call mma_deallocate(Grid%A,safe='*')
 call mma_deallocate(DGrid%A,safe='*')
+if (allocated(LebW)) call mma_deallocate(LebW)
+if (allocated(LebDW)) call mma_deallocate(LebDW)
 
 ! The gradient is NOT translational and rotational invariant for a generic external potential
 ! The gradient is NOT rotational invariant for a constant electric field

@@ -13,7 +13,7 @@ subroutine InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid,T,TT,TTT,Ext,B,IsMM)
 ! Compute the electrostatic tensor matrix between QM atoms and grid points
 ! Then form the B = ExtPot[TtT^-1]Tt vector
 
-use espf_global, only: MxExtPotComp, DoQCon, PhiAv
+use espf_global, only: MxExtPotComp, DoQCon, PhiAv, LebW
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -23,7 +23,7 @@ integer(kind=iwp), intent(in) :: nMult, natom, nAtQM, nGrdPt, IsMM(natom)
 real(kind=wp), intent(in) :: Cord(3,natom), Grid(3,nGrdPt), Ext(MxExtPotComp,natom)
 real(kind=wp), intent(out) :: T(nMult,nGrdPt), TT(nMult,nMult), TTT(nGrdPt,nMult), B(nGrdPt)
 integer(kind=iwp) :: iMlt, iPL, iPnt, iQM, jAt, jMlt, jPnt, kMlt, kPnt, nOrd
-real(kind=wp) :: Det, R, R3, X, Y, Z
+real(kind=wp) :: Det, R, R3, Wfac, X, Y, Z
 real(kind=wp), allocatable :: Scr(:,:)
 integer(kind=iwp), external :: iPL_espf
 
@@ -77,7 +77,9 @@ TT(:,:) = Zero
 do iMlt=1,nMult
   do jMlt=1,nMult
     do kPnt=1,nGrdPt
-      TT(jMlt,iMlt) = TT(jMlt,iMlt)+T(iMlt,kPnt)*T(jMlt,kPnt)
+      Wfac = One
+      if (allocated(LebW)) Wfac = LebW(kPnt)
+      TT(jMlt,iMlt) = TT(jMlt,iMlt)+Wfac*T(iMlt,kPnt)*T(jMlt,kPnt)
     end do
   end do
 end do
@@ -94,8 +96,10 @@ call mma_deallocate(Scr)
 TTT(:,:) = Zero
 do iMlt=1,nMult
   do jPnt=1,nGrdPt
+    Wfac = One
+    if (allocated(LebW)) Wfac = LebW(jPnt)
     do kMlt=1,nMult
-      TTT(jPnt,iMlt) = TTT(jPnt,iMlt)+TT(kMlt,iMlt)*T(kMlt,jPnt)
+      TTT(jPnt,iMlt) = TTT(jPnt,iMlt)+TT(kMlt,iMlt)*Wfac*T(kMlt,jPnt)
     end do
   end do
 end do
@@ -142,6 +146,7 @@ do iPnt=1,nGrdPt
       B(iPnt) = B(iPnt)+Ext(2,jAt)*TTT(iPnt,nOrd*(iQM-1)+2)+Ext(3,jAt)*TTT(iPnt,nOrd*(iQM-1)+3)+Ext(4,jAt)*TTT(iPnt,nOrd*(iQM-1)+4)
   end do
 end do
+
 if (iPL >= 4) then
   write(u6,'(A)') ' In InitB (grid coordinates, B value)'
   do iPnt=1,nGrdPt

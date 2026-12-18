@@ -14,7 +14,7 @@ subroutine h1_espf(h1,RepNuc,nh1,First,Do_DFT)
 ! of the core hamiltonian
 
 use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, DynExtPot, &
-                       lMorok, DoCEFld, DoQCon, lESPFDataRead
+                       lMorok, DoCEFld, DoQCon, lESPFDataRead, LebW, LebDW
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: nBas
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
@@ -262,5 +262,7 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp)
 call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
+if (allocated(LebW)) call mma_deallocate(LebW)
+if (allocated(LebDW)) call mma_deallocate(LebDW)
 
 end subroutine h1_espf
