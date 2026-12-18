@@ -14,22 +14,23 @@
 ! Tests of SGUGA groups of states in one graph (heads with different
 ! numbers of electrons and spins, added and freed one by one) and of the
 ! doublet operator a~_p|Psi> (SG_ap_Psi) against the determinant expansions
-! of the CSFs.
+! of the CSFs; the determinant expansions of the open-shell couplings at
+! M_S < S (sg_csfdet) against those at M_S = S through S+.
 module test_sguga_mod
 
 use fruit, only: assert_equals, assert_true
-use SGUGA, only: CIS, EXS, SG_Check_ap_Psi, SG_CSF_StepVec, SG_Epq_Psi, SG_Free, SG_Free_Group, SG_Init_Group, SG_Init_Light, &
-                 SG_Xpq_Psi, SGS
+use SGUGA, only: CIS, EXS, generate_detspin, generate_twos, SG_Check_ap_Psi, SG_CSF_StepVec, sg_csfdet, SG_Epq_Psi, SG_Free, &
+                 SG_Free_Group, SG_Init_Group, SG_Init_Light, SG_Xpq_Psi, SGS
 use Symmetry_Info, only: Mul
 use Molcas, only: MxLev, MxSym
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-public :: test_group_c1, test_group_sym
+public :: test_csfdet_ms, test_group_c1, test_group_sym
 
 ! the states (electrons, multiplicity): (4,1), (3,2), (4,3), (3,4)
 integer(kind=iwp), parameter :: nState = 4, StEl(nState) = [4,3,4,3], StSpin(nState) = [1,2,3,4]
@@ -218,6 +219,96 @@ subroutine Check_Ops(Active)
   end do
 end subroutine Check_Ops
 
+!> The determinant expansions U(M) of the genealogical couplings of up to 7
+!> open shells (sg_csfdet) for every 2M_S = 2S, 2S-2, ... >= 0: the columns
+!> of U(M) are orthonormal, and S+ U(M) = sqrt((S-M)(S+M+1)) U(M+1) with
+!> the same sign for all couplings (S+ = sum of the s+ of the open shells).
+subroutine test_csfdet_ms()
+  integer(kind=iwp), parameter :: MaxOpen = 7
+  integer(kind=iwp) :: i, iDet, jDet, Map(0:2**MaxOpen-1), mult, ms2, nCase, nCSF, nDet, nDetU, nOpen
+  real(kind=wp) :: Dev_Norm, Dev_SUp, Fac, M, S
+  integer(kind=iwp), allocatable :: DetSpin(:,:), DetSpinU(:,:), Twos(:,:)
+  real(kind=wp), allocatable :: Ovl(:,:), U(:,:), UU(:,:), W(:,:)
+  Dev_Norm = Zero
+  Dev_SUp = Zero
+  nCase = 0
+  do nOpen=1,MaxOpen
+    do mult=1+mod(nOpen,2),nOpen+1,2
+      call generate_twos(nOpen,mult,Twos,nCSF)
+      S = Half*real(mult-1,kind=wp)
+      do ms2=mult-1,mod(mult-1,2),-2
+        call generate_detspin(nOpen,ms2,DetSpin,nDet)
+        call mma_allocate(U,nDet,nCSF,Label='U')
+        call sg_csfdet(nOpen,nDet,DetSpin,nCSF,Twos,U)
+        call mma_allocate(Ovl,nCSF,nCSF,Label='Ovl')
+        Ovl(:,:) = Ovl_TN(U,U,nDet,nCSF)
+        do i=1,nCSF
+          Ovl(i,i) = Ovl(i,i)-One
+        end do
+        Dev_Norm = max(Dev_Norm,maxval(abs(Ovl)))
+        call mma_deallocate(Ovl)
+        if (ms2 < mult-1) then
+          ! S+ U(M) in the determinants of M+1
+          call generate_detspin(nOpen,ms2+2,DetSpinU,nDetU)
+          call mma_allocate(UU,nDetU,nCSF,Label='UU')
+          call sg_csfdet(nOpen,nDetU,DetSpinU,nCSF,Twos,UU)
+          Map(:) = 0
+          do jDet=1,nDetU
+            Map(Spin_Code(nOpen,DetSpinU(:,jDet))) = jDet
+          end do
+          call mma_allocate(W,nDetU,nCSF,Label='W')
+          W(:,:) = Zero
+          do iDet=1,nDet
+            do i=1,nOpen
+              if (DetSpin(i,iDet) /= 0) cycle
+              jDet = Map(Spin_Code(nOpen,DetSpin(:,iDet))+2**(i-1))
+              W(jDet,:) = W(jDet,:)+U(iDet,:)
+            end do
+          end do
+          M = Half*real(ms2,kind=wp)
+          Fac = sqrt((S-M)*(S+M+One))
+          Dev_SUp = max(Dev_SUp,maxval(abs(W(:,:)-Fac*UU(:,:))))
+          nCase = nCase+1
+          call mma_deallocate(W)
+          call mma_deallocate(UU)
+          call mma_deallocate(DetSpinU)
+        end if
+        call mma_deallocate(U)
+        call mma_deallocate(DetSpin)
+      end do
+      call mma_deallocate(Twos)
+    end do
+  end do
+  write(u6,'(A,I0,2(A,ES9.2))') ' sg_csfdet: ',nCase,' (S, M) pairs, orthonormality ',Dev_Norm,', S+ relation ',Dev_SUp
+  call assert_true(Dev_Norm < 1.0e-13_wp,'sg_csfdet: orthonormal couplings at every M_S')
+  call assert_true(Dev_SUp < 1.0e-13_wp,'sg_csfdet: S+ U(M) = sqrt((S-M)(S+M+1)) U(M+1)')
+  call assert_true(nCase > 0,'pairs of M_S were tested')
+end subroutine test_csfdet_ms
+
+!> the open-shell spins (1 = alpha) as a bit pattern, as in generate_detspin
+function Spin_Code(nOpen,Spin)
+  integer(kind=iwp) :: Spin_Code
+  integer(kind=iwp), intent(in) :: nOpen, Spin(nOpen)
+  integer(kind=iwp) :: i
+  Spin_Code = 0
+  do i=1,nOpen
+    if (Spin(i) /= 0) Spin_Code = ibset(Spin_Code,i-1)
+  end do
+end function Spin_Code
+
+!> A^T B of A(n,m), B(n,m)
+function Ovl_TN(A,B,n,m) result(C)
+  integer(kind=iwp), intent(in) :: n, m
+  real(kind=wp), intent(in) :: A(n,m), B(n,m)
+  real(kind=wp) :: C(m,m)
+  integer(kind=iwp) :: i, j
+  do j=1,m
+    do i=1,m
+      C(i,j) = sum(A(:,i)*B(:,j))
+    end do
+  end do
+end function Ovl_TN
+
 end module test_sguga_mod
 
 program test_sguga
@@ -243,7 +334,8 @@ if (n_failed /= 0) error stop
 contains
 
 subroutine test_driver()
-  use test_sguga_mod, only: test_group_c1, test_group_sym
+  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym
+  call run_test_case(test_csfdet_ms,'test_csfdet_ms')
   call run_test_case(test_group_c1,'test_group_c1')
   call run_test_case(test_group_sym,'test_group_sym')
 end subroutine test_driver

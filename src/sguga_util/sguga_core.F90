@@ -89,6 +89,11 @@ end type CDCInfo
 ! The graph (CSFG_Graph of CSF_Graph) and the parts of SGUGA (CSF/SD codec)
 type, extends(CSFG_Graph) :: SGStruct
   type(CDCInfo), allocatable :: CDCInfo(:,:)
+  ! 2M_S of the determinants of CDCInfo and SDREO (Mk_CDC; -1: not built).
+  ! M_S = S unless the codec is asked for another projection (SG_Mk_SDREO)
+  integer(kind=iwp) :: Det_MS2 = -1
+  ! number of determinants of 2M_S = Det_MS2 per symmetry (Mk_SDREO_SGUGA)
+  integer(kind=iwp), allocatable :: Det_nDet(:)
   integer(kind=iwp), allocatable :: OC(:)
   ! Slater Determinant reordering to fit the Lucia machinery
   ! This might actually get redundant once the Lucia codes have been removed!
@@ -435,11 +440,11 @@ public :: Allocate_CDCInfo, ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iS
           iSegTWBeg, iSegTWEnd, ISVC, ITVPT, Keep_Occ, ME_HD, ME_HD_Occ, ME_HD_Valid, ME_HW, ME_HW_ab, ME_HW_Occ, ME_HW_Valid, &
           ME_iState, ME_LSM, Mk_Coup_Index, MK_FLAT_Epq, NCP_Max, nOO_Cache, nSeg, nSegCat, nSegTot, OO_Key, OO_MaxLev, &
           OO_MaxState, OO_MinN, OO_Val, Path_Value, Reset_Decode_ME, Reset_MatEl_H, SG_Checks, SG_CSF_Occ, SG_CSF_StepVec, &
-          SG_Free, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_HPsi_Proc, SG_HW_Build, SG_HW_Dir, SG_HW_Find, &
-          SG_HW_Free, SG_HW_Key, SG_Init_Light, SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, SG_No_Reuse, &
-          SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, SGS, SGStruct, Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, TR_OPEN, &
-          TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, &
-          TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, TRStruct, Walk_B
+          SG_Free, SG_Free_CDC, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_HPsi_Proc, SG_HW_Build, SG_HW_Dir, &
+          SG_HW_Find, SG_HW_Free, SG_HW_Key, SG_Init_Light, SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, &
+          SG_No_Reuse, SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, SGS, SGStruct, Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, &
+          TR_OPEN, TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, &
+          TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, TRStruct, Walk_B
 
 ! Private extensions to mma interfaces
 
@@ -569,11 +574,53 @@ subroutine SG_Init_Light(iState,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,xLevel,xL2A
 
 end subroutine SG_Init_Light
 
+!> Free the CSF/determinant tables of a graph (CDCInfo, OC, SDREO; Mk_CDC,
+!> Mk_SDREO_SGUGA), e.g. to build them again for another M_S
+subroutine SG_Free_CDC(SGS)
+  type(SGStruct), intent(inout) :: SGS
+  integer(kind=iwp) :: iOpen, mult
+  call mma_deallocate(SGS%OC,safe='*')
+  if (allocated(SGS%CDCInfo)) then
+
+    do iOpen=lbound(SGS%CDCInfo,1,kind=iwp),ubound(SGS%CDCInfo,1,kind=iwp)
+
+      do mult=lbound(SGS%CDCInfo,2,kind=iwp),ubound(SGS%CDCInfo,2,kind=iwp)
+
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%nOpenOCP,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%nOCP,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%DOC,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%SOC,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%OCReverse,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%SOCSym,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%nOCSym,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%OCDOC,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%OCSOC,safe='*')
+
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%detspin,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%twos,safe='*')
+
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%cdc,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%dtoc,safe='*')
+        call mma_deallocate(SGS%CDCInfo(iOpen,mult)%pair,safe='*')
+
+      end do
+
+    end do
+
+    call mma_deallocate(SGS%CDCInfo)
+
+  end if
+
+  if (allocated(SGS%SDREO)) call Deallocate_DT(SGS%SDREO)
+  call mma_deallocate(SGS%Det_nDet,safe='*')
+  SGS%Det_MS2 = -1
+end subroutine SG_Free_CDC
+
 subroutine SG_Free(iState)
 ! PURPOSE: FREE THE SGUGA TABLES
 
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: iOpen, iSym, mult
+  integer(kind=iwp) :: iSym
 
   if (.not. State_is_used(iState)) return
   if ((SG_Grp(iState) /= 0) .and. (.not. SG_Grp_Busy)) then
@@ -603,39 +650,7 @@ subroutine SG_Free(iState)
   SGS(iState)%IHead = 1
   SGS(iState)%MidLev_Fix = 0
 
-  call mma_deallocate(SGS(iState)%OC,safe='*')
-  if (allocated(SGS(iState)%CDCInfo)) then
-
-    do iOpen=lbound(SGS(iState)%CDCInfo,1,kind=iwp),ubound(SGS(iState)%CDCInfo,1,kind=iwp)
-
-      do mult=lbound(SGS(iState)%CDCInfo,2,kind=iwp),ubound(SGS(iState)%CDCInfo,2,kind=iwp)
-
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%nOpenOCP,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%nOCP,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%DOC,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%SOC,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%OCReverse,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%SOCSym,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%nOCSym,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%OCDOC,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%OCSOC,safe='*')
-
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%detspin,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%twos,safe='*')
-
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%cdc,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%dtoc,safe='*')
-        call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%pair,safe='*')
-
-      end do
-
-    end do
-
-    call mma_deallocate(SGS(iState)%CDCInfo)
-
-  end if
-
-  if (allocated(SGS(iState)%SDREO)) call Deallocate_DT(SGS(iState)%SDREO)
+  call SG_Free_CDC(SGS(iState))
 
   nullify(SGS(iState)%DRTP,SGS(iState)%DOWNP)
 

@@ -35,26 +35,37 @@ public :: generate_detspin, generate_twos, Mk_CDC, Mk_SDREO_SGUGA, sg_csfdet
 
 contains
 
-subroutine Mk_CDC(SGS)
+!> The CSF/determinant tables of the CAS graph SGS (CDCInfo): the CSFs of
+!> spin S (2S+1 = SGS%iSpin) expanded in determinants of 2M_S = ms2 (default
+!> ms2 = 2S; 0 <= ms2 <= 2S, ms2 of the parity of 2S)
+subroutine Mk_CDC(SGS,ms2_In)
 
   type(SGStruct), intent(inout) :: SGS
+  integer(kind=iwp), intent(in), optional :: ms2_In
   integer(kind=iwp) :: DOCOcc(SGS%nLev), i, iDOC, iOC, iOpen, iSOC, iStart, iSym, j, MaxOpen, MinOpen, ms2, mult, nClosed, &
                        nClosedOCP, nConf, nCSF, nDet, nDetSC, nDOC, nDOCList, nElec, NoNew, nSOC, nSOCList, SOCOcc(SGS%nLev)
+  character(len=40) :: Txt
   integer(kind=iwp), allocatable :: detspin(:,:), nSOCSym(:), twos(:,:)
 
   call Allocate_CDCInfo(SGS%CDCInfo,[0,SGS%nLev],[SGS%iSpin,SGS%iSpin])
   SGS%CDCInfo(:,:)%nDet = 0
 
   mult = SGS%iSpin
+  ms2 = mult-1
+  if (present(ms2_In)) ms2 = ms2_In
+  if ((ms2 < 0) .or. (ms2 > mult-1) .or. (mod(mult-1-ms2,2) /= 0)) then
+    write(Txt,'(A,I0,A,I0)') '2M_S = ',ms2,', 2S+1 = ',mult
+    call SysAbendMsg('Mk_CDC','invalid spin projection of the determinants:',trim(Txt))
+  end if
+  SGS%Det_MS2 = ms2
 
+  ! the CSFs need at least 2S open shells (their determinants, any M_S <= S)
   MinOpen = mult-1
   MaxOpen = min(SGS%nActEl,2*SGS%nLev-SGS%nActel)
   if (mod(MaxOpen-MinOpen,2) /= 0) MaxOpen = MaxOpen-1
 
   call mma_allocate(nSOCSym,SGS%nSym,Label='nSOCSym')
   do iOpen=MinOpen,MaxOpen,2
-
-    ms2 = mult-1
 
     call count_detspin(iOpen,ms2,nDet)
     call count_twos(iOpen,mult,nCSF)
@@ -141,7 +152,7 @@ subroutine Mk_CDC(SGS)
 
     if ((SGS%CDCInfo(iOpen,mult)%nDet > 0) .and. (SGS%CDCInfo(iOpen,mult)%nCSF > 0)) then
 
-      call generate_detspin(iOpen,mult-1,detspin,nDet)
+      call generate_detspin(iOpen,ms2,detspin,nDet)
 
       call mma_allocate(SGS%CDCInfo(iOpen,mult)%DetSpin,[lbound(detspin,1,kind=iwp),ubound(detspin,1,kind=iwp)], &
                         [lbound(detspin,2,kind=iwp),ubound(detspin,2,kind=iwp)],Label='DetSpin')
@@ -524,7 +535,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
   integer(kind=iwp) :: DOCOcc(SGS%nActel), i, iAdr, iAdrSDConfOrder, iAlphaS, iASm, iBetaS, iBSm, iDet, iDetOC(SGS%nActEl), &
                        iDetSP(SGS%nActEl), iDOC, iOC, iOpen, iOpenOffset(0:SGS%nLev), iRefSm, iSign, iSOC, iSpinPattern, jOpen, &
                        MaxOpen, MinOpen, mult, nAlpha, nAlphaS, nAlphaSSym(SGS%nSym), nBeta, nBetaS, nBetaSSym(SGS%nSym), &
-                       nDetSector, nDetTotal, nDouble, nOC, nOCSector, nOpen, nSym, OpenSP(SGS%nActel), SOCOcc(SGS%nActel)
+                       nDetSector, nDetTotal, nDouble, nMapped, nOC, nOCSector, nOpen, nSym, OpenSP(SGS%nActel), SOCOcc(SGS%nActel)
   integer(kind=iwp), allocatable :: AlphaStrings(:,:), BetaStrings(:,:)
 
   nSym = SGS%nSym
@@ -534,13 +545,20 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
   call Allocate_DT(SGS%SDREO,[1,nSym],'SGS%SDREO')
 
-  ! Highest-Ms component:
+  ! The determinants of the CDC tables (Mk_CDC: 2M_S = Det_MS2, by default
+  ! the highest component M_S = S):
   !
   !   nAlpha + nBeta = nActEl
-  !   nAlpha - nBeta = 2*Ms = iSpin - 1
+  !   nAlpha - nBeta = 2*Ms = Det_MS2
+  !
+  ! For M_S < S the determinants with fewer than 2S open shells hold no
+  ! CSF of spin S: they keep their positions in the determinant vector
+  ! (Det_nDet), but SDREO maps only the others.
 
-  nAlpha = (SGS%nActEl+SGS%iSpin-1)/2
-  nBeta = (SGS%nActEl-SGS%iSpin+1)/2
+  nAlpha = (SGS%nActEl+SGS%Det_MS2)/2
+  nBeta = (SGS%nActEl-SGS%Det_MS2)/2
+  call mma_deallocate(SGS%Det_nDet,safe='*')
+  call mma_allocate(SGS%Det_nDet,nSym,Label='Det_nDet')
 
   call Count_Strings_By_Symmetry(SGS,nAlpha,nAlphaSSym)
   call Count_Strings_By_Symmetry(SGS,nBeta,nBetaSSym)
@@ -572,6 +590,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
     ! Loop over symmetry blocks in the same order as LUCIA.
     iDet = 0
+    nMapped = 0
 
     do iASm=1,nSym
 
@@ -597,6 +616,11 @@ subroutine Mk_SDREO_SGUGA(SGS)
           call BuildOrderedDeterminant(AlphaStrings(:,iAlphaS),BetaStrings(:,iBetaS),nAlpha,nBeta,iDetOC,iDetSP,iSign)
 
           call ExtractOccupationPattern(iDetOC,iDetSP,SGS%nActEl,DOCOcc,SOCOcc,OpenSP,nDouble,nOpen)
+
+          ! iDet: the position in the determinant vector
+          iDet = iDet+1
+          if (nOpen < mult-1) cycle
+          nMapped = nMapped+1
 
           iOpen = nOpen
 
@@ -671,7 +695,6 @@ subroutine Mk_SDREO_SGUGA(SGS)
             end do
           end if
           iAdrSDConfOrder = iOpenOffset(iOpen)+(iOC-1)*SGS%CDCInfo(iOpen,mult)%nDet+iSpinPattern
-          iDet = iDet+1
           if (SG_Checks) then  ! sanity check, only when verifying CI developments
             if ((iAdrSDConfOrder < 1) .or. (iAdrSDConfOrder > nDetTotal)) then
               write(u6,'(A,2(1X,I0))') 'ADDRESS RANGE',iAdrSDConfOrder,nDetTotal
@@ -695,8 +718,8 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
     end do
     if (SG_Checks) then  ! sanity check, only when verifying CI developments
-      if (iDet /= nDetTotal) then
-        write(u6,'(A,3(1X,I0))') 'SDREO SIZE MISMATCH',iRefSm,iDet,nDetTotal
+      if (nMapped /= nDetTotal) then
+        write(u6,'(A,3(1X,I0))') 'SDREO SIZE MISMATCH',iRefSm,nMapped,nDetTotal
         write(u6,'(A)') 'Mk_SDREO_SGUGA: incorrect determinant count'
         call Abend()
       end if
@@ -707,6 +730,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
         call Abend()
       end if
     end if
+    SGS%Det_nDet(iRefSm) = iDet
 
   end do
 
