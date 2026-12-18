@@ -11,8 +11,8 @@
 
 subroutine espf(ireturn,StandAlone)
 
-use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, Forces, DoTinker, &
-                       DynExtPot, lMorok, DoCEFld, Show_espf, DoQCon, LebW, LebDW
+use espf_global, only: MxExtPotComp, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, Forces, DoTinker, &
+                       DynExtPot, DoCEFld, DoQCon, LebW, LebDW
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
@@ -76,7 +76,13 @@ isNAC_tmp = isNAC
 call StatusLine('espf: ','Reading input')
 call ReadIn_ESPF(natom,Cord,Ext,IsMM,StandAlone,Mltp)
 
-if (DoQCon .and. (iPL >= 2)) write(u6,'(A)') ' Total molecular charge enforcement (QCON) is active'
+if (iPL >= 2) then
+  if (DoQCon) then
+    write(u6,'(A)') ' Total molecular charge enforcement (QCON) is active'
+  else
+    write(u6,'(A)') ' Total molecular charge enforcement (QCON) is off (NOQCON)'
+  end if
+end if
 
 nMult = MltOrd*nAtQM
 if (iPL >= 2) write(u6,'(/,A,I2,A,i4,A,i6)') ' Number of ESPF operators (nMult=',MltOrd,' * nAtQM=',nAtQM,'): ',nMult

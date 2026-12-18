@@ -51,6 +51,7 @@ NoCD
  &Espf
 External = Tinker
 LAMorok
+NOQCON
 
  &Rasscf
 Charge  = -1

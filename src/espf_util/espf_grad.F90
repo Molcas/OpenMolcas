@@ -14,7 +14,7 @@ subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,DoTinker,iGrdTyp,DGri
 
 use espf_global, only: MxExtPotComp, DoQCon, PhiAv, N_el, DoCEFld
 use Data_Structures, only: Alloc4DArray_Type
-use Index_Functions, only: nTri_Elem, nTri_Elem1
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use OneDat, only: sOpSiz
 use Disp, only: lDisp

@@ -45,7 +45,11 @@ write(IPotFl,'(A10,I10)') 'GRID      ',nGrdPt
 if (DoTinker) write(IPotFl,'(A)') 'TINKER'
 if (lMorok) write(IPotFl,'(A)') 'LA_MOROK'
 if (DoCEFld) write(IPotFl,'(A)') 'CEFLD'
-if (DoQCon) write(IPotFl,'(A)') 'QCON'
+if (DoQCon) then
+  write(IPotFl,'(A)') 'QCON'
+else
+  write(IPotFl,'(A)') 'NOQCON'
+end if
 if (nMult > 0) then
   write(IPotFl,'(A10,I10)') 'MULTIPOLE ',nMult
   iMlt = 1
@@ -74,7 +78,11 @@ if (Show_espf .or. (iPL >= 4)) then
   if (DoTinker) write(u6,'(A)') ' TINKER'
   if (lMorok) write(u6,'(A)') ' LA_MOROK'
   if (DoCEFld) write(u6,'(A)') ' CEFLD'
-  if (DoQCon) write(u6,'(A)') ' QCON'
+  if (DoQCon) then
+    write(u6,'(A)') ' QCON'
+  else
+    write(u6,'(A)') ' NOQCON'
+  end if
   if (nMult > 0) then
     write(u6,'(A10,I10)') ' MULTIPOLE ',nMult
     iMlt = 1

@@ -21,7 +21,7 @@ use external_centers, only: nData_XF, nXF, XF
 use Data_Structures, only: Alloc1DArray_Type
 use spool, only: Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Three, Nine, Angstrom, auTokJmolnm, elcharge, rBohr, auTokJ
+use Constants, only: Zero, One, Three, Nine, Angstrom, elcharge, rBohr, auTokJ
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -84,7 +84,7 @@ lMorok_old = lMorok
 NoExt = .false.
 DoCEFld = .false.
 DoCEFld_old = DoCEFld
-DoQCon = .false.
+DoQCon = .true.
 DoQCon_old = DoQCon
 CEFld = 0.0e0_wp
 nOrd_ext = 0
@@ -136,6 +136,8 @@ if (Exists) then
       DoCEFld_old = .true.
     else if (ESPFKey == 'QCON') then
       DoQCon_old = .true.
+    else if (ESPFKey == 'NOQCON') then
+      DoQCon_old = .false.
     else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
@@ -369,6 +371,13 @@ if (StandAlone) then
         ! (2021)), at both the energy and gradient levels
         DoQCon = .true.
         if (iPL >= 2) write(u6,'(A)') ' Total molecular charge enforcement (QCON) on'
+
+      case ('NOQC')
+        !>>>>>>>>>>>>> NOQCON <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        ! Switch off the total molecular charge enforcement (QCON is the
+        ! default now)
+        DoQCon = .false.
+        if (iPL >= 2) write(u6,'(A)') ' Total molecular charge enforcement (QCON) off (NOQCON)'
 
       case ('END')
         !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<

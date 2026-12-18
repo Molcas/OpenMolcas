@@ -21,21 +21,17 @@ subroutine LA_Morok(nAtom,CorG,iMode)
 ! iMode = 2 => the LA position is updated
 ! q_LA = q_QM + k * (q_MM - q_QM)
 
-use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nAtom, iMode
 real(kind=wp), intent(inout) :: CorG(3,nAtom)
-integer(kind=iwp) :: iAt, iAtIn, iAtOut, iLA, iLink, iMM, iPL, IPotFl, iQM, ITkQMMM, nLink, nTot
+integer(kind=iwp) :: iLA, iMM, iPL, IPotFl, iQM, ITkQMMM
 real(kind=wp) :: Fact
-logical(kind=iwp) :: DoTinker, Exists, Exists2, isOkLA, isOkMM, isOkQM, lMorok
-character(len=256) :: Message
+logical(kind=iwp) :: DoTinker, Exists, lMorok
 character(len=180) :: Line
 character(len=10) :: ESPFKey
-integer(kind=iwp), allocatable :: AT(:), DefLA(:,:), GroToMol(:)
-real(kind=wp), allocatable :: FactLA(:)
 character(len=180), external :: Get_Ln
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit
 

@@ -46,7 +46,7 @@ logical(kind=iwp) :: lMorok = .false.      ! Morokuma scheme
 logical(kind=iwp) :: DoCEFld = .false.     ! constant electric field
 logical(kind=iwp) :: DynExtPot = .false.   ! fully coupled QM/MM (microiterations)
 logical(kind=iwp) :: Show_espf = .false.   ! print ESPF.DATA
-logical(kind=iwp) :: DoQCon = .false.      ! total charge enforcement (QCON keyword)
+logical(kind=iwp) :: DoQCon = .true.       ! total charge enforcement (on by default, NOQCON keyword to switch off)
 logical(kind=iwp) :: lESPFDataRead = .false.   ! settings cached from ESPF.DATA in this process
 
 !----------------------------------------------------------------------!

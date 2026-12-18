@@ -81,6 +81,8 @@ if (Exists) then
       if (.not. lESPFDataRead) DoCEFld = .true.
     else if (ESPFKey == 'QCON') then
       if (.not. lESPFDataRead) DoQCon = .true.
+    else if (ESPFKey == 'NOQCON') then
+      if (.not. lESPFDataRead) DoQCon = .false.
     else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
