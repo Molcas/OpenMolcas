@@ -361,7 +361,6 @@ set (sources
      real_cvb.F90
      realz_cvb.F90
      recinpcmp_cvb.F90
-     reord2_cvb.F90
      report_cvb.F90
      reprt_cvb.F90
      rg.F90
