@@ -35,12 +35,13 @@ private
 
 integer(kind=iwp) :: iPrint, PIN, POUT, THERMO, VELO
 real(kind=wp) :: DT, RESTART, TEMP
-logical(kind=iwp) :: lH5Restart
+logical(kind=iwp) :: lH5Restart, lRed
+character(len=50) :: RedDyn(3)
 integer(kind=iwp), parameter :: nh = 6, iQ1 = 1, iQ2 = 2, iX1 = 3, iX2 = 4, iVx1 = 5, iVx2 = 6, &
-                                VelVer = 1, VV_First = 2, VV_Second = 3, Gromacs = 4
+                                VelVer = 1, VV_First = 2, VV_Second = 3, Gromacs = 4, Verlet = 5
 
-public :: DT, Gromacs, iPrint, iQ1, iQ2, iVx1, iVx2, iX1, iX2, lH5Restart, nh, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, &
-          VV_First, VV_Second
+public :: DT, Gromacs, iPrint, iQ1, iQ2, iVx1, iVx2, iX1, iX2, lH5Restart, lRed, nh, PIN, POUT, RedDyn, RESTART, TEMP, THERMO, &
+          VELO, VelVer, Verlet, VV_First, VV_Second
 
 #ifdef _HDF5_
 integer(kind=iwp) :: dyn_dt, dyn_etot, dyn_etot0, dyn_fileid, dyn_geom, dyn_mass, dyn_nh, dyn_time, dyn_vel

@@ -19,8 +19,8 @@
 module SGUGA_Setup
 
 use Molcas, only: MxLev, MxSym
-use SGUGA_Core, only: CIS, EXS, MK_FLAT_Epq, SG_Free, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_Init_Light, &
-                      SG_MxState, SGG, SGS, State_is_used, TRStruct
+use SGUGA_Core, only: CIS, EXS, MK_FLAT_Epq, SG_Free, SG_Free_CDC, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, &
+                      SG_Init_Light, SG_MxState, SGG, SGS, State_is_used, TRStruct
 use SGUGA_Tables, only: MKCOUP, MKMAW, MkNRCOUP, MKSEG, MKTRANS, TRANS_Free
 use SGUGA_Dets, only: Mk_CDC, Mk_SDREO_SGUGA
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -288,15 +288,21 @@ end subroutine Group_Rebuild
 !> Build the determinant reordering (SDREO) for state iState, if not yet
 !> done. It is needed only by the SD/CSF codec (CASVB with Faroald, and the
 !> MOLCAS_CI_VERIFY=SIGMA checks). Only available for CAS, where SG_Init has
-!> already built the CDCInfo tables it relies on.
-subroutine SG_Mk_SDREO(iState)
+!> already built the CDCInfo tables it relies on. With ms2 present, the
+!> tables are those of the determinants of 2M_S = ms2 (rebuilt if they were
+!> made for another M_S); without it, those that exist (by default M_S = S).
+subroutine SG_Mk_SDREO(iState,ms2)
   integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp), intent(in), optional :: ms2
+  if (present(ms2)) then
+    if (allocated(SGS(iState)%CDCInfo) .and. (SGS(iState)%Det_MS2 /= ms2)) call SG_Free_CDC(SGS(iState))
+  end if
   if (allocated(SGS(iState)%SDREO)) return
   if (SGS(iState)%nRsPrt /= 1) then
     write(u6,*) 'SG_Mk_SDREO: the SD/CSF codec is only available for CASSCF'
     call Abend()
   end if
-  if (.not. allocated(SGS(iState)%CDCInfo)) call Mk_CDC(SGS(iState))
+  if (.not. allocated(SGS(iState)%CDCInfo)) call Mk_CDC(SGS(iState),ms2)
   call Mk_SDREO_SGUGA(SGS(iState))
 end subroutine SG_Mk_SDREO
 

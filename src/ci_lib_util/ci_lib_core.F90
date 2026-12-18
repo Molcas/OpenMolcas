@@ -63,7 +63,7 @@ use cands, only: ICSM, ISSM
 use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, nRs3, STSym
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
                        CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
-use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
+use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid, CI_SG_VB_Space
 use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, CI_Space_Free, &
                          CI_Space_From_RAS, RAS_Bounds, RAS_Partitions
 use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk, CI_SG_ReOrd
@@ -217,9 +217,9 @@ public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro
           CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Faroald, &
           CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
           CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
-          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, &
-          CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
-          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, &
+          CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, &
+          CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -283,7 +283,8 @@ subroutine CI_Lib_Close(iState)
   end if
   if (iState /= iState_Input) return
   ! the state from the CI input (CI_Lib_Setup_Input): Lucia, the graphs, the
-  ! CI space and the HEXS/DEXS masks
+  ! CI space and the HEXS/DEXS masks; the higher spin of CASVB (CI_Lib_Dets)
+  if (CI_Lib_Space(CI_SG_VB_Space)%Active) call CI_Free_State(CI_SG_VB_Space)
   if (Lucia_Active) call Lucia_Util('Close')
   if (CI_Lib_Space(iState)%iRel > 0) then
     call SG_Free(CI_Lib_Space(iState)%iRel)
@@ -693,33 +694,6 @@ subroutine CI_Lib_Sigma(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX
     call Lib_Sigma_Run(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
   end if
 end subroutine CI_Lib_Sigma
-
-!> The sigma vector S = H C in the determinant basis of RASSCF's Lucia
-!> (CASVB), symmetry iSym, nDet determinants; TU/TUVX as for CI_Lib_Sigma.
-!> Lucia's determinant sigma is not spin-projected: a C that is not spin
-!> adapted gives an S that is not either. Only with RASSCF's Lucia (CASVB
-!> selects it). Lucia's sigma is left on disk (Sigma_on_disk) for the
-!> densities.
-subroutine CI_Lib_Sigma_Det(iState,iSym,nTU,TU,nTUVX,TUVX,nDet,C,S)
-  integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nDet
-  real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
-  real(kind=wp), intent(inout) :: C(nDet)
-  real(kind=wp), intent(out) :: S(nDet)
-  integer(kind=iwp) :: IREFSM_Save
-# include "macros.fh"
-  unused_var(iState)
-  if (CI_Lib_Selected /= CI_Lib_Lucia) call Not_Yet('CI_Lib_Sigma_Det','the sigma vector in the determinant basis (CASVB)')
-  IREFSM_Save = IREFSM
-  IREFSM = iSym
-  ICSM = iSym
-  ISSM = iSym
-  call Lucia_Util('Sigma',CI_Vector=C(:),Sigma_Vector=S(:),nTU=nTU,TU=TU,nTUVX=nTUVX,TUVX=TUVX)
-  ! the sigma vector exists on disk (densi_master)
-  Sigma_on_disk = .true.
-  IREFSM = IREFSM_Save
-  ICSM = IREFSM
-  ISSM = IREFSM
-end subroutine CI_Lib_Sigma_Det
 
 !> CI_Lib_Sigma for the selected library
 subroutine Lib_Sigma_Run(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)

@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine PREPSD(WFTP,iState,LSYM,ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,NCONF,CI,NDET,DET,detocc,detcoeff,SPTRA)
+subroutine PREPSD(iState,LSYM,ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,NCONF,CI,NDET,DET,detocc,detcoeff,SPTRA)
 ! Purpose: Given a RASSCF wave function in Split-GUGA format
 ! and an orbital transformation matrix for the purpose of
 ! getting biorthonormal orbitals, prepare a wave function
@@ -24,7 +24,6 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-character(len=8), intent(in) :: WFTP
 integer(kind=iwp), intent(in) :: iState, LSYM, ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NCONF, NDET
 real(kind=wp), intent(in) :: CI(NCONF), SPTRA(*)
 real(kind=wp), intent(inout) :: DET(NDET), detcoeff(NDET)
@@ -32,16 +31,12 @@ character(len=*), intent(inout) :: detocc(NDET)
 integer(kind=iwp) :: IMODE
 real(kind=wp), allocatable :: CTMP(:)
 
-if (WFTP == 'GENERAL') then
-  ! Transform SGUGA to SymmG:
-  call mma_allocate(CTMP,NCONF,Label='CTMP')
-  IMODE = 1
-  call CI_SYG2SGU(IMODE,istate,LSYM,ICNFTAB,ISPNTAB,CI,CTMP,SD_Print)
-  ! Transform SymmG to Slater Dets:
-  call SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CTMP,NDET,DET,detocc,detcoeff,SPTRA)
-  call mma_deallocate(CTMP)
-else
-  DET(1) = CI(1)
-end if
+! Transform SGUGA to SymmG:
+call mma_allocate(CTMP,NCONF,Label='CTMP')
+IMODE = 1
+call CI_SYG2SGU(IMODE,istate,LSYM,ICNFTAB,ISPNTAB,CI,CTMP,SD_Print)
+! Transform SymmG to Slater Dets:
+call SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CTMP,NDET,DET,detocc,detcoeff,SPTRA)
+call mma_deallocate(CTMP)
 
 end subroutine PREPSD

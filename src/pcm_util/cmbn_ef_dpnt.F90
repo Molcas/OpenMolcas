@@ -31,9 +31,10 @@ implicit none
 integer(kind=iwp), intent(in) :: nTs, MxAto, nS, iSph(nTs), nGrad
 real(kind=wp), intent(in) :: EF(3,2,nTs), DPnt(nTs,MxAto,3,3), DCntr(nS,MxAto,3,3), Q(2,nTs)
 real(kind=wp), intent(inout) :: Grad(nGrad)
-integer(kind=iwp) :: iCar, iCen, iCnt, iCnttp, iComp, iIrrep, iTs, jSph, mdc, nDispS
-real(kind=wp) :: QTot
+integer(kind=iwp) :: iCar, iCen, iCnt, iCnttp, iCo, iComp, iIrrep, iTs, jCen, jSph, mdc, nCo, nDispS
+real(kind=wp) :: Fact, QTot
 real(kind=wp), parameter :: tol = 1.0e-8_wp
+integer(kind=iwp), external :: iPrmt, NrOpr
 logical(kind=iwp), external :: TF
 
 iIrrep = 0
@@ -45,21 +46,27 @@ do iCnttp=1,nCnttp
   do iCnt=1,dbsc(iCnttp)%nCntr
     mdc = mdc+1
     nDispS = IndDsp(mdc,iIrrep)
+    nCo = nIrrep/dc(mdc)%nStab
 
+    ! The cavity is not exactly symmetric, so average over the symmetry-equivalent centers
     do iCar=0,2
       iComp = 2**iCar
       if (TF(mdc,iIrrep,iComp)) then
         nDispS = nDispS+1
-        do iTs=1,nTs
-          jSph = iSph(iTs)
-          QTot = Q(1,iTs)+Q(2,iTs)
-          Grad(nDispS) = Grad(nDispS)+QTot*((EF(1,1,iTs)-EF(1,2,iTs))*(DPnt(iTs,iCen,iCar+1,1)+DCntr(jSph,iCen,iCar+1,1))+ &
-                                            (EF(2,1,iTs)-EF(2,2,iTs))*(DPnt(iTs,iCen,iCar+1,2)+DCntr(jSph,iCen,iCar+1,2))+ &
-                                            (EF(3,1,iTs)-EF(3,2,iTs))*(DPnt(iTs,iCen,iCar+1,3)+DCntr(jSph,iCen,iCar+1,3)))
+        do iCo=0,nCo-1
+          jCen = iCen+iCo
+          Fact = real(iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iComp),kind=wp)/real(nCo,kind=wp)
+          do iTs=1,nTs
+            jSph = iSph(iTs)
+            QTot = Fact*(Q(1,iTs)+Q(2,iTs))
+            Grad(nDispS) = Grad(nDispS)+QTot*((EF(1,1,iTs)-EF(1,2,iTs))*(DPnt(iTs,jCen,iCar+1,1)+DCntr(jSph,jCen,iCar+1,1))+ &
+                                              (EF(2,1,iTs)-EF(2,2,iTs))*(DPnt(iTs,jCen,iCar+1,2)+DCntr(jSph,jCen,iCar+1,2))+ &
+                                              (EF(3,1,iTs)-EF(3,2,iTs))*(DPnt(iTs,jCen,iCar+1,3)+DCntr(jSph,jCen,iCar+1,3)))
+          end do
         end do
       end if
     end do
-    iCen = iCen+nIrrep/dc(mdc)%nStab
+    iCen = iCen+nCo
   end do
 end do
 

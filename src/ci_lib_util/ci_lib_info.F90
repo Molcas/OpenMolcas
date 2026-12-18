@@ -80,6 +80,12 @@ integer(kind=iwp), parameter :: CI_SG_Dys_Bra = CI_Lib_MxSpace-1, CI_SG_Dys_Ket 
 !> the ket (N, S = S'+-1), CI_SG_Dys_Bra and CI_SG_Dys_Ket
 integer(kind=iwp), parameter :: CI_SG_Spn_Mid = CI_Lib_MxSpace-3
 
-public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
+!> CASVB: the CSFs of a spin S' > S of the CI state, in the determinant
+!> format of CASVB (M_S = S), for the spin blocks of its sigma vector
+!> (CI_Lib_Dets, SGUGA)
+integer(kind=iwp), parameter :: CI_SG_VB_Space = CI_Lib_MxSpace-4
+
+public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid, &
+          CI_SG_VB_Space
 
 end module CI_Lib_Info

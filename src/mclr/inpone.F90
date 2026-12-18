@@ -14,7 +14,7 @@ subroutine InpOne()
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sOpSiz
-use rctfld_module, only: Conductor, lRF
+use rctfld_module, only: lRF
 use MCLR_Data, only: CMO, Int1, nDens, SA
 use Orbital_Spaces, only: nIsh, nSym
 use input_mclr, only: nAtoms, nBas, nFro, nOrb, PotNuc, PT2
@@ -79,12 +79,6 @@ if (Do_ESPF .or. (lRF .and. (iStpPCM == 1))) then
     write(u6,*) 'Sorry, MCLR+RF NYI'
     call Quit_OnUserError()
   end if
-  if ((.not. Do_ESPF) .and. (.not. Conductor)) then
-    write(u6,*) 'CPCM must be used for analytical gradients'
-    write(u6,*) 'Please add CONDuctor in RF-Input'
-    call Quit_OnUserError()
-  end if
-
   ! Scratch for one- and two-electron type contributions
   ! + variational density-matrix
   if (RFPERT) then

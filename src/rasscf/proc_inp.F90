@@ -3907,12 +3907,12 @@ SkipGUGA = (.not. Solver_Has_CI_Vectors()) .or. DumpOnly
 
 ! SGUGA (the default CI library, keyword SGCI) covers CAS, RAS and GAS
 ! spaces (GAS through the relaxed space, HEXS/DEXS applied by the CI
-! interface); not with DMRG, NECI or CASVB (CASVB works with the CSF basis
-! of Lucia), which then use Lucia.
+! interface); not with DMRG or NECI, which then use Lucia. CASVB works with
+! any library (its determinant format through the CI interface).
 if (DoSGCI) then
-  if (((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) .or. (IfVB /= 0)) then
+  if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
     if (Key('SGCI')) then
-      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG, NECI or CASVB);'
+      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG or NECI);'
       write(u6,'(1X,A)') 'the CI is done by Lucia.'
     end if
     DoSGCI = .false.
@@ -3933,13 +3933,12 @@ if (.not. SkipGUGA) then
   end if
   ! FARO: the CI in the configuration basis of Faroald (citrans), for
   ! CAS, RAS and GAS spaces (with symmetry, also with HEXS/DEXS, applied by
-  ! the CI interface), and not with the other CI back ends or CASVB (which
-  ! works with the CSF basis of Lucia).
+  ! the CI interface), and not with the other CI back ends.
   if (DoFaro) then
-    if (((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) .or. (IfVB /= 0)) then
+    if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
       if (Key('FARO')) then
-        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG, NECI'
-        write(u6,'(1X,A)') 'or CASVB); the CI is done by Lucia.'
+        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG or NECI);'
+        write(u6,'(1X,A)') 'the CI is done by Lucia.'
       end if
       DoFaro = .false.
     end if

@@ -20,42 +20,37 @@
 subroutine AddDPTC(nDPTC,nDSUM,DPTC,DSUM)
 
 use caspt2_module, only: NBAS, NFRO, NORB, NSYM
-use Constants, only: Half
+use Constants, only: One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nDPTC, nDSUM
 real(kind=wp), intent(in) :: DPTC(nDPTC)
 real(kind=wp), intent(inout) :: DSUM(nDSUM)
-integer(kind=iwp) :: iMO1, iMO2, iOrb, iOrb0, iOrb1, iSym, jOrb, jOrb0, jOrb1, nOrbI1, nOrbI2
+integer(kind=iwp) :: iMO, iOrb, iSQ, iSym, jOrb, nBasI, nFroI, nOrbI
 real(kind=wp) :: Val
 
-iMO1 = 1
-iMO2 = 1
+iMO = 1
+iSQ = 1
 do iSym=1,nSym
-  nOrbI1 = nOrb(iSym)
-  nOrbI2 = nBas(iSym)!-nDel(iSym)
-  if (nOrbI2 > 0) then
+  nOrbI = nOrb(iSym)
+  nBasI = nBas(iSym)
+  nFroI = nFro(iSym)
+  if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
-    do iOrb0=1,nOrb(iSym)
-      iOrb1 = nFro(iSym)+iOrb0
-      do jOrb0=1,nOrb(iSym)
-        jOrb1 = nFro(iSym)+jOrb0
-        DSUM(iMO1+iOrb0-1+nOrbI1*(jOrb0-1)) = DSUM(iMO1+iOrb0-1+nOrbI1*(jOrb0-1))+DPTC(iMO2+iOrb1-1+nOrbI2*(jOrb1-1))
-      end do
-    end do
+    call dgeAcc(One,DPTC(iSQ+nFroI+nBasI*nFroI),nBasI,'N',DSUM(iMO),nOrbI,nOrbI,nOrbI)
     !! Symmetrize DSUM
-    do iOrb=1,nOrb(iSym)
+    do iOrb=1,nOrbI
       do jOrb=1,iOrb-1
-        Val = (DSUM(iMO1+iOrb-1+nOrbI1*(jOrb-1))+DSUM(iMO1+jOrb-1+nOrbI1*(iOrb-1)))*Half
-        DSUM(iMO1+iOrb-1+nOrbI1*(jOrb-1)) = Val
-        DSUM(iMO1+jOrb-1+nOrbI1*(iOrb-1)) = Val
+        Val = (DSUM(iMO+iOrb-1+nOrbI*(jOrb-1))+DSUM(iMO+jOrb-1+nOrbI*(iOrb-1)))*Half
+        DSUM(iMO+iOrb-1+nOrbI*(jOrb-1)) = Val
+        DSUM(iMO+jOrb-1+nOrbI*(iOrb-1)) = Val
       end do
     end do
   end if
-  iMO1 = iMO1+nOrbI1*nOrbI1
-  iMO2 = iMO2+nOrbI2*nOrbI2
+  iMO = iMO+nOrbI*nOrbI
+  iSQ = iSQ+nBasI*nBasI
 end do
 
 end subroutine AddDPTC
