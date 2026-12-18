@@ -80,8 +80,8 @@ if (DoQCon) then
       nAtQM = nAtQM+1
       SumOfChg = SumOfChg+Mltp(iMult)
       Ztot = Ztot+Charge(iAtom)
+      iMult = iMult+MltOrd
     end if
-    iMult = iMult+MltOrd
   end do
   call mma_deallocate(Charge)
 
@@ -116,8 +116,10 @@ if (DoQCon) then
   dQ = (SumOfChg-(Ztot-N_el))/real(nAtQM,kind=wp)
   iMult = 1
   do iAtom=1,natom
-    if (IsMM(iAtom) == 0) Mltp(iMult) = Mltp(iMult)-dQ
-    iMult = iMult+MltOrd
+    if (IsMM(iAtom) == 0) then
+      Mltp(iMult) = Mltp(iMult)-dQ
+      iMult = iMult+MltOrd
+    end if
   end do
   if (iPL >= 2) write(u6,'(A,F14.8,A,F14.8)') ' Charge conservation (QCON): charge correction per QM atom = ',dQ, &
                                               ', new total ESPF charge = ',SumOfChg-real(nAtQM,kind=wp)*dQ

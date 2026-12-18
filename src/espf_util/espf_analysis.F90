@@ -163,7 +163,11 @@ call mma_deallocate(DGrid%A,safe='*')
 if (allocated(LebW)) call mma_deallocate(LebW)
 if (allocated(LebDW)) call mma_deallocate(LebDW)
 
-call ClsSew()
+! Note: no ClsSew here. espf_analysis is called once per CI root (rasscf/outctl,
+! caspt2/prpctl) or from scf/prfin, i.e. possibly several times per process, and
+! the module drivers (rasscf, scf, caspt2) call ClsSew themselves at the end of
+! the module. Calling ClsSew here would free the SEWARD globals (Basis_Info,
+! runfile) while the module is still running, crashing on the next root.
 
 return
 

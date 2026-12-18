@@ -25,7 +25,7 @@ type(Alloc2DArray_Type), intent(out) :: Grid
 integer(kind=iwp), intent(inout) :: nGrdPt
 logical(kind=iwp), intent(in) :: Forces
 type(Alloc4DArray_Type), intent(out) :: DGrid
-integer(kind=iwp) :: iPL, iPt, nGrdPt_old
+integer(kind=iwp) :: iPL, iPt, nGrdPt_old, nPts
 real(kind=wp) :: Dum(1), DumDG(1,1,3,3)
 logical(kind=iwp) :: Process
 integer(kind=iwp), allocatable :: AN(:)
@@ -45,15 +45,23 @@ nGrdPt_old = nGrdPt
 
 if (abs(iGrdTyp) == 1) then
   Process = (iGrdTyp == 1)
-  if (Process) then
-    call mma_allocate(Grid%A,3,nGrdPt,label='ESPF_Grid')
-    call PNT(u6,natom,Cord,iRMax,DeltaR,AN,nGrdPt,Grid%A,IsMM,Process)
-  else
-    call PNT(u6,natom,Cord,iRMax,DeltaR,AN,nGrdPt,Dum,IsMM,Process)
-  end if
-  if (nGrdPt <= 0) then
+  ! Count the points first: PNT with Process=.false. does not write to Grid,
+  ! so the allocation below always matches the number of points written
+  call PNT(u6,natom,Cord,iRMax,DeltaR,AN,nPts,Dum,IsMM,.false.)
+  if (nPts <= 0) then
     write(u6,'(A)') ' Error in espf/mkgrid: nGrdPt < 0 !!!'
     call Quit_OnUserError()
+  end if
+  if (Process) then
+    if ((nGrdPt /= 0) .and. (nPts /= nGrdPt)) then
+      write(u6,'(A,2I10)') 'MkGrid: inconsistency in nGrdPt (PNT):',nGrdPt,nPts
+      call Abend()
+    end if
+    nGrdPt = nPts
+    call mma_allocate(Grid%A,3,nGrdPt,label='ESPF_Grid')
+    call PNT(u6,natom,Cord,iRMax,DeltaR,AN,nGrdPt,Grid%A,IsMM,.true.)
+  else
+    nGrdPt = nPts
   end if
 
   ! Printing the PNT point coordinates
