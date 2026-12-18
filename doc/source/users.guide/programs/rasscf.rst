@@ -1898,6 +1898,25 @@ A list of these keywords is given below:
               symmetry, also with HEXS and DEXS, not with DMRG, NECI or CASVB.
               </HELP>
               </KEYWORD>
+:kword:`FATImed`
+  With Faroald (:kword:`FAROALD`): time the paths of the alpha-beta part of
+  the sigma vector (direct loops, or the resolution over the (N-1)-electron
+  strings with fine or coarse blocks) in the first sigma calls and use the
+  fastest. By default the path is the cheapest by an estimate of its cost,
+  which depends on the CI space only, so that the results are reproducible;
+  the paths differ by round-off, and the estimate can pick a path up to about
+  twice as slow as the fastest one. Without :kword:`FAROALD` the keyword has
+  no effect.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="FATIMED" APPEAR="Faroald timed path" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: FATImed <advanced>
+              <HELP>
+              With FAROALD: choose the path of the alpha-beta sigma vector by
+              timing the candidates in the first sigma calls, instead of by the
+              cost estimate (the default, reproducible).
+              </HELP>
+              </KEYWORD>
+
 
 :kword:`SGCI`
   Do the whole CI with the split-graph unitary group approach (Split-Graph

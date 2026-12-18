@@ -191,7 +191,7 @@ contains
 !> only). spin_flip: all vectors are singlets (Faro_nela = Faro_nelb), symmetric
 !> under the exchange of the alpha and beta strings.
 !> ab_timed: the path of the alpha-beta sigma is the fastest of the first
-!> sigma calls, else (reproducible, for the verification) by the cost
+!> sigma calls, else (the default, reproducible) the cheapest by the cost
 !> estimate (see res_choose).
 subroutine Faro_RAS_Init(Faro_nela,Faro_nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip,ab_timed)
   integer(kind=iwp), intent(in) :: Faro_nela, Faro_nelb, norb, np, o(np), mn(np), mx(np), nsym, osym(norb), lsym
@@ -1021,7 +1021,7 @@ end subroutine mk_resolution
 !> the order direct, fine, coarse), which depends on the CI space only.
 subroutine res_choose(timed)
   logical(kind=iwp), intent(in) :: timed
-  real(kind=wp) :: c_call, c_coarse, c_dir, c_fine, c_fl, c_gs, cmin, d_el, d_gs, d_op, f_call, f_fl, f_gs
+  real(kind=wp) :: c_call, c_coarse, c_dir, c_fine, c_fl, c_gs, cmin, d_el, d_gs, d_op, f_call, f_fl, f_gs, one_val(1)
   logical(kind=iwp) :: coarse
   character(len=*), parameter :: Path(0:2) = ['direct loops               ','resolution, fine blocks    ', &
                                               'resolution, coarse blocks  ']
@@ -1072,6 +1072,12 @@ subroutine res_choose(timed)
     write(u6,'(1X,2A)') 'Faroald alpha-beta sigma uses: ',trim(Path(res_mode))
   else
     write(u6,'(1X,A)') 'Faroald alpha-beta sigma: path timed in the first sigma calls'
+  end if
+  ! for the verification: whether the timed choice was requested (FATImed),
+  ! not which path it picks (that depends on the machine)
+  if (timed) then
+    one_val(1) = One
+    call Add_Info('FARO_TIMED',one_val,1,1)
   end if
 end subroutine res_choose
 

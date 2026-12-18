@@ -60,7 +60,8 @@ module CI_Lib_Core
 
 use BLAS_wrappers, only: ddot_, dgemm_
 use cands, only: ICSM, ISSM
-use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, nRs3, STSym
+use CI_Input, only: DoSGEx, Faro_Timed, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, &
+                    nRs3, STSym
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
                        CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
@@ -2178,7 +2179,7 @@ subroutine CI_Faro_Init(iState,ms2)
     ! determinant space at M_S that also holds the M_S = 0 components of
     ! higher spins)
     call Faro_RAS_Init(Faro_nela,Faro_nelb,nAct,nPrt,nOrbP,MinEl,MaxEl,nSym,OrbSym(1:nAct),CI_Faro_Sym, &
-                       (iSpin_ == 1) .and. (.not. present(ms2)),.not. CI_Faro_Reproducible())
+                       (iSpin_ == 1) .and. (.not. present(ms2)),Faro_Timed)
     call mma_deallocate(nOrbP)
     write(u6,'(1X,A,I0,A,I0,A)') 'Faroald: string-driven CI, ',nPrt,' partition(s), ',Faro_n_ras,' determinants of the CI symmetry'
     if ((iSpin_ == 1) .and. (.not. present(ms2))) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
@@ -2213,17 +2214,6 @@ subroutine CI_Faro_Init(iState,ms2)
   ! another library initialized as a reference is kept)
   CI_Lib_Space(iState)%nDet(:) = max(CI_Lib_Space(iState)%nDet(:),CI_Lib_Space(iState)%nCSF(:))
 end subroutine CI_Faro_Init
-
-!> Faroald: inside the verification (MOLCAS_TEST set, as for the seed of
-!> GetSeed) its alpha-beta sigma path comes from the cost estimate, so that
-!> the results do not depend on timings; otherwise the fastest is timed
-function CI_Faro_Reproducible() result(Repro)
-  logical(kind=iwp) :: Repro
-  character(len=16) :: Env
-  Env = ''
-  call get_environment_variable('MOLCAS_TEST',Env)
-  Repro = Env /= ''
-end function CI_Faro_Reproducible
 
 subroutine CI_Faro_Close()
   call Faro_RAS_Free()
