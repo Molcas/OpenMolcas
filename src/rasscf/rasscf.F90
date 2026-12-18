@@ -105,6 +105,7 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use SX_SGEK, only: SX_SGEK_Defer, SX_SGEK_Deferred
 use EnergyExp, only: Calculate_Exp_Hamil
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -1322,6 +1323,12 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(DE) > THRE) cycle outer
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
+      ! S-GEK orbital step (SXSOlver = SGEK) lowered the exact fixed-CI energy by
+      ! more than THRE: these orbitals are not stationary
+      if (SX_SGEK_Defer) then
+        call SX_SGEK_Deferred()
+        cycle outer
+      end if
       ! the orbital step went back to earlier orbitals (second-order guard):
       ! DE, CBLBM and ROTMAX belong to the rejected step, not to these orbitals
       if (Orbital_Step%restored()) cycle outer

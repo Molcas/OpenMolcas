@@ -59,6 +59,7 @@ use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, C
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
+use SX_SGEK, only: SX_SGEK_On, SX_SGEK_Reset
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
 use EnergyExp, only: Calculate_Exp_Hamil
@@ -2435,6 +2436,40 @@ else
   end if
   ! development: MOLCAS_SO_STEP = WMK or SOSCI overrides OPTImizer
   call Set_Optimizer_Dev()
+
+  !---  Process SXSO command: the solver of the super-CI step of the two-step
+  !     optimizer: SX (default, the super-CI equations) or SGEK (S-GEK micro
+  !     iterations at fixed CI, module SX_SGEK)
+  call SX_SGEK_Reset()
+  if (Key('SXSO')) then
+    if (DBG) write(u6,*) ' SXSOlver keyword was given.'
+    call SetPos(LUInput,'SXSO',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the solver name after the SXSO keyword.'
+    Line = Get_Ln(LUInput)
+    ReadStatus = ' O.K. after reading the solver name after the SXSO keyword.'
+    Line = adjustl(Line)
+    call LoCase(Line)
+    select case (Line(1:4))
+      case ('sx')
+        SX_SGEK_On = .false.
+      case ('sgek')
+        SX_SGEK_On = .true.
+      case default
+        write(u6,'(1X,A)') 'Unknown solver '''//trim(Line)//''' after SXSOlver; known: SX, SGEK'
+        call WarningMessage(2,'Error in input processing.')
+        call Error(0)
+        return
+    end select
+    if (SX_SGEK_On .and. (Optimizer_Type == Second_Order)) then
+      call WarningMessage(1,'SXSOlver = SGEK is ignored: it needs the two-step optimizer (OPTImizer = TWOStep).')
+      SX_SGEK_On = .false.
+    end if
+    call ChkIfKey()
+  end if
 
   !---  Process TRUE command: second-order steps to the true minimum (no
   !     active-space guard); only for a second-order optimizer

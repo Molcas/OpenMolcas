@@ -2805,6 +2805,46 @@ orbital optimization.
               </HELP>
               </KEYWORD>
 
+:kword:`SXSOlver`
+  The solver of the orbital step of the two-step optimizer (:kword:`OPTImizer`
+  ``TWOStep``), given by name on the next line.
+
+  ``SX`` (default): the super-CI equations.
+
+  ``SGEK`` (experimental): in each macro iteration a few micro iterations
+  minimize the energy with respect to the orbitals at fixed CI coefficients,
+  from exact energies and gradients, with steps from a gradient-enhanced
+  Kriging surrogate (S-GEK, as in the :program:`SCF` module). Its result
+  replaces the super-CI step; the quasi-Newton update (:kword:`QUNE`) is
+  applied to it as to the super-CI step. Each micro iteration costs one
+  inactive Fock matrix and one exchange pass over the active orbitals. Rotations
+  that do not change the energy at fixed CI coefficients (an active orbital with
+  occupation 2 against inactive ones, or 0 against secondary ones) are not
+  optimized. Needs Cholesky or RI integrals. Convergence is not declared in a
+  macro iteration whose S-GEK step lowers the energy at fixed CI coefficients by
+  more than the energy threshold (:kword:`THRS`) and more than the numerical
+  precision of the energy, with a line in the output:
+  at a point where the super-CI equations are converged but the energy can
+  still go down (a saddle point of the super-CI path), the run goes on from
+  there.
+
+  The super-CI step is kept, with a line in the output, where ``SGEK`` is not
+  available: without Cholesky or RI integrals, for the cases the second-order
+  optimizers do not cover (see :kword:`OPTImizer`: RAS or GAS spaces, reaction
+  field, ESPF, CAS-DFT, embedding, CASVB, CI solvers other than the CI of
+  RASSCF), without active orbitals, with :kword:`SUPSym`, :kword:`ATOM` or
+  :kword:`LINEar`, in parallel runs, and when its arrays do not fit into the
+  available memory.
+  Ignored, with a warning, with a second-order optimizer.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SXSOLVER" APPEAR="Orbital step solver" KIND="CHOICE" LIST="SX,SGEK" LEVEL="ADVANCED">
+              %%Keyword: SXSOlver <advanced>
+              <HELP>
+              The solver of the orbital step of the two-step optimizer: SX (default, super-CI) or
+              SGEK (experimental: S-GEK micro iterations at fixed CI; Cholesky/RI integrals only).
+              </HELP>
+              </KEYWORD>
+
 :kword:`RGInput`
   The input of the CI solver, terminated by :kword:`EndRG`, as lines
   ``key = value``. It is equivalent to the :kword:`DMRGSettings..EndDMRGSettings`

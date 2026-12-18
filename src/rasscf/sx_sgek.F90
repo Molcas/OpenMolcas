@@ -1,0 +1,627 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+!  SX_SGEK
+!
+!> @brief
+!>   S-GEK orbital step of the two-step optimizer (SXSOlver = SGEK): replaces
+!>   the solution of the super-CI equations, the quasi-Newton update (QUNE)
+!>   is kept.
+!>
+!> @details
+!> In a macro iteration of the two-step optimizer the CI coefficients (and so
+!> the densities D, P) are fixed while the orbitals are optimized. Instead of
+!> the super-CI step, a short loop of micro iterations minimizes the energy
+!> E(kappa) of C(kappa) = C0 exp(kappa) at fixed D, P, from exact energies and
+!> gradients (one inactive Fock matrix, Fock_Build, and one active-pair J/K
+!> pass, SO_Orbitals, per point; Cholesky/RI integrals) with steps from a
+!> gradient-enhanced Kriging surrogate (GEK_Optimizer, as in the S-GEK of SCF)
+!> built on these points in the subspace of the step and gradient differences:
+!>   * point 1 = C0; its step is the Newton step with the diagonal of the
+!>     orbital Hessian (exact for the rotations with an active orbital, the
+!>     super-CI one otherwise; floored at HdFloor), capped at the largest
+!>     element of the super-CI step;
+!>   * once all energies agree to eps_E = 1e-13 max(1,|E|) (round-off), a
+!>     BFGS step in the same subspace replaces the GEK step and the result is
+!>     the point with the smallest gradient (energies cannot rank the points);
+!>     otherwise the result is the point with the lowest energy;
+!>   * pairs that are exactly redundant at fixed D (an active orbital with
+!>     D_tt = 2 against inactive ones, D_tt = 0 against secondary ones) are
+!>     not optimized;
+!>   * a singular GEK fit ends the loop (the best point so far is the result,
+!>     one line in the output).
+!> The result kappa* overwrites the super-CI vector X in ROTORB's layout, so
+!> that QUNE and ROTORB work on it as on the super-CI step. Rotations that
+!> are not orbital rotations of the energy model (active-active) are zero.
+!>
+!> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
+!> and the label SXSGEK_PASS in the verification data): what the second-order
+!> energy model does not cover (SO_Supported: RAS/GAS, reaction field, ESPF,
+!> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), integrals
+!> without Cholesky/RI, too little memory, no active orbitals, ATOM/LINEar,
+!> SUPSym, more than one process.
+
+module SX_SGEK
+
+use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Exp_Rotate, SO_FI_AO, SO_Gradient, &
+                    SO_Memory_Need, SO_Orbitals, SO_Supported
+use SO_WMK_Step, only: Orb_Precond, Rotation_List
+use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
+use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
+use Fock_util_global, only: DoCholesky
+use Index_Functions, only: nTri_Elem
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
+use Para_Info, only: nProcs
+use output_ras, only: IPRLOC
+use PrintLevel, only: DEBUG
+use BLAS_wrappers, only: dgemm_
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, One, Two, Ten, Half
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+! SX_SGEK_On: keyword SXSOlver = SGEK (proc_inp; two-step optimizer only).
+! nUsed, nPass, nSoft: macro iterations of this run in which the S-GEK step
+! was taken, was not used (not covered), or ended its loop on a singular GEK
+! fit (SX_SGEK_Finish); nDefer: convergence tests deferred by SX_SGEK_Defer.
+! SX_SGEK_Defer: the last S-GEK step lowers the exact fixed-CI energy by
+! more than THRE and more than its round-off EpsE_Rel max(1,|E|) (ELower;
+! below that the lowering is noise and would defer at random), so the
+! orbitals of this macro iteration are not
+! stationary: RASSCF does not declare convergence (SX_SGEK_Deferred). Without
+! it a run at a super-CI saddle passes the tests (DE, BLB, ROT < THRTE = 0.1)
+! and then applies the escape step in the final iteration.
+integer(kind=iwp) :: nDefer = 0, nPass = 0, nSoft = 0, nUsed = 0
+real(kind=wp) :: ELower = Zero
+logical(kind=iwp) :: SX_SGEK_Defer = .false., SX_SGEK_On = .false.
+
+! MaxMicro: micro iterations (exact points after C0) per macro iteration;
+! HdFloor: floor of the Hessian diagonal of the prior; GFrac: the loop stops
+! when |g| <= GFrac |g(C0)|; Bias: largest GEK bias; SORange_BLB: below this
+! (half the largest gradient element) GEK_Optimizer takes its second-order
+! step restriction (SOFact = 1, else 1e4); H_Min_GEK: lower bound of the
+! Hessian diagonal used for the GEK characteristic lengths; MaxNano: largest
+! number of steps on the surrogate; EpsE_Rel: energies equal within
+! EpsE_Rel max(1,|E|) are round-off
+integer(kind=iwp), parameter :: MaxMicro = 10, MaxNano = 50
+real(kind=wp), parameter :: Bias = Ten, EpsE_Rel = 1.0e-13_wp, GFrac = 0.1_wp, H_Min_GEK = 0.025_wp, HdFloor = 0.025_wp, &
+                            SORange_BLB = 1.0e-2_wp
+
+public :: SX_SGEK_Covered, SX_SGEK_Defer, SX_SGEK_Deferred, SX_SGEK_Finish, SX_SGEK_On, SX_SGEK_Reset, SX_SGEK_Step
+
+contains
+
+!> Start of a RASSCF run (proc_inp): S-GEK step off, counters zero
+subroutine SX_SGEK_Reset()
+  SX_SGEK_On = .false.
+  SX_SGEK_Defer = .false.
+  nDefer = 0
+  nPass = 0
+  nSoft = 0
+  nUsed = 0
+end subroutine SX_SGEK_Reset
+
+!> Can the S-GEK step be used in this macro iteration? If not, one line in
+!> the output (first time only) and the iteration is counted for
+!> SX_SGEK_Finish; the caller keeps the super-CI step.
+function SX_SGEK_Covered() result(Covered)
+  logical(kind=iwp) :: Covered
+  integer(kind=iwp) :: MaxDbl, nB
+  character(len=40) :: Why
+  if (SO_Supported(Why)) then
+    if (.not. DoCholesky) then
+      ! the inactive Fock matrix of the micro points (SO_FI_AO) is Cholesky/RI only
+      Why = 'no Cholesky/RI integrals'
+    else if (sum(nAsh(1:nSym)) == 0) then
+      Why = 'no active orbitals'
+    else if (PURIFY(1:2) /= 'NO') then
+      Why = 'ATOM/LINEar'
+    else if (ISUPSM /= 0) then
+      Why = 'SUPSym'
+    else if (nProcs > 1) then
+      Why = 'more than one process'
+    else
+      ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
+      ! (rotation map, kappa, gradient and series work matrices, the point and
+      ! gradient stores); the GEK subspace arrays are small against these
+      nB = sum(nBas(1:nSym))
+      call mma_maxDBLE(MaxDbl)
+      if (SO_Memory_Need(.false.)+16*nB**2 > MaxDbl) Why = 'memory'
+    end if
+  end if
+  Covered = (Why == '')
+  if (Covered) return
+  if (nPass == 0) write(u6,'(6X,3A)') 'S-GEK orbital step not used (',trim(Why),'): super-CI steps'
+  nPass = nPass+1
+end function SX_SGEK_Covered
+
+!> End of the run (SXCTL, IFINAL = 1): for the verification tests, each only
+!> if it happened: the S-GEK step was taken (SXSGEK_USED), was not used in an
+!> iteration (SXSGEK_PASS), a loop ended on a singular GEK fit (SXSGEK_SOFT)
+subroutine SX_SGEK_Finish()
+  if (.not. SX_SGEK_On) return
+  if (nUsed > 0) call Add_Info('SXSGEK_USED',[One],1,8)
+  if (nPass > 0) call Add_Info('SXSGEK_PASS',[One],1,8)
+  if (nSoft > 0) call Add_Info('SXSGEK_SOFT',[One],1,8)
+  if (nDefer > 0) call Add_Info('SXSGEK_DEFER',[One],1,8)
+end subroutine SX_SGEK_Finish
+
+!> The convergence test of this macro iteration is deferred (rasscf.F90):
+!> counted for SX_SGEK_Finish, one line in the output
+subroutine SX_SGEK_Deferred()
+  nDefer = nDefer+1
+  write(u6,'(6X,A,I4,A,ES10.3,A)') 'S-GEK orbital step, iteration',ITER,': fixed-CI energy lowering',ELower, &
+                                   ' > max(THRE, round-off), convergence deferred'
+end subroutine SX_SGEK_Deferred
+
+!> The S-GEK orbital step from C0 at fixed D (NACPAR, symmetry blocked as in
+!> SXHAM) and P (NACPR2). X (nX, ROTORB's layout: per irrep
+!> X(kOff + r + noc (p - nio - 1)) = kappa(p,r), p > r local orbital indices,
+!> nio inactive, noc occupied orbitals of the irrep) holds the super-CI step
+!> on entry (its largest element caps the first step) and kappa* on exit.
+subroutine SX_SGEK_Step(C0,D,P,nX,X)
+  real(kind=wp), intent(in) :: C0(nTot2), D(NACPAR), P(NACPR2)
+  integer(kind=iwp), intent(in) :: nX
+  real(kind=wp), intent(inout) :: X(nX)
+  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
+  real(kind=wp) :: Cap, E1, EpsE, g1, gn
+  logical(kind=iwp) :: Noise
+  integer(kind=iwp), allocatable :: KMap(:), KPos(:,:), Pp(:), Pq(:)
+  real(kind=wp), allocatable :: Cx(:), Dp(:), dq(:), Ep(:), FIx(:), Gm(:,:), Gp(:,:), Hd(:), Km(:,:), Pcur(:), Qp(:,:)
+  logical(kind=iwp), allocatable :: IsA(:,:)
+
+  nUsed = nUsed+1
+  call mma_allocate(Dp,NACPAR,Label='SG_D')
+  call mma_allocate(Pcur,NACPR2,Label='SG_P')
+  Dp(:) = D(:)
+  Pcur(:) = P(:)
+  call SO_Dense_Setup(Dp,Pcur)
+  call Rotation_List(nPar,Pp,Pq,IsA)
+  call Remove_Redundant(Dp,size(Pp,kind=iwp),Pp,Pq,nPar,nRem)
+  ! map the rotations (Pp > Pq, global index over frozen + orbitals per irrep) -> position in X
+  call mma_allocate(KPos,nOrbT,nOrbT,Label='SG_KPos')
+  KPos(:,:) = 0
+  kOff = 0
+  gOff = 0
+  do iSym=1,nSym
+    nio = nIsh(iSym)
+    noc = nio+nAsh(iSym)
+    no = nOrb(iSym)
+    if ((noc > 0) .and. (nAsh(iSym)+nSsh(iSym) > 0)) then
+      do nr=1,noc
+        do np=max(nr+1,nio+1),no
+          KPos(gOff+nFro(iSym)+np,gOff+nFro(iSym)+nr) = kOff+nr+noc*(np-nio-1)
+        end do
+      end do
+    end if
+    kOff = kOff+noc*(nAsh(iSym)+nSsh(iSym))
+    gOff = gOff+nFro(iSym)+no
+  end do
+  if (kOff /= nX) call SysAbendMsg('SX_SGEK_Step','X length mismatch','')
+  call mma_allocate(KMap,nPar,Label='SG_KMap')
+  do i=1,nPar
+    KMap(i) = KPos(Pp(i),Pq(i))
+    if (KMap(i) == 0) call SysAbendMsg('SX_SGEK_Step','orbital rotation without an X position','')
+  end do
+  call mma_deallocate(KPos)
+  Cap = maxval(abs(X))
+  call mma_allocate(Km,nOrbT,nOrbT,Label='SG_K')
+  call mma_allocate(Cx,nTot2,Label='SG_Cx')
+  call mma_allocate(FIx,nTot1,Label='SG_FIx')
+  call mma_allocate(Gm,nOrbT,nOrbT,Label='SG_G')
+  call mma_allocate(Qp,nPar,MaxMicro+1,Label='SG_Q')
+  call mma_allocate(Gp,nPar,MaxMicro+1,Label='SG_Gp')
+  call mma_allocate(Ep,MaxMicro+1,Label='SG_E')
+  call mma_allocate(Hd,nPar,Label='SG_Hd')
+  call mma_allocate(dq,nPar,Label='SG_dq')
+  ! point 1: C0
+  call SO_FI_AO(C0,FIx)
+  call SO_Orbitals(C0,FIx)
+  call SO_Build_Eff()
+  call Orb_Precond(nPar,Pp,Pq,IsA,Hd)
+  Hd(:) = max(Hd(:),HdFloor)
+  nPt = 1
+  Qp(:,1) = Zero
+  Ep(1) = SO_Energy()
+  call SO_Gradient(Gm)
+  do i=1,nPar
+    Gp(i,1) = Gm(Pp(i),Pq(i))
+  end do
+  g1 = sqrt(sum(Gp(:,1)**2))
+  E1 = Ep(1)
+  iBest = 1
+  EpsE = EpsE_Rel*max(One,abs(E1))
+  nNoise = 0
+  do k=1,MaxMicro
+    Noise = (nPt >= 2) .and. (maxval(abs(Ep(1:nPt)-E1)) < EpsE)
+    if (Noise) then
+      call BFGS_Step(nPar,nPt,Qp,Gp,Hd,dq)
+      nNoise = nNoise+1
+    else
+      Fit_NoAbort = .true.
+      Fit_Failed = .false.
+      call GEK_Step(nPar,nPt,Qp,Gp,Ep,Hd,dq)
+      Fit_NoAbort = .false.
+      if (Fit_Failed) then
+        Fit_Failed = .false.
+        nSoft = nSoft+1
+        write(u6,'(6X,A,I4,A,I3,A)') 'S-GEK orbital step, iteration',ITER,': singular GEK fit at',nPt, &
+                                     ' points, best point taken'
+        exit
+      end if
+    end if
+    if (nPt == 1) then
+      ! the first step (prior Newton) not larger than the super-CI step (max norm)
+      gn = maxval(abs(dq))
+      if (gn > Cap) dq(:) = dq(:)*(Cap/gn)
+    end if
+    nPt = nPt+1
+    Qp(:,nPt) = Qp(:,nPt-1)+dq(:)
+    call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Km,Cx,FIx,Gm,Ep(nPt),Gp(:,nPt))
+    gn = sqrt(sum(Gp(:,nPt)**2))
+    if (Ep(nPt) < Ep(iBest)) iBest = nPt
+    if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,2I3,A,ES14.6,A,2ES11.3)') 'S-GEK micro: iteration, point',ITER,nPt,'  E-E1', &
+                                                                      Ep(nPt)-E1,'  |g|, |dq|',gn,sqrt(sum(dq**2))
+    if ((gn <= GFrac*g1) .or. (gn < 1.0e-10_wp)) exit
+  end do
+  ! all energies within round-off: the point with the smallest gradient (ties: the first)
+  if (nPt >= 2) then
+    if (maxval(abs(Ep(1:nPt)-E1)) < EpsE) then
+      iBest = 1
+      do i=2,nPt
+        if (sum(Gp(:,i)**2) < sum(Gp(:,iBest)**2)) iBest = i
+      end do
+    end if
+  end if
+  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,A,I5,A,I3)') 'S-GEK result: iteration',ITER, &
+    '  points',nPt,'  best',iBest,'  E_best-E1',Ep(iBest)-E1,'  |g| first/best',g1,sqrt(sum(Gp(:,iBest)**2)), &
+    '  redundant pairs',nRem,'  BFGS steps',nNoise
+  ! the exact fixed-CI energy lowering of the step taken decides SX_SGEK_Defer
+  ! (only above the round-off of the energy)
+  ELower = E1-Ep(iBest)
+  SX_SGEK_Defer = ELower > max(THRE,EpsE)
+  ! kappa* -> X (other positions zero)
+  X(:) = Zero
+  do i=1,nPar
+    X(KMap(i)) = Qp(i,iBest)
+  end do
+  call mma_deallocate(Cx)
+  call mma_deallocate(FIx)
+  call mma_deallocate(Gm)
+  call mma_deallocate(Qp)
+  call mma_deallocate(Gp)
+  call mma_deallocate(Ep)
+  call mma_deallocate(Hd)
+  call mma_deallocate(dq)
+  call mma_deallocate(Km)
+  call mma_deallocate(KMap)
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_deallocate(IsA)
+  call SO_Dense_Free()
+  call mma_deallocate(Dp)
+  call mma_deallocate(Pcur)
+
+end subroutine SX_SGEK_Step
+
+!> E and the gradient at C0 exp(K(qq)) (K(p,q) = qq, K(q,p) = -qq for the
+!> rotations Pp > Pq), the gradient in the frame of C0:
+!> g = sum_j ad_K^j(G)/(j+1)!, G the gradient at the rotated orbitals (series
+!> to relative 1e-17, at most 40 terms). Km, Cx, FIx, Gm: work arrays.
+subroutine Point(C0,nPar,Pp,Pq,qq,Km,Cx,FIx,Gm,E,g)
+  real(kind=wp), intent(in) :: C0(nTot2)
+  integer(kind=iwp), intent(in) :: nPar, Pp(nPar), Pq(nPar)
+  real(kind=wp), intent(in) :: qq(nPar)
+  real(kind=wp), intent(out) :: Km(nOrbT,nOrbT), Cx(nTot2), FIx(nTot1), Gm(nOrbT,nOrbT), E, g(nPar)
+  integer(kind=iwp) :: j, m
+  real(kind=wp), allocatable :: S(:,:), T(:,:), U(:,:)
+  Km(:,:) = Zero
+  do m=1,nPar
+    Km(Pp(m),Pq(m)) = qq(m)
+    Km(Pq(m),Pp(m)) = -qq(m)
+  end do
+  call SO_Exp_Rotate(C0,nOrbT,Km,One,Cx)
+  call SO_FI_AO(Cx,FIx)
+  call SO_Orbitals(Cx,FIx)
+  E = SO_Energy()
+  call SO_Gradient(Gm)
+  call mma_allocate(T,nOrbT,nOrbT,Label='SG_T')
+  call mma_allocate(S,nOrbT,nOrbT,Label='SG_S')
+  call mma_allocate(U,nOrbT,nOrbT,Label='SG_U')
+  T(:,:) = Gm(:,:)
+  S(:,:) = Gm(:,:)
+  do j=1,40
+    call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Km,nOrbT,T,nOrbT,Zero,U,nOrbT)
+    call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,-One,T,nOrbT,Km,nOrbT,One,U,nOrbT)
+    T(:,:) = U(:,:)/real(j+1,kind=wp)
+    S(:,:) = S(:,:)+T(:,:)
+    if (maxval(abs(T)) <= 1.0e-17_wp*max(maxval(abs(S)),1.0e-300_wp)) exit
+  end do
+  do m=1,nPar
+    g(m) = S(Pp(m),Pq(m))
+  end do
+  call mma_deallocate(T)
+  call mma_deallocate(S)
+  call mma_deallocate(U)
+end subroutine Point
+
+!> Drop the rotations that are exactly redundant at fixed D: an active orbital
+!> t with D_tt > 2 - 1e-10 against an inactive one, or with D_tt < 1e-10
+!> against a secondary one (their X stays zero). On entry Pp, Pq hold n0
+!> rotations, on exit the first nPar of them are kept; nRem = n0 - nPar.
+subroutine Remove_Redundant(Dp,n0,Pp,Pq,nPar,nRem)
+  real(kind=wp), intent(in) :: Dp(NACPAR)
+  integer(kind=iwp), intent(in) :: n0
+  integer(kind=iwp), intent(inout) :: Pp(n0), Pq(n0)
+  integer(kind=iwp), intent(out) :: nPar, nRem
+  integer(kind=iwp) :: i, ia, iSym, jOff, m, n, np, t, tg
+  logical(kind=iwp) :: Ex
+  integer(kind=iwp), allocatable :: Cls(:) ! 1 inactive, 2 active, 3 secondary, 0 frozen
+  real(kind=wp), allocatable :: Docc(:)
+  call mma_allocate(Cls,nOrbT,Label='SG_Cls')
+  call mma_allocate(Docc,nOrbT,Label='SG_Docc')
+  Cls(:) = 0
+  Docc(:) = One
+  t = 0
+  jOff = 0
+  do iSym=1,nSym
+    Cls(jOff+nFro(iSym)+1:jOff+nFro(iSym)+nIsh(iSym)) = 1
+    do tg=1,nAsh(iSym)
+      ia = jOff+nFro(iSym)+nIsh(iSym)+tg
+      Cls(ia) = 2
+      Docc(ia) = Dp(t+nTri_Elem(tg)) ! D as in SXHAM: per irrep a packed triangle of the active block
+    end do
+    Cls(jOff+nFro(iSym)+nIsh(iSym)+nAsh(iSym)+1:jOff+nFro(iSym)+nOrb(iSym)) = 3
+    t = t+nTri_Elem(nAsh(iSym))
+    jOff = jOff+nFro(iSym)+nOrb(iSym)
+  end do
+  nRem = 0
+  n = 0
+  do m=1,n0
+    Ex = .false.
+    do i=1,2
+      ia = merge(Pp(m),Pq(m),i == 1)
+      np = merge(Pq(m),Pp(m),i == 1)
+      if (Cls(ia) /= 2) cycle
+      if ((Docc(ia) > Two-1.0e-10_wp) .and. (Cls(np) == 1)) Ex = .true.
+      if ((Docc(ia) < 1.0e-10_wp) .and. (Cls(np) == 3)) Ex = .true.
+    end do
+    if (Ex) then
+      nRem = nRem+1
+    else
+      n = n+1
+      Pp(n) = Pp(m)
+      Pq(n) = Pq(m)
+    end if
+  end do
+  nPar = n
+  call mma_deallocate(Cls)
+  call mma_deallocate(Docc)
+end subroutine Remove_Redundant
+
+!> Orthonormal basis eb(:,1:mD) of the step subspace of the points 1..nPt:
+!> the gradient and coordinate differences of consecutive points, the last
+!> gradient and the last gradient over the prior diagonal (normalized, Gram-
+!> Schmidt twice, vectors below 1e-17 in squared norm dropped)
+subroutine Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
+  integer(kind=iwp), intent(in) :: nP, nPt
+  real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), Hd(nP)
+  real(kind=wp), intent(out) :: eb(nP,2*nPt)
+  integer(kind=iwp), intent(out) :: mD
+  integer(kind=iwp) :: i, j, k, l, nExp
+  real(kind=wp) :: gg
+  nExp = 2*(nPt-1)+2
+  j = 0
+  do k=1,nPt-1
+    j = j+1
+    eb(:,j) = Gr(:,k+1)-Gr(:,k)
+    j = j+1
+    eb(:,j) = Q(:,k+1)-Q(:,k)
+  end do
+  eb(:,j+1) = Gr(:,nPt)
+  eb(:,j+2) = Gr(:,nPt)/Hd(:)
+  do i=1,nExp
+    gg = sqrt(dot_product(eb(:,i),eb(:,i)))
+    if (gg < 1.0e-18_wp) then
+      eb(:,i) = Zero
+    else
+      eb(:,i) = eb(:,i)/gg
+    end if
+  end do
+  do l=1,2
+    j = 1
+    do i=2,nExp
+      do k=1,j
+        gg = dot_product(eb(:,i),eb(:,k))
+        eb(:,i) = eb(:,i)-gg*eb(:,k)
+      end do
+      gg = dot_product(eb(:,i),eb(:,i))
+      if (gg > 1.0e-17_wp) then
+        j = j+1
+        eb(:,j) = eb(:,i)/sqrt(gg)
+      end if
+    end do
+  end do
+  mD = j
+end subroutine Step_Subspace
+
+!> One S-GEK step from the points Q, gradients Gr, energies E (nPt, all in the
+!> frame of C0, the reference is the last point) with the prior diagonal Hd:
+!> GEK_Optimizer in the step subspace (Step_Subspace), bias from the current
+!> length scale s = max(largest step, |g_n|/c_sec) as min(Bias, max(1e-8,
+!> 0.6 Hmed (10 s)^2)), Hmed the median of the projected prior diagonal,
+!> surrogate converged to 1e-2 of the RMS gradient. nPt = 1: the Newton step
+!> with the prior. A singular fit returns a zero step and Fit_Failed (the
+!> caller sets Fit_NoAbort).
+subroutine GEK_Step(nP,nPt,Q,Gr,E,Hd,dq)
+  integer(kind=iwp), intent(in) :: nP, nPt
+  real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), E(nPt), Hd(nP)
+  real(kind=wp), intent(out) :: dq(nP)
+  integer(kind=iwp) :: i, k, mD
+  real(kind=wp) :: BiasK, cS, dqdq, gg, gRms, Hmed, s, Save_H, SOFact
+  character(len=6) :: UpMeth
+  character :: Trunc
+  real(kind=wp), allocatable :: dq_d(:), E_w(:), eb(:,:), g_d(:,:), H_d(:,:), q_d(:,:), rr(:)
+
+  if (nPt == 1) then
+    dq(:) = -Gr(:,1)/Hd(:)
+    return
+  end if
+  call mma_allocate(eb,nP,2*nPt,Label='SG_e')
+  call Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
+  call mma_allocate(q_d,mD,nPt+MaxNano,Label='SG_qd')
+  call mma_allocate(g_d,mD,nPt+MaxNano,Label='SG_gd')
+  call mma_allocate(H_d,mD,mD,Label='SG_Hd')
+  call mma_allocate(dq_d,mD,Label='SG_dq')
+  call mma_allocate(E_w,nPt+MaxNano,Label='SG_E')
+  call mma_allocate(rr,mD,Label='SG_rr')
+  q_d(:,:) = Zero
+  g_d(:,:) = Zero
+  do i=1,nPt
+    do k=1,mD
+      q_d(k,i) = sum((Q(:,i)-Q(:,nPt))*eb(:,k))
+      g_d(k,i) = sum(Gr(:,i)*eb(:,k))
+    end do
+  end do
+  do i=1,mD
+    do k=1,mD
+      H_d(i,k) = sum(eb(:,i)*Hd(:)*eb(:,k))
+    end do
+    rr(i) = H_d(i,i)
+  end do
+  call Sort_Ascending(mD,rr)
+  Hmed = rr((mD+1)/2)
+  E_w(:) = Zero
+  E_w(1:nPt) = E(1:nPt)
+  s = Zero
+  do i=1,nPt-1
+    s = max(s,sqrt(sum((Q(:,i+1)-Q(:,i))**2)))
+  end do
+  gg = sum((Q(:,nPt)-Q(:,nPt-1))**2)
+  cS = dot_product(Gr(:,nPt)-Gr(:,nPt-1),Q(:,nPt)-Q(:,nPt-1))/max(gg,1.0e-300_wp)
+  if (cS > Zero) s = max(s,sqrt(sum(Gr(:,nPt)**2))/cS)
+  BiasK = min(Bias,max(1.0e-8_wp,0.6_wp*Hmed*(Ten*s)**2))
+  SOFact = merge(One,1.0e4_wp,Half*maxval(abs(Gr(:,nPt))) < SORange_BLB)
+  gRms = sqrt(sum(g_d(:,nPt)**2)/real(mD,kind=wp))
+  ! GEK_Optimizer settings for this call, restored after it
+  Save_H = H_min_l
+  H_min_l = H_Min_GEK
+  if (gRms > Zero) ThrGrd_GEK = 1.0e-2_wp*gRms
+  dq_d(:) = Zero
+  Trunc = 'N'
+  call GEK_Optimizer(mD,nPt,MaxNano,q_d,g_d,dq_d,E_w,H_d,dqdq,Trunc,UpMeth,SOFact,BiasK)
+  ThrGrd_GEK = 1.0e-7_wp
+  H_min_l = Save_H
+  dq(:) = Zero
+  do i=1,mD
+    dq(:) = dq(:)+dq_d(i)*eb(:,i)
+  end do
+  call mma_deallocate(eb)
+  call mma_deallocate(q_d)
+  call mma_deallocate(g_d)
+  call mma_deallocate(H_d)
+  call mma_deallocate(dq_d)
+  call mma_deallocate(E_w)
+  call mma_deallocate(rr)
+end subroutine GEK_Step
+
+!> Step when the energies of the points are round-off (they cannot fit a
+!> surrogate): in the step subspace of GEK_Step, BFGS updates of the projected
+!> prior with the pairs of consecutive points (a pair with s.y <= 0 skipped),
+!> one RS_RFO step with GEK_Optimizer's first step bound 0.1 SOFact.
+!> nPt = 1: the Newton step with the prior.
+subroutine BFGS_Step(nP,nPt,Q,Gr,Hd,dq)
+  integer(kind=iwp), intent(in) :: nP, nPt
+  real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), Hd(nP)
+  real(kind=wp), intent(out) :: dq(nP)
+  integer(kind=iwp) :: ii, kk, ll, mD
+  real(kind=wp) :: dqHdq, sBs, SOFact, StepMax, sy
+  character(len=6) :: UpMeth
+  character :: Trunc
+  real(kind=wp), allocatable :: B(:,:), Bs(:), dqd(:), eb(:,:), gd(:), sv(:), yv(:)
+  real(kind=wp), parameter :: Thr_RS = 1.0e-7_wp
+  if (nPt == 1) then
+    dq(:) = -Gr(:,1)/Hd(:)
+    return
+  end if
+  call mma_allocate(eb,nP,2*nPt,Label='SG_e')
+  call Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
+  call mma_allocate(B,mD,mD,Label='SG_B')
+  call mma_allocate(sv,mD,Label='SG_s')
+  call mma_allocate(yv,mD,Label='SG_y')
+  call mma_allocate(Bs,mD,Label='SG_Bs')
+  call mma_allocate(gd,mD,Label='SG_g')
+  call mma_allocate(dqd,mD,Label='SG_dqd')
+  do ii=1,mD
+    do kk=1,mD
+      B(ii,kk) = sum(eb(:,ii)*Hd(:)*eb(:,kk))
+    end do
+    gd(ii) = sum(Gr(:,nPt)*eb(:,ii))
+  end do
+  do kk=1,nPt-1
+    do ii=1,mD
+      sv(ii) = sum((Q(:,kk+1)-Q(:,kk))*eb(:,ii))
+      yv(ii) = sum((Gr(:,kk+1)-Gr(:,kk))*eb(:,ii))
+    end do
+    sy = dot_product(sv,yv)
+    if (sy <= Zero) cycle
+    do ii=1,mD
+      Bs(ii) = dot_product(B(ii,:),sv)
+    end do
+    sBs = dot_product(sv,Bs)
+    do ii=1,mD
+      do ll=1,mD
+        B(ii,ll) = B(ii,ll)-Bs(ii)*Bs(ll)/sBs+yv(ii)*yv(ll)/sy
+      end do
+    end do
+  end do
+  SOFact = merge(One,1.0e4_wp,Half*maxval(abs(Gr(:,nPt))) < SORange_BLB)
+  StepMax = 0.1_wp*SOFact
+  dqHdq = Zero
+  Trunc = ' '
+  ! RS_RFO takes the force (minus the gradient)
+  gd(:) = -gd(:)
+  call RS_RFO(B,gd,mD,dqd,UpMeth,dqHdq,StepMax,Trunc,Thr_RS)
+  dq(:) = Zero
+  do ii=1,mD
+    dq(:) = dq(:)+dqd(ii)*eb(:,ii)
+  end do
+  call mma_deallocate(eb)
+  call mma_deallocate(B)
+  call mma_deallocate(sv)
+  call mma_deallocate(yv)
+  call mma_deallocate(Bs)
+  call mma_deallocate(gd)
+  call mma_deallocate(dqd)
+end subroutine BFGS_Step
+
+!> a(1:m) in ascending order (insertion sort; m is small)
+subroutine Sort_Ascending(m,a)
+  integer(kind=iwp), intent(in) :: m
+  real(kind=wp), intent(inout) :: a(m)
+  integer(kind=iwp) :: i, j
+  real(kind=wp) :: t
+  do i=2,m
+    t = a(i)
+    j = i-1
+    do while (j >= 1)
+      if (a(j) <= t) exit
+      a(j+1) = a(j)
+      j = j-1
+    end do
+    a(j+1) = t
+  end do
+end subroutine Sort_Ascending
+
+end module SX_SGEK

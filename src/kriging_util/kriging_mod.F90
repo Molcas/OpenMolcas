@@ -27,6 +27,13 @@ integer(kind=iwp), protected :: nD = 0, nInter = 0, nPoints = 0
 ! lower bound on the model curvature used to set the characteristic lengths (see set_l_Array)
 real(kind=wp) :: H_min_l = 0.025_wp
 real(kind=wp) :: blavAI = Ten, blvAI = Zero, detR, sbmev, sbO, Thr_MicroIterations = 1.0e-8_wp, var
+! ThrGrd_GEK: convergence threshold of the micro iterations on the surrogate in GEK_Optimizer.
+! Fit_NoAbort: set by a caller of GEK_Optimizer that handles a failed fit itself (and reset after the call); a singular
+! GEK correlation matrix in kriging_model then sets Fit_Failed and returns, GEK_Optimizer returns a zero step (UpMeth
+! 'KFAIL') instead of aborting; that caller clears Fit_Failed before each call. Defaults = the behaviour of all other
+! callers (1e-7, abort).
+real(kind=wp) :: ThrGrd_GEK = 1.0e-7_wp
+logical(kind=iwp) :: Fit_Failed = .false., Fit_NoAbort = .false.
 logical(kind=iwp) :: anMd = .true., &
                      blaAI = .true., &
                      blAI = .false., &
@@ -53,7 +60,7 @@ real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 !
 ! We will assume that nD >= 0
 
-public :: H_min_l
+public :: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
 public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, detR, dl, dy, eps, eps2, &
           full_R, full_R_Fac, gpred, h, hpred, Index_PGEK, ipiv_R, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
           Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, R_Chol, rl, &
