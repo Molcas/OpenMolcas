@@ -20,6 +20,7 @@ integer(kind=iwp), parameter :: G_Mode = 1, S_Mode = 2, GS_Mode = 3
 integer(kind=iwp) :: iPack = 0, IsChi = 0, Run_Mode
 logical(kind=iwp) :: asymptotic_Rys = .false., &
                      DirInt = .false., &
+                     Exc_OneEl = .false., &
                      Expert = .true., &
                      Fake_ERIs = .false., &
                      FMM_shortrange = .false., &
@@ -36,7 +37,8 @@ logical(kind=iwp) :: asymptotic_Rys = .false., &
 character(len=512) :: SW_FileOrb = 'INPORB'
 character(len=256) :: ExtBasDir = ''
 
-public :: asymptotic_Rys, DirInt, Expert, ExtBasDir, Fake_ERIs, FMM_shortrange, force_out_of_core, force_part_c, force_part_p, &
-          G_Mode, GS_Mode, IfAllOrb, iPack, IsChi, NoTab, Onenly, Primitive_Pass, PrPrt, Run_Mode, S_Mode, Short, SW_FileOrb, Test
+public :: asymptotic_Rys, DirInt, Exc_OneEl, Expert, ExtBasDir, Fake_ERIs, FMM_shortrange, force_out_of_core, force_part_c, &
+          force_part_p, G_Mode, GS_Mode, IfAllOrb, iPack, IsChi, NoTab, Onenly, Primitive_Pass, PrPrt, Run_Mode, S_Mode, Short, &
+          SW_FileOrb, Test
 
 end module Gateway_global

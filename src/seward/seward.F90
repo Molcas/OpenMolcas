@@ -45,14 +45,15 @@ use Basis_Info, only: Basis_Info_Dmp, Basis_Info_Free, Basis_Info_Get, Basis_Inf
 use Center_Info, only: Center_Info_Dmp, Center_Info_Free, Center_Info_Get, Center_Info_Init
 use Symmetry_Info, only: lIrrep, nIrrep
 use DKH_Info, only: DKroll
-use OneDat, only: sNew
+use Index_Functions, only: nTri_Elem
+use OneDat, only: sNew, sNoNuc, sNoOri
 use Gateway_Info, only: Do_FckInt, Do_GuessOrb, lRP_Post, NEMO, PkAcc
 use RICD_Info, only: Cholesky, DiagCheck, Do_RI
 use k2_arrays, only: DeDe
 #ifdef _FDE_
 use Embedding_Global, only: embPot, embPotInBasis
 #endif
-use Gateway_global, only: Fake_ERIs, G_Mode, GS_Mode, iPack, Onenly, Primitive_Pass, PrPrt, Run_Mode, S_Mode, Test
+use Gateway_global, only: Exc_OneEl, Fake_ERIs, G_Mode, GS_Mode, iPack, Onenly, Primitive_Pass, PrPrt, Run_Mode, S_Mode, Test
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint, Show
 use Integral_interfaces, only: Int_PostProcess, int_wrout
@@ -62,11 +63,13 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: i, iOpt, iOption, iRC, iRout, Lu_One, LuSpool, MaxDax, nChoV(8), nDiff, nDNA
+integer(kind=iwp) :: i, iComp, iOpt, iOption, iRC, iRout, iSyLbl, Lu_One, LuSpool, MaxDax, nChoV(8), nDiff, nDNA, nLT
 real(kind=wp) :: ChFracMem, DiagErr(4), Dummy(2), TCpu1, TCpu2, TWall1, Twall2
 logical(kind=iwp) :: Do_OneEl, DoRys, Exists, IsBorn, lOPTO, PrPrt_Save
 !-SVC: identify runfile with a fingerprint
 character(len=256) :: cDNA
+character(len=8) :: Label
+real(kind=wp), allocatable :: SAO(:)
 procedure(int_wrout) :: Integral_WrOut2
 logical(kind=iwp), external :: Reduce_Prt
 interface
@@ -438,6 +441,31 @@ end if
 
 if (Do_GuessOrb .and. Do_FckInt) call GuessOrb(iReturn,.false.)
 if ((.not. Prprt) .and. Do_OneEl) call Put_NucAttr()
+
+! keyword EXOE: put the AO overlap matrix of the dimer basis on the runfile
+! for the excitonic couplings in RASSI (read from AUXRFIL1, the first of the
+! two dimer runs; the nuclear attraction matrices are read from
+! 'Nuc Potential' on AUXRFIL1 and AUXRFIL2)
+if (Exc_OneEl) then
+  nLT = 0
+  do i=0,nIrrep-1
+    nLT = nLT+nTri_Elem(nBas(i))
+  end do
+  call mma_allocate(SAO,nLT,label='Exc SAO')
+  iRc = -1
+  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
+  iComp = 1
+  iSyLbl = 1
+  Label = 'Mltpl  0'
+  call RdOne(iRc,iOpt,Label,iComp,SAO,iSyLbl)
+  if (iRc /= 0) then
+    write(u6,*) 'Seward: RdOne returned ',iRc
+    write(u6,*) 'Label = ',Label,'  iSyLbl = ',iSyLbl
+    call SysAbendMsg('Seward','I/O error in RdOne',' ')
+  end if
+  call Put_dArray('Exciton SAO',SAO,nLT)
+  call mma_deallocate(SAO)
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *

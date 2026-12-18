@@ -162,6 +162,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``SolventWeight``'            Weight of the density matrix used for generating reaction-field
 !> - '``LPDFT RCTFLD``'             Slow reaction-field component saved by an equilibrium L-PDFT run.
 !> - '``Prev_Geom``'                Geometry at the previous time step, used by the Verlet integrator in DYNAMIX.
+!> - '``Exciton SAO``'              AO overlap matrix in the dimer basis (SEWARD keyword EXOE), for excitonic couplings in RASSI.
 
 character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'Analytic Hessian','Center of Charge','Center of Mass  ','CMO_ab          ', & !   1-  4
@@ -215,7 +216,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'P2INTER         ','D1AO_MS         ','D1SAO_MS        ','MS_FINAL_ROT    ', & ! 193-196
                                 'F1_PDFT         ','F2_PDFT         ','FxyMS           ','SH_Ovlp_Save    ', & ! 297-200
                                 'Old_Phase       ','<rhoB|VnucA>    ','D1ao_PCM        ','SolventWeight   ', & ! 201-204
-                                'ExtFuncParams   ','LPDFT RCTFLD    ','Prev_Geom       ','                ', & ! 205-208
+                                'ExtFuncParams   ','LPDFT RCTFLD    ','Prev_Geom       ','Exciton SAO     ', & ! 205-208
                                 '                ','                ','                ','                ', & ! 209-212
                                 '                ','                ','                ','                ', & ! 213-216
                                 '                ','                ','                ','                ', & ! 217-220
@@ -369,6 +370,7 @@ character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
 !> - '``NCONF``'                      For MS-PDFT gradient
 !> - '``nPtDisp``'                    Number of displaced geometries per degree of freedom in numerical gradients
 !> - '``Slapaf NumDiff``'             1 if the current geometry is a displacement of a numerical differentiation in Slapaf
+!> - '``nBsse``'                      number of the XYZ file treated as ghost (keyword BSSE)
 
 character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'Multiplicity    ','nMEP            ','No of Internal c','nSym            ', & !   1-  4
@@ -392,7 +394,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
                                 'Slapaf NumDiff  ','FDET SC flag    ','F12 NGauss      ','F12 Exact       ', & !  81- 84
-                                '                ','                ','                ','                ', & !  85- 88
+                                'nBsse           ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96
                                 '                ','                ','                ','                ', & !  97-100

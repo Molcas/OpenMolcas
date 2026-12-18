@@ -19,7 +19,6 @@ use kVectors, only: e_Vector, k_Vector, nk_Vector
 use rassi_global_arrays, only: JBNUM
 use do_grid, only: Do_Lebedev
 use nq_Grid, only: Pax
-use frenkel_global_vars, only: iTyp
 use rassi_data, only: NBASF, NBST, NTDMZZ
 use Cntrl, only: DIPR, Do_Pol, Do_SK, Do_TMom, DoCD, DySO, EMin, iComp, IfJ2, IfJz, IPUSED, IRREP, L_Eff, LoopDivide, lSym1, &
                  lSym2, LuTDM, MLTPLT, NACTE, NPROP, nQUad, NSTATE, OSThr_DiPr, OSThr_QIPR, PNAME, PrDipVec, PrRaw, PrWeight, &
@@ -45,9 +44,9 @@ integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, i
                      iPrDyyy, iPrDyyz, iPrDyz, iPRDZ, iPrDzD, iPrDzM, iPrDzx, iPrDzy, iPrDzz, iPrDzzx, iPrDzzy, iPrDzzz, iPrint, &
                      iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), iQuad, iSet, iStart_, iState, &
                      iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
-                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, LuT1, &
-                     Mask, Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, &
-                     nLST, nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
+                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, Mask, &
+                     Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, nLST, &
+                     nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
 real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, Dx2, Dxx, Dxx2, DxxDyy, DxxDzz, DxxxDx, DxxyDy, &
                  DxxzDz, Dxy, Dxy2, DxyDz, Dxz, Dxz2, DxzDy, Dy, Dy2, DysThr, DyxDz, Dyy, Dyy2, DyyDzz, DyyxDx, DyyyDy, DyyzDz, &
                  Dyz, Dyz2, DyzDx, Dz, Dz2, DzxDy, DzyDx, Dzz, Dzz2, DzzxDx, DzzyDy, DzzzDz, E0, E1, E2, E3, EDiff, EDiff2, &
@@ -60,7 +59,6 @@ real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, 
 logical(kind=iwp) :: Diagonal, TMOgroup
 character(len=100) :: line
 character(len=60) :: FMTLINE
-character(len=13) :: filnam
 character(len=8) :: LABEL
 integer(kind=iwp), allocatable :: ILST(:), IndexE(:), LIST(:), STACK(:), TMOgrp1(:), TMOgrp2(:)
 real(kind=wp), allocatable :: Aux(:,:), DL(:), DV(:), DYSAMPS2(:,:), ESFS(:), HH(:), HSQ(:), IP(:), L2(:), L2DIA(:), M2DIA(:), &
@@ -272,13 +270,6 @@ call mh5_put_dset(wfn_sfs_coef,EIGVEC)
 #endif
 
 if (IPGLOB >= 1) then
-  write(filnam,'(A,I1)') 'stE',iTyp
-  LuT1 = isFreeUnit(11)
-  call molcas_open(LuT1,filnam)
-  do istate=1,nstate
-    write(LuT1,*) energy(istate)
-  end do
-  close(LuT1)
   do istate=1,nstate
     call PrintResult(u6,'(6x,A,I5,5X,A,F23.14)','RASSI State',ISTATE,'Total energy:',ENERGY(ISTATE),1)
   end do
@@ -720,9 +711,6 @@ if (IPGLOB >= 1) then
   ! Keywords for printing transition dipole vectors
   ! PRDIPVEC TDIPMIN
   if (PRDIPVEC .and. (NSTATE > 1) .and. (IFANYD /= 0)) then
-    write(filnam,'(A,I1)') 'dip_vec',iTyp
-    LuT1 = isFreeUnit(11)
-    call molcas_open(LuT1,filnam)
 
     write(u6,*)
     call CollapseOutput(1,'Dipole transition vectors (spin-free states):')
@@ -773,7 +761,6 @@ if (IPGLOB >= 1) then
               end if
               LNCNT = LNCNT+1
               write(u6,33) I,J,DX,DY,DZ,DSZ
-              write(LuT1,222) I,J,DX,DY,DZ
             end if
             call Add_Info('TVC(SF,Len)',[DSZ],1,6)
           end if
@@ -790,7 +777,6 @@ if (IPGLOB >= 1) then
     end do ! iVec
 
   end if
-  close(LuT1)
 end if
 
 ! Transition moments computed with the velocity operator.
@@ -2599,7 +2585,6 @@ call ClsSew()
 
 call FinishUp()
 
-222 format(5X,2(1X,I4),5X,3(1X,ES18.8))
 30 format(5X,A,1X,ES15.8)
 31 format(5X,2(1X,A4),6X,A15,1X,A47,1X,A15)
 32 format(5X,95('-'))
