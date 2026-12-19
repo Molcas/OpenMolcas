@@ -22,10 +22,11 @@
 !> the densities D, P) are fixed while the orbitals are optimized. Instead of
 !> the super-CI step, a short loop of micro iterations minimizes the energy
 !> E(kappa) of C(kappa) = C0 exp(kappa) at fixed D, P, from exact energies and
-!> gradients (one inactive Fock matrix, Fock_Build, and one active-pair J/K
-!> pass, SO_Orbitals, per point; Cholesky/RI integrals) with steps from a
-!> gradient-enhanced Kriging surrogate (GEK_Optimizer, as in the S-GEK of SCF)
-!> built on these points in the subspace of the step and gradient differences:
+!> gradients (one inactive Fock matrix, SO_FI_AO, and one active-pair J/K
+!> pass, SO_Orbitals, per point; Cholesky/RI or conventional integrals) with
+!> steps from a gradient-enhanced Kriging surrogate (GEK_Optimizer, as in the
+!> S-GEK of SCF) built on these points in the subspace of the step and
+!> gradient differences:
 !>   * point 1 = C0; its step is the Newton step with the diagonal of the
 !>     orbital Hessian (exact for the rotations with an active orbital, the
 !>     super-CI one otherwise; floored at HdFloor), capped at the largest
@@ -46,9 +47,8 @@
 !> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
 !> and the label SXSGEK_PASS in the verification data): what the second-order
 !> energy model does not cover (SO_Supported: RAS/GAS, reaction field, ESPF,
-!> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), integrals
-!> without Cholesky/RI, too little memory, no active orbitals, ATOM/LINEar,
-!> SUPSym, more than one process.
+!> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), too little
+!> memory, no active orbitals, ATOM/LINEar, SUPSym, more than one process.
 
 module SX_SGEK
 
@@ -57,7 +57,6 @@ use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energ
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
 use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
-use Fock_util_global, only: DoCholesky
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Para_Info, only: nProcs
@@ -120,10 +119,7 @@ function SX_SGEK_Covered() result(Covered)
   integer(kind=iwp) :: MaxDbl, nB
   character(len=40) :: Why
   if (SO_Supported(Why)) then
-    if (.not. DoCholesky) then
-      ! the inactive Fock matrix of the micro points (SO_FI_AO) is Cholesky/RI only
-      Why = 'no Cholesky/RI integrals'
-    else if (sum(nAsh(1:nSym)) == 0) then
+    if (sum(nAsh(1:nSym)) == 0) then
       Why = 'no active orbitals'
     else if (PURIFY(1:2) /= 'NO') then
       Why = 'ATOM/LINEar'

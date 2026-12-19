@@ -33,7 +33,7 @@
 module SO_Dense
 
 use rasscf_global, only: CBLBM, KSDFT, NACPAR, NACPR2, RFpert
-use Fock_util_global, only: dmpK, nScreen
+use Fock_util_global, only: dmpK, DoCholesky, nScreen
 use SO_Integrals, only: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Integrals_Need, SO_Spaces, SO_Transform
 use Index_Functions, only: iTri, nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
@@ -501,16 +501,20 @@ end subroutine SO_HessVec_Fock
 
 !> FI of the orbitals CMO in the AO basis (lower triangle per irrep, the layout of RASSCF's FI after TRACTL2):
 !> FI = h + J[D_I] - 1/2 K[D_I], D_I = 2 sum_i C_i C_i^T over the frozen and inactive orbitals of CMO.
-!> One Fock_Build_JK call (Cholesky/RI, LK backend without screening: the energies and gradients of the
-!> S-GEK micro loop (module SX_SGEK) need exact data). Cholesky/RI only: SX_SGEK refuses other integrals.
+!> The integrals the run has decide the route (DecideOnCholesky): Cholesky/RI: one Fock_Build_JK call (LK backend
+!> without screening: the energies and gradients of the S-GEK micro loop, module SX_SGEK, need exact data);
+!> conventional: FTwo_Drv (FOCKTWO on the two-electron integral file, as FA_Refresh and CASPT2's frozen Fock).
+!> FTwo_Drv gets D_I as the folded triangle (DI%A0: off-diagonal elements doubled, diagonal as is) and as square
+!> matrices (DSq), and adds the two-electron part to what F(1) holds (zero here).
 subroutine SO_FI_AO(CMO,FIAO)
   real(kind=wp), intent(in) :: CMO(nTot2)
   real(kind=wp), intent(out) :: FIAO(nTot1)
-  integer(kind=iwp) :: i, iC, iComp, ij, iOpt, iRc, iS, iSyLbl, iT, j, k, n, nb, nc(8), rc
+  integer(kind=iwp) :: i, iC, iComp, ij, iOpt, iRc, iS, iSyLbl, iT, j, k, Keep(8), n, nb, nc(8), rc
+  logical(kind=iwp) :: Use_Cho
   character(len=8) :: Label
   type(DSBA_Type), target :: DI, XI
   type(DSBA_Type) :: F(1)
-  real(kind=wp), allocatable :: HAO(:)
+  real(kind=wp), allocatable :: DSq(:), HAO(:)
 
   nc(:) = 0
   nc(1:nSym) = nFro(1:nSym)+nIsh(1:nSym)
@@ -537,10 +541,29 @@ subroutine SO_FI_AO(CMO,FIAO)
     F(1)%SB(iS)%A1(:) = Zero
     iC = iC+nb**2
   end do
-  if (sum(nc) > 0) then
+  call DecideOnCholesky(Use_Cho)
+  ! the LK backend must never see a run without Cholesky/RI vectors
+  if (Use_Cho .neqv. DoCholesky) call SysAbendMsg('SO_FI_AO','Cholesky/RI flags of the run disagree','')
+  if ((sum(nc) > 0) .and. Use_Cho) then
     call Fock_Build_JK(rc,F,nBas,DI,XI,nc,-Half, &
                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=Dmpk_NoScreen,dFmat=abs(CBLBM),LKExactBound=.false.))
     if (rc /= Fock_OK) call SysAbendMsg('SO_FI_AO','Fock_Build failed','')
+  else if (sum(nc) > 0) then
+    ! FTwo_Drv: D_I folded (DI, off-diagonal doubled) and square (DSq); F accumulated
+    call mma_allocate(DSq,nTot2,Label='SO_DSq')
+    iC = 0
+    do iS=1,nSym
+      nb = nBas(iS)
+      if (nb*nc(iS) > 0) then
+        call DGEMM_('N','T',nb,nb,nc(iS),One,XI%SB(iS)%A2,nb,XI%SB(iS)%A2,nb,Zero,DSq(iC+1),nb)
+      else
+        DSq(iC+1:iC+nb**2) = Zero
+      end if
+      iC = iC+nb**2
+    end do
+    Keep(:) = 0
+    call FTwo_Drv(nSym,nBas,nc,Keep,DI%A0,DSq,F(1)%A0,nTot1,One,maxval(nBas(1:nSym)),CMO)
+    call mma_deallocate(DSq)
   end if
   call mma_allocate(HAO,nTot1+4,Label='HAO')
   iRc = -1

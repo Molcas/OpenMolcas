@@ -2820,7 +2820,9 @@ orbital optimization.
   inactive Fock matrix and one exchange pass over the active orbitals. Rotations
   that do not change the energy at fixed CI coefficients (an active orbital with
   occupation 2 against inactive ones, or 0 against secondary ones) are not
-  optimized. Needs Cholesky or RI integrals. Convergence is not declared in a
+  optimized. With conventional integrals each micro iteration reads the
+  two-electron integrals twice (inactive Fock matrix and transformation) and costs
+  more than with Cholesky or RI integrals. Convergence is not declared in a
   macro iteration whose S-GEK step lowers the energy at fixed CI coefficients by
   more than the energy threshold (:kword:`THRS`) and more than the numerical
   precision of the energy, with a line in the output:
@@ -2829,7 +2831,7 @@ orbital optimization.
   there.
 
   The super-CI step is kept, with a line in the output, where ``SGEK`` is not
-  available: without Cholesky or RI integrals, for the cases the second-order
+  available: for the cases the second-order
   optimizers do not cover (see :kword:`OPTImizer`: RAS or GAS spaces, reaction
   field, ESPF, CAS-DFT, embedding, CASVB, CI solvers other than the CI of
   RASSCF), without active orbitals, with :kword:`SUPSym`, :kword:`ATOM` or
@@ -2841,7 +2843,7 @@ orbital optimization.
               %%Keyword: SXSOlver <advanced>
               <HELP>
               The solver of the orbital step of the two-step optimizer: SX (default, super-CI) or
-              SGEK (experimental: S-GEK micro iterations at fixed CI; Cholesky/RI integrals only).
+              SGEK (experimental: S-GEK micro iterations at fixed CI).
               </HELP>
               </KEYWORD>
 
