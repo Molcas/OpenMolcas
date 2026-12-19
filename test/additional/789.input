@@ -24,13 +24,9 @@
 *           Part 5 (RICD, RAS): SXSOlver = SGEK is not available for RAS
 *           spaces: super-CI steps, one line in the output and the label
 *           SXSGEK_PASS (no SXSGEK_USED).
-*           Serial only: in parallel runs SGEK is never used (pass-through),
-*           so the labels of parts 1, 3 and 4 would differ.
+*           In parallel runs KickOrb is copied to the work directory of every
+*           process (>> COPY).
 *-------------------------------------------------------------------------------
-
-> IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
-> ENDIF
 
 >>FILE KickOrb
 #INPORB 2.2
@@ -211,6 +207,7 @@
 1 ssssssssss
 2 ssss
 >>EOF
+>> COPY KickOrb .
 
 &GATEWAY
   Coord
