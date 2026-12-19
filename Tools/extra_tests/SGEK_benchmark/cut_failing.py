@@ -1,4 +1,17 @@
 #!/usr/bin/env python3
+#***********************************************************************
+# This file is part of OpenMolcas.                                     *
+#                                                                      *
+# OpenMolcas is free software; you can redistribute it and/or modify   *
+# it under the terms of the GNU Lesser General Public License, v. 2.1. *
+# OpenMolcas is distributed in the hope that it will be useful, but it *
+# is provided "as is" and without any express or implied warranties.   *
+# For more details see the full text of the license in the file        *
+# LICENSE or in <http://www.gnu.org/licenses/>.                        *
+#                                                                      *
+# Copyright (C) 2026, Roland Lindh                                     *
+#***********************************************************************
+
 """cut_failing.py <orig dir> <bench dir> <smoke dir> [--apply]
 For every benchmark input whose smoke log ends with rc != 0: take the uncut input from <orig dir> (make_benchmark.py
 output), find the failing input-level module run in the log (first Stop with an rc other than _RC_ALL_IS_WELL_ /

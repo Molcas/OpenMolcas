@@ -1,4 +1,17 @@
 #!/usr/bin/env python3
+#***********************************************************************
+# This file is part of OpenMolcas.                                     *
+#                                                                      *
+# OpenMolcas is free software; you can redistribute it and/or modify   *
+# it under the terms of the GNU Lesser General Public License, v. 2.1. *
+# OpenMolcas is distributed in the hope that it will be useful, but it *
+# is provided "as is" and without any express or implied warranties.   *
+# For more details see the full text of the license in the file        *
+# LICENSE or in <http://www.gnu.org/licenses/>.                        *
+#                                                                      *
+# Copyright (C) 2026, Roland Lindh                                     *
+#***********************************************************************
+
 """Make the S-GEK timing benchmark inputs: every RASSCF test of the suite twice, once with RI
 (RICD) and once with conventional (NoCD) integrals. usage: make_benchmark.py <test dir> <list> <outdir> <problematic>
 Per input: the checkfile block is dropped; in every &GATEWAY (else &SEWARD when there is no &GATEWAY) the integral
