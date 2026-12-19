@@ -2072,6 +2072,13 @@ else
       call WR_RASSCF_Info(JobOld,2,iAd19,NACTEL,ISPIN,NSYM,STSYM,NFRO,NISH,NASH,NDEL,NBAS,mxSym,lJobH1,(LenIn+8)*mxOrb,NCONF, &
                           lJobH2,2*72,JobTit,4*18*mxTit,POTNUCDUMMY,LROOTS,NROOTS,IROOT,mxRoot,NRS1,NRS2,NRS3,NHOLE1,NELEC3,IPT2, &
                           WEIGHT)
+      ! close the file again (as after the CI-restart test read below): it is opened anew there
+      if ((JOBOLD > 0) .and. (JOBOLD /= JOBIPH)) then
+        call DaClos(JOBOLD)
+        JOBOLD = -1
+      else if (JOBOLD > 0) then
+        JOBOLD = -1
+      end if
     else
       if (IPRLEV >= VERBOSE) then
         write(u6,*) ' This is not a CIRESTART case, so take them from'
