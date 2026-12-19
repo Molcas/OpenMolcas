@@ -48,11 +48,7 @@ else
         IFSPIN = 2
         IPRCMP = ISPINCMP
       end if
-      if ((PNAME(IPRNUM) == 'MLTPL  0') .and. (PTYPE(IPRNUM) == 'ANTITRIP')) then
-        IFSPIN = 2
-        IPRCMP = ISPINCMP
-      end if
-      if ((PNAME(IPRNUM) == 'MLTPL  1') .and. (PTYPE(IPRNUM) == 'ANTITRIP')) then
+      if ((PNAME(IPRNUM) == 'MLTPL  1') .and. (PTYPE(IPRNUM) == 'HERMTRIP')) then
         IFSPIN = 2
         IPRCMP = ISPINCMP
       end if
@@ -145,6 +141,11 @@ do ISTATE=1,NSTATE
 
           ! Note that this code strictly follows the code of soeig where
           ! the term L.S is added to the Hamiltonian.
+
+          ! For a Hermitian triplet property (HERMTRIP), O*s, the matrix
+          ! returned for ISPINCMP = 1, 2, 3 is that of -O*s_x, Im(O*s_y),
+          ! and -O*s_z, respectively (O as stored in PROP, i.e. including
+          ! the sign change of MK_PROP for the MLTPL properties).
 
           FACT = One/sqrt(real(MPLET1,kind=wp))
           if (MPLET1 == MPLET2-2) FACT = -FACT
