@@ -19,7 +19,7 @@
 
 subroutine DPT2_TrfStore(Scal,NBSQT,DPT2q,DPT2n,Trf,WRK)
 
-use caspt2_module, only: NBAS, NDEL, NORB, NSYM
+use caspt2_module, only: NBAS, NSYM
 use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -29,17 +29,17 @@ integer(kind=iwp), intent(in) :: NBSQT
 real(kind=wp), intent(in) :: Scal, DPT2q(NBSQT), Trf(NBSQT)
 real(kind=wp), intent(inout) :: DPT2n(NBSQT)
 real(kind=wp), intent(out) :: WRK(NBSQT)
-integer(kind=iwp) :: iMO, iSym, nOrbI
+integer(kind=iwp) :: iMO, iSym, nBasI
 
 iMO = 1
 do iSym=1,nSym
-  if (nOrb(iSym) > 0) then
-    nOrbI = nBas(iSym)-nDel(iSym)
+  nBasI = nBas(iSym)
+  if (nBasI > 0) then
     !! Quasi-canonical -> natural transformation of DPT2
-    call DGemm_('N','N',nOrbI,nOrbI,nOrbI,One,Trf(iMO),nOrbI,DPT2q(iMO),nOrbI,Zero,WRK,nOrbI)
-    call DGemm_('N','T',nOrbI,nOrbI,nOrbI,Scal,WRK,nOrbI,Trf(iMO),nOrbI,One,DPT2n(iMO),nOrbI)
+    call DGemm_('N','N',nBasI,nBasI,nBasI,One,Trf(iMO),nBasI,DPT2q(iMO),nBasI,Zero,WRK,nBasI)
+    call DGemm_('N','T',nBasI,nBasI,nBasI,Scal,WRK,nBasI,Trf(iMO),nBasI,One,DPT2n(iMO),nBasI)
   end if
-  iMO = iMO+nOrbI*nOrbI
+  iMO = iMO+nBasI*nBasI
 end do
 
 end subroutine DPT2_TrfStore

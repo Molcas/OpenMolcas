@@ -384,6 +384,17 @@ General keywords
               </HELP>
               </KEYWORD>
 
+:kword:`EXOE`
+  Stores the overlap matrix of the atomic basis functions on the runfile. This is needed in the dimer calculations of the
+  Frenkel exciton protocol if :program:`RASSI` is used with :kword:`P1EX` or :kword:`KCOUl`, see :numref:`UG:sec:rassi_exciton`.
+
+  .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="EXOE" APPEAR="Overlap for Frenkel excitons" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: EXOE <advanced>
+              <HELP>
+              Stores the overlap matrix on the runfile, for Frenkel exciton calculations with exchange in RASSI.
+              </HELP>
+              </KEYWORD>
+
   .. :kword:`MOLPro`
        The integrals are normalized as in the program package
        :program:`MOLPRO`. The default is the normalization

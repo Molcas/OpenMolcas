@@ -38,8 +38,8 @@ use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRGLB, IPRLOC
 use rasscf_files, only: JOBIPH, JOBOLD, LUSTARTORB, STARTORBFILE
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, &
-                    NRS3, NRS3T, STSYM
+use CI_Input, only: DoSGEx, Faro_Timed, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, &
+                    NRS2, NRS2T, NRS3, NRS3T, STSYM
 use Active_Space_Check, only: ActStop, ThrAct, ThrOcc
 use DWSol, only: DWSol_DWRO
 use CI_Lib_Info, only: CI_Lib_Space
@@ -2072,6 +2072,13 @@ else
       call WR_RASSCF_Info(JobOld,2,iAd19,NACTEL,ISPIN,NSYM,STSYM,NFRO,NISH,NASH,NDEL,NBAS,mxSym,lJobH1,(LenIn+8)*mxOrb,NCONF, &
                           lJobH2,2*72,JobTit,4*18*mxTit,POTNUCDUMMY,LROOTS,NROOTS,IROOT,mxRoot,NRS1,NRS2,NRS3,NHOLE1,NELEC3,IPT2, &
                           WEIGHT)
+      ! close the file again (as after the CI-restart test read below): it is opened anew there
+      if ((JOBOLD > 0) .and. (JOBOLD /= JOBIPH)) then
+        call DaClos(JOBOLD)
+        JOBOLD = -1
+      else if (JOBOLD > 0) then
+        JOBOLD = -1
+      end if
     else
       if (IPRLEV >= VERBOSE) then
         write(u6,*) ' This is not a CIRESTART case, so take them from'
@@ -3646,6 +3653,9 @@ else
   !---  Process FARO command
   if (Key('FARO')) DoFaro = .true.
 
+  !---  Process FATImed command (Faroald: timed choice of the alpha-beta sigma path)
+  if (Key('FATI')) Faro_Timed = .true.
+
   !---  Process SGEX command (explicit Hamiltonian of the CI start from SGUGA)
   if (Key('SGEX')) DoSGEx = .true.
   ! CI development: MOLCAS_CI_VERIFY=SGEX forces it (see CI_Verify)
@@ -3907,12 +3917,12 @@ SkipGUGA = (.not. Solver_Has_CI_Vectors()) .or. DumpOnly
 
 ! SGUGA (the default CI library, keyword SGCI) covers CAS, RAS and GAS
 ! spaces (GAS through the relaxed space, HEXS/DEXS applied by the CI
-! interface); not with DMRG, NECI or CASVB (CASVB works with the CSF basis
-! of Lucia), which then use Lucia.
+! interface); not with DMRG or NECI, which then use Lucia. CASVB works with
+! any library (its determinant format through the CI interface).
 if (DoSGCI) then
-  if (((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) .or. (IfVB /= 0)) then
+  if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
     if (Key('SGCI')) then
-      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG, NECI or CASVB);'
+      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG or NECI);'
       write(u6,'(1X,A)') 'the CI is done by Lucia.'
     end if
     DoSGCI = .false.
@@ -3933,13 +3943,12 @@ if (.not. SkipGUGA) then
   end if
   ! FARO: the CI in the configuration basis of Faroald (citrans), for
   ! CAS, RAS and GAS spaces (with symmetry, also with HEXS/DEXS, applied by
-  ! the CI interface), and not with the other CI back ends or CASVB (which
-  ! works with the CSF basis of Lucia).
+  ! the CI interface), and not with the other CI back ends.
   if (DoFaro) then
-    if (((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) .or. (IfVB /= 0)) then
+    if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
       if (Key('FARO')) then
-        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG, NECI'
-        write(u6,'(1X,A)') 'or CASVB); the CI is done by Lucia.'
+        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG or NECI);'
+        write(u6,'(1X,A)') 'the CI is done by Lucia.'
       end if
       DoFaro = .false.
     end if

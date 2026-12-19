@@ -87,28 +87,24 @@ end subroutine RASSI_CI_Lib_Init
 
 !> Do the wave functions of the two JobIphs live in one CI graph (the
 !> graph of the bra serves the ket too)?
-function RASSI_CI_Same_Graph(NActE1,MPlet1,nHole11,nEle31,WfTp1,NActE2,MPlet2,nHole12,nEle32,WfTp2) result(Same)
+function RASSI_CI_Same_Graph(NActE1,MPlet1,nHole11,nEle31,NActE2,MPlet2,nHole12,nEle32) result(Same)
 
   logical(kind=iwp) :: Same
   integer(kind=iwp), intent(in) :: NActE1, MPlet1, nHole11, nEle31, NActE2, MPlet2, nHole12, nEle32
-  character(len=*), intent(in) :: WfTp1, WfTp2
 
-  Same = (NActE1 == NActE2) .and. (MPlet1 == MPlet2) .and. (nHole11 == nHole12) .and. (nEle31 == nEle32) .and. &
-         (WfTp1 == 'GENERAL') .and. (WfTp2 == 'GENERAL')
+  Same = (NActE1 == NActE2) .and. (MPlet1 == MPlet2) .and. (nHole11 == nHole12) .and. (nEle31 == nEle32)
 
 end function RASSI_CI_Same_Graph
 
 !> Are the wave functions of the two JobIphs a pair of spins S and S+-1 with
 !> the same electrons and RAS restrictions (the spin-orbit pairs, whose
 !> 1-TDMs come from a common determinant space, RASSI_CI_Det_Setup)?
-function RASSI_CI_Spin_Pair(NActE1,MPlet1,nHole11,nEle31,WfTp1,NActE2,MPlet2,nHole12,nEle32,WfTp2) result(Pair)
+function RASSI_CI_Spin_Pair(NActE1,MPlet1,nHole11,nEle31,NActE2,MPlet2,nHole12,nEle32) result(Pair)
 
   logical(kind=iwp) :: Pair
   integer(kind=iwp), intent(in) :: NActE1, MPlet1, nHole11, nEle31, NActE2, MPlet2, nHole12, nEle32
-  character(len=*), intent(in) :: WfTp1, WfTp2
 
-  Pair = (NActE1 == NActE2) .and. (abs(MPlet1-MPlet2) == 2) .and. (nHole11 == nHole12) .and. (nEle31 == nEle32) .and. &
-         (WfTp1 == 'GENERAL') .and. (WfTp2 == 'GENERAL')
+  Pair = (NActE1 == NActE2) .and. (abs(MPlet1-MPlet2) == 2) .and. (nHole11 == nHole12) .and. (nEle31 == nEle32)
 
 end function RASSI_CI_Spin_Pair
 
@@ -201,9 +197,8 @@ end function RASSI_CI_Tra_Lib
 !> common M_S. The conversion CSF -> determinants -> CSF around the
 !> transformation is exact there because the orbital transformation
 !> conserves S.
-subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
+subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
 
-  character(len=8), intent(in) :: WfTp
   integer(kind=iwp), intent(in) :: iState, LSym, nTra, nConf, Lib
   real(kind=wp), intent(in) :: Tra(nTra)
   real(kind=wp), intent(inout) :: CI(nConf)
@@ -227,64 +222,40 @@ subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
   Fac = Fac**2
   CI(:) = Fac*CI(:)
 
-  select case (WfTp)
-
-    case ('HISPIN','CLOSED')
-      ! no CI expansion: the active orbitals give one more factor
-      iSta = 1
-      do iSym=1,nIrrep
-        nI = NISH(iSym)
-        nO = NOSH(iSym)
-        do i=nI+1,nI+RS_nAsh(iSym)
-          Fac = Fac*Tra(iSta+(nO+1)*(i-1))
-        end do
-        iSta = iSta+nO**2
-      end do
-      if (WfTp == 'CLOSED') Fac = Fac**2
-      CI(:) = Fac*CI(:)
-
-    case ('EMPTY')
-
-    case ('GENERAL')
-      ! the active-active blocks, nAsh x nAsh per symmetry
-      nTU = sum(RS_nAsh(1:nIrrep)**2)
-      call mma_allocate(TU,max(1,nTU),Label='TU')
-      iSta = 0
-      iTU = 0
-      do iSym=1,nIrrep
-        nI = NISH(iSym)
-        nA = RS_nAsh(iSym)
-        nO = NOSH(iSym)
-        do k=1,nA
-          TU(iTU+1:iTU+nA) = Tra(iSta+(nI+k-1)*nO+nI+1:iSta+(nI+k-1)*nO+nI+nA)
-          iTU = iTU+nA
-        end do
-        iSta = iSta+nO**2
-      end do
-      if (Lib == CI_Lib_Faroald) then
-        if (.not. CI_Lib_Is(CI_Lib_Faroald)) call SysAbendMsg('RASSI_CI_Transform','Faroald is not the selected CI library','')
-        if (CI_Verify('SIGMA')) then
-          call mma_allocate(CI_Ref,nConf,Label='CI_Ref')
-          CI_Ref(:) = CI(:)
-          call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA)
-        end if
-        call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
-        call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald)
-        call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
-        nFaro_Tra = nFaro_Tra+1
-        if (CI_Verify('SIGMA')) then
-          call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))),Thr,Done)
-          call mma_deallocate(CI_Ref)
-        end if
-      else
-        call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_SGUGA)
-      end if
-      call mma_deallocate(TU)
-
-    case default
-      call SysAbendMsg('RASSI_CI_Transform','illegal WFTP value',WfTp)
-
-  end select
+  ! the active-active blocks, nAsh x nAsh per symmetry
+  nTU = sum(RS_nAsh(1:nIrrep)**2)
+  call mma_allocate(TU,max(1,nTU),Label='TU')
+  iSta = 0
+  iTU = 0
+  do iSym=1,nIrrep
+    nI = NISH(iSym)
+    nA = RS_nAsh(iSym)
+    nO = NOSH(iSym)
+    do k=1,nA
+      TU(iTU+1:iTU+nA) = Tra(iSta+(nI+k-1)*nO+nI+1:iSta+(nI+k-1)*nO+nI+nA)
+      iTU = iTU+nA
+    end do
+    iSta = iSta+nO**2
+  end do
+  if (Lib == CI_Lib_Faroald) then
+    if (.not. CI_Lib_Is(CI_Lib_Faroald)) call SysAbendMsg('RASSI_CI_Transform','Faroald is not the selected CI library','')
+    if (CI_Verify('SIGMA')) then
+      call mma_allocate(CI_Ref,nConf,Label='CI_Ref')
+      CI_Ref(:) = CI(:)
+      call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA)
+    end if
+    call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald)
+    call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
+    nFaro_Tra = nFaro_Tra+1
+    if (CI_Verify('SIGMA')) then
+      call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))),Thr,Done)
+      call mma_deallocate(CI_Ref)
+    end if
+  else
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_SGUGA)
+  end if
+  call mma_deallocate(TU)
 
 end subroutine RASSI_CI_Transform
 

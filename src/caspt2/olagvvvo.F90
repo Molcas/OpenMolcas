@@ -20,7 +20,7 @@ use caspt2_module, only: IFDW, IFMSCOUP, IFRMS, IFSADREF, IFXMS, iRlxRoot, JSTAT
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use caspt2_global, only: nOLag
-use caspt2_module, only: NFROT
+use caspt2_module, only: NDELT, NFROT
 #endif
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -32,7 +32,7 @@ integer(kind=iwp), intent(in) :: iSym, NBSQT, lT2AO, MaxVec_PT2
 real(kind=wp), intent(in) :: DPT2AO(NBSQT), DPT2CAO(NBSQT), T2AO(lT2AO), DIA(NBSQT), DI(NBSQT)
 real(kind=wp), intent(inout) :: FPT2AO(NBSQT), FPT2CAO(NBSQT), FIFA(NBSQT), FIMO(NBSQT), A_PT2(MaxVec_PT2**2)
 integer(kind=iwp) :: i, iBas, iBas0, id, iOcc, iost, IRC, iRec, iSh, iSymA, iSymB, iSymI, iSymJ, j, jBas, jBas0, jOcc, jSh, &
-                     KEEP(8), loc1, loc2, lRealName, MaxShlAO, nBasI, nBasJ, nBasX(8), nDiff, nocc, nOrbA, nSkal, nSSDM, nSymX
+                     KEEP(8), loc1, loc2, lRealName, MaxShlAO, nBasA, nBasI, nBasJ, nBasX(8), nDiff, nocc, nSkal, nSSDM, nSymX
 logical(kind=iwp) :: DoCholesky, DoRys, is_error, Square
 character(len=4096) :: RealName
 integer(kind=iwp), allocatable :: iOffAO(:)
@@ -216,18 +216,18 @@ end if
 !call DGEMM_('T','N',nSsh(iSym),nOcc,nBasT,One,CMOPT2(1+nBasT*nOcc),nBasT,vLag,nBasT,One,OLAG(nOCC+1),nOrb(iSymA))
 !write(u6,*) 'olag before vvvo'
 !call sqprt(olag,nbast)
-nOrbA = nFro(iSymA)+nIsh(iSymA)+nAsh(iSymA)+nSsh(iSymA)
-if (DoCholesky) nOcc = nOrbA-nFro(iSymA)
+nBasA = nBas(iSymA)
+if (DoCholesky) nOcc = nIsh(iSymA)+nAsh(iSymA)+nSsh(iSymA)
 !write(u6,*) 'vLag'
 !call sqprt(vLag,nbast)
-call DGEMM_('T','N',nOrbA,nOcc,nBasT,One,CMOPT2,nBasT,vLag,nBasT,One,OLAG(nOrbA*nFro(iSymA)+1),nOrbA)
+call DGEMM_('T','N',nBasA,nOcc,nBasT,One,CMOPT2,nBasT,vLag,nBasT,One,OLAG(nBasA*nFro(iSymA)+1),nBasA)
 !write(u6,*) 'olag after vvvo'
 !call sqprt(olag,nbast)
 
 #ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then
   if (DoCholesky) call GADGOP(OLag,nOLag,'+')
-  if (nFroT == 0) then
+  if ((nFroT == 0) .and. (nDelT == 0)) then
     call GADGOP(FPT2AO,nBasT**2,'+')
     call GADGOP(FPT2CAO,nBasT**2,'+')
   end if

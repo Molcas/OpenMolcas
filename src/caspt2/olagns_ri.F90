@@ -88,9 +88,9 @@ use Definitions, only: RtoB
 #endif
 use caspt2_global, only: do_csf, iPrGlb, iStpGrd
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, NIGEJES, NIGTJ, &
-                         NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
-                         NTUES, NTUV, NTUVES
+use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBAS, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, NIGEJES, &
+                         NIGTJ, NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, &
+                         NTU, NTUES, NTUV, NTUVES
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGEJ, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
 use BLAS_wrappers, only: dgemm_
@@ -107,9 +107,10 @@ integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB
                      ICLSTA, IJABS, IJEND, IJGEL, IJGTL, iJtot, ILABS, ILEND, ILMAX, IO, IO1, IO2, IOFFCV, ipT, ipTanti, ipTM, &
                      ipTP, ISAB, ISI, ISIJ, iStpGrd_sav, ISYA, ISYAC, ISYC, ISYII, ISYJ, ISYJL, ISYL, iSym, ISYT, ISYU, ISYV, &
                      ISYX, ITABS, iTtot, IUABS, iUtot, IVABS, IVMAX, iVtot, IW, IW1, IW2, IXABS, IXMAX, iXtot, JBEND, JBGRP, &
-                     JBSTA, JGEL, JGTL, JOFFCV, JSYM, KAJ, KCL, MXBGRP, MXPIQK, NADDBUF, NAS, NAS1, NASM, NASP, NASZ, NBGRP, nBra, &
-                     NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, NLSZ, nOrbA, &
-                     nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, NWHP
+                     JBSTA, JGEL, JGTL, JOFFCV, JSYM, KAJ, KCL, MXBGRP, MXPIQK, NADDBUF, NAS, NAS1, NASM, NASP, NASZ, nBasA, &
+                     NBGRP, nBra, NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, &
+                     NLSZ, nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, &
+                     NWHP
 real(kind=wp) :: SCL, SCL1, SCLNEL
 logical(kind=iwp) :: HChunkPass, HChunks
 integer(kind=iwp), allocatable :: BGRP(:,:)
@@ -465,7 +466,7 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   real(kind=wp), intent(out) :: TJVX(NT,NJ,NV,NX)
   real(kind=wp), intent(in) :: Cho_Bra(NT,NJ,NCHO), Cho_Ket(NV,NX,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NT,NJ,NCHO), Cho_KetD(NV,NX,NCHO)
-  integer(kind=iwp) :: IJ, IT, IV, IX, nOrbT_
+  integer(kind=iwp) :: IJ, IT, IV, IX
 
   ISYJ = ISYI
   ISYX = ISYK
@@ -495,7 +496,6 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   TJVX(:,:,:,:) = Zero
 
-  nOrbT_ = nFro(iSyT)+nIsh(iSyT)+nAsh(iSyT)+nSsh(iSyT)
   do IT=1,NT
     ITABS = IT+NAES(ISYT)
     iTtot = iT+nFro(iSyT)+nIsh(iSyT)
@@ -511,8 +511,8 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
           IW2 = IJ
           IW = IW1+NAS*(IW2-1)
 
-          DPT2C(iTtot+nOrbT_*(iJtot-1)) = DPT2C(iTtot+nOrbT_*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
-          if (do_csf) DPT2Canti(iTtot+nOrbT_*(iJtot-1)) = DPT2Canti(iTtot+nOrbT_*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+          DPT2C(iTtot+nBas(iSyT)*(iJtot-1)) = DPT2C(iTtot+nBas(iSyT)*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
+          if (do_csf) DPT2Canti(iTtot+nBas(iSyT)*(iJtot-1)) = DPT2Canti(iTtot+nBas(iSyT)*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
         end if
         do IX=1,NX
           IXABS = IX+NAES(ISYX)
@@ -697,7 +697,7 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   AUVX(:,:,:,:) = Zero
 
-  nOrbA = nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)+nSsh(iSyA)
+  nBasA = nBas(iSyA)
   do IA=1,NA
     iAtot = iA+nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)
     do IU=1,NU
@@ -714,8 +714,8 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
           ValCF = GA_Arrays(ipT)%A(IW)*Two
           if (IBGRP == 1) then
-            DPT2C(iAtot+nOrbA*(iUtot-1)) = DPT2C(iAtot+nOrbA*(iUtot-1))+ValCF
-            if (do_csf) DPT2Canti(iAtot+nOrbA*(iUtot-1)) = DPT2Canti(iAtot+nOrbA*(iUtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+            DPT2C(iAtot+nBasA*(iUtot-1)) = DPT2C(iAtot+nBasA*(iUtot-1))+ValCF
+            if (do_csf) DPT2Canti(iAtot+nBasA*(iUtot-1)) = DPT2Canti(iAtot+nBasA*(iUtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
           end if
           ValCF = ValCF*SCLNEL
         end if
@@ -798,7 +798,7 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
       IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
       AJVX(:,:,1:NASZ*NJSZ) = Zero
 
-      nOrbA = nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)+nSsh(iSyA)
+      nBasA = nBas(iSyA)
       IAJ = 0
       do IJ=IJSTA,IJEND
         iJtot = iJ+nFro(iSyJ)
@@ -816,8 +816,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
               IW = IW1+NAS*(IW2-1)
 
               if ((iVtot == iXtot) .and. (IBGRP == 1)) then
-                DPT2C(iAtot+nOrbA*(iJtot-1)) = DPT2C(iAtot+nOrbA*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
-                if (do_csf) DPT2Canti(iAtot+nOrbA*(iJtot-1)) = DPT2Canti(iAtot+nOrbA*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
+                DPT2C(iAtot+nBasA*(iJtot-1)) = DPT2C(iAtot+nBasA*(iJtot-1))+Two*GA_Arrays(ipT)%A(IW)
+                if (do_csf) DPT2Canti(iAtot+nBasA*(iJtot-1)) = DPT2Canti(iAtot+nBasA*(iJtot-1))+Two*GA_Arrays(ipTanti)%A(IW)
               end if
               AJVX(IV,IX,IAJ) = GA_Arrays(ipT)%A(IW)
             end do

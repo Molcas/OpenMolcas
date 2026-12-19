@@ -20,8 +20,8 @@ use caspt2_global, only: CLag, CLagFull, do_lindep, do_nac, DPT2_AO_tot, DPT2_to
                          DRDMFro, FIFA_all, FIFASA_all, FIMO_all, idBoriMat, idSCMat, idSDMat, if_FroSCF, if_SSDM, iPrGlb, &
                          iStpGrd, LuAPT2, LuCMOPT2, LuGAMMA, LUGRAD, LUONEM, LuPT2, LUSTD, nCLag, nOLag, nWLag, OLag, OLagFull, &
                          OMGDER, RDMSCF, SLag, TraFro, Weight, WLag
-use caspt2_module, only: IAD1M, IfChol, IFDW, IFRMS, IFXMS, MAXIT, NASHT, NASUP, NBAS, NBAST, NBSQT, NBTRI, NCONF, NFRO, NFROT, &
-                         NISH, NSTATE, NSYM, ZETA
+use caspt2_module, only: IAD1M, IfChol, IFDW, IFRMS, IFXMS, MAXIT, NASHT, NASUP, NBAS, NBAST, NBSQT, NBTRI, NCONF, NDELT, NFRO, &
+                         NFROT, NISH, NSTATE, NSYM, ZETA
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -144,10 +144,10 @@ if (if_SSDM) then
   call mma_deallocate(CI)
   call mma_deallocate(SGM)
   call mma_deallocate(WRK)
-  ! The frozen orbitals are determined at the RASSCF level.
-  ! If the reference orbitals and the orbital energies are available, the frozen orbitals are treated with them (if_FroSCF).
+  ! The frozen and deleted orbitals are determined at the RASSCF level.
+  ! If the reference orbitals and the orbital energies are available, they are treated with them (if_FroSCF).
   ! Without Cholesky, it is difficult
-  if ((nFroT /= 0) .and. IfChol) then
+  if (((nFroT /= 0) .or. (nDelT /= 0)) .and. IfChol) then
     call Qpg_dArray('RASSCF orbitals',Found,nData)
     if_FroSCF = Found .and. (nData == NBSQT)
     call Qpg_dArray('RASSCF OrbE',Found,nData)
@@ -160,13 +160,19 @@ if (if_SSDM) then
       call DDAFILE(LUONEM,2,WRK,NBSQT,iDisk)
       call Get_dArray('RASSCF orbitals',CMOSCF,NBSQT)
       call Get_dArray('RASSCF OrbE',EpsSCF,nBasT)
-      ! Only the frozen and inactive orbitals matter
+      ! Only the frozen, inactive, secondary, and deleted orbitals matter
       iSQ = 0
       iEps = 0
       do iSym=1,nSym
         nOcc = nFro(iSym)+nIsh(iSym)
         if (any(abs(CMOSCF(iSQ+1:iSQ+nBas(iSym)*nOcc)-WRK(iSQ+1:iSQ+nBas(iSym)*nOcc)) > 1.0e-10_wp)) if_FroSCF = .false.
         if (any(EpsSCF(iEps+1:iEps+nOcc) == Zero)) if_FroSCF = .false.
+        if (nDelT /= 0) then
+          nOcc = nOcc+nAsh(iSym)
+          if (any(abs(CMOSCF(iSQ+nBas(iSym)*nOcc+1:iSQ+nBas(iSym)**2)-WRK(iSQ+nBas(iSym)*nOcc+1:iSQ+nBas(iSym)**2)) > 1.0e-10_wp)) &
+            if_FroSCF = .false.
+          if (any(EpsSCF(iEps+nOcc+1:iEps+nBas(iSym)) == Zero)) if_FroSCF = .false.
+        end if
         iSQ = iSQ+nBas(iSym)**2
         iEps = iEps+nBas(iSym)
       end do
@@ -174,16 +180,21 @@ if (if_SSDM) then
       call mma_deallocate(CMOSCF)
       call mma_deallocate(EpsSCF)
     end if
-    ! Otherwise, the Fock matrix of CASPT2 is used. The loss of the accuracy is small (~1.0e-6).
-    ! Derivative of the frozen part with respect to the active density of SCF, accumulated in DENS and used in GrdCls
+    ! Otherwise, the Fock matrix of CASPT2 is used. The loss of the accuracy is small (~1.0e-6) for the frozen orbitals.
+    ! Derivative of the frozen and deleted parts with respect to the active density of SCF, accumulated in DENS and used in GrdCls
     if (if_FroSCF) then
       call mma_allocate(DRDMFro,nAshT,nAshT,Label='DRDMFro')
       DRDMFro(:,:) = Zero
     end if
     if ((.not. if_FroSCF) .and. (iPrGlb >= TERSE)) &
-      call WarningMessage(1,'The frozen orbitals are treated with the Fock matrix of the state, because the SCF orbital '// &
-                          'energies are not available for the reference orbitals.')
+      call WarningMessage(1,'The frozen and deleted orbitals are treated with the Fock matrix of the state, because the SCF '// &
+                          'orbital energies are not available for the reference orbitals.')
   end if
+end if
+
+if ((nDelT /= 0) .and. (.not. IfChol)) then
+  call WarningMessage(2,'Gradients with deleted orbitals require RI/CD.')
+  call Quit_OnUserError()
 end if
 
 if (IFDW .and. (zeta >= Zero)) then

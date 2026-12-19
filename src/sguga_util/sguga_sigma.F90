@@ -33,8 +33,8 @@ private
 ! pages in every call for large CI spaces); freed by SG_Sigma_Free
 real(kind=wp), allocatable, target :: Wrk_S1(:), Wrk_S2(:)
 
-public :: SG_Check_HPsi_Op, sg_ci_full, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, sg_hdiag_ref, &
-          SG_Occ_Diag, SG_Sigma_Free, SG_Work_Need
+public :: SG_Check_HPsi_Op, sg_ci_full, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
+          sg_hdiag_ref, SG_Occ_Diag, SG_Sigma_Free, SG_Work_Need
 
 contains
 
@@ -722,6 +722,32 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   end subroutine Block_Direct
 
 end subroutine sg_h_psi
+
+!> H|Psi> projected on a target CSF space T, for a vector Psi of T embedded in
+!> a graph that holds every single excitation E_pq|Psi> (the relaxed space of
+!> a GAS state): then the products S_kl S_ij|Psi> of sg_h_psi have all their
+!> intermediate states in the graph, and the components of the result in T are
+!> exact (those outside T are not, and the caller discards them). TU and TUVX
+!> are over the active orbitals in symmetry-blocked order, as for
+!> sg_h_psi_ras; they are mapped to the levels here.
+subroutine sg_h_psi_rel(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri)
+
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nCSFs, PsiSym, nTUVX_Tri, nTU_Tri
+  real(kind=wp), intent(in) :: Psi(nCSFs), TUVX_Tri(nTUVX_Tri), TU_Tri(nTU_Tri)
+  real(kind=wp), intent(out) :: Sigma(nCSFs)
+  real(kind=wp), allocatable :: TU_L(:), TUVX_L(:)
+
+  call mma_allocate(TU_L,nTU_Tri,Label='Rel_TU_L')
+  call mma_allocate(TUVX_L,nTUVX_Tri,Label='Rel_TUVX_L')
+  call SG_Level_Ints(SGS,TU_Tri,nTU_Tri,TUVX_Tri,nTUVX_Tri,TU_L,TUVX_L)
+  call sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_L,nTUVX_Tri,TU_L,nTU_Tri)
+  call mma_deallocate(TUVX_L)
+  call mma_deallocate(TU_L)
+
+end subroutine sg_h_psi_rel
 
 !> H|Psi> in a restricted (RAS) CSF space without intermediate states outside
 !> that space (J. Olsen, B. O. Roos, P. Jorgensen, H. J. Aa. Jensen,
