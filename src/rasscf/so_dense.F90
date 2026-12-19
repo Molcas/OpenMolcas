@@ -38,6 +38,9 @@ use SO_Integrals, only: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, S
 use Index_Functions, only: iTri, nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par, nProcs
+#endif
 use BLAS_wrappers, only: dgemm_, dgemv_
 use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_Build_JK, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, &
                         Fock_OK, Fock_Opt, JK2_Pairs_All
@@ -506,6 +509,9 @@ end subroutine SO_HessVec_Fock
 !> conventional: FTwo_Drv (FOCKTWO on the two-electron integral file, as FA_Refresh and CASPT2's frozen Fock).
 !> FTwo_Drv gets D_I as the folded triangle (DI%A0: off-diagonal elements doubled, diagonal as is) and as square
 !> matrices (DSq), and adds the two-electron part to what F(1) holds (zero here).
+!> Parallel runs: Fock_Build does not sum F over the processes (each holds its share of the Cholesky vectors):
+!> GADgop of the two-electron part, as FA_Refresh. FTwo_Drv returns the full F on every process (replicated work
+!> on the integral file, as RASSCF's own conventional Fock matrices): no sum.
 subroutine SO_FI_AO(CMO,FIAO)
   real(kind=wp), intent(in) :: CMO(nTot2)
   real(kind=wp), intent(out) :: FIAO(nTot1)
@@ -548,6 +554,9 @@ subroutine SO_FI_AO(CMO,FIAO)
     call Fock_Build_JK(rc,F,nBas,DI,XI,nc,-Half, &
                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=Dmpk_NoScreen,dFmat=abs(CBLBM),LKExactBound=.false.))
     if (rc /= Fock_OK) call SysAbendMsg('SO_FI_AO','Fock_Build failed','')
+#   ifdef _MOLCAS_MPP_
+    if ((nProcs > 1) .and. Is_Real_Par()) call GADgop(F(1)%A0,nTot1,'+')
+#   endif
   else if (sum(nc) > 0) then
     ! FTwo_Drv: D_I folded (DI, off-diagonal doubled) and square (DSq); F accumulated
     call mma_allocate(DSq,nTot2,Label='SO_DSq')

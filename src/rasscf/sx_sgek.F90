@@ -48,7 +48,20 @@
 !> and the label SXSGEK_PASS in the verification data): what the second-order
 !> energy model does not cover (SO_Supported: RAS/GAS, reaction field, ESPF,
 !> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), too little
-!> memory, no active orbitals, ATOM/LINEar, SUPSym, more than one process.
+!> memory, no active orbitals, ATOM/LINEar, SUPSym.
+!>
+!> Parallel runs: every process evaluates every micro point (SO_FI_AO and
+!> SO_Orbitals contain the collective operations), and every decision is taken
+!> from data of process 0 (Rank0_Bcast), so that all processes take the same
+!> points and call the collectives in the same order. Per macro iteration:
+!>   SX_SGEK_Covered: Bcast(Covered);
+!>   point 1: SO_FI_AO [Cholesky/RI: Fock_Build_JK + GADgop of its F], SO_Orbitals
+!>            [its own reductions], Bcast(Hd), Bcast(E_1), Bcast(g_1), Bcast(Cap);
+!>   each micro step: GEK branch: Bcast(Fit_Failed) (soft failure: all leave
+!>            the loop here); then Bcast(dq) (GEK or BFGS step); the point:
+!>            SO_FI_AO, SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
+!>   end: Bcast(X) (kappa*); iBest, ELower and SX_SGEK_Defer then follow from
+!>        identical data on every process.
 
 module SX_SGEK
 
@@ -59,7 +72,7 @@ use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
 use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
-use Para_Info, only: nProcs
+use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
 use BLAS_wrappers, only: dgemm_
@@ -125,8 +138,6 @@ function SX_SGEK_Covered() result(Covered)
       Why = 'ATOM/LINEar'
     else if (ISUPSM /= 0) then
       Why = 'SUPSym'
-    else if (nProcs > 1) then
-      Why = 'more than one process'
     else
       ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
       ! (rotation map, kappa, gradient and series work matrices, the point and
@@ -137,6 +148,9 @@ function SX_SGEK_Covered() result(Covered)
     end if
   end if
   Covered = (Why == '')
+  ! the decision of process 0 holds on every process
+  call Rank0_Bcast(Covered)
+  if ((.not. Covered) .and. (Why == '')) Why = 'decided by process 0'
   if (Covered) return
   if (nPass == 0) write(u6,'(6X,3A)') 'S-GEK orbital step not used (',trim(Why),'): super-CI steps'
   nPass = nPass+1
@@ -234,6 +248,11 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   do i=1,nPar
     Gp(i,1) = Gm(Pp(i),Pq(i))
   end do
+  ! parallel runs: the data of process 0 decide (module header)
+  call Rank0_Bcast(Hd)
+  call Rank0_Bcast(Ep(1))
+  call Rank0_Bcast(Gp(:,1))
+  call Rank0_Bcast(Cap)
   g1 = sqrt(sum(Gp(:,1)**2))
   E1 = Ep(1)
   iBest = 1
@@ -249,6 +268,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
       Fit_Failed = .false.
       call GEK_Step(nPar,nPt,Qp,Gp,Ep,Hd,dq)
       Fit_NoAbort = .false.
+      call Rank0_Bcast(Fit_Failed)
       if (Fit_Failed) then
         Fit_Failed = .false.
         nSoft = nSoft+1
@@ -262,9 +282,12 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
       gn = maxval(abs(dq))
       if (gn > Cap) dq(:) = dq(:)*(Cap/gn)
     end if
+    call Rank0_Bcast(dq)
     nPt = nPt+1
     Qp(:,nPt) = Qp(:,nPt-1)+dq(:)
     call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Km,Cx,FIx,Gm,Ep(nPt),Gp(:,nPt))
+    call Rank0_Bcast(Ep(nPt))
+    call Rank0_Bcast(Gp(:,nPt))
     gn = sqrt(sum(Gp(:,nPt)**2))
     if (Ep(nPt) < Ep(iBest)) iBest = nPt
     if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,2I3,A,ES14.6,A,2ES11.3)') 'S-GEK micro: iteration, point',ITER,nPt,'  E-E1', &
@@ -292,6 +315,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   do i=1,nPar
     X(KMap(i)) = Qp(i,iBest)
   end do
+  call Rank0_Bcast(X)
   call mma_deallocate(Cx)
   call mma_deallocate(FIx)
   call mma_deallocate(Gm)

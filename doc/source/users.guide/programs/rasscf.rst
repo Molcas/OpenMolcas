@@ -2835,8 +2835,7 @@ orbital optimization.
   optimizers do not cover (see :kword:`OPTImizer`: RAS or GAS spaces, reaction
   field, ESPF, CAS-DFT, embedding, CASVB, CI solvers other than the CI of
   RASSCF), without active orbitals, with :kword:`SUPSym`, :kword:`ATOM` or
-  :kword:`LINEar`, in parallel runs, and when its arrays do not fit into the
-  available memory.
+  :kword:`LINEar`, and when its arrays do not fit into the available memory.
   Ignored, with a warning, with a second-order optimizer.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SXSOLVER" APPEAR="Orbital step solver" KIND="CHOICE" LIST="SX,SGEK" LEVEL="ADVANCED">
