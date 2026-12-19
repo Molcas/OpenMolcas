@@ -2822,7 +2822,10 @@ orbital optimization.
   occupation 2 against inactive ones, or 0 against secondary ones) are not
   optimized. With conventional integrals each micro iteration reads the
   two-electron integrals twice (inactive Fock matrix and transformation) and costs
-  more than with Cholesky or RI integrals. Convergence is not declared in a
+  more than with Cholesky or RI integrals. ``SGEK`` usually needs fewer macro
+  iterations than ``SX``, but on most systems it takes longer in total, because each
+  macro iteration costs more; it can pay off for large active spaces where the
+  two-step optimizer needs many macro iterations. Convergence is not declared in a
   macro iteration whose S-GEK step lowers the energy at fixed CI coefficients by
   more than the energy threshold (:kword:`THRS`) and more than the numerical
   precision of the energy, with a line in the output:
