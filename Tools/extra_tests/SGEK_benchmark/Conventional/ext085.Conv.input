@@ -1,0 +1,32 @@
+* S-GEK benchmark external case ext085 (conventional integrals: NoCD): thiophene three lowest singlets (C1); 6-31G*; CAS(6,5), SA-3; C1; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C1); geometry: approx. experimental r_e ring
+* why: SA-3 without symmetry
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  9
+  thiophene three lowest singlets (C1)
+  S      0.000000     0.000000     1.457444
+  C      0.000000     1.235025     0.268953
+  C      0.000000     0.712958    -0.997675
+  C      0.000000    -0.712958    -0.997675
+  C      0.000000    -1.235025     0.268953
+  H      0.000000     2.290051     0.490321
+  H      0.000000    -2.290051     0.490321
+  H      0.000000     1.314314    -1.895969
+  H      0.000000    -1.314314    -1.895969
+  Basis = 6-31G*
+  Group = NoSym
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 22
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 19
+  Ras2 = 5
+  CIRoot = 3 3 1
+  Alter = 2; 1 19 20; 1 24 25

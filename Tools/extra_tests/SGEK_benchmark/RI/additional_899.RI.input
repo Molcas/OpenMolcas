@@ -1,0 +1,54 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/899.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Ethene (C2H4)
+* Basis: 3-21G
+* Symmetry: Full
+* Features tested: Natural transition orbital of different symmetries
+* Responsible person: Jie J. Bao, 2020
+* Comments:
+*-------------------------------------------------------------------------------
+&GATEWAY
+  RICD
+Coord
+ 6
+ Angstrom
+ C   0.000000    0.660645    0.000000
+ H   0.918431    1.232652    0.000000
+ H  -0.918383    1.232708    0.000000
+ C   0.000000   -0.660645    0.000000
+ H  -0.918431   -1.232652    0.000000
+ H   0.918383   -1.232708    0.000000
+Basis=3-21G
+Group=Full
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+ LumOrb
+ Symmetry=1
+ Spin=1
+ INACTIVE=2 0 1 0 0 0 0 0
+ RAS2=2 2 2 1 1 0 1 0
+ NActele=10 0 0
+ CIRoot=1 1 1
+
+>> COPY $Project.JobIph JOB001
+
+&RASSCF
+ LumOrb
+ Symmetry=3
+ Spin=1
+ INACTIVE=2 0 1 0 0 0 0 0
+ RAS2=2 2 2 1 1 0 1 0
+ NActele=10 0 0
+ CIRoot=1 1 1
+
+>> COPY $Project.JobIph JOB002
+
+&RASSI
+NTOC
+Nr of JobIphs=2 1 1
+1;1
+

@@ -1,0 +1,32 @@
+* S-GEK benchmark external case ext065 (RI integrals: RICD): m-benzyne X1A1; cc-pVDZ; CAS(2,2); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: idealized (standard bond lengths/angles) (ring 1.40)
+* why: sigma biradical (2,2)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  10
+  m-benzyne X1A1
+  C      0.000000     0.000000     1.400000
+  C      0.000000     1.212436     0.700000
+  C      0.000000     1.212436    -0.700000
+  C      0.000000     0.000000    -1.400000
+  C      0.000000    -1.212436    -0.700000
+  C      0.000000    -1.212436     0.700000
+  H      0.000000     0.000000     2.480000
+  H      0.000000     2.147743    -1.240000
+  H      0.000000     0.000000    -2.480000
+  H      0.000000    -2.147743    -1.240000
+  Basis = cc-pVDZ
+  Group = X Y
+  RICD
+&SEWARD
+&SCF
+  Occupied = 11 2 6 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 10 2 6 1
+  Ras2 = 1 0 1 0
+  CIRoot = 1 1 1

@@ -1,0 +1,65 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/803.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: CH2=NH2+
+* Basis: 3-21G
+* Symmetry: C1
+* Features tested: Tully Surface Hop
+* Responsible person: Alessio Valentini
+* Comments: This trajectory should HOP at step 17 from S1 to S0
+*-------------------------------------------------------------------------------
+
+&Gateway
+  RICD
+ coord
+ 6
+
+ C         -4.53613        0.69499        0.00345
+ N         -3.17049        0.55472        0.10884
+ H         -5.31119        0.21606        0.67233
+ H         -5.06136        1.23079       -0.78413
+ H         -2.66459       -0.14355        0.45280
+ H         -2.84137        1.49862       -0.20683
+
+ basis=3-21G
+ group=NoSym
+
+>> EXPORT MOLCAS_MAXITER=20
+>> DOWHILE
+&Seward
+
+&Rasscf
+SYMMETRY
+ 1
+SPIN
+ 1
+NACTEL
+ 4 0 0
+FROZEN
+ 0
+INACTIVE
+ 6
+RAS2
+ 4
+CIROOT
+ 3 3
+ 1 2 3
+ 1 1 1
+MDRLXROOT
+ 2
+
+&surfacehop
+ TULLY
+ DECOHERENCE = 0.1
+ PSUB
+ SUBSTEPS = 10
+ FRAND = 0.01
+ NORASSI 
+
+&Alaska
+&Dynamix
+ VELVER
+ DT = 20.65
+ VELO = 0
+>>> End Do
+*&MCLR
+

@@ -1,0 +1,69 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/379.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Stilbene
+* Basis: STO-3G minimal basis
+* Symmetry: C2h
+* Features tested: Cholesky SEWARD, SCF, RASSCF, CASPT2
+* Responsible person: P. Å. Malmqvist 070529
+* Comments: Test of CASPT2 with Cholesky
+* Cholesky+SCF gives slightly too large differences in multipoles
+* for the verification checks to be satisfied, when run in parallel:
+*-------------------------------------------------------------------------------
+>export MOLCAS_MOLDEN=ON
+>export MOLCAS_THR=2
+ &SEWARD  &END
+  NoCD
+Title
+ Stilbene
+Symmetry
+ YZ X
+*------------------------------------------------------
+*------------------------------------------------------
+Basis set
+C.3-21g....
+C1     0.00   0.58  -2.59   Angstrom
+C2     0.00   0.58  -3.93   Angstrom
+C3     0.00  -0.58  -4.60   Angstrom
+C4     0.00  -1.74  -3.93   Angstrom
+C5     0.00  -1.74  -2.59   Angstrom
+C6     0.00  -0.58  -1.92   Angstrom
+C7     0.00  -0.58  -0.33   Angstrom
+End of basis
+*------------------------------------------------------
+Basis set
+H.3-21g....
+H1     0.00000        1.53398       -2.03933   Angstrom
+H2     0.00000        1.53398       -4.48067   Angstrom
+H3     0.00000       -0.58000       -5.70150   Angstrom
+H4     0.00000       -2.69398       -4.48067   Angstrom
+H5     0.00000       -2.69398       -2.03933   Angstrom
+H6     0.00000       -1.53218        0.22376   Angstrom
+End of basis
+*------------------------------------------------------
+End of input
+
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+nActEl
+ 2 0 0
+Inactive
+  21 20  3  3
+Ras2
+   0  0  1  1
+Levshft
+ 0.2
+Thrs
+ 1.0D-6 6.0D-6 2.0D-6
+ITERation
+200 50
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+PRHS
+ Direct
+MAXITER
+ 25
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+

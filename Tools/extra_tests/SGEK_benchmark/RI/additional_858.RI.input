@@ -1,0 +1,197 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/858.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: s-trans acrolein, slightly distorted (C1)
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: CASPT2 analytic gradients with the Schur-complement solver
+*                  (SCHUr) and case H (BJAI) kept in memory only (keyword
+*                  HDIRect) with two in-core copies of case H: HDMAx 4 admits
+*                  two copies of case H (1.85 MB each) but not three. SS-,
+*                  MS-, RMS- and XDW-CASPT2 gradients (the multi-state ones
+*                  scale the case-H right-hand side of the lambda equation);
+*                  each must equal that of SCHUr with case H on disk
+*                  (computed first).
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: the multi-state gradients use three roots of the same
+*           symmetry, so that the effective Hamiltonian has off-diagonal
+*           elements. RI integrals (RICD)
+*           with CDThreshold 1.0d-8, IPEA = 0 and an imaginary shift (so
+*           that the case-H right-hand side of the lambda equation is not
+*           zero) are set explicitly. A multi-state gradient keeps its data
+*           (PT2GRD) for later calls, so it is removed before each
+*           calculation.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  8
+  s-trans acrolein, slightly distorted to C1
+  C   -1.808   -0.264    0.000
+  C   -0.585    0.257    0.010
+  C    0.613   -0.578   -0.010
+  O    1.747   -0.149    0.020
+  H   -2.708    0.338   -0.010
+  H   -1.919   -1.342    0.000
+  H   -0.444    1.334    0.020
+  H    0.430   -1.669   -0.030
+  Basis = cc-pVDZ
+  Group = NoSymm
+
+&SEWARD
+
+&SCF
+
+* Single-state reference for the SS-CASPT2 gradients
+&RASSCF
+  Inactive = 12
+  Ras2 = 6
+  Nactel = 6 0 0
+* Tight thresholds: RASSCF must reproduce on 2 processes (do not loosen)
+  Thrs = 1.0e-10 1.0e-6 1.0e-6
+
+> RM -FORCE PT2GRD
+
+* SS-CASPT2, reference: case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* SS-CASPT2, case H in memory only, two copies
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+  HDIRect
+  HDMAx = 4
+
+&ALASKA
+
+
+* Three-state reference for the multi-state gradients
+&RASSCF
+  Inactive = 12
+  Ras2 = 6
+  Nactel = 6 0 0
+* Tight thresholds: RASSCF must reproduce on 2 processes (do not loosen)
+  Thrs = 1.0e-10 1.0e-6 1.0e-6
+  CIRoot = 3 3 1
+
+> RM -FORCE PT2GRD
+
+* MS-CASPT2, reference: case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Multistate = 3 1 2 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* MS-CASPT2, case H in memory only, two copies
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Multistate = 3 1 2 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+  HDIRect
+  HDMAx = 4
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* RMS-CASPT2, reference: case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  RMultistate = 3 1 2 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* RMS-CASPT2, case H in memory only, two copies
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  RMultistate = 3 1 2 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+  HDIRect
+  HDMAx = 4
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* XDW-CASPT2, reference: case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  XMultistate = 3 1 2 3
+  DWMS = 1.0
+  DWType = 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+
+&ALASKA
+
+> RM -FORCE PT2GRD
+
+* XDW-CASPT2, case H in memory only, two copies
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  XMultistate = 3 1 2 3
+  DWMS = 1.0
+  DWType = 3
+  RlxRoot = 2
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+  HDIRect
+  HDMAx = 4
+
+&ALASKA

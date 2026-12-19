@@ -1,0 +1,137 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/169.input; checkfile removed
+ &SEWARD  &END
+  NoCD
+FPCO
+FPPR
+Title
+ HF molecule
+Symmetry
+X Y
+Basis set
+F.ANO-L...4s3p2d.
+F      0.00000   0.00000   1.73300
+End of basis
+Basis set
+H.ANO-L...3s2p.
+H      0.00000   0.00000   0.00000
+End of basis
+RelInts
+End of input
+
+ &SCF &END
+Title
+ HF molecule
+Occupied
+ 3 1 1 0
+End of input
+
+ &RASSCF &END
+Title
+ HF molecule
+Symmetry
+ 1
+Spin
+ 1
+nActEl
+ 6 0 0
+CIroot
+1 1
+1
+Inactive
+ 2 0 0 0
+Ras2
+ 2 2 2 0
+LumOrb
+Thrs
+1.0E-10 1.0E-7 1.0E-7
+Iter
+50,25
+End of input
+
+ &CASPT2 &END
+Title
+ Hydrogen fluoride
+MaxIterations
+20
+IPEA
+0.0
+PROPerties
+End of input
+
+>>> COPY $Project.ScfOrb INPORB
+ &MOTRA &END
+Title
+ HF molecule
+LumOrb
+Frozen
+ 1 0 0 0
+End of input
+
+ &GUGA &END
+Title
+ HF molecule
+Electrons
+    8
+Spin
+    1
+Inactive
+    2    1    1    0
+Active
+    0    0    0    0
+CiAll
+    1
+End of Input
+
+ &MRCI &END
+Title
+ HF molecule
+SDCI
+End of input
+
+ &CPF &END
+Title
+ HF molecule
+Mcpf
+End of input
+
+ &RASSCF &END
+Title
+ HF molecule
+Symmetry
+ 1
+Spin
+ 1
+nActEl
+ 0 0 0
+CIroot
+1 1
+1
+Inactive
+ 3 1 1 0
+LumOrb
+OutOrbitals
+ Canonical
+Thrs
+1.0E-10 1.0E-7 1.0E-7
+Iter
+50,25
+End of input
+
+ &MOTRA &END
+Title
+ HF molecule
+LumOrb
+Frozen
+ 1 0 0 0
+End of input
+
+>>> COPY $Project.RasOrb INPORB
+ &CCSDT &END
+Title
+ Hydrogen fluoride
+CCT
+Triply
+2
+End of input
+
+

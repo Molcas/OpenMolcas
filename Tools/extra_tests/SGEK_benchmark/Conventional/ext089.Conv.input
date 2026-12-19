@@ -1,0 +1,25 @@
+* S-GEK benchmark external case ext089 (conventional integrals: NoCD): N2+ X2Sg+; cc-pVDZ; CAS(9,8); D2h; designed Dec 2026, not from the test suite
+* charge 1, spin multiplicity 2, state symmetry 1 (D2h); geometry: approx. experimental r_e 1.116
+* why: doublet cation
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  2
+  N2+ X2Sg+
+  N      0.000000     0.000000     0.558000
+  N      0.000000     0.000000    -0.558000
+  Basis = cc-pVDZ
+  Group = X Y Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 3 1 1 0 2 0 0 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 2
+  Symmetry = 1
+  nActEl = 9 0 0
+  Inactive = 1 0 0 0 1 0 0 0
+  Ras2 = 2 1 1 0 2 1 1 0
+  CIRoot = 1 1 1
+  Alter = 1; 5 3 4

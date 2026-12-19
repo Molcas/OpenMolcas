@@ -1,0 +1,62 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/standard/033.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule:H2O
+* Basis: ANO-L
+* Symmetry: C2
+* Features tested: SEWARD, GUESSORB, RASSCF,MCLR(SA),ALASKA
+* Responsible person: P.-O. Widmark 041227
+* Comments: Test of gradients for state average RASSCF
+*-------------------------------------------------------------------------------
+ &SEWARD &END
+  NoCD
+Title
+water
+Symmetry
+x z
+Basis set
+H.ANO-L...3s2p.
+ H            1.43445       1.110842       0.00000
+End of basis
+Basis set
+O.ANO-L...4s3p2d.
+O            0.000000          0.00000           0.00000
+End of basis
+End of input
+*-------------------------------------------------------------------------------
+*&GUESSORB &END
+ &SCF &END
+End of input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+Lumorb
+Inactive
+ 1 0 0 0
+ras1
+ 0 0 0 0
+ras2
+ 3 2 1 0
+ras3
+ 0 0 0 0
+nactel
+8 0 0
+Spin
+   1
+Symmetry
+   1
+CiRoot
+ 2 2
+ 1 2
+ 1 1
+Thrs
+1.0e-8 1.0e-05 1.0e-05
+RlxRoot
+2
+End of input
+*-------------------------------------------------------------------------------
+ &ALASKA &END
+Show
+End of input
+*&MCLR
+*-------------------------------------------------------------------------------
+
+

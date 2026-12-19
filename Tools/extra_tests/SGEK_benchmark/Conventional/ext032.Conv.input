@@ -1,0 +1,25 @@
+* S-GEK benchmark external case ext032 (conventional integrals: NoCD): N2O X1S+; cc-pVDZ; CAS(8,6); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: approx. experimental r_e 1.128/1.184
+* why: pi space (8,6), heteronuclear
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  3
+  N2O X1S+
+  N      0.000000     0.000000    -1.128000
+  N      0.000000     0.000000     0.000000
+  O      0.000000     0.000000     1.184000
+  Basis = cc-pVDZ
+  Group = X Y
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 7 2 2 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 7 0 0 0
+  Ras2 = 0 3 3 0
+  CIRoot = 1 1 1

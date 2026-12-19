@@ -1,0 +1,45 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/965.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H3
+* Basis: cc-pVDZ (ABS aug-cc-pVDZ)
+* Symmetry: C1
+* Features tested: MS-CASPT2-F12 for doublets
+* Responsible person: Roland Lindh, Uppsala University, 2026
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+ coord
+ 3
+ H3 distorted
+ H  0.0  0.0  0.0
+ H  0.0  0.1  1.0
+ H  0.2  1.1  0.3
+ basis = cc-pVDZ
+ group = C1
+ F12
+ ABSB
+ aug-cc-pVDZ
+&SEWARD
+&RASSCF
+ Spin
+ 2
+ nActEl
+ 3 0 0
+ Inactive
+ 0
+ Ras2
+ 3
+ CIRoot
+ 2 2
+ 1 2
+ 1 0
+ Thrs
+ 1.0d-12 1.0d-7 1.0d-7
+&CASPT2
+ Frozen
+ 0
+ MULTistate
+ 2 1 2
+ IPEA
+ 0.0

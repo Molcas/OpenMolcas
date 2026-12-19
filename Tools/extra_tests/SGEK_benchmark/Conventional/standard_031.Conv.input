@@ -1,0 +1,190 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/standard/031.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: O4+
+* Basis: cc-pvdz
+* Symmetry: C2v
+* Features tested: SEWARD(extra charges), SCF, RASSCF, RASSI
+* Responsible person: P.-O. Widmark 041227
+* Comments: Test of SEWARD with extra charges and RASSCF, RASSI
+*-------------------------------------------------------------------------------
+ &SEWARD &END
+  NoCD
+Title
+O4+ calculation RASSCF Energy: -294.85402103
+*Compute one- and two-electron integrals without extra charges
+Symmetry
+y z
+Basis Set
+O.cc-pVDZ....
+O'             2.6692580609        1.1276401844        0.0000000000
+O"            -2.6692580609        1.1276401844        0.0000000000
+End of Basis
+End of Input
+*-------------------------------------------------------------------------------
+>>> COPY $Project.OneInt  OneRef
+>>> COPY $Project.RunFile RunRef
+ &SCF &END
+Occupation
+*-- E   x   y  xy   z  xz  yz xyz
+*-- 4   4   3   2   1   1   1   0
+*-- E   y   z  yz
+   8   4   2   2
+Iterations
+30 40
+End of Input
+*-------------------------------------------------------------------------------
+ &SEWARD &END
+  NoCD
+Title
+O4+ calculation RASSCF Energy: -294.85402103
+*One-electron integrals only with extra charge at (15.0,0.0,0.0)
+Symmetry
+y z
+OneOnly
+Basis Set
+O.cc-pVDZ....
+O'             2.6692580609        1.1276401844        0.0000000000
+O"            -2.6692580609        1.1276401844        0.0000000000
+End of Basis
+XField
+1
+ 15.000 0.0 0.0 4.0 0.0 0.0 0.0
+End of Input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+Thrs
+1.0D-9 2.0D-3 2.0D-3
+Iterations
+50 50
+LUMORB
+NactEl
+3 0 0
+InActive
+*-- E   y   z  yz
+   8   4   2   0
+Ras2
+*-- E   y   z  yz
+   0   2   0   2
+Symmetry
+2
+Spin
+4
+IphName
+JOB001_
+End of input
+*-------------------------------------------------------------------------------
+>>> COPY OneRef  ONEINT
+>>> COPY RunRef $Project.RunFile
+>>> COPY JOB001_ JOBOLD
+ &RASSCF &END
+Thrs
+1.0D-9 2.0D-3 2.0D-3
+JOBIPH
+IphName
+JOB001
+CIRestart
+NactEl
+3 0 0
+InActive
+*-- E   y   z  yz
+   8   4   2   0
+Ras2
+*-- E   y   z  yz
+   0   2   0   2
+Symmetry
+2
+Spin
+4
+Levsh
+0.5
+Iterations
+50 50
+End of input
+>>> RM JOBOLD
+>>> RM ONEINT
+>>> RM $Project.RunFile
+*-------------------------------------------------------------------------------
+>>> RM $Project.OneInt
+ &SEWARD &END
+  NoCD
+Title
+O4+ calculation RASSCF Energy: -294.85402103
+*One-electron integrals only with extra charge at (-15.0,0.0,0.0)
+Symmetry
+y z
+OneOnly
+Basis Set
+O.cc-pVDZ....
+O'             2.6692580609        1.1276401844        0.0000000000
+O"            -2.6692580609        1.1276401844        0.0000000000
+End of Basis
+XField
+1
+-15.000 0.0 0.0 4.0 0.0 0.0 0.0
+End of Input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+Thrs
+1.0D-9 2.0D-3 2.0D-3
+Iterations
+50 50
+FileOrb
+SCFORB
+NactEl
+3 0 0
+InActive
+*-- E   y   z  yz
+   8   4   2   0
+Ras2
+*-- E   y   z  yz
+   0   2   0   2
+Symmetry
+ 2
+Spin
+4
+IphName
+JOB002_
+End of input
+*-------------------------------------------------------------------------------
+>>> COPY OneRef  ONEINT
+>>> COPY RunRef $Project.RunFile
+>>> COPY JOB002_ JOBOLD
+ &RASSCF &END
+Thrs
+1.0D-9 2.0D-3 2.0D-3
+Iterations
+50 50
+JobIph
+IphName
+JOB002
+CIRestart
+NactEl
+3 0 0
+InActive
+*-- E   y   z  yz
+   8   4   2   0
+Ras2
+*-- E   y   z  yz
+   0   2   0   2
+Symmetry
+ 2
+Spin
+4
+Levsh
+0.5
+End of input
+>>> RM JOBOLD
+>>> RM ONEINT
+>>> RM $Project.RunFile
+*-------------------------------------------------------------------------------
+>>> COPY OneRef ONEINT
+>>> COPY RunRef RUNFILE
+ &RASSI &END
+Nrofjobiphs
+ 2 1 1
+  1
+  1
+End of input
+*-------------------------------------------------------------------------------
+
+

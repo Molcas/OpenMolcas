@@ -1,0 +1,58 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/870.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: acrolein, slightly distorted to C1
+* Basis: cc-pVTZ
+* Symmetry: none
+* Features tested: CASPT2 with SCHUr and HDIRect, case H in chunks (HDMAx), MS-CASPT2
+* Responsible person: Roland Lindh
+* Comment: MS-CASPT2 for two states, first with case H in memory as whole blocks, then with
+*          HDMAx 3, which splits case H into chunks of uneven width, kept in memory one batch at
+*          a time (serial: 8 chunks in 7 batches; 2 processes: 5 chunks in 4 batches, whose
+*          column boundaries differ from the distribution of the whole blocks). Both blocks are
+*          split over batches, and one batch holds chunks of both blocks. The energies of both
+*          runs must agree. The label CASPT2_HDIRECT records that case H stayed in memory and
+*          that no case-H block was read or written on disk. WTHReshold lowers the thresholds
+*          of the denominator report, so that it lists case-H entries from several chunks of
+*          one block.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  8
+  s-trans acrolein, slightly distorted to C1
+  C   -1.808   -0.264    0.000
+  C   -0.585    0.257    0.010
+  C    0.613   -0.578   -0.010
+  O    1.747   -0.149    0.020
+  H   -2.708    0.338   -0.010
+  H   -1.919   -1.342    0.000
+  H   -0.444    1.334    0.020
+  H    0.430   -1.669   -0.030
+  Basis = cc-pVTZ
+  Group = NoSym
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Inactive = 12
+  Ras2 = 6
+  Nactel = 6 0 0
+  CIRoot = 2 2 1
+
+* Case H in memory as whole blocks
+&CASPT2
+  Multistate = 2 1 2
+  Schur
+  HDIRect
+  WTHReshold = 0.3 0.008 0.0008
+
+* Case H in memory in chunks
+&CASPT2
+  Multistate = 2 1 2
+  Schur
+  HDIRect
+  HDMAx = 3
+  WTHReshold = 0.3 0.008 0.0008

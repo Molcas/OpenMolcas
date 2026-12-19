@@ -1,0 +1,360 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/standard/029.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: C4H6 (butadiene)
+* Basis: ANO-L(DZ)
+* Symmetry: C2h
+* Features tested SEWARD, SCF, MP2, RASSCF,RASSI,CASPT2
+* Responsible person: P.-O. Widmark 041227
+* Comments: Test of geometry OPT with SCF plus MP2
+*-------------------------------------------------------------------------------
+ &SEWARD &END
+  NoCD
+Title
+ butadiene molecule
+Symmetry
+ XY Z
+Basis set
+C.ANO-L...3s2p.
+C1   -3.2886930 -1.1650250 0.0000000  Bohr
+C2   -0.7508076 -1.1650250 0.0000000  Bohr
+End of basis
+Basis set
+H.ANO-L...2s.
+H1   -4.3067080  0.6343050 0.0000000  Bohr
+H2   -4.3067080 -2.9643550 0.0000000  Bohr
+H3    0.2672040 -2.9643550 0.0000000  Bohr
+End of basis
+End of Input
+*-------------------------------------------------------------------------------
+ &SCF &END
+TITLE
+ butadiene molecule
+OCCUPIED
+7 6 1 1
+ITERATIONS
+40
+END OF INPUT
+
+ &MBPT2 &END
+Title
+ tButa molecule
+End of Input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+TITLE
+ butadiene molecule 11Ag
+SYMMETRY
+    1
+SPIN
+    1
+NACTEL
+    4    0    0
+FROZEN
+    2    2    0    0
+INACTIVE
+    5    4    0    0
+RAS2
+    0    0    2    2
+ITER
+50,25
+CIMX
+25
+LUMORB
+END OF INPUT
+>>> COPY $Project.JobIph $Project.11Ag.JobIph
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+TITLE
+ butadiene molecule 11Bu
+SYMMETRY
+    2
+SPIN
+    1
+NACTEL
+    4    0    0
+FROZEN
+    2    2    0    0
+INACTIVE
+    5    4    0    0
+RAS2
+    0    0    2    2
+ITER
+50,25
+CIMX
+25
+LUMORB
+END OF INPUT
+>>> COPY $Project.JobIph $Project.11Bu.JobIph
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+TITLE
+ butadiene molecule average 1Ag
+SYMMETRY
+    1
+SPIN
+    1
+NACTEL
+    4    0    0
+FROZEN
+    2    2    0    0
+INACTIVE
+    5    4    0    0
+RAS2
+    0    0    2    2
+CIROOT
+2 2
+1 2
+1 1
+LEVSHFT
+0.5
+ITER
+50,25
+CIMX
+25
+LUMORB
+END OF INPUT
+>>> COPY $Project.JobIph $Project.21Ag.JobIph
+*-------------------------------------------------------------------------------
+>>> COPY $Project.11Ag.JobIph JOBIPH
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+30
+Lroot
+1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 1
+Shift
+ 0.1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+>>> COPY $Project.11Bu.JobIph JOBIPH
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+30
+Lroot
+1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 1
+Shift
+ 0.1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+>>> COPY $Project.21Ag.JobIph JOBIPH
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+30
+Lroot
+2
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 2
+Shift
+ 0.1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+>>> COPY $Project.11Ag.JobIph JOB001
+>>> COPY $Project.11Bu.JobIph JOB002
+ &RASSI &END
+Nrofjobiphs
+ 2 1 1
+  1
+  1
+End of input
+>>> RM JOB001
+>>> RM JOB002
+*-------------------------------------------------------------------------------
+>>> RM JOBIPH
+ &RASSCF &END
+TITLE
+ butadiene molecule 13Bu
+SYMMETRY
+    2
+SPIN
+    3
+NACTEL
+    4    0    0
+FROZEN
+    2    2    0    0
+INACTIVE
+    5    4    0    0
+RAS2
+    0    0    2    2
+ITER
+50,25
+CIMX
+25
+LUMORB
+END OF INPUT
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+30
+Lroot
+1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 1
+Shift
+ 0.1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+TITLE
+ butadiene molecule 23Bu
+SYMMETRY
+    2
+SPIN
+    3
+NACTEL
+    4    0    0
+FROZEN
+    2    2    0    0
+INACTIVE
+    5    4    0    0
+RAS2
+    0    0    2    2
+CIROot
+ 1 2
+ 2
+ITER
+ 50,25
+CIMX
+ 25
+LUMORB
+END OF INPUT
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+30
+Lroot
+2
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 2
+Shift
+ 0.1
+Convergence
+1.0D-7
+IPEA
+0.0
+PROPerties
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 2
+Sig1
+ 0.3
+Convergence
+1.0D-7
+IPEA
+0.0
+End of input
+*-------------------------------------------------------------------------------
+ &CASPT2 &END
+Title
+ tButa
+Maxit
+ 30
+Lroot
+ 1
+Sig2
+ 0.3
+Convergence
+1.0D-7
+IPEA
+0.0
+End of input
+
+

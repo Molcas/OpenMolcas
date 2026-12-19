@@ -1,0 +1,78 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/383.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: LiF near dissociation
+* Basis: ANO-S DZP
+* Symmetry: C1
+* Features tested: RASSCF(FAROALD) with Cholesky
+* Responsible person: Steven Vancoillie
+* Comments: Minimal test of the RASSCF CI backend FAROALD
+*-------------------------------------------------------------------------------
+>export MOLCAS_THR=1
+>export MOLCAS_PRINT=Verbose
+>export MOLCAS_NOCHECK=MLTPL
+
+>COPY lif.xyz .
+
+ &GATEWAY
+  RICD
+Coord = lif.xyz
+Group = NoSym
+*Basis = ANO-S-VDZP
+
+ &SEWARD
+Title = LiF
+
+ &SCF
+
+ &RASSCF
+LUMOrb
+Symmetry = 1
+Spin = 1
+nActEl = 6 0 0
+Inactive = 3
+Ras2 = 6
+CIRoots
+ 4 4 1
+ChoInput
+NoLK
+EndChoInput
+Faroald
+SDav = 10
+
+ &RASSCF
+LUMOrb
+Symmetry = 1
+Spin = 3
+nActEl = 6 0 0
+Inactive = 3
+Ras2 = 6
+CIRoots
+ 3 3 1
+ChoInput
+NoLK
+EndChoInput
+Faroald
+SDav = 10
+
+ &RASSCF
+LUMOrb
+Symmetry = 1
+Spin = 2
+nActEl = 5 0 0
+Inactive = 3
+Ras2 = 6
+CIRoots
+ 3 3 1
+ChoInput
+NoLK
+EndChoInput
+Faroald
+SDav = 10
+
+>> FILE lif.xyz
+2
+ LiF
+Li.ANO-S...3s1p.      0.00000000   0.00000000   0.00000000
+F.ANO-S...3s2p1d.     0.00000000   0.00000000   4.498006
+>> EOF
+

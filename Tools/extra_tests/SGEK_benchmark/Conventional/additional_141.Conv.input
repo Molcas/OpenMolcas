@@ -1,0 +1,37 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/141.input; checkfile removed
+ &SEWARD  &END
+  NoCD
+Title
+ Non-existent Li cluster -just testing.
+Basis set
+Li.ano-s.Pierloot.10s4p3d.3s2p.
+Li1  0.0  0.0  0.0
+Li2  0.0  0.0  5.0
+Li3  0.0  3.5  10.0
+Li4  3.5  0.0  10.0
+End of Basis
+End of input
+
+ &SCF &END
+Title
+ Non-existent Li cluster -just testing
+Occupied
+  6
+End of input
+
+ &RASSCF &END
+Title
+ Non-existent Li cluster -just testing
+nActEl
+ 4 0 0
+CIroot
+1 1
+1
+Inactive
+ 4
+Ras2
+  4
+LumOrb
+End of input
+
+

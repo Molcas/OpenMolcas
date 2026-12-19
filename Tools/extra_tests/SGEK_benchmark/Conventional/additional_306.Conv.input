@@ -1,0 +1,63 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/306.input; checkfile removed; cut before the failing &CASPT2 (module error in the smoke run)
+*-------------------------------------------------------------------------------
+* Molecule: Stilbene
+* Basis: cc-pVDZ
+* Symmetry: C2h
+* Features tested: aC-CD-4  in  SEWARD, SCF, RASSCF, FD-CASPT2
+* Responsible person: F. Aquilante
+* Comments: Test of "Freeze-and-delete" (FD) CASPT2  (also known as LovCASPT2)
+*-------------------------------------------------------------------------------
+>export MOLCAS_MOLDEN=ON
+>export MOLCAS_THR=2
+ &SEWARD  &END
+  NoCD
+Title
+ Stilbene
+Symmetry
+ YZ X
+*------------------------------------------------------
+SHAC
+*------------------------------------------------------
+Basis set
+C.cc-pVDZ....
+C1     0.00   0.58  -2.59  /Angstrom
+C2     0.00   0.58  -3.93  /Angstrom
+C3     0.00  -0.58  -4.60  /Angstrom
+C4     0.00  -1.74  -3.93  /Angstrom
+C5     0.00  -1.74  -2.59  /Angstrom
+C6     0.00  -0.58  -1.92  /Angstrom
+C7     0.00  -0.58  -0.33  /Angstrom
+End of basis
+Basis set
+H.cc-pVDZ....
+H1     0.00000        1.53398       -2.03933  /Angstrom
+H2     0.00000        1.53398       -4.48067  /Angstrom
+H3     0.00000       -0.58000       -5.70150  /Angstrom
+H4     0.00000       -2.69398       -4.48067  /Angstrom
+H5     0.00000       -2.69398       -2.03933  /Angstrom
+H6     0.00000       -1.53218        0.22376  /Angstrom
+End of basis
+End of input
+*------------------------------------------------------
+ &SCF &END
+Title
+ Stilbene
+Occupied
+  21  20  4  3
+End of input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+nActEl
+ 2 0 0
+Inactive
+  21 20  3  3
+Ras2
+   0  0  1  1
+Levshft
+ 0.2
+ITERation
+200 50
+OUTorbitals
+canonical
+End of input
+*-------------------------------------------------------------------------------

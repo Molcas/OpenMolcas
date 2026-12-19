@@ -1,0 +1,31 @@
+* S-GEK benchmark external case ext088 (RI integrals: RICD): cyclobutadiene square, two lowest singlets (C1); 6-31G*; CAS(4,4), SA-2; C1; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C1); geometry: idealized (standard bond lengths/angles) (1.44)
+* why: square transition structure, SA-2
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  8
+  cyclobutadiene square, two lowest singlets (C1)
+  C      0.000000     0.720000     0.720000
+  C      0.000000    -0.720000     0.720000
+  C      0.000000    -0.720000    -0.720000
+  C      0.000000     0.720000    -0.720000
+  H      0.000000     1.483675     1.483675
+  H      0.000000    -1.483675     1.483675
+  H      0.000000    -1.483675    -1.483675
+  H      0.000000     1.483675    -1.483675
+  Basis = 6-31G*
+  Group = NoSym
+  RICD
+&SEWARD
+&SCF
+  Occupied = 14
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 4 0 0
+  Inactive = 12
+  Ras2 = 4
+  CIRoot = 2 2 1
+  Alter = 1; 1 16 17

@@ -1,0 +1,58 @@
+* S-GEK benchmark (RI integrals: RICD), from test/standard/097.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: N2
+* Basis: ano-rcc-vdzp
+* Symmetry: D2h
+* Features tested: GASSCF
+* Responsible person: Sam Stoneburner
+* Comments: GASSCF input test
+*-------------------------------------------------------------------------------
+>export MOLCAS_PRINT=VERBOSE
+&GATEWAY
+  RICD
+coord
+2
+
+N  0.546237924  0.000000000  0.000000000
+N -0.546237924  0.000000000  0.000000000
+basis
+ano-rcc-vdzp
+group
+full
+End of Input
+
+&SEWARD
+End of Input
+
+&SCF
+
+&RASSCF
+Lumorb
+Symmetry
+1
+Spin
+1
+NACTEL
+6 0 0
+Inactive
+2 2 0 0 0 0 0 0
+GASSCF
+ 8
+1 1 1 1 1 1 0 0 !1
+6 6
+0 0 0 0 0 0 0 0 !2
+6 6
+0 0 0 0 0 0 0 0 !3
+6 6
+0 0 0 0 0 0 0 0 !4
+6 6
+0 0 0 0 0 0 0 0 !5
+6 6
+0 0 0 0 0 0 0 0 !6
+6 6
+0 0 0 0 0 0 0 0 !7
+6 6
+0 0 0 0 0 0 0 0 !8
+6 6
+End of Input
+

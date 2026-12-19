@@ -1,0 +1,54 @@
+* S-GEK benchmark external case ext026 (RI integrals: RICD): CH4 X1A1; ANO-S-VDZP; CAS(8,8); D2; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (D2); geometry: approx. experimental r_e 1.087
+* why: full valence (8,8) methane in D2
+* start: minimal-basis (ANO-S-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  5
+  CH4 X1A1
+  C      0.000000     0.000000     0.000000
+  H      0.627580     0.627580     0.627580
+  H     -0.627580    -0.627580     0.627580
+  H      0.627580    -0.627580    -0.627580
+  H     -0.627580     0.627580    -0.627580
+  Basis = ANO-S-MB
+  Group = XY YZ
+  RICD
+&SEWARD
+&SCF
+  Occupied = 2 1 1 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 2 2 2 2
+  CIRoot = 1 1 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  5
+  CH4 X1A1
+  C      0.000000     0.000000     0.000000
+  H      0.627580     0.627580     0.627580
+  H     -0.627580    -0.627580     0.627580
+  H      0.627580    -0.627580    -0.627580
+  H     -0.627580     0.627580    -0.627580
+  Basis = ANO-S-VDZP
+  Group = XY YZ
+  RICD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 2 2 2 2
+  CIRoot = 1 1 1

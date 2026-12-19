@@ -1,0 +1,161 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/standard/877.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: O2 (triplet), O2+ (doublet), H2O, N2
+* Basis: cc-pVDZ
+* Symmetry: D2h
+* Features tested: RASSCF keyword SHANnon -- single-orbital entropies, total
+*   quantum information and compactness (H = -sum C^2 ln C^2) of the CI
+*   vector in the CSF and the determinant representation;
+*   triplet (Ms = 1 and Ms = 0), doublet (odd electron count), two roots;
+*   H2O CAS(6,5) on canonical RHF orbitals: gradient of I_tot with respect
+*   to the energy-invariant rotations of the active orbitals and the
+*   optimization of the active orbitals (ShaOrb);
+*   N2 3.2 A CAS(6,6), C1: optimization from the natural orbitals (exact
+*   pair rotations including permutations, TRACI);
+*   N2 CIONly in the converged orbitals with CITRuncation (truncated CI in the
+*   input and in the Shannon orbitals);
+*   H2O CAS(8,6), C1: SHANnon with TRACk + TRSWeeps (tracking in the macro-
+*   iterations, closed form, no TRACI), TRACk (RDM spatial-entropy rotation,
+*   TRACI) and TRACk + TRPOlish (final local CSF optimization with the loose stop)
+* Responsible person: Roland Lindh
+* Comments: no SCF step for O2: closed-shell RHF of O2 fills one of the degenerate
+*   pi*g orbitals arbitrarily, so its quadrupole components are ill-defined; the
+*   O2 CASSCF starts from the Seward guess orbitals (pi* x/y in different D2h irreps)
+*   no SCF step for N2 at 3.2 A either: its RHF is symmetry broken (dipole ~1e-3
+*   with ifx, ~1e-7 with gfortran), so its multipoles are ill-defined; the CASSCF
+*   starts from the guess orbitals
+*-------------------------------------------------------------------------------
+
+ &GATEWAY
+  NoCD
+  Symmetry
+  X Y Z
+  Basis set
+  O.cc-pVDZ....
+  O1   0.000000  0.000000  0.605000  Angstrom
+  End of basis
+
+ &SEWARD
+
+ &RASSCF
+  Title = O2 triplet, CAS(8,6)
+  Spin = 3
+  Symmetry = 4
+  nActEl = 8 0 0
+  Inactive = 2 0 0 0 2 0 0 0
+  Ras2     = 1 1 1 0 1 1 1 0
+  SHANnon
+  DETEntropy
+
+ &RASSCF
+  Title = O2+ doublet, CAS(7,6), two roots
+  Spin = 2
+  Symmetry = 6
+  nActEl = 7 0 0
+  CiRoot = 2 2 1
+  Inactive = 2 0 0 0 2 0 0 0
+  Ras2     = 1 1 1 0 1 1 1 0
+  SHANnon
+  DETEntropy
+
+ &GATEWAY
+  NoCD
+  Symmetry
+  X Y
+  Basis set
+  O.cc-pVDZ....
+  O1   0.000000  0.000000  0.000000  Angstrom
+  End of basis
+  Basis set
+  H.cc-pVDZ....
+  H1   0.000000  0.757000  0.587000  Angstrom
+  End of basis
+
+ &SEWARD
+
+ &SCF
+  Thresholds = 1.0d-13 1.0d-9 1.0d-9 1.0d-7
+
+ &RASSCF
+  Title = H2O CAS(6,5) on canonical RHF orbitals
+  FileOrb = $Project.ScfOrb
+  CIONly
+  nActEl = 6 0 0
+  Inactive = 2 0 0 0
+  Ras2     = 2 1 2 0
+  SHANnon
+  DETEntropy
+
+ &GATEWAY
+  NoCD
+  Basis set
+  N.cc-pVDZ....
+  N1   0.000000  0.000000  0.000000  Angstrom
+  N2   0.000000  0.000000  3.200000  Angstrom
+  End of basis
+
+ &SEWARD
+
+ &RASSCF
+  Title = N2 3.2 A CAS(6,6), C1
+  nActEl = 6 0 0
+  Inactive = 4
+  Ras2     = 6
+  SHANnon
+  DETEntropy
+
+ &RASSCF
+  Title = N2 3.2 A CAS(6,6), C1, CIONly: CITRuncation in the input orbitals
+  FileOrb = $Project.RasOrb
+  CIONly
+  nActEl = 6 0 0
+  Inactive = 4
+  Ras2     = 6
+  SHANnon
+  DETEntropy
+  CITRuncation
+  3 1 10 30
+
+ &GATEWAY
+  NoCD
+  Basis set
+  O.cc-pVDZ....
+  O1   0.000000  0.000000  0.000000  Angstrom
+  End of basis
+  Basis set
+  H.cc-pVDZ....
+  H1   0.000000  0.757481  0.586504  Angstrom
+  H2   0.000000 -0.757481  0.586504  Angstrom
+  End of basis
+
+ &SEWARD
+
+ &SCF
+
+ &RASSCF
+  Title = H2O CAS(8,6), C1, TRACk + TRSWeeps
+  nActEl = 8 0 0
+  Inactive = 1
+  Ras2     = 6
+  SHANnon
+  DETEntropy
+  TRACk
+  TRSWeeps
+
+ &RASSCF
+  Title = H2O CAS(8,6), C1, TRACk
+  nActEl = 8 0 0
+  Inactive = 1
+  Ras2     = 6
+  SHANnon
+  TRACk
+
+ &RASSCF
+  Title = H2O CAS(8,6), C1, TRACk + TRPOlish
+  nActEl = 8 0 0
+  Inactive = 1
+  Ras2     = 6
+  SHANnon
+  TRACk
+  TRPOlish
+

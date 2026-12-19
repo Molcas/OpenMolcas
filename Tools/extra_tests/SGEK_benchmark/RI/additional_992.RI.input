@@ -1,0 +1,48 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/992.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: LiH
+* Basis: cc-pVDZ (ABS aug-cc-pVDZ)
+* Symmetry: C1
+* Features tested: MS-CASPT2-F12 with a core orbital (Li 1s inactive, CAS(2,2),
+*                  two roots): exact V and B, coupled amplitudes, inter-state
+*                  F12 couplings <I|H Omega_J|J> and B(I,J) (all validated
+*                  against a many-electron brute force)
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: CASSCF (CIONLY on RHF orbitals) roots at -7.98381761 and -7.83262059
+*           Eh: gap 0.1512 Eh (4.1 eV), well separated. IPEA 0, NoCD and the
+*           ABS are pinned. Brute-force agreement (supplement xval/bf_cmp.py,
+*           ms_ic_bf.py, ms_exactb_bf.py, BSE basis sets): exact V and B 6e-8,
+*           coupled E2 8e-8, <I|H Omega_J|J> 2e-7, B(I,J) parts 4e-8 Eh.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+ coord
+ 2
+ lih
+ Li 0 0 0
+ H 0 0 1.5957
+ basis = cc-pVDZ
+ group = C1
+ F12
+ ABSB
+ aug-cc-pVDZ
+&SEWARD
+&SCF
+&RASSCF
+ CIONly
+ nActEl
+ 2 0 0
+ Inactive
+ 1
+ Ras2
+ 2
+ CIRoot
+ 2 2 1
+&CASPT2
+ Frozen
+ 0
+ Multistate
+ 2 1 2
+ IPEA
+ 0.0

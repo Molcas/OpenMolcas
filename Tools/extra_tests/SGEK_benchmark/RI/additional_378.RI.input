@@ -1,0 +1,32 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/378.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2
+* Basis: STO-3G
+* Symmetry: C1
+* Features tested: RASSCF reading DFT orbitals, and ALASKA not failing
+* Responsible person: I. Fdez. Galván
+* Comments: RASSCF must unset the DFT flag
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord = 2
+
+    H 1.0 0.0 0.0
+    H 0.0 0.0 0.0
+  Group = NoSym
+  Basis = STO-3G
+
+&SEWARD
+
+&SCF
+  KSDFT = B3LYP
+
+&RASSCF
+  LumOrb
+  Charge = 0
+  RAS2 = 2
+  NActEl = 2 0 0
+
+&ALASKA
+

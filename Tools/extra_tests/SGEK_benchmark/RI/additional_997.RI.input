@@ -1,0 +1,54 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/997.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: water (H2O), ethylene (C2H4)
+* Basis: cc-pVDZ
+* Symmetry: C2v (water), C1 (ethylene)
+* Features tested: RI gradients with the C vectors kept in memory (default) and on
+*                  disk (ALASKA keyword RIDIsk); RHF with symmetry (C-vector files of
+*                  all irreps) and SA-CASSCF/MCLR (the SA path)
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: each gradient is computed twice, default and with RIDIsk; the two must be
+*           bitwise identical (the disk path reads the same numbers).
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  3
+  water
+  O   0.000000   0.000000   0.117000
+  H   0.000000   0.757000  -0.468000
+  H   0.000000  -0.757000  -0.468000
+  Basis = cc-pVDZ
+  Group = X Y
+&SEWARD
+&SCF
+&ALASKA
+&ALASKA
+  RIDIsk
+
+&GATEWAY
+  RICD
+  Coord
+  6
+  ethylene
+  C   0.000000   0.000000   0.667000
+  C   0.000000   0.000000  -0.667000
+  H   0.000000   0.923000   1.238000
+  H   0.000000  -0.923000   1.238000
+  H   0.000000   0.923000  -1.238000
+  H   0.030000  -0.923000  -1.238000
+  Basis = cc-pVDZ
+  Group = NoSym
+&SEWARD
+&SCF
+&RASSCF
+  nActEl = 2 0 0
+  Inactive = 7
+  Ras2 = 2
+  CIRoot = 2 2 1
+  RlxRoot = 1
+&MCLR
+&ALASKA
+&ALASKA
+  RIDIsk

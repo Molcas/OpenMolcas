@@ -1,0 +1,98 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/305.input; checkfile removed; cut before the failing &CASPT2 (module error in the smoke run)
+*-------------------------------------------------------------------------------
+* Molecule: H2CO
+* Basis: cc-pVTZ
+* Symmetry: C2v
+* Features tested: LK-CD-4  Seward, SCF, RASSCF, FNO-CASPT2, FNO-RASPT2
+* Responsible person: F. Aquilante
+* Comments: this is a test for the Frozen Natural Orbital (FNO) CASPT2 method
+*-------------------------------------------------------------------------------
+> export MOLCAS_THR=1
+ &SEWARD
+Title
+formaldehyde
+Symmetry
+ x y
+Basis set
+H.cc-pVTZ....
+H1           0.000000    0.924258   -1.100293 /Angstrom
+End of basis
+Basis set
+C.cc-pVTZ....
+C1           0.000000    0.000000   -0.519589 /Angstrom
+End of basis
+Basis set
+O.cc-pVTZ....
+O1           0.000000    0.000000    0.664765 /Angstrom
+End of basis
+
+*-------------------------------------------------------------------------------
+ &SCF
+Title
+formaldehyde
+ITERATIONS
+50
+Occupied
+5 1 2 0
+*-------------------------------------------------------------------------------
+ &RASSCF
+Title
+h2co
+nActEl
+2 0 0
+Symmetry
+1
+Inactive
+5 0 2 0
+Ras2
+0 3 0 0
+CiRoot
+1 1
+1
+Iter
+100,20
+OUTorbitals
+canonical
+*-------------------------------------------------------------------------------
+ &CASPT2
+Maxiterations
+20
+FNOCaspt2
+ 0.50
+DoMP2
+PROPerties
+*-------------------------------------------------------------------------------
+ &GATEWAY
+  NoCD
+Coord
+6
+
+C         0.000000       0.000000       0.669500
+C         0.000000       0.000000      -0.669500
+H         0.000000       0.931492       1.233631
+H         0.000000      -0.931492       1.233631
+H         0.000000       0.931492      -1.233631
+H         0.000000      -0.931492      -1.233631
+Basis=ANO-S-VDZP 
+Group=NoSym
+*-------------------------------------------------------------------------------
+ &SEWARD
+*-------------------------------------------------------------------------------
+ &SCF
+*-------------------------------------------------------------------------------
+ &RASSCF 
+Spin
+1
+nActEl
+2 2 2
+Inactive
+7
+Ras1
+1
+Ras2
+0
+Ras3
+1
+CIRoot
+2 2 1
+*-------------------------------------------------------------------------------

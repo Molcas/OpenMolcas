@@ -1,0 +1,50 @@
+* S-GEK benchmark external case ext058 (RI integrals: RICD): NH2 X2B1; ANO-S-VDZP; CAS(7,6); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 2, state symmetry 2 (C2v); geometry: approx. experimental r_e 1.024/103.3
+* why: amidogen radical (7,6)
+* start: minimal-basis (ANO-S-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  3
+  NH2 X2B1
+  N      0.000000     0.000000     0.000000
+  H      0.000000     0.803057    -0.635355
+  H      0.000000    -0.803057    -0.635355
+  Basis = ANO-S-MB
+  Group = X Y
+  RICD
+&SEWARD
+&SCF
+  Occupied = 3 0 1 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 2
+  Symmetry = 2
+  nActEl = 7 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 1 1 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  3
+  NH2 X2B1
+  N      0.000000     0.000000     0.000000
+  H      0.000000     0.803057    -0.635355
+  H      0.000000    -0.803057    -0.635355
+  Basis = ANO-S-VDZP
+  Group = X Y
+  RICD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 2
+  Symmetry = 2
+  nActEl = 7 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 1 1 1

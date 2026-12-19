@@ -1,0 +1,24 @@
+* S-GEK benchmark external case ext014 (conventional integrals: NoCD): Cl2 stretched; cc-pVDZ; CAS(2,2); D2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (D2h); geometry: r = 2.50
+* why: stretched third-row single bond, (2,2)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  2
+  Cl2 stretched
+  Cl     0.000000     0.000000     1.250000
+  Cl     0.000000     0.000000    -1.250000
+  Basis = cc-pVDZ
+  Group = X Y Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 5 2 2 0 4 2 2 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 4 2 2 0 4 2 2 0
+  Ras2 = 1 0 0 0 1 0 0 0
+  CIRoot = 1 1 1

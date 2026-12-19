@@ -1,0 +1,26 @@
+* S-GEK benchmark external case ext054 (conventional integrals: NoCD): CH2 a1A1; cc-pVTZ; CAS(6,6); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: approx. experimental r_e 1.107/102.4
+* why: singlet carbene, two-configuration
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  3
+  CH2 a1A1
+  C      0.000000     0.000000     0.000000
+  H      0.000000     0.862727    -0.693650
+  H      0.000000    -0.862727    -0.693650
+  Basis = cc-pVTZ
+  Group = X Y
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 3 0 1 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 1 1 1
+  Alter = 2; 1 4 11; 3 2 4

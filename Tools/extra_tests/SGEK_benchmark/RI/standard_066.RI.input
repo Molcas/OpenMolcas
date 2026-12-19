@@ -1,0 +1,41 @@
+* S-GEK benchmark (RI integrals: RICD), from test/standard/066.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2
+* Basis: DZ
+* Symmetry: C1
+* Features tested: RICD CASPT2 numerical optimization
+* Responsible person: I. Fdez. Galván
+* Comments:
+*-------------------------------------------------------------------------------
+
+>>> Export MOLCAS_PRINT = VERBOSE
+
+&GATEWAY
+  RICD
+  Coord = 2
+    Angstrom
+    H  0.350000000  0.000000000  0.000000000
+    H -0.350000000  0.000000000  0.000000000
+  Basis = H.DZ....
+  Group = NoSymm
+  NUMErical
+
+>>> DoWhile
+
+&SEWARD
+
+>>> If (ITER == 1)
+&SCF
+>>> EndIf
+
+&RASSCF
+  nActEl = 2  0 0
+  Ras2 = 2
+
+&CASPT2
+PROPerties
+
+&SLAPAF
+
+>>> EndDo
+

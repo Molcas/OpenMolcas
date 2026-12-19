@@ -1,0 +1,142 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/148.input; checkfile removed
+ &SEWARD &END
+  NoCD
+Title
+  Cl - O
+Symmetry
+X Y
+Basis set
+Cl.NR-AIMP...2s4p1d.ECP.7el.
+Cl  0.00000000  0.00000000  0.000  Angstrom
+End of basis
+Basis set
+O.ANO-s...4s3p.
+O  0.00000000   0.00000000  1.587  Angstrom
+End of basis
+End of input
+
+ &SCF &END
+Title
+ Cl - O
+Occupied
+4 1 2 0
+Iter
+20
+End of input
+
+ &RASSCF &END
+Title
+ Cl - O
+Symmetry
+ 2
+Spin
+ 2
+nActEl
+ 1 0 0
+Inactive
+4 1 2 0
+Ras2
+0 1 0 0
+OutOrbitals
+ Canonical
+LevSh
+0.5
+Iter
+50 20
+LumOrb
+End of input
+
+ &CASPT2 &END
+Title
+ ClO molecule
+MaxIterations
+20
+Frozen
+ 1 0 0 0
+IPEA
+0.0
+PROPerties
+End of input
+
+ &CASPT2 &END
+Title
+ ClO molecule
+MaxIterations
+20
+Frozen
+ 1 0 0 0
+FockType
+G1
+IPEA
+0.0
+PROPerties
+End of input
+
+ &CASPT2 &END
+Title
+ ClO molecule
+MaxIterations
+20
+Frozen
+ 1 0 0 0
+FockType
+G2
+IPEA
+0.0
+PROPerties
+End of input
+
+ &MOTRA &END
+Title
+ Cl-O molecule
+Frozen
+ 1 0 0 0
+JobIph
+End of input
+
+ &GUGA &END
+Title
+ ClO molecule
+Electrons
+   13
+Spin
+    2
+Inactive
+    3    1    2    0
+Active
+    0    1    0    0
+Ciall
+    2
+End of Input
+
+ &MRCI &END
+Title
+ ClO molecule
+SDCI
+End of input
+
+ &MRCI &END
+Title
+ ClO molecule
+Acpf
+End of input
+
+ &CPF &END
+Title
+ ClO molecule
+Acpf
+End of input
+
+ &CCSDT &END
+Title
+ Cl-O
+CCT
+Triply
+2
+Shift
+0.3,0.3
+Extrapol
+7,4,2
+End of input
+
+

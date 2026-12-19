@@ -1,0 +1,149 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/270.input; checkfile removed
+**********************************************************************
+* Molecule: Nitronyl Nitroxide Radical
+* Basis: 3-21G
+* Symmetry: C2v
+* Features tested: Cholesky decomposition (seward),
+*                  U-SCF with LK scheme,
+*                  CASSCF with LK scheme.
+*                  RASSI  with/without LK scheme.
+*
+* Responsible person: F. Aquilante 061117
+**********************************************************************
+ &SEWARD  &END
+  RICD
+Title
+ Nitronyl Nitroxide Radical
+Symmetry
+ X Y
+
+
+Basis set
+N.3-21G....
+N1     0.000000    1.079353    0.212190  /Angstrom
+End of Basis
+Basis set
+C.3-21G....
+C2     0.000000    0.000000    0.997825  /Angstrom
+C5     0.000000    0.720633   -1.231924  /Angstrom
+End of basis
+Basis set
+O.3-21G....
+O1     0.000000    2.299438    0.631108  /Angstrom
+End of basis
+Basis set
+H.3-21G....
+H5     0.986863    0.999879   -1.589021  /Angstrom
+H2     0.000000    0.000000    2.083825  /Angstrom
+End of basis
+End of input
+*************************************************************************
+ &SCF &END
+Title
+ Nitronyl Nitroxide
+ChoInput
+LocK
+dmpK
+1.0d-1
+EndChoInput
+UHF
+Occupied
+ 12 4 9 2
+ 12 3 9 2
+End of input
+*************************************************************************
+ &RASSCF &END
+Title
+ Nitronyl Nitroxide
+Symmetry
+ 2
+Spin
+ 2
+ChoInput
+LocK
+dmpK
+1.0d-1
+EndChoInput
+nActEl
+ 7  0  0
+Inactive
+ 12 1 9 1
+Ras2
+ 0 4 0 3
+CiRoot
+ 2 2
+ 1 2
+ 1 1
+Sdav
+100
+Iter
+100,20
+CIMX
+100
+LumOrb
+Levshft
+0.5
+End of input
+>>> COPY $Project.JobIph JOB001
+**********************************************************************
+ &RASSCF &END
+Title
+ Nitronyl Nitroxide
+Symmetry
+ 4
+Spin
+ 2
+ChoInput
+LocK
+dmpK
+1.0d-1
+EndChoInput
+nActEl
+ 7  0  0
+Inactive
+ 12 1 9 1
+Ras2
+ 0 4 0 3
+CiRoot
+ 3 3
+ 1 2 3
+ 1 1 1
+Sdav
+100
+Iter
+100,20
+CIMX
+100
+LumOrb
+Levshft
+0.5
+End of input
+>>> COPY $Project.JobIph JOB002
+**********************************************************************
+ &RASSI &END
+NrOfJobIphs
+ 2 2 3
+  1 2
+  1 2 3
+CIPR
+ChoInput
+Algo
+ 1
+EndChoInput
+End of Input
+**********************************************************************
+ &RASSI &END
+NrOfJobIphs
+ 2 2 3
+  1 2
+  1 2 3
+ChoInput
+LocK
+NODEcompose
+dmpk
+1.0d-1
+EndChoInput
+CIPR
+End of Input
+**********************************************************************
+

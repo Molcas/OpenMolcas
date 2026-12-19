@@ -1,0 +1,152 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/843.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: SiH2 (silylene), C2v
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSI spin-orbit coupling between states of spin S and
+*   S +- 1 (same electrons and RAS restrictions) from the CI library
+*   (keyword CILIbrary: SGUGA through the intermediate states with N-1
+*   electrons in one graph with three heads, then FAROALD from its
+*   determinants): triplet-singlet
+*   (S' = S - 1) and triplet-quintet (S' = S + 1) in both JobIph orders,
+*   states of different symmetries, RAS and CAS spaces, own orbitals of
+*   every JobIph (the biorthonormal CI transformation by the library of
+*   the run)
+* Responsible person: Roland Lindh
+* Comments: the two RASSI runs must give the same results; the label
+*   RASSI_CILIB_SPIN exists only if the spin pairs came from SGUGA (its
+*   second value: the pairs made per pair for lack of memory). With
+*   MOLCAS_CI_VERIFY=SIGMA the transition spin densities of both libraries
+*   are checked against RASSI's determinant code, and SGUGA's also against
+*   the T_pq walk generation between the two spins. Only these checks
+*   see a wrong overall sign of the spin pairs: it is the phase of one
+*   spin manifold, which no checked value depends on. The transition
+*   moments between spin-orbit states (TMS(SO,...)) are not checked:
+*   between components of a degenerate level they depend on the
+*   arbitrary basis of the level; the spin-orbit energies are.
+*-------------------------------------------------------------------------------
+
+>>export MOLCAS_NOCHECK=TMS(SO,LEN) TMS(SO,VEL)
+
+&GATEWAY
+  RICD
+  Coord
+    3
+    Angstrom
+    Si  0.000000   0.000000  -0.100000
+    H   0.000000   1.100000   0.950000
+    H   0.000000  -1.100000   0.950000
+  Basis = cc-pVDZ
+  Group = X Y
+  AMFI
+  AngMom = 0.0 0.0 0.0
+
+&SEWARD
+
+&SCF
+  Charge = 0
+
+* RAS: triplet (symmetry 2), singlet (1), quintet (4), singlet (3)
+&RASSCF
+  Spin = 3
+  Symmetry = 2
+  nActEl = 6 2 2
+  Inactive = 3 1 1 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB001
+
+&RASSCF
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 2 2
+  Inactive = 3 1 1 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB002
+
+&RASSCF
+  Spin = 5
+  Symmetry = 4
+  nActEl = 6 2 2
+  Inactive = 3 1 1 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 1 1 1
+>>> COPY $Project.JobIph JOB003
+
+&RASSCF
+  Spin = 1
+  Symmetry = 3
+  nActEl = 6 2 2
+  Inactive = 3 1 1 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 1 1 1
+>>> COPY $Project.JobIph JOB004
+
+* CAS: singlet (symmetry 1) and triplet (2)
+&RASSCF
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 3 1 1 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB005
+
+&RASSCF
+  Spin = 3
+  Symmetry = 2
+  nActEl = 6 0 0
+  Inactive = 3 1 1 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB006
+
+* RAS JobIph orders: 1 (triplet) before 2 (singlet), 3 (quintet) after 1,
+* 4 (singlet) after 3 (quintet: no spin pair)
+&RASSI
+  CILIbrary = SGUGA
+  NrOfJobIphs
+    4 2 2 1 1
+    1 2
+    1 2
+    1
+    1
+  SpinOrbit
+
+&RASSI
+  CILIbrary = FAROALD
+  NrOfJobIphs
+    4 2 2 1 1
+    1 2
+    1 2
+    1
+    1
+  SpinOrbit
+
+* CAS: 5 (singlet) before 6 (triplet)
+>>> COPY JOB005 JOB001
+>>> COPY JOB006 JOB002
+&RASSI
+  CILIbrary = SGUGA
+  NrOfJobIphs
+    2 2 2
+    1 2
+    1 2
+  SpinOrbit
+
+&RASSI
+  CILIbrary = FAROALD
+  NrOfJobIphs
+    2 2 2
+    1 2
+    1 2
+  SpinOrbit

@@ -1,0 +1,84 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/192.input; checkfile removed
+>>>>>>>>>>>>>>>>>>> DO while <<<<<<<<<<<<<<<<<<<<
+
+ &SEWARD &END
+  RICD
+Title
+ Methane
+
+Symmetry
+x z
+
+Basis Set
+C.cc-pvtz....
+C              0.0000000000        0.0000000000        0.0000000000
+End of Basis
+
+Basis set
+H.cc-pvtz....
+H1             1.6697061480        1.1805944300        0.0000000000
+H2             0.0000000000       -1.1805944300        1.6697061480
+End of Basis
+
+WellInt
+ 4
+ 1.0 5.0 6.75
+ 1.0 3.5 7.75
+ 1.0 2.0 9.75
+ 1.0 1.0 11.75
+
+RF-input
+Reaction field
+ 80.0 4.75  4
+End of RF-input
+End of Input
+
+>>>>>>>>>>> if ( iter = 1 ) <<<<<<<<<<<<<<
+
+ &SCF &END
+Occupation
+3 1 1 0
+End of input
+>>> COPY $Project.ScfOrb $Project.InpOrb
+
+ &RASSCF &END
+LumOrb
+Symmetry
+1
+Spin
+1
+nActEl
+8 0 0
+Inactive
+1 0 0 0
+Ras2
+4 2 2 0
+End of input
+>>> COPY $Project.JobIph $Project.JobOld
+>>>>>>>>>  endif <<<<<<<<<<<<<<<<<<<<<<<<
+
+ &RASSCF &END
+Symmetry
+1
+Spin
+1
+nActEl
+8 0 0
+Inactive
+1 0 0 0
+Ras2
+4 2 2 0
+End of input
+>>> COPY $Project.JobIph $Project.JobOld
+
+ &ALASKA &END
+End of input
+
+ &SLAPAF &END
+Iterations
+20
+End of input
+*&Last_Energy
+>>>>>>>>>>>>> ENDDO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+

@@ -1,0 +1,41 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/953.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2 (stretched)
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: MS-CASPT2 and XMS-CASPT2 without inactive orbitals
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: CAS(2,2), two roots, no inactive orbitals: several excitation
+*           cases have NAS*NIS /= 0 but no independent functions
+*           (NIN = 0). HCOUP must not read a vector block for them
+*           (none is written); this aborted in MCCTL with an end-of-file
+*           error on RHS_06.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+  Coord
+  2
+  H2 stretched
+  H  0.000000  0.000000  0.700000
+  H  0.000000  0.000000 -0.700000
+  Basis = cc-pVDZ
+  Group = NoSymm
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  nActEl = 2 0 0
+  Inactive = 0
+  Ras2 = 2
+  CIRoot = 2 2 1
+
+&CASPT2
+  Frozen = 0
+  Multistate = 2 1 2
+
+&CASPT2
+  Frozen = 0
+  XMultistate = 2 1 2

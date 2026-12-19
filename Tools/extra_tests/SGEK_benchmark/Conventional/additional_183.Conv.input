@@ -1,0 +1,190 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/183.input; checkfile removed
+  &SEWARD &END
+  NoCD
+Title
+  HCl molecule, All electron basis  without field
+
+
+Symmetry
+X Y
+Basis Set
+Cl.ANO-L...5s4p2d.
+Cl     0.00000   0.00000   2.40000
+End of Basis
+Basis set
+H.ANO-L...3s2p.
+H      0.00000   0.00000   0.00000
+End of basis
+RelInts
+End of input
+
+  &SCF &END
+Title
+  HCl molecule
+Occupied
+  5 2 2 0
+End of Input
+
+>>COPY $Project.ScfOrb $Project.ScfOrb.Previous
+>>RM $Project.ScfOrb
+
+  &MBPT2 &END
+Title
+  HCl molecule
+Frozen
+  2 1 1 0
+End of Input
+
+  &FFPT &END
+TITLE
+  Add a small electric field in the z direction
+DIPO
+Z 0.001
+END OF INPUT
+
+  &SCF &END
+Title
+  HCl molecule
+Occupied
+  5 2 2 0
+FileOrb
+  $Project.ScfOrb.Previous
+End of Input
+
+  &MBPT2 &END
+Title
+  HCl molecule
+Frozen
+  2 1 1 0
+End of Input
+
+>>RM $Project.ScfOrb
+  &SEWARD  &END
+  NoCD
+Title
+  HCl molecule, LANL2DZ_NL basis set without field
+
+Symmetry
+X Y
+Basis set
+Cl.LANL2DZ_NL.Wadt.3s3p.2s2p.ECP.7el.
+Cl     0.00000   0.00000   2.40000
+End of basis
+Basis set
+H.ANO-L...3s2p.
+H      0.00000   0.00000   0.00000
+End of basis
+RelInts
+End of input
+
+  &SCF &END
+Title
+  HCl molecule
+Occupied
+  2 1 1 0
+End of input
+>>COPY $Project.ScfOrb $Project.ScfOrb.Previous
+
+  &MBPT2 &END
+Title
+  HCl molecule
+Frozen
+  0 0 0 0
+Deleted
+  0 0 0 0
+End of Input
+
+  &RASSCF &END
+Title
+  HCl molecule
+Symmetry
+  1
+Spin
+  1
+nActEl
+  6 0 0
+CIroot
+1 1
+1
+Inactive
+  1 0 0 0
+Ras2
+  2 2 2 0
+LumOrb
+Thrs
+1.0E-10 5.0E-7 5.0E-7
+Iter
+50,25
+End of input
+>>COPY $Project.JobIph $Project.JobOld
+
+  &CASPT2 &END
+Title
+  HCl
+MaxIterations
+20
+IPEA
+0.0
+PROPerties
+End of input
+
+  &FFPT &END
+TITLE
+  Add a small electric field in the z direction
+DIPO
+Z 0.001
+END OF INPUT
+
+  &SCF &END
+Title
+  HCl molecule
+Occupied
+  2 1 1 0
+FileOrb
+  $Project.ScfOrb.Previous
+End of input
+
+  &MBPT2 &END
+Title
+  HCl molecule
+Frozen
+  0 0 0 0
+Deleted
+  0 0 0 0
+End of Input
+
+  &RASSCF &END
+Title
+  HCl molecule
+Symmetry
+  1
+Spin
+  1
+nActEl
+  6 0 0
+CIroot
+1 1
+1
+Inactive
+  1 0 0 0
+Ras2
+  2 2 2 0
+JobIph
+Thrs
+1.0E-10 5.0E-7 5.0E-7
+Iter
+50,25
+End of input
+>>RM $Project.JobOld
+
+  &CASPT2 &END
+Title
+  HCl
+MaxIterations
+20
+IPEA
+0.0
+PROPerties
+End of input
+
+

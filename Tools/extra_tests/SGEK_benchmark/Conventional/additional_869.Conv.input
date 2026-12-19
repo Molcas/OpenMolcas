@@ -1,0 +1,124 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/869.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: CH2 and CH2+ (methylene and its cation), C2v
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSI Dyson orbitals (DYSOn, spin-orbit amplitudes,
+*   DYSExport) from the CI library (keyword CILIbrary: SGUGA through a
+*   universal graph with one head per state, then FAROALD from its
+*   determinants) for pairs with N = 6 and
+*   N - 1 = 5 electrons: singlet-doublet, triplet-doublet (S' = S - 1/2),
+*   triplet-quartet and singlet-doublet (S' = S + 1/2), RAS spaces (SGUGA's
+*   universal graph spans the outer electron bounds of the N and N - 1
+*   spaces),
+*   several symmetries, own orbitals of every JobIph (the biorthonormal CI
+*   transformation by the library of the run)
+* Responsible person: Roland Lindh
+* Comments: the two RASSI runs must give the same results; the label
+*   RASSI_CILIB_DYSON exists only if the Dyson orbitals came from the CI
+*   library. The N = 6 / N = 5 pairs exercise the factor (-1)**(N(N-1)/2)
+*   between Faroald's and SGUGA's determinant phases (Det_Phase_Faro): it is
+*   a global phase of each N-electron space, so the results here cannot show
+*   it; with MOLCAS_CI_VERIFY=SIGMA the Dyson orbitals of both libraries are
+*   checked against RASSI's determinant code.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+  Coord
+    3
+    Angstrom
+    C   0.000000   0.000000  -0.100000
+    H   0.000000   0.990000   0.600000
+    H   0.000000  -0.990000   0.600000
+  Basis = cc-pVDZ
+  Group = X Y
+  AMFI
+  AngMom = 0.0 0.0 0.0
+
+&SEWARD
+
+&SCF
+  Charge = 0
+
+&RASSCF
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 2 2
+  Inactive = 1 0 0 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB001
+
+&RASSCF
+  Spin = 3
+  Symmetry = 2
+  nActEl = 6 2 2
+  Inactive = 1 0 0 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB002
+
+&RASSCF
+  Spin = 2
+  Symmetry = 1
+  nActEl = 5 2 2
+  Inactive = 1 0 0 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB003
+
+&RASSCF
+  Spin = 2
+  Symmetry = 2
+  nActEl = 5 2 2
+  Inactive = 1 0 0 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB004
+
+&RASSCF
+  Spin = 4
+  Symmetry = 1
+  nActEl = 5 2 2
+  Inactive = 1 0 0 0
+  Ras1 = 1 0 1 0
+  Ras2 = 1 1 0 0
+  Ras3 = 2 0 1 1
+  CIRoot = 1 1 1
+>>> COPY $Project.JobIph JOB005
+
+&RASSI
+  NrOfJobIphs
+    5 2 2 2 2 1
+    1 2
+    1 2
+    1 2
+    1 2
+    1
+  SpinOrbit
+  DYSOn
+  DYSExport
+    4 8
+
+&RASSI
+  CILIbrary = FAROALD
+  NrOfJobIphs
+    5 2 2 2 2 1
+    1 2
+    1 2
+    1 2
+    1 2
+    1
+  SpinOrbit
+  DYSOn
+  DYSExport
+    4 8

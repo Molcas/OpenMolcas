@@ -1,0 +1,82 @@
+* S-GEK benchmark external case ext100 (conventional integrals: NoCD): [Cr(H2O)6]3+ 4A2g; ANO-RCC-VDZP; CAS(3,3); D2h; designed Dec 2026, not from the test suite
+* charge 3, spin multiplicity 4, state symmetry 1 (D2h); geometry: idealized (standard bond lengths/angles) (Cr-O 1.96)
+* why: 3d3 hexaaqua ion, t2g^3 high spin (3,3)
+* start: minimal-basis (ANO-RCC-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  19
+  [Cr(H2O)6]3+ 4A2g
+  Cr     0.000000     0.000000     0.000000
+  O      1.960000     0.000000     0.000000
+  H      2.553851     0.766969     0.000000
+  H      2.553851    -0.766969     0.000000
+  O     -1.960000     0.000000     0.000000
+  H     -2.553851     0.766969     0.000000
+  H     -2.553851    -0.766969     0.000000
+  O      0.000000     1.960000     0.000000
+  H      0.000000     2.553851     0.766969
+  H      0.000000     2.553851    -0.766969
+  O      0.000000    -1.960000     0.000000
+  H      0.000000    -2.553851     0.766969
+  H      0.000000    -2.553851    -0.766969
+  O      0.000000     0.000000     1.960000
+  H      0.766969     0.000000     2.553851
+  H     -0.766969     0.000000     2.553851
+  O      0.000000     0.000000    -1.960000
+  H      0.766969     0.000000    -2.553851
+  H     -0.766969     0.000000    -2.553851
+  Basis = ANO-RCC-MB
+  Group = X Y Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 12 7 7 2 7 2 2 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 4
+  Symmetry = 1
+  nActEl = 3 0 0
+  Inactive = 12 7 7 2 7 2 2 0
+  Ras2 = 0 0 0 1 0 1 1 0
+  CIRoot = 1 1 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  19
+  [Cr(H2O)6]3+ 4A2g
+  Cr     0.000000     0.000000     0.000000
+  O      1.960000     0.000000     0.000000
+  H      2.553851     0.766969     0.000000
+  H      2.553851    -0.766969     0.000000
+  O     -1.960000     0.000000     0.000000
+  H     -2.553851     0.766969     0.000000
+  H     -2.553851    -0.766969     0.000000
+  O      0.000000     1.960000     0.000000
+  H      0.000000     2.553851     0.766969
+  H      0.000000     2.553851    -0.766969
+  O      0.000000    -1.960000     0.000000
+  H      0.000000    -2.553851     0.766969
+  H      0.000000    -2.553851    -0.766969
+  O      0.000000     0.000000     1.960000
+  H      0.766969     0.000000     2.553851
+  H     -0.766969     0.000000     2.553851
+  O      0.000000     0.000000    -1.960000
+  H      0.766969     0.000000    -2.553851
+  H     -0.766969     0.000000    -2.553851
+  Basis = ANO-RCC-VDZP
+  Group = X Y Z
+  NoCD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 4
+  Symmetry = 1
+  nActEl = 3 0 0
+  Inactive = 12 7 7 2 7 2 2 0
+  Ras2 = 0 0 0 1 0 1 1 0
+  CIRoot = 1 1 1

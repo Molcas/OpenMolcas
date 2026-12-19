@@ -1,0 +1,145 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/988.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSCF SHANnon with OPTImizer = SECOnd and TWOStep
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: CAS(8,6) from SCF orbitals, conventional integrals (NoCD), the
+*           setup of test 985. SHANnon rotates only active orbitals, which
+*           are redundant for the CASSCF energy, so it runs as a separate
+*           step between the macro iterations of either optimizer. Each
+*           SHANnon schedule runs with SECOnd and then with TWOStep from the
+*           same SCF orbitals: TRACk (default: final RDM-based spatial
+*           rotation), TRACk + TRSWeeps (tracking sweeps with TRACI in every
+*           macro iteration), TRACk + TRPOlish (final CSF sweeps). All six
+*           give E = -76.07980002 and the same Shannon orbitals.
+*           Last part: the default SHANnon schedule (Pipek-Mezey localization
+*           and rotation of the active orbitals during the CASSCF) with RICD,
+*           TWOStep, WMK and SOSCi (SO-SCI drops its L-BFGS pairs after
+*           the Shannon rotation; WMK explicitly, SECOnd is SOSCi since
+*           16c700c9d). With more than one active orbital per irrep
+*           the symmetry-blocked active density must be rotated in place
+*           (before the fix: CHO_CAS_DRV 'ill-defined dens decomp', abort).
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  3
+
+  O  0.000000  0.000000  0.117790
+  H  0.000000  0.755453 -0.471161
+  H  0.000000 -0.755453 -0.471161
+  Basis = cc-pVDZ
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Title = SHANnon TRACk with SECOnd
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = SECOnd
+  SHANnon
+  TRACk
+
+&RASSCF
+  Title = SHANnon TRACk with TWOStep
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = TWOStep
+  SHANnon
+  TRACk
+
+&RASSCF
+  Title = SHANnon TRACk + TRSWeeps with SECOnd
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = SECOnd
+  SHANnon
+  TRACk
+  TRSWeeps
+
+&RASSCF
+  Title = SHANnon TRACk + TRSWeeps with TWOStep
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = TWOStep
+  SHANnon
+  TRACk
+  TRSWeeps
+
+&RASSCF
+  Title = SHANnon TRACk + TRPOlish with SECOnd
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = SECOnd
+  SHANnon
+  TRACk
+  TRPOlish
+
+&RASSCF
+  Title = SHANnon TRACk + TRPOlish with TWOStep
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = TWOStep
+  SHANnon
+  TRACk
+  TRPOlish
+
+* The default SHANnon schedule with RICD (symmetry-blocked DMAT)
+&GATEWAY
+  RICD
+  Coord
+  3
+
+  O  0.000000  0.000000  0.117790
+  H  0.000000  0.755453 -0.471161
+  H  0.000000 -0.755453 -0.471161
+  Basis = cc-pVDZ
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Title = SHANnon (default) with TWOStep, RICD
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = TWOStep
+  SHANnon
+
+&RASSCF
+  Title = SHANnon (default) with WMK, RICD
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = WMK
+  SHANnon
+
+&RASSCF
+  Title = SHANnon (default) with SOSCi, RICD
+  FileOrb = $Project.ScfOrb
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 0 2
+  OPTImizer = SOSCi
+  SHANnon
+

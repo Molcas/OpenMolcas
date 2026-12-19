@@ -1,0 +1,50 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/844.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: water, distorted (Cs, run in NoSym)
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: CASPT2 ONLY in the cases that stay allowed: (1) an
+*                  MS-CASPT2 energy with ONLY (one column of the effective
+*                  Hamiltonian), (2) NOMUlt + ONLY + RLXRoot = the ONLY root
+*                  + GRDT (analytic single-state gradient of that root).
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: regression guard: both cases work on master too. Multi-state
+*           gradients/NAC with ONLY, ONLY in a geometry optimization, and
+*           RLXRoot other than the ONLY root are input errors (not testable
+*           here). RI integrals (RICD, CDThreshold 1.0d-8) and IPEA = 0 are
+*           set explicitly. The geometry has no mirror exchanging the H
+*           atoms: with the symmetric molecule in NoSym, the RASSCF solution
+*           broke that mirror at the 1e-6 level, which made symmetry-zero
+*           gradient and multipole components vary between compilers.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  3
+  water, distorted (O-H 0.96/0.98 A, 101 degrees, no mirror exchanging the H atoms)
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.740760  -0.493335
+  H   0.000000  -0.756192  -0.506057
+  Basis = cc-pVDZ
+  Group = NoSym
+&SEWARD
+&RASSCF
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+  CIRoot = 3 3 1
+* (1) MS-CASPT2 energy, only state 2
+&CASPT2
+  Multistate = 3 1 2 3
+  OnlyRoot = 2
+  IPEA = 0.0
+* (2) single-state analytic gradient of root 2
+&CASPT2
+  Multistate = 3 1 2 3
+  NoMult
+  OnlyRoot = 2
+  RlxRoot = 2
+  IPEA = 0.0
+  GRDT
+&ALASKA

@@ -1,0 +1,76 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/standard/070.input; checkfile removed
+&SEWARD
+  NoCD
+coord
+2
+Angstrom
+N 0.0 0.0   0.60
+N 0.0 0.0  -0.60
+basis
+N.ano-rcc-VDZP
+group
+ full
+NODEleted
+grid input
+grid=ultrafine
+end of grid input
+End of input
+
+ &RASSCF &END
+LINEAR
+nActEl
+ 5 0 0
+FROZen
+0 0 0 0 0 0 0 0
+INACTIVE
+2 0 0 0 2 0 0 0
+RAS2
+3 3 3 0 1 1 1 0
+DELEted
+0 0 0 0 0 0 0 0
+Symmetry
+1
+Spin
+ 2
+
+>>> COPY $Project.JobIph test.JobIph
+
+ &MCPDFT
+ FUNCtional=T:OPBE
+ GRADIENT
+
+ &SLAPAF
+
+
+>>foreach DFT in (T:PBE, T:BLYP, T:LSDA)
+
+>>> COPY test.JobIph JOBOLD
+ &RASSCF &END
+LINEAR
+JOBIPH
+CIREstart
+CIONLY
+nActEl
+ 5 0 0
+FROZen
+0 0 0 0 0 0 0 0
+INACTIVE
+2 0 0 0 2 0 0 0
+RAS2
+3 3 3 0 1 1 1 0
+DELEted
+0 0 0 0 0 0 0 0
+FUNC
+ROKS; $DFT
+Symmetry
+1
+Spin
+ 2
+>>enddo
+
+>>> COPY test.JobIph JOBIPH
+ &MCPDFT
+ FUNC=T:PBE
+ DFCF=1.25 0.5
+ GRADIENT
+

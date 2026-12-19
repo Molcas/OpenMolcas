@@ -1,0 +1,180 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/860.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: CH2=NH2+
+* Basis: STO-3G
+* Symmetry: C1
+* Features tested: extf
+* Responsible person: Alessio Valentini, Luis Manuel Frutos
+* Comments:
+*-------------------------------------------------------------------------------
+
+>> EXPORT MOLCAS_NOCHECK=POTNUC
+
+&Gateway
+  RICD
+ coord
+ 6
+
+ C         -4.53613        0.69499        0.00345
+ N         -3.17049        0.55472        0.10884
+ H         -5.31119        0.21606        0.67233
+ H         -5.06136        1.23079       -0.78413
+ H         -2.66459       -0.14355        0.45280
+ H         -2.84137        1.49862       -0.20683
+
+ basis=STO-3G
+ group=NoSym
+
+>> FOREACH A in (1..5)
+
+&Seward
+
+&Rasscf
+SYMMETRY
+ 1
+SPIN
+ 1
+NACTEL
+ 4 0 0
+FROZEN
+ 0
+INACTIVE
+ 6
+RAS2
+ 4
+CIROOT
+ 3 3
+ 1 2 3
+ 1 1 1
+MDRLXROOT
+ 2
+
+&Alaska
+
+&extf
+ LINEAR
+ 1 2
+ MODULE
+ * 1.5 * sqrt(2)
+ -2.1213203435596426
+
+&Dynamix
+ VelVer
+
+>> End Do
+
+>> FOREACH A in (1..5)
+
+&Seward
+
+&Rasscf
+SYMMETRY
+ 1
+SPIN
+ 1
+NACTEL
+ 4 0 0
+FROZEN
+ 0
+INACTIVE
+ 6
+RAS2
+ 4
+CIROOT
+ 3 3
+ 1 2 3
+ 1 1 1
+MDRLXROOT
+ 2
+
+&Alaska
+
+&extf
+ BENDING
+ 3 1 4
+ MODULE
+ * 1.5 * sqrt(2)
+ -2.1213203435596426
+ GAUSSIAN
+ 70.0 5.0
+
+&Dynamix
+ VelVer
+
+>> End Do
+
+>> FOREACH A in (1..5)
+
+&Seward
+
+&Rasscf
+SYMMETRY
+ 1
+SPIN
+ 1
+NACTEL
+ 4 0 0
+FROZEN
+ 0
+INACTIVE
+ 6
+RAS2
+ 4
+CIROOT
+ 3 3
+ 1 2 3
+ 1 1 1
+MDRLXROOT
+ 2
+
+&Alaska
+
+&extf
+ TORSIONAL
+ 3 1 2 5
+ MODULE
+ * 1.5 * sqrt(2)
+ 2.1213203435596426e2
+
+&Dynamix
+ VelVer
+
+>> End Do
+
+>> FOREACH A in (1..5)
+
+&Seward
+
+&Rasscf
+SYMMETRY
+ 1
+SPIN
+ 1
+NACTEL
+ 4 0 0
+FROZEN
+ 0
+INACTIVE
+ 6
+RAS2
+ 4
+CIROOT
+ 3 3
+ 1 2 3
+ 1 1 1
+MDRLXROOT
+ 2
+
+&Alaska
+
+&extf
+ WALL
+ 90.0 0.0 degree
+ MODULE
+ 0.10
+
+&Dynamix
+ VelVer
+
+>> End Do
+

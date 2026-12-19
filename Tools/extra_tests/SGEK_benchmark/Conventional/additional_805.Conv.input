@@ -1,0 +1,40 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/805.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: STO-3G
+* Symmetry: C1
+* Features tested: Multiple numerical gradients
+* Responsible person: I. Fdez. Galván
+* Comments: Just one iteration, because num. gradients can still be problematic
+*           near crossings
+*-------------------------------------------------------------------------------
+&GATEWAY
+  NoCD
+  Coord = 3
+
+    O -0.33840  0.00380  0.23923
+    H -0.33510 -0.00190 -0.83277
+    H  0.67350 -0.00190  0.59353
+  Basis = STO-3G
+  Group = NoSym
+  Constraints
+    a = Ediff 1 2
+  Values
+    a = 0.0
+  End of constraints
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Charge = 0
+  NActEl = 8 0 0
+  Ras2 = 6
+  CIRoot = 4 4 1
+
+&CASPT2
+  MultiState = 4 1 2 3 4
+
+&SLAPAF
+

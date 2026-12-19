@@ -1,0 +1,59 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/173.input; checkfile removed
+ &SEWARD &END
+  RICD
+FPCO
+FPPR
+Title
+ NH3, pyramidal
+Symmetry
+ Y
+PkThrs
+1.0E-10
+SDipole
+Basis Set
+N.ANO-L...2s1p.
+N              -.0182465710         .0000000000         .1530787903
+End of Basis
+Basis set
+H.ANO-S...1s.
+H1             2.0029049346         .0000000000        -.7247443064
+H2             -.9431621088        1.6403731641        -.7010927419
+End of Basis
+End of Input
+
+ &SCF &END
+Title
+ NH3, pyramidal
+Occupied
+ 4 1
+Iterations
+40
+End of Input
+
+ &RASSCF &END
+Title
+ NH3, pyramidal
+Symmetry
+1
+Spin
+1
+Nactel
+ 8  0  0
+CIROOT
+  1  1
+  1
+INACTIVE ORBITALS
+ 1 0
+RAS2 ORBITALS
+ 5 2
+LUMORB
+ITER
+40,20
+CIMX
+20
+END OF INPUT
+
+ &ALASKA &END
+End of input
+
+

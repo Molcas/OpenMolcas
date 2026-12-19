@@ -1,0 +1,28 @@
+* S-GEK benchmark external case ext021 (RI integrals: RICD): C2H4 twisted 90 deg; cc-pVDZ; CAS(2,2); D2; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (D2); geometry: r_e, twist 90
+* why: pi bond broken by torsion, (2,2) biradical
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  6
+  C2H4 twisted 90 deg
+  C      0.000000     0.000000     0.669500
+  C      0.000000     0.000000    -0.669500
+  H     -0.656850     0.656850     1.232077
+  H      0.656850    -0.656850     1.232077
+  H      0.656850     0.656850    -1.232077
+  H     -0.656850    -0.656850    -1.232077
+  Basis = cc-pVDZ
+  Group = XY YZ
+  RICD
+&SEWARD
+&SCF
+  Occupied = 3 2 2 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 3 1 2 1
+  Ras2 = 0 1 0 1
+  CIRoot = 1 1 1

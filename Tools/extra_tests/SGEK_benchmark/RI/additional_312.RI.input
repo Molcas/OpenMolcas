@@ -1,0 +1,56 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/312.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: NaCl
+* Basis: CG-AIMP
+* Symmetry: C1
+* Features tested: MCLR (keyword sala) with Cholesky undifferentiated ERIs
+*     also tested: seward, scf, rasscf all with Cholesky
+* Responsible person: F. Aquilante 081023
+* Comments: Test of mclr with Cholesky (so far, available without symm. only)
+*-------------------------------------------------------------------------------
+
+ &SEWARD &END
+  RICD
+
+
+Basis set
+Cl.CG-AIMP...1s2p1d.
+Cl -0.1472860990 0.2 0.3
+End of Basis
+
+Basis set
+Na.CG-AIMP...1s2p.
+Na 4.8716010705 -0.6 -0.4
+End of Basis
+
+* Perturbing field from two charge monopoles at 'general' position
+XField
+  2
+  4.0 5.0 6.0    2.0 0.0 0.0 0.0
+ -4.0 7.0 8.0    2.0 0.0 0.0 0.0
+
+End Of input
+
+&SCF &END
+Occupations
+ 7
+End of Input
+
+&RASSCF &END
+nactel
+ 8 0 0
+Inactive
+ 3
+Ras2
+ 7
+Ciroot
+ 2 2
+ 1 2
+ 1 1
+End Of Input
+
+ &MCLR &END
+sala
+ 2
+End Of Input
+

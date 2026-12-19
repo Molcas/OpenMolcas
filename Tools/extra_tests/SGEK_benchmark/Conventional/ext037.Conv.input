@@ -1,0 +1,36 @@
+* S-GEK benchmark external case ext037 (conventional integrals: NoCD): all-trans-hexatriene X1Ag; 6-31G*; CAS(6,6); C2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2h); geometry: idealized (standard bond lengths/angles)
+* why: (6,6) polyene
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  14
+  all-trans-hexatriene X1Ag
+  C     -2.811631    -1.211067     0.000000
+  C     -1.473631    -1.211067     0.000000
+  C     -0.669000     0.000000     0.000000
+  C      0.669000    -0.000000    -0.000000
+  C      1.473631     1.211067    -0.000000
+  C      2.811631     1.211067    -0.000000
+  H     -3.356631    -0.267100     0.000000
+  H     -3.356631    -2.155035     0.000000
+  H      3.356631     0.267100    -0.000000
+  H      3.356631     2.155035    -0.000000
+  H     -0.958551    -2.171688     0.000000
+  H     -1.184080     0.960621     0.000000
+  H      1.184080    -0.960621    -0.000000
+  H      0.958551     2.171688    -0.000000
+  Basis = 6-31G*
+  Group = XY Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 10 9 2 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 10 9 0 0
+  Ras2 = 0 0 3 3
+  CIRoot = 1 1 1

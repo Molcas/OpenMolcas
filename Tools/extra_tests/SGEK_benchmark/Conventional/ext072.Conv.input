@@ -1,0 +1,28 @@
+* S-GEK benchmark external case ext072 (conventional integrals: NoCD): C2H4 twisted 90 deg, two lowest singlets (C1); 6-31G*; CAS(2,2), SA-2; C1; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C1); geometry: r_e, twist 90
+* why: SA-2 over the biradical pair of states
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  6
+  C2H4 twisted 90 deg, two lowest singlets (C1)
+  C      0.000000     0.000000     0.669500
+  C      0.000000     0.000000    -0.669500
+  H     -0.656850     0.656850     1.232077
+  H      0.656850    -0.656850     1.232077
+  H      0.656850     0.656850    -1.232077
+  H     -0.656850    -0.656850    -1.232077
+  Basis = 6-31G*
+  Group = NoSym
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 8
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 7
+  Ras2 = 2
+  CIRoot = 2 2 1

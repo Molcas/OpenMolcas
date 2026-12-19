@@ -1,0 +1,48 @@
+* S-GEK benchmark external case ext067 (conventional integrals: NoCD): C2 three lowest 1Ag (D2h) states; ANO-RCC-VDZP; CAS(8,8), SA-3; D2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (D2h); geometry: approx. experimental r_e 1.2425
+* why: SA-3 with near-degenerate Sigma/Delta states
+* start: minimal-basis (ANO-RCC-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  2
+  C2 three lowest 1Ag (D2h) states
+  C      0.000000     0.000000     0.621250
+  C      0.000000     0.000000    -0.621250
+  Basis = ANO-RCC-MB
+  Group = X Y Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 2 1 1 0 2 0 0 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0 1 0 0 0
+  Ras2 = 2 1 1 0 2 1 1 0
+  CIRoot = 3 3 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  2
+  C2 three lowest 1Ag (D2h) states
+  C      0.000000     0.000000     0.621250
+  C      0.000000     0.000000    -0.621250
+  Basis = ANO-RCC-VDZP
+  Group = X Y Z
+  NoCD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0 1 0 0 0
+  Ras2 = 2 1 1 0 2 1 1 0
+  CIRoot = 3 3 1

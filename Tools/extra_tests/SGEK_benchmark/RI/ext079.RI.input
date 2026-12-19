@@ -1,0 +1,33 @@
+* S-GEK benchmark external case ext079 (RI integrals: RICD): trans-butadiene three lowest singlets (C1); cc-pVDZ; CAS(4,4), SA-3; C1; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C1); geometry: idealized (standard bond lengths/angles)
+* why: SA-3 mixing Ag and Bu states without symmetry
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  10
+  trans-butadiene three lowest singlets (C1)
+  C     -1.740316    -0.605534     0.000000
+  C     -0.402316    -0.605534     0.000000
+  C      0.402316     0.605534    -0.000000
+  C      1.740316     0.605534    -0.000000
+  H     -2.285316     0.338434     0.000000
+  H     -2.285316    -1.549501     0.000000
+  H      2.285316    -0.338434    -0.000000
+  H      2.285316     1.549501    -0.000000
+  H      0.112765    -1.566155     0.000000
+  H     -0.112765     1.566155    -0.000000
+  Basis = cc-pVDZ
+  Group = NoSym
+  RICD
+&SEWARD
+&SCF
+  Occupied = 15
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 4 0 0
+  Inactive = 13
+  Ras2 = 4
+  CIRoot = 3 3 1
+  Alter = 1; 1 17 20

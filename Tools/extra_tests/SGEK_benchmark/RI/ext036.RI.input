@@ -1,0 +1,32 @@
+* S-GEK benchmark external case ext036 (RI integrals: RICD): trans-1,3-butadiene X1Ag; cc-pVDZ; CAS(4,4); C2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2h); geometry: idealized (standard bond lengths/angles), C=C 1.338 C-C 1.454
+* why: prototype polyene (4,4)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  10
+  trans-1,3-butadiene X1Ag
+  C     -1.740316    -0.605534     0.000000
+  C     -0.402316    -0.605534     0.000000
+  C      0.402316     0.605534    -0.000000
+  C      1.740316     0.605534    -0.000000
+  H     -2.285316     0.338434     0.000000
+  H     -2.285316    -1.549501     0.000000
+  H      2.285316    -0.338434    -0.000000
+  H      2.285316     1.549501    -0.000000
+  H      0.112765    -1.566155     0.000000
+  H     -0.112765     1.566155    -0.000000
+  Basis = cc-pVDZ
+  Group = XY Z
+  RICD
+&SEWARD
+&SCF
+  Occupied = 7 6 1 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 4 0 0
+  Inactive = 7 6 0 0
+  Ras2 = 0 0 2 2
+  CIRoot = 1 1 1

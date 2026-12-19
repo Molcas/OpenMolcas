@@ -1,0 +1,62 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/824.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: acrolein (C3H4O)
+* Basis: STO-3G
+* Symmetry: C1
+* Features tested: MCLR/ALASKA root chosing
+* Responsible person: I. Fdez. Galván
+* Comments: This is to verify MCLR and ALASKA can agree on which root to choose
+*           (weird CIRoot to check the counting)
+*-------------------------------------------------------------------------------
+
+>>> FILE acrolein.xyz
+8
+
+O -1.808864 -0.137998  0.000000
+C  1.769114  0.136549  0.000000
+C  0.588145 -0.434423  0.000000
+C -0.695203  0.361447  0.000000
+H -0.548852  1.455362  0.000000
+H  0.477859 -1.512556  0.000000
+H  2.688665 -0.434186  0.000000
+H  1.880903  1.213924  0.000000
+>>> EOF
+>>> COPY acrolein.xyz .
+
+&GATEWAY
+  RICD
+  Coord = acrolein.xyz
+  Basis = STO-3G
+  Group = NoSymm
+&SEWARD
+&SCF
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  RAS2    = 5
+  NActEl  = 6 0 0
+  Charge  = 0
+  CIRoot  = 4 5 ; 2 3 4 5 ; 1 1 1 1
+  RlxRoot = 2
+
+* Default
+&ALASKA
+
+* Other root in alaska
+&ALASKA
+  Root = 3
+
+* Other root in MCLR
+&MCLR
+  SALA = 3
+&ALASKA
+
+* Same in both
+&MCLR
+  SALA = 4
+&ALASKA
+  Root = 5
+
+* Conflict (alaska wins, new MCLR needed)
+&ALASKA
+  Root = 2
+

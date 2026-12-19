@@ -1,0 +1,105 @@
+# External CASSCF cases ext001-ext100 (designed Dec 2026, not taken from the OpenMolcas test suite)
+# start: MB+EXPBAS = active space chosen in a minimal basis, expanded with EXPBAS; SCF = canonical SCF
+# orbitals of the target basis; nflag = active natural orbitals with occupation < 0.005 or > 1.995 after
+# convergence (near-redundant rotations; see external_smoke.txt)
+# case    | category         | system | basis | group | CAS(n,m) | roots | spin | start | nflag | design id
+ext001 | diatomic         | N2 X1Sg+ | ANO-S-VDZP | D2h | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | n2_re
+ext002 | diatomic         | N2 X1Sg+ | ANO-L-VTZP | D2h | CAS(6,6) | 1 | 1 | MB+EXPBAS | 0 | n2_vtzp
+ext003 | diatomic         | N2 X1Sg+ (C1 copy) | ANO-S-VDZP | C1 (choice in D2h) | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | n2_c1
+ext004 | diatomic         | C2 X1Sg+ | ANO-S-VDZP | D2h | CAS(8,8) | 1 | 1 | MB+EXPBAS | 0 | c2_re
+ext005 | diatomic         | CO X1S+ | ANO-S-VDZP | C2v | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | co_re
+ext006 | diatomic         | F2 X1Sg+ | cc-pVDZ | D2h | CAS(2,2) | 1 | 1 | SCF | 0 | f2_re
+ext007 | diatomic         | P2 X1Sg+ | ANO-S-VDZP | D2h | CAS(10,8) | 1 | 1 | MB+EXPBAS | 0 | p2_re
+ext008 | diatomic         | CS X1S+ | ANO-RCC-VDZP | C2v | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | cs_re
+ext009 | diatomic         | Be2 X1Sg+ | ANO-S-VDZP | D2h | CAS(4,8) | 1 | 1 | MB+EXPBAS | 0 | be2
+ext010 | diatomic         | N2 X1Sg+, minimal basis | STO-3G | D2h | CAS(10,8) | 1 | 1 | SCF | 0 | n2_mb
+ext011 | bond breaking    | N2 X1Sg+ stretched | cc-pVDZ | D2h | CAS(10,8) | 1 | 1 | SCF | 0 | n2_1.6
+ext012 | bond breaking    | N2 X1Sg+ stretched | ANO-RCC-VTZP | D2h | CAS(10,8) | 1 | 1 | MB+EXPBAS | 2 | n2_2.2
+ext013 | bond breaking    | CO X1S+ stretched | ANO-RCC-VDZP | C2v | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | co_2.0
+ext014 | bond breaking    | Cl2 stretched | cc-pVDZ | D2h | CAS(2,2) | 1 | 1 | SCF | 0 | cl2_2.5
+ext015 | bond breaking    | HF stretched | cc-pVDZ | C2v | CAS(2,2) | 1 | 1 | SCF | 0 | hf_2.5
+ext016 | bond breaking    | H2O symmetric stretch 1.5 r_e | ANO-RCC-VDZP | C2v | CAS(8,6) | 1 | 1 | MB+EXPBAS | 2 | h2o_1.5
+ext017 | bond breaking    | H2O symmetric stretch 2 r_e | cc-pVDZ | C2v | CAS(4,4) | 1 | 1 | SCF | 0 | h2o_2.0
+ext018 | bond breaking    | H2O one OH at 1.8 A | cc-pVDZ | Cs | CAS(8,6) | 1 | 1 | SCF | 2 | h2o_asym
+ext019 | bond breaking    | NH3 one NH at 2.0 A | ANO-RCC-VDZP | Cs | CAS(8,7) | 1 | 1 | MB+EXPBAS | 1 | nh3_2.0
+ext020 | bond breaking    | CH4 one CH at 2.2 A | ANO-S-VDZP | Cs | CAS(8,8) | 1 | 1 | MB+EXPBAS | 0 | ch4_2.2
+ext021 | bond breaking    | C2H4 twisted 90 deg | cc-pVDZ | D2 | CAS(2,2) | 1 | 1 | SCF | 0 | c2h4_t90
+ext022 | bond breaking    | C2H4 twisted 45 deg | ANO-RCC-VDZP | D2 | CAS(2,2) | 1 | 1 | MB+EXPBAS | 0 | c2h4_t45
+ext023 | bond breaking    | C2H6 C-C at 2.6 A | cc-pVDZ | C2h | CAS(2,2) | 1 | 1 | SCF | 0 | c2h6_2.6
+ext024 | bond breaking    | HCN with C-N at 1.6 A | ANO-RCC-VDZP | C2v | CAS(10,9) | 1 | 1 | MB+EXPBAS | 0 | hcn_1.6
+ext025 | bond breaking    | H2S both SH at 2.0 A | ANO-S-VDZP | C2v | CAS(4,4) | 1 | 1 | SCF | 0 | h2s_2.0
+ext026 | polyatomic       | CH4 X1A1 | ANO-S-VDZP | D2 | CAS(8,8) | 1 | 1 | MB+EXPBAS | 0 | ch4_fv
+ext027 | polyatomic       | C2H4 X1Ag | ANO-RCC-VDZP | D2h | CAS(12,12) | 1 | 1 | MB+EXPBAS | 0 | c2h4_fv
+ext028 | polyatomic       | C2H4 X1Ag | ANO-S-VDZP | D2h | CAS(4,4) | 1 | 1 | MB+EXPBAS | 0 | c2h4_sp
+ext029 | polyatomic       | HCN X1S+ | ANO-S-VDZP | C2v | CAS(10,9) | 1 | 1 | MB+EXPBAS | 0 | hcn_fv
+ext030 | polyatomic       | C2H2 X1Sg+ | ANO-RCC-VTZP | D2h | CAS(10,10) | 1 | 1 | MB+EXPBAS | 0 | c2h2_fv
+ext031 | polyatomic       | CO2 X1Sg+ | ANO-S-VDZP | D2h | CAS(8,6) | 1 | 1 | SCF | 0 | co2_pi
+ext032 | polyatomic       | N2O X1S+ | cc-pVDZ | C2v | CAS(8,6) | 1 | 1 | SCF | 0 | n2o_pi
+ext033 | polyatomic       | O3 X1A1 | ANO-RCC-VTZP | C2v | CAS(12,9) | 1 | 1 | MB+EXPBAS | 0 | o3_fv
+ext034 | polyatomic       | SO2 X1A1 | ANO-RCC-VDZP | C2v | CAS(12,9) | 1 | 1 | MB+EXPBAS | 0 | so2_fv
+ext035 | chromophore      | H2CO X1A1 | ANO-S-VDZP | C2v | CAS(6,5) | 1 | 1 | MB+EXPBAS | 1 | h2co
+ext036 | chromophore      | trans-1,3-butadiene X1Ag | cc-pVDZ | C2h | CAS(4,4) | 1 | 1 | SCF | 0 | butadiene
+ext037 | chromophore      | all-trans-hexatriene X1Ag | 6-31G* | C2h | CAS(6,6) | 1 | 1 | SCF | 0 | hexatriene
+ext038 | chromophore      | benzene X1A1g | cc-pVDZ | D2h | CAS(6,6) | 1 | 1 | SCF | 0 | benzene
+ext039 | chromophore      | pyridine X1A1 | cc-pVDZ | C2v | CAS(6,6) | 1 | 1 | SCF | 0 | pyridine
+ext040 | chromophore      | pyridine X1A1, pi + n | ANO-RCC-VDZP | C2v | CAS(8,7) | 1 | 1 | MB+EXPBAS | 1 | pyridine_n
+ext041 | chromophore      | pyrrole X1A1 | ANO-S-VDZP | C2v | CAS(6,5) | 1 | 1 | SCF | 0 | pyrrole
+ext042 | chromophore      | furan X1A1 | ANO-RCC-VDZP | C2v | CAS(6,5) | 1 | 1 | MB+EXPBAS | 0 | furan
+ext043 | chromophore      | thiophene X1A1 | cc-pVDZ | C2v | CAS(6,5) | 1 | 1 | SCF | 0 | thiophene
+ext044 | chromophore      | uracil X1A' | cc-pVDZ | Cs | CAS(10,8) | 1 | 1 | SCF | 2 | uracil
+ext045 | chromophore      | trans-glyoxal X1Ag | cc-pVDZ | C2h | CAS(4,4) | 1 | 1 | SCF | 0 | glyoxal
+ext046 | open shell       | B2 X3Sg- | ANO-RCC-VDZP | D2h | CAS(6,8) | 1 | 3 | MB+EXPBAS | 0 | b2_trip
+ext047 | open shell       | CN X2S+ | cc-pVDZ | C2v | CAS(9,8) | 1 | 2 | SCF | 0 | cn_rad
+ext048 | open shell       | O2 X3Sg- | cc-pVDZ | D2h | CAS(12,8) | 1 | 3 | SCF | 2 | o2_trip
+ext049 | open shell       | NO X2Pi | cc-pVDZ | C2v | CAS(11,8) | 1 | 2 | SCF | 1 | no_rad
+ext050 | open shell       | C2H4 twisted 90 deg triplet (C1) | ANO-RCC-VDZP | C1 (choice in D2) | CAS(2,2) | 1 | 3 | MB+EXPBAS | 0 | c2h4_t90_trip
+ext051 | open shell       | O3 X1A1 (2,2) | cc-pVDZ | C2v | CAS(2,2) | 1 | 1 | SCF | 0 | o3_22
+ext052 | open shell       | H2CO 3A2 (n->pi*) | cc-pVDZ | C2v | CAS(4,3) | 1 | 3 | SCF | 1 | h2co_trip
+ext053 | open shell       | CH2 X3B1 | cc-pVTZ | C2v | CAS(6,6) | 1 | 3 | SCF | 0 | ch2_trip
+ext054 | open shell       | CH2 a1A1 | cc-pVTZ | C2v | CAS(6,6) | 1 | 1 | SCF | 0 | ch2_sing
+ext055 | open shell       | CH2 a1A1 (2,2) | ANO-L-VTZP | C2v | CAS(2,2) | 1 | 1 | SCF | 0 | ch2_sing22
+ext056 | open shell       | SiH2 X1A1 | ANO-S-VDZP | C2v | CAS(6,6) | 1 | 1 | MB+EXPBAS | 0 | sih2
+ext057 | open shell       | NH X3S- | cc-pVTZ | C2v | CAS(6,5) | 1 | 3 | SCF | 1 | nh_trip
+ext058 | open shell       | NH2 X2B1 | ANO-S-VDZP | C2v | CAS(7,6) | 1 | 2 | MB+EXPBAS | 1 | nh2_rad
+ext059 | open shell       | CH3 X2A2'' | ANO-S-VDZP | C2v | CAS(7,7) | 1 | 2 | MB+EXPBAS | 0 | ch3_rad
+ext060 | open shell       | allyl X2A2 | cc-pVDZ | C2v | CAS(3,3) | 1 | 2 | SCF | 0 | allyl
+ext061 | open shell       | benzyl X2B1 | cc-pVDZ | C2v | CAS(7,7) | 1 | 2 | SCF | 0 | benzyl
+ext062 | open shell       | trimethylenemethane 3A2' (3B2 in C2v) | cc-pVDZ | C2v | CAS(4,4) | 1 | 3 | SCF | 0 | tmm_trip
+ext063 | open shell       | cyclobutadiene rectangular X1Ag | ANO-S-VDZP | D2h | CAS(4,4) | 1 | 1 | SCF | 0 | cbd_rect
+ext064 | open shell       | p-benzyne X1Ag | ANO-RCC-VDZP | D2h | CAS(8,8) | 1 | 1 | MB+EXPBAS | 0 | pbenzyne
+ext065 | open shell       | m-benzyne X1A1 | cc-pVDZ | C2v | CAS(2,2) | 1 | 1 | SCF | 0 | mbenzyne
+ext066 | open shell       | NO2 X2A1 | ANO-RCC-VDZP | C2v | CAS(9,8) | 1 | 2 | MB+EXPBAS | 0 | no2_rad
+ext067 | excited states   | C2 three lowest 1Ag (D2h) states | ANO-RCC-VDZP | D2h | CAS(8,8) | 3 | 1 | MB+EXPBAS | 0 | c2_sa3
+ext068 | excited states   | O2 a1Dg / b1Sg+ (two 1Ag states) | ANO-RCC-VDZP | D2h | CAS(12,8) | 2 | 1 | MB+EXPBAS | 1 | o2_dg_sa2
+ext069 | excited states   | NO X2Pi, both components (C1) | cc-pVDZ | C1 (choice in C2v) | CAS(11,8) | 2 | 2 | SCF | 1 | no_c1_sa2
+ext070 | excited states   | LiF two lowest 1S+ | cc-pVDZ | C2v | CAS(2,2) | 2 | 1 | SCF | 0 | lif_re_sa2
+ext071 | excited states   | LiF two lowest 1S+ near the avoided crossing | ANO-RCC-VDZP | C2v | CAS(2,2) | 2 | 1 | MB+EXPBAS | 0 | lif_6.0_sa2
+ext072 | excited states   | C2H4 twisted 90 deg, two lowest singlets (C1) | 6-31G* | C1 (choice in D2) | CAS(2,2) | 2 | 1 | SCF | 0 | c2h4_t90_c1sa2
+ext073 | excited states   | H2CO 1A2 (n->pi*) | ANO-RCC-VDZP | C2v | CAS(6,5) | 1 | 1 | MB+EXPBAS | 1 | h2co_npi
+ext074 | excited states   | H2CO three lowest singlets (C1) | ANO-S-VDZP | C1 (choice in C2v) | CAS(6,5) | 3 | 1 | MB+EXPBAS | 0 | h2co_c1sa3
+ext075 | excited states   | acrolein s-trans 1A'' (n->pi*) | ANO-RCC-VDZP | Cs | CAS(6,5) | 1 | 1 | MB+EXPBAS | 1 | acrolein_npi
+ext076 | excited states   | acrolein three lowest 1A' states | 6-31G* | Cs | CAS(4,4) | 3 | 1 | SCF | 0 | acrolein_sa3
+ext077 | excited states   | trans-butadiene three lowest 1Ag | ANO-RCC-VDZP | C2h | CAS(4,4) | 3 | 1 | MB+EXPBAS | 0 | butadiene_sa3
+ext078 | excited states   | trans-butadiene 1Bu | 6-31G* | C2h | CAS(4,4) | 1 | 1 | SCF | 0 | butadiene_bu
+ext079 | excited states   | trans-butadiene three lowest singlets (C1) | cc-pVDZ | C1 (choice in C2h) | CAS(4,4) | 3 | 1 | SCF | 0 | butadiene_c1sa3
+ext080 | excited states   | all-trans-hexatriene two lowest 1Ag | cc-pVDZ | C2h | CAS(6,6) | 2 | 1 | SCF | 0 | hexatriene_sa2
+ext081 | excited states   | all-trans-octatetraene two lowest 1Ag | cc-pVDZ | C2h | CAS(8,8) | 2 | 1 | SCF | 0 | octatetraene_sa2
+ext082 | excited states   | benzene two lowest 1Ag (D2h) | ANO-RCC-VDZP | D2h | CAS(6,6) | 2 | 1 | MB+EXPBAS | 0 | benzene_sa2
+ext083 | excited states   | benzene four lowest singlets (C1) | 6-31G* | C1 (choice in D2h) | CAS(6,6) | 4 | 1 | SCF | 0 | benzene_c1sa4
+ext084 | excited states   | pyridine three lowest singlets (C1) | cc-pVDZ | C1 (choice in C2v) | CAS(8,7) | 3 | 1 | SCF | 0 | pyridine_c1sa3
+ext085 | excited states   | thiophene three lowest singlets (C1) | 6-31G* | C1 (choice in C2v) | CAS(6,5) | 3 | 1 | SCF | 0 | thiophene_c1sa3
+ext086 | excited states   | allyl two lowest doublets (C1) | cc-pVDZ | C1 (choice in C2v) | CAS(3,3) | 2 | 2 | SCF | 0 | allyl_c1sa2
+ext087 | excited states   | trimethylenemethane two lowest singlets (C1) | 6-31G* | C1 (choice in C2v) | CAS(4,4) | 2 | 1 | SCF | 0 | tmm_c1sa2
+ext088 | excited states   | cyclobutadiene square, two lowest singlets (C1) | 6-31G* | C1 (choice in D2h) | CAS(4,4) | 2 | 1 | SCF | 0 | cbd_sq_c1sa2
+ext089 | ion              | N2+ X2Sg+ | cc-pVDZ | D2h | CAS(9,8) | 1 | 2 | SCF | 0 | n2p
+ext090 | ion              | CO+ X2S+ | ANO-RCC-VDZP | C2v | CAS(9,8) | 1 | 2 | MB+EXPBAS | 1 | cop
+ext091 | ion              | CN- X1S+ | cc-pVDZ | C2v | CAS(10,8) | 1 | 1 | SCF | 1 | cnm
+ext092 | ion              | NO+ X1S+ | ANO-RCC-VDZP | C2v | CAS(10,8) | 1 | 1 | MB+EXPBAS | 1 | nop
+ext093 | ion              | H2O+ X2B1 | ANO-S-VDZP | C2v | CAS(7,6) | 1 | 2 | MB+EXPBAS | 1 | h2op
+ext094 | ion              | benzene+ 2B1g (D2h component) | cc-pVDZ | D2h | CAS(5,6) | 1 | 2 | SCF | 0 | benzenep
+ext095 | ion              | C2H4+ 2B3u | ANO-S-VDZP | D2h | CAS(3,4) | 1 | 2 | MB+EXPBAS | 0 | c2h4p
+ext096 | transition metal | Cr2 X1Sg+ | ANO-RCC-VDZP | D2h | CAS(12,12) | 1 | 1 | MB+EXPBAS | 0 | cr2
+ext097 | transition metal | VO X4S- | ANO-RCC-VDZP | C2v | CAS(9,9) | 1 | 4 | MB+EXPBAS | 0 | vo
+ext098 | transition metal | [Ti(H2O)6]3+ three lowest doublets (t2g^1, C1) | ANO-RCC-VDZP | C1 (choice in D2h) | CAS(1,3) | 3 | 2 | MB+EXPBAS | 0 | ti_aq
+ext099 | transition metal | [V(H2O)6]3+ three lowest triplets (t2g^2, C1) | ANO-RCC-VDZP | C1 (choice in D2h) | CAS(2,3) | 3 | 3 | MB+EXPBAS | 0 | v_aq
+ext100 | transition metal | [Cr(H2O)6]3+ 4A2g | ANO-RCC-VDZP | D2h | CAS(3,3) | 1 | 4 | MB+EXPBAS | 0 | cr_aq

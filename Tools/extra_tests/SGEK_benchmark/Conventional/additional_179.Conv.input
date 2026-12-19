@@ -1,0 +1,67 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/179.input; checkfile removed
+>>>>>>>>>>>>>>>>>>> DO while <<<<<<<<<<<<<<<<<<<<
+
+ &SEWARD &END
+  NoCD
+Title
+ NH3, pyramidal
+Symmetry
+ Y
+Basis set
+H.ANO-S...1s.
+H2             -.9431621088        1.6403731641        -.7010927419
+End of Basis
+Basis set
+H.ANO-S...1s.
+H1             2.0029049346         .0000000000        -.7247443064
+End of Basis
+Basis Set
+N.ANO-L...2s1p.
+N              -.0182465710         .0000000000         .1530787903
+End of Basis
+End of Input
+
+>>>>>>>>>>> if ( iter = 1 ) <<<<<<<<<<<<<<
+
+ &SCF &END
+Title
+ NH3, pyramidal
+Occupied
+ 4 1
+Iterations
+40
+End of Input
+
+>>>>>>>>>  endif <<<<<<<<<<<<<<<<<<<<<<<<
+
+ &RASSCF &END
+Title
+ NH3, pyramidal
+Symmetry
+1
+Spin
+1
+Nactel
+ 8  0  0
+INACTIVE ORBITALS
+ 1 0
+RAS2 ORBITALS
+ 5 2
+ITER
+40,20
+CIMX
+20
+END OF INPUT
+
+ &ALASKA &END
+End of input
+
+ &SLAPAF &END
+Cartesian
+Iterations
+20
+End of input
+*&Last_Energy
+
+>>>>>>>>>>>>> ENDDO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+

@@ -1,0 +1,50 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/966.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H4
+* Basis: cc-pVDZ (ABS aug-cc-pVDZ)
+* Symmetry: C1
+* Features tested: MS-CASPT2-F12 with natural-orbital truncation of the geminal generators (F12NOThreshold)
+* Responsible person: Roland Lindh, Uppsala University, 2026
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+ coord
+ 4
+ H4 distorted
+ H  0.0  0.0  0.0
+ H  0.0  0.1  1.2
+ H  0.2  1.5  0.0
+ H  0.0  1.6  1.25
+ basis = cc-pVDZ
+ group = C1
+ F12
+ ABSB
+ aug-cc-pVDZ
+&SEWARD
+&SCF
+ Thresholds
+ 1.0d-13 1.0d-10 1.0d-10 1.0d-9
+&RASSCF
+ CIONly
+ nActEl
+ 2 0 0
+ Inactive
+ 1
+ Ras2
+ 2
+ Thrs
+ 1.0d-14 1.0d-10 1.0d-10
+ CIRoot
+ 2 2 1
+&CASPT2
+ F12NOThreshold
+ 0.2
+ Frozen
+ 0
+ Multistate
+ 2 1 2
+ Convergence
+ 1.0d-10
+ IPEA
+ 0.0

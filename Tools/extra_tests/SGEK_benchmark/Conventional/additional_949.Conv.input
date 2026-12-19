@@ -1,0 +1,50 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/949.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Formaldehyde
+* Basis: STO-3G
+* Symmetry: C2v
+* Features tested: symmetry-enabled MCPDFT with PCM reaction field
+* Responsible person: Arpan Choudhury, University of Chicago, 2026
+* Comments: symmetry-enabled MCPDFT in presence of PCM solvation tested
+*-------------------------------------------------------------------------------
+
+
+&GATEWAY
+  NoCD
+  Coord = 4
+
+   H              1.110158    0.935182   -0.000022
+   C              0.537003    0.000000    0.000011
+   H              1.110154   -0.935184   -0.000022
+   O             -0.680291    0.000000   -0.000003
+  Basis = STO-3G
+  Group = Full
+
+  RF-input
+   PCM-model
+   solvent= Water
+   cond
+  End  of  RF-input
+
+&SEWARD
+Grid input
+  Grid = coarse
+End of Grid input
+
+&SCF
+
+&RASSCF
+ FileOrb = $Project.ScfOrb
+ LUMORB
+ Symmetry = 1
+ Spin = 1
+ Nactel = 6 0 0
+ Inactive = 4 1 0 0
+ Ras2 = 2 1 0 2
+ CIRoot = 3 3 1
+ RFRoot = 3
+
+&MCPDFT
+FUNC=T:PBE
+RFPErt
+

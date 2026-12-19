@@ -1,0 +1,33 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/946.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSCF, MCLR (nothing to do for a single state)
+* Responsible person: Roland Lindh
+* Comments: For a single-state wave function without McKinley, PT2 or MC-PDFT
+*           MCLR has nothing to compute and signs off. That path used to abort
+*           (wrong data written to MCKINT, files closed that were not open,
+*           allocated memory left).
+*-------------------------------------------------------------------------------
+&GATEWAY
+  NoCD
+  Coord = 3
+    water
+    O   0.000000   0.000000   0.000000
+    H   0.000000   0.758602   0.504284
+    H   0.000000  -0.758602   0.504284
+  Basis = cc-pVDZ
+  Group = X Y
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  Thrs = 1.0e-11 1.0e-07 1.0e-07
+
+&MCLR

@@ -1,0 +1,39 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/897.input; checkfile removed
+&SEWARD
+  RICD
+coord
+2
+Angstrom
+N 0 0  50.0
+N 0 0 -50.0
+basis
+N.ano-rcc-mb
+group
+ full
+NODEleted
+End of input
+
+ &RASSCF &END
+LINEAR
+nActEl
+ 6 0 0
+FROZen
+0 0 0 0 0 0 0 0
+INACTIVE
+2 0 0 0 2 0 0 0
+GASScf
+3
+ 1 0 0 0 1 0 0 0   ! 2pz
+2 2
+ 0 1 0 0 0 1 0 0   ! 2px
+4 4
+ 0 0 1 0 0 0 1 0   ! 2py
+6 6
+DELEted
+0 0 0 0 0 0 0 0
+Symmetry
+1
+Spin
+ 1
+End of input
+

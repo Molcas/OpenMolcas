@@ -1,0 +1,98 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/872.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: CASPT2 with case H (BJAI) kept in memory only (HDIRect)
+*                  together with the parallel right-hand-side builders:
+*                  the striped construction (PRHS = STRIPED) for an analytic
+*                  gradient, whose Lagrangian code then reads the case-H
+*                  amplitudes as stripes from memory, and the on-demand
+*                  construction (PRHS = DIRECT) for an energy. Each result
+*                  must equal that of SCHUr with case H on disk and the same
+*                  builder (computed first); the label CASPT2_HDIRECT checks
+*                  that the direct path was taken and that no case-H block
+*                  was read or written on disk.
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: PRHS only acts in parallel runs; serially the default builder is
+*           used, so the test is valid in serial runs too and exercises the
+*           parallel builders in the parallel test jobs. Inactive 2 with
+*           Frozen = 0, so that case H is not empty; an imaginary shift makes
+*           the lambda equation non-trivial. RI integrals (RICD) and IPEA = 0
+*           are set explicitly; CDThreshold 1.0d-8 (default 1.0d-4) tightens
+*           the reference tolerance from 1e-4 to 1e-8. The gradient labels
+*           (GRAD, tolerance 1e-6) cover the difference between serial and
+*           parallel runs (4e-8 on 2 processes); the energies agree exactly.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  3
+  water
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+  Basis = cc-pVDZ
+  Group = NoSymm
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+
+* Reference: striped RHS, SCHUr, case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  PRHS
+  STRIPED
+  Schur
+
+&ALASKA
+
+* Same with case H in memory only
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  PRHS
+  STRIPED
+  Schur
+  HDIRect
+
+&ALASKA
+
+* Reference: on-demand RHS, SCHUr, case H on disk
+&CASPT2
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  PRHS
+  DIRECT
+  Schur
+
+* Same with case H in memory only
+&CASPT2
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  PRHS
+  DIRECT
+  Schur
+  HDIRect

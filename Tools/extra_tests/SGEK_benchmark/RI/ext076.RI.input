@@ -1,0 +1,30 @@
+* S-GEK benchmark external case ext076 (RI integrals: RICD): acrolein three lowest 1A' states; 6-31G*; CAS(4,4), SA-3; Cs; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (Cs); geometry: idealized (standard bond lengths/angles)
+* why: SA-3 pi-pi* (4,4)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  8
+  acrolein three lowest 1A' states
+  C     -1.130345    -0.485282     0.000000
+  C      0.214655    -0.485282     0.000000
+  C      0.958525     0.782613     0.000000
+  O      2.171258     0.856787     0.000000
+  H     -1.672845     0.454355     0.000000
+  H     -1.672845    -1.424920     0.000000
+  H      0.753872    -1.426808     0.000000
+  H      0.377725     1.728537     0.000000
+  Basis = 6-31G*
+  Group = Z
+  RICD
+&SEWARD
+&SCF
+  Occupied = 13 2
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 4 0 0
+  Inactive = 13 0
+  Ras2 = 0 4
+  CIRoot = 3 3 1

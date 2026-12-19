@@ -1,0 +1,30 @@
+* S-GEK benchmark external case ext023 (RI integrals: RICD): C2H6 C-C at 2.6 A; cc-pVDZ; CAS(2,2); C2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2h); geometry: C-C 2.6, CH3 groups at r_e
+* why: C-C single bond breaking, (2,2)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  8
+  C2H6 C-C at 2.6 A
+  C      1.300000     0.000000     0.000000
+  C     -1.300000     0.000000     0.000000
+  H      1.695617     1.019962     0.000000
+  H      1.695617    -0.509981     0.883313
+  H      1.695617    -0.509981    -0.883313
+  H     -1.695617    -1.019962     0.000000
+  H     -1.695617     0.509981     0.883313
+  H     -1.695617     0.509981    -0.883313
+  Basis = cc-pVDZ
+  Group = XY Z
+  RICD
+&SEWARD
+&SCF
+  Occupied = 4 3 1 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 3 3 1 1
+  Ras2 = 1 1 0 0
+  CIRoot = 1 1 1

@@ -1,0 +1,144 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/401.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Ozone
+* Basis: ANO-RCC-vtzp
+* Symmetry: C2v
+* Features tested: GASSCF
+* Responsible person: Sam Stoneburner
+* Comments: GASSCF excitation test (adapted an input by Konstantinos Vogiatzis)
+*-------------------------------------------------------------------------------
+>export MOLCAS_PRINT=VERBOSE
+&GATEWAY
+  RICD
+ coord
+  3
+ angstrom
+  O     0.0000000   -1.0853616    0.2216040
+  O     0.0000000    0.0000000   -0.4432081
+  O     0.0000000    1.0853616    0.2216040
+ Basis
+  ANO-RCC-vtzp
+End of Input
+
+&SEWARD
+ Relativistic = R02O02
+End Of Input
+
+&SCF
+End Of Input
+
+&RASSCF &END
+ Title= 1 1^A_1 (GS)
+ NACTEL
+  12 0 0
+ Inactive
+  5 0 0 2
+ RAS2
+  3 2 1 3
+ Symmetry
+  1
+ Spin
+  1
+ orblisting
+  all
+ ITERation
+  200 100
+ CIMX
+  200
+ CIROOT
+  1 1 1
+ Sdav
+  500
+ PRWF
+  0.01
+End of Input
+
+>>COPY $Project.RasOrb.1 $Project.GS.RasOrb
+>>COPY $Project.GS.RasOrb INPORB
+&RASSCF &END
+ Title= 1 1^A_1 (GS) - GAS(1)
+ Lumorb
+ Inactive
+  4 0 0 2
+ GASScf
+  2
+  3 0 0 3
+  7 8
+  0 2 1 0
+  12 12
+ Symmetry
+  1
+ Spin
+  1
+ orblisting
+  all
+ ITERation
+  200 100
+ CIMX
+  200
+ CIROOT
+  1 1 1
+ Sdav
+  500
+ PRWF
+  0.01
+End of Input
+
+>>COPY $Project.GS.RasOrb INPORB
+&RASSCF &END
+ Title= 1 1^B_1 (VEE)
+ Lumorb
+ Inactive
+  4 0 0 2
+ GASScf
+  2
+  3 0 0 3
+  7 8
+  0 2 1 0
+  12 12
+ Symmetry
+  2
+ Spin
+  1
+ orblisting
+  all
+ ITERation
+  200 100
+ CIMX
+  200
+ CIROOT
+  1 1 1
+ Sdav
+  500
+ PRWF
+  0.01
+End of Input
+
+* Testing CIRestart option
+&RASSCF &END
+ Title= 1 1^B_1 (VEE)
+ CIRestart
+ Inactive
+  4 0 0 2
+ GASScf
+  2
+  3 0 0 3
+  7 8
+  0 2 1 0
+  12 12
+ Symmetry
+  2
+ Spin
+  1
+ orblisting
+  all
+ ITERation
+  200 100
+ CIMX
+  200
+ CIROOT
+  1 1 1
+ PRWF
+  0.01
+End of Input
+

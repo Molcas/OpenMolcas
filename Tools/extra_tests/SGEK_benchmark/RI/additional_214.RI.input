@@ -1,0 +1,123 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/214.input; checkfile removed
+ &SEWARD &END
+  RICD
+Title
+formaldehyde
+
+Basis set
+H.STO-3G....
+H1           0.000000    0.924258   -1.100293 /Angstrom
+H2           0.000000   -0.924258   -1.100293 /Angstrom
+End of basis
+
+Basis set
+C.STO-3G....
+C3           0.000000    0.000000   -0.519589 /Angstrom
+End of basis
+
+Basis set
+O.STO-3G....
+O            0.000000    0.000000    0.664765 /Angstrom
+End of basis
+
+RF-input
+PCM-model
+solvent
+water
+end of rf-input
+
+End of input
+
+
+ &SCF &END
+Title
+formaldehyde
+ITERATIONS
+50
+Occupied
+8
+End of input
+
+ &RASSCF &END
+Title
+h2co
+nActEl
+8 0 0
+Symmetry
+1
+Inactive
+4
+Ras1
+0
+Ras2
+7
+Ras3
+0
+CiRoot
+1 1
+1
+Iter
+100,20
+FileOrb
+SCFORB
+End of input
+
+ &RASSCF &END
+Title
+h2co
+nActEl
+8 0 0
+Symmetry
+1
+Inactive
+4
+Ras1
+0
+Ras2
+7
+Ras3
+0
+CiRoot
+2 2
+1 2
+0 1
+Iter
+100 100
+FileOrb
+SCFORB
+NonEq
+RFRoot
+2
+LevShft
+1.0
+End of input
+
+ &RASSCF &END
+Title
+h2co
+nActEl
+8 0 0
+Symmetry
+1
+Inactive
+4
+Ras1
+0
+Ras2
+7
+Ras3
+0
+CiRoot
+2 2
+1 2
+1 9
+Iter
+100 100
+JOBIPH
+NoQune
+HOME
+CIRestart
+RFRoot
+2
+End of input
+

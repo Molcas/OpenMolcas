@@ -1,0 +1,55 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/152.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Benzene C6H6
+* Basis: ANO
+* Symmetry: D2h
+* Features tested: CASSCF,RASSCF/RASPT2
+* Responsible person: S. Vancoillie
+* Note: non-zero Z coordinates test symmetry adaptation
+*-------------------------------------------------------------------------------
+ &GATEWAY
+  RICD
+Title
+Benzene, STO-3g Basis set
+Coord
+12
+
+C1 -1.21689 -0.702573 -0.000937
+C2  1.21689 -0.702573 -0.000259
+C3 -1.21689  0.702573  0.000427
+C4  1.21689  0.702573  0.000492
+C5  0.00000 -1.405140  0.000057
+C6  0.00000  1.405140 -0.000682
+H1 -2.15418 -1.243710  0.000188
+H2  2.15418 -1.243710  0.000502
+H3 -2.15418  1.243710  0.000649
+H4  2.15418  1.243710  0.000776
+H5  0.00000 -2.487430  0.000451
+H6  0.00000  2.487430  0.000268
+Basis = ANO-S-VDZ
+
+ &SEWARD
+
+ &RASSCF
+Symmetry = 1
+Spin = 1
+Nactel = 6  0  0
+Inac =   6    4    5    3    0    0    0    0
+Ras2 =   0    0    0    0    2    1    2    1
+Iter = 20 100
+
+>> COPY $Project.RasOrb INPORB
+
+ &RASSCF
+LumOrb
+Symmetry = 1
+Spin = 1
+Nactel = 10  2  2
+Inac =   5    4    5    2    0    0    0    0
+Ras1 =   1    0    0    1    0    0    0    0
+Ras2 =   0    0    0    0    2    1    2    1
+Ras3 =   0    1    1    0    0    0    0    0
+Iter = 20 100
+
+ &CASPT2
+

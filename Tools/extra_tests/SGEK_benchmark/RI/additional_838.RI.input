@@ -1,0 +1,171 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/838.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: Water, C2v, determinant output of RASSI
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSI CIPRint and CIH5 (CI coefficients in the Slater
+*                  determinant basis, original and biorthonormally
+*                  transformed), for a pair of singlets and triplets (the
+*                  triplets at M_S = 0)
+* Responsible person: Roland Lindh
+* Comments: RASSI_DETOUT records per JobIph and state, sign invariant (times
+*           the sign of the largest coefficient): Sum c^2, Sum k*c_k (the
+*           order of the determinants) and Sum w(occ)*c with w from the
+*           occupation string. check_detout.py reads DETOCC/DETCOEFF back from
+*           the HDF5 file. The triplets come from an HDF5 JobIph, the
+*           singlets from a binary one.
+*-------------------------------------------------------------------------------
+>> RM -FORCE TEST_HDF5
+>> IF ( $MOLCAS_DRIVER = UNKNOWN_VARIABLE )
+>>   EXPORT MOLCAS_DRIVER=molcas
+>> ENDIF
+>> SHELL $MOLCAS_DRIVER have_feature hdf5 || touch TEST_HDF5
+>> IF ( -FILE TEST_HDF5 )
+>>   EXIT 36
+>> ENDIF
+&Gateway
+  RICD
+Coord
+3
+water
+O    0.000000  0.000000  0.000000
+H    0.000000  0.757000  0.587000
+H    0.000000 -0.757000  0.587000
+Basis = cc-pVDZ
+&Seward
+&SCF
+>> COPY $Project.ScfOrb INPORB
+* singlets
+&RASSCF
+LUMORB
+CIONLY
+Symmetry = 1
+Spin = 1
+nActEl = 8 1 1
+Inactive = 1 0 0 0
+Ras1 = 1 0 0 0
+Ras2 = 2 1 0 1
+Ras3 = 1 0 0 0
+CIRoot = 2 2 1
+* without LK screening, whose result depends on the number of MPI processes
+ChoInput
+NoLK
+EndChoInput
+>> COPY $Project.JobIph SINGJOB
+* triplets
+&RASSCF
+LUMORB
+CIONLY
+Symmetry = 1
+Spin = 3
+nActEl = 8 1 1
+Inactive = 1 0 0 0
+Ras1 = 1 0 0 0
+Ras2 = 2 1 0 1
+Ras3 = 1 0 0 0
+CIRoot = 2 2 1
+* without LK screening, whose result depends on the number of MPI processes
+ChoInput
+NoLK
+EndChoInput
+>> COPY $Project.rasscf.h5 JOB001
+>> COPY SINGJOB JOB002
+&RASSI
+Nrof JobIphs = 2 all
+CIPRint
+CIH5
+>>FILE check_detout.py
+#
+# Read-back check of the CIH5 datasets of RASSI (test additional:838).
+# DETOCC/DETOCC_ORIGINAL [nJob x nDetMax] (strings), DETCOEFF/
+# DETCOEFF_ORIGINAL [nState x nDetMax]. Checks: the dataset sizes, the
+# occupation strings of each JobIph (unique, no gaps), the norm of the
+# original coefficients, and per state two sums that do not depend on the
+# sign of the state (times the sign of its largest coefficient): Sum k*c_k
+# (the order) and Sum w(occ_k)*c_k (the strings). Exits 1 on any failure.
+#
+import sys
+
+import h5py
+import numpy as np
+
+# (dataset, state) -> (order, strings), from the reference run
+EXPECT = {
+    ('DETCOEFF', 1): (13.9272611163, 249.0316376773),
+    ('DETCOEFF', 2): (25.3372630062, 127.6026333356),
+    ('DETCOEFF', 3): (2.9147651464, 130.7416897072),
+    ('DETCOEFF', 4): (1.2125443886, 12.3250836822),
+    ('DETCOEFF_ORIGINAL', 1): (5.1842383393, 166.3183244117),
+    ('DETCOEFF_ORIGINAL', 2): (9.1062106923, 76.8790147803),
+    ('DETCOEFF_ORIGINAL', 3): (2.9147651464, 130.7416897072),
+    ('DETCOEFF_ORIGINAL', 4): (1.2125443886, 12.3250836822),
+}
+NDETMAX = 36
+TOL = 1.0e-8  # norms
+TOL_SUM = 1.0e-7  # label sums (builds and process counts agree to 1e-10)
+
+
+def wocc(s):
+    code = {'0': 0, 'u': 1, 'd': 2, '2': 3}
+    return sum(code[ch]*(j+1)**2 for j, ch in enumerate(s.strip()))
+
+
+def sums(c, occ):
+    # the largest |c|; ties (1e-12) by the first occupation string
+    k = 0
+    for i in range(len(c)):
+        if abs(c[i]) > abs(c[k])+1.0e-12 or (abs(c[i]) > abs(c[k])-1.0e-12 and occ[i].strip() < occ[k].strip()):
+            k = i
+    sgn = 1.0 if c[k] >= 0 else -1.0
+    order = sgn*sum((i+1)*x for i, x in enumerate(c))
+    strings = sgn*sum(wocc(o)*x for o, x in zip(occ, c))
+    return order, strings
+
+
+f = h5py.File(sys.argv[1], 'r')
+fails = []
+out = {}
+for cname, oname in (('DETCOEFF', 'DETOCC'), ('DETCOEFF_ORIGINAL', 'DETOCC_ORIGINAL')):
+    C = np.array(f[cname])
+    O = [[x.decode('latin-1') for x in row] for row in f[oname]]
+    for j, row in enumerate(O):
+        if any(set(o.strip()) - set('02ud') for o in row):
+            fails.append('%s job %d: invalid characters (unwritten rows)' % (oname, j+1))
+            O[j] = [o if not (set(o.strip()) - set('02ud')) else '' for o in row]
+    if NDETMAX is not None and C.shape[1] != NDETMAX:
+        fails.append('%s: %d determinants, expected %d' % (cname, C.shape[1], NDETMAX))
+    for j, row in enumerate(O):
+        used = [o for o in row if o.strip()]
+        if len(used) != len(set(used)):
+            fails.append('%s job %d: repeated strings' % (oname, j+1))
+        if any(not o.strip() for o in row[:len(used)]):
+            fails.append('%s job %d: gaps' % (oname, j+1))
+    # the JobIph of each state: here one JobIph per spin multiplicity,
+    # in the order of the states
+    mult = list(f.attrs['STATE_SPINMULT'])
+    jobs = [sorted(set(mult), key=mult.index).index(m) for m in mult]
+    for i in range(C.shape[0]):
+        j = jobs[i]
+        occ = O[j]
+        n = sum(1 for o in occ if o.strip())
+        if n == 0:
+            fails.append('%s state %d: no determinants' % (cname, i+1))
+            continue
+        c = C[i, :n]
+        if np.any(C[i, n:] != 0.0):
+            fails.append('%s state %d: coefficients beyond the determinant list' % (cname, i+1))
+        if cname == 'DETCOEFF_ORIGINAL' and abs(np.dot(c, c)-1.0) > TOL:
+            fails.append('%s state %d: norm %.12f' % (cname, i+1, np.dot(c, c)))
+        out[(cname, i+1)] = sums(c, occ)
+for key, val in sorted(out.items()):
+    print('%-18s state %d: order %18.10f strings %18.10f' % (key[0], key[1], val[0], val[1]))
+    if key in EXPECT:
+        for a, b in zip(val, EXPECT[key]):
+            if abs(a-b) > TOL_SUM:
+                fails.append('%s state %d: %.10f, expected %.10f' % (key[0], key[1], a, b))
+for x in fails:
+    print('FAIL:', x)
+sys.exit(1 if fails else 0)
+>>EOF
+* the read-back needs h5py and numpy; without them only the labels are checked
+>> SHELL if python3 -c "import h5py, numpy" 2>/dev/null; then python3 check_detout.py $Project.rassi.h5; else echo "check_detout.py skipped: no h5py"; fi

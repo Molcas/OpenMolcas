@@ -1,0 +1,26 @@
+* S-GEK benchmark external case ext018 (conventional integrals: NoCD): H2O one OH at 1.8 A; cc-pVDZ; CAS(8,6); Cs; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (Cs); geometry: r1 = 0.9572, r2 = 1.80, 104.52
+* why: asymmetric stretch, Cs
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  3
+  H2O one OH at 1.8 A
+  O      0.000000     0.000000     0.000000
+  H      0.957200     0.000000     0.000000
+  H     -0.451292     1.742508     0.000000
+  Basis = cc-pVDZ
+  Group = Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 4 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 8 0 0
+  Inactive = 1 0
+  Ras2 = 5 1
+  CIRoot = 1 1 1
+  Alter = 1; 1 6 8

@@ -1,0 +1,67 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/887.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: CASPT2 analytic gradient with the Schur-complement solver
+*                  (SCHUr) and case H (BJAI) kept in memory only (keyword
+*                  HDIRect): the right-hand side of the lambda equation, the
+*                  multipliers lambda_H and x_H + lambda_H/2 are formed and
+*                  read in memory, never stored on disk. The gradient must
+*                  equal that of SCHUr alone (computed first in the same
+*                  input); the label CASPT2_HDIRECT checks that the direct
+*                  path was taken and that no case-H block was read or
+*                  written on disk.
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: Inactive 2 with Frozen = 0, so that case H is not empty. An
+*           imaginary shift makes the lambda equation and its case-H
+*           right-hand side non-trivial. RI integrals (RICD)
+*           and IPEA = 0 are set explicitly; CDThreshold 1.0d-8
+*           (default 1.0d-4) tightens the reference tolerance from 1e-4 to
+*           1e-8 (it scales with the RI threshold).
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  3
+  water
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+  Basis = cc-pVDZ
+  Group = NoSymm
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+
+* Reference: SCHUr, case H on disk
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+
+&ALASKA
+
+* Same with case H in memory only
+&CASPT2
+  GRDT
+  Frozen = 0
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+  Schur
+  HDIRect
+
+&ALASKA

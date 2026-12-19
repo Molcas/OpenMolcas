@@ -1,0 +1,32 @@
+* S-GEK benchmark external case ext041 (RI integrals: RICD): pyrrole X1A1; ANO-S-VDZP; CAS(6,5); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: approx. experimental r_e ring (microwave)
+* why: 5-ring aromatic (6,5)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  10
+  pyrrole X1A1
+  N      0.000000     0.000000     1.157710
+  C      0.000000     1.120865     0.369953
+  C      0.000000     0.707591    -0.948808
+  C      0.000000    -0.707591    -0.948808
+  C      0.000000    -1.120865     0.369953
+  H      0.000000     0.000000     2.153710
+  H      0.000000     2.139762     0.715821
+  H      0.000000    -2.139762     0.715821
+  H      0.000000     1.345189    -1.816792
+  H      0.000000    -1.345189    -1.816792
+  Basis = ANO-S-VDZP
+  Group = X Y
+  RICD
+&SEWARD
+&SCF
+  Occupied = 9 2 6 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 9 0 6 0
+  Ras2 = 0 3 0 2
+  CIRoot = 1 1 1

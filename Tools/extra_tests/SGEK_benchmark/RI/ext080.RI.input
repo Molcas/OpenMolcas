@@ -1,0 +1,37 @@
+* S-GEK benchmark external case ext080 (RI integrals: RICD): all-trans-hexatriene two lowest 1Ag; cc-pVDZ; CAS(6,6), SA-2; C2h; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2h); geometry: idealized (standard bond lengths/angles)
+* why: SA-2 with the 2Ag state
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  14
+  all-trans-hexatriene two lowest 1Ag
+  C     -2.811631    -1.211067     0.000000
+  C     -1.473631    -1.211067     0.000000
+  C     -0.669000     0.000000     0.000000
+  C      0.669000    -0.000000    -0.000000
+  C      1.473631     1.211067    -0.000000
+  C      2.811631     1.211067    -0.000000
+  H     -3.356631    -0.267100     0.000000
+  H     -3.356631    -2.155035     0.000000
+  H      3.356631     0.267100    -0.000000
+  H      3.356631     2.155035    -0.000000
+  H     -0.958551    -2.171688     0.000000
+  H     -1.184080     0.960621     0.000000
+  H      1.184080    -0.960621    -0.000000
+  H      0.958551     2.171688    -0.000000
+  Basis = cc-pVDZ
+  Group = XY Z
+  RICD
+&SEWARD
+&SCF
+  Occupied = 10 9 2 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 10 9 0 0
+  Ras2 = 0 0 3 3
+  CIRoot = 2 2 1
+  Alter = 1; 4 3 5

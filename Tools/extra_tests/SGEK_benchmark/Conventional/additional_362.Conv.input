@@ -1,0 +1,101 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/362.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule:C4H6
+* Basis: cc-PVDZ
+* Symmetry: C2h
+* Responsible person: B. Suo 090902
+* Features tested: SEWARD, SCF, RASSCF,MOTRA,GUGADRT,GUGACI
+*-------------------------------------------------------------------------------
+ &SEWARD  &END
+  NoCD
+Title
+ C4H6 molecule
+Symmetry
+ Z XY
+Basis set
+C.cc-PVDZ
+C1    1.3864     0.0     0.0   /Bohr
+End of basis
+Basis set
+C.cc-PVDZ
+C2    2.7942     2.0997  0.0   /Bohr
+End of basis
+Basis set
+H.cc-PVDZ
+H1    2.3070    -1.8452  0.0    /Bohr
+End of basis
+Basis set
+H.cc-PVDZ
+H2    1.9302     3.9685  0.0    /Bohr
+End of basis
+Basis set
+H.cc-PVDZ
+H3    4.8475     2.0151  0.0    /Bohr
+End of basis
+End of input
+*-------------------------------------------------------------------------------
+ &SCF &END
+Title
+ C4H6 molecule
+Occupied
+ 7  1 6 1
+Iterations
+ 50
+End of input
+*-------------------------------------------------------------------------------
+ &RASSCF &END
+Title
+ C4H6 molecule. 1A1 state.
+Symmetry
+ 1
+Spin
+ 1
+nActEl
+ 6 0 0
+Inactive
+ 6 0 6 0
+Ras2
+ 2 2 2 1
+LUMORB
+Iterations
+ 90 90
+End of input
+
+----------------------------------------------------------------------------
+ &MOTRA &END
+Title
+ CH2 molecule.
+Frozen
+ 0 0 0 0
+LumOrb
+End of input
+*-----------------------------------------------------------------------
+
+ &GUGADRT &END
+Title
+ C4H6 molecule.
+Electrons
+    30
+Spin
+    1
+Symmetry
+    1
+Inactive
+    6    0    6    0
+Active
+    2    2    2    1
+Reference
+  2  7
+  2020002
+  2022000
+End of Input
+
+ &GUGACI &END
+Title
+ CH2 MRCI calculation
+Nrroot
+ 1
+*Cpro
+End of Input
+
+

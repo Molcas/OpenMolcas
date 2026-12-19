@@ -1,0 +1,88 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/287.input; checkfile removed
+>export MOLCAS_PRINT=VERBOSE
+>export MOLCAS_NOCHECK=MLTPL
+ &SEWARD  &END
+  NoCD
+Title
+ HF optimized with SCF/cc-pVTZ  R=0.897943 Angstrom
+
+PkThrs
+1.0d-9
+Basis set
+H.6-31G**....
+H             0.0000000000        1.6113850362        0.0000000000
+End of basis
+
+Basis set
+F.6-31G**....
+F             0.0000000000       -0.0854805598        0.0000000000
+End of basis
+
+End of input
+
+&SCF &END
+Occupied
+5
+End of Input
+
+ &RASSCF &End
+Symmetry
+1
+Spin
+1
+Inactive
+4
+Nactel
+2 0 0
+RAS2
+2
+CIROOT
+2 2 1
+RLXROOT
+1
+End of Input
+
+
+*&Alaska &End
+*End of Input
+
+ &Slapaf &End
+End of Input
+
+>export MOLCAS_THR=2
+ &SEWARD  &END
+  NoCD
+Title
+ HF optimized with SCF/cc-pVTZ  R=0.897943 Angstrom
+
+PkThrs
+1.0d-9
+Basis set
+H.6-31G**....
+H             0.0000000000        1.6113850362        0.0000000000
+End of basis
+
+Basis set
+F.6-31G**....
+F             0.0000000000       -0.0854805598        0.0000000000
+End of basis
+
+End of input
+
+ &RASSCF &End
+Symmetry
+1
+Spin
+1
+Inactive
+4
+Nactel
+2 0 0
+RAS2
+2
+CIROOT
+2 2 1
+RLXROOT
+1
+End of Input
+*&MCLR

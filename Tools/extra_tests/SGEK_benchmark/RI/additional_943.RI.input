@@ -1,0 +1,36 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/943.input; checkfile removed; cut before the failing &MCLR (module error in the smoke run)
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSCF(SA), MCLR(SA, NODEfault), ALASKA
+* Responsible person: Roland Lindh
+* Comments: SA-CASSCF gradient (3 roots, RlxRoot 2) with the default and with
+*           the non-default (NODE) CI preconditioner in MCLR. Both must converge
+*           to the same gradient. Without NODE the projection matrix used in
+*           the SA CI preconditioner was never initialized and the Z-vector
+*           equations diverged.
+*-------------------------------------------------------------------------------
+&GATEWAY
+  RICD
+  Coord = 3
+    water
+    O   0.000000   0.000000   0.000000
+    H   0.000000   0.758602   0.504284
+    H   0.000000  -0.758602   0.504284
+  Basis = cc-pVDZ
+  Group = X Y
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  nActEl = 8 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 3 3 1
+  RlxRoot = 2
+  Thrs = 1.0e-11 1.0e-07 1.0e-07
+
+* default CI preconditioner

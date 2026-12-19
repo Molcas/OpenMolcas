@@ -1,0 +1,56 @@
+* S-GEK benchmark external case ext022 (conventional integrals: NoCD): C2H4 twisted 45 deg; ANO-RCC-VDZP; CAS(2,2); D2; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (D2); geometry: r_e, twist 45
+* why: partly twisted pi bond
+* start: minimal-basis (ANO-RCC-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  6
+  C2H4 twisted 45 deg
+  C      0.000000     0.000000     0.669500
+  C      0.000000     0.000000    -0.669500
+  H     -0.355484     0.858215     1.232077
+  H      0.355484    -0.858215     1.232077
+  H      0.355484     0.858215    -1.232077
+  H     -0.355484    -0.858215    -1.232077
+  Basis = ANO-RCC-MB
+  Group = XY YZ
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 3 2 2 1
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 3 1 2 1
+  Ras2 = 0 1 0 1
+  CIRoot = 1 1 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  6
+  C2H4 twisted 45 deg
+  C      0.000000     0.000000     0.669500
+  C      0.000000     0.000000    -0.669500
+  H     -0.355484     0.858215     1.232077
+  H      0.355484    -0.858215     1.232077
+  H      0.355484     0.858215    -1.232077
+  H     -0.355484    -0.858215    -1.232077
+  Basis = ANO-RCC-VDZP
+  Group = XY YZ
+  NoCD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 3 1 2 1
+  Ras2 = 0 1 0 1
+  CIRoot = 1 1 1

@@ -1,0 +1,25 @@
+* S-GEK benchmark external case ext055 (RI integrals: RICD): CH2 a1A1 (2,2); ANO-L-VTZP; CAS(2,2); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: approx. experimental r_e 1.107/102.4
+* why: minimal two-configuration space, large basis
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  3
+  CH2 a1A1 (2,2)
+  C      0.000000     0.000000     0.000000
+  H      0.000000     0.862727    -0.693650
+  H      0.000000    -0.862727    -0.693650
+  Basis = ANO-L-VTZP
+  Group = X Y
+  RICD
+&SEWARD
+&SCF
+  Occupied = 3 0 1 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 2 0 1 0
+  Ras2 = 1 1 0 0
+  CIRoot = 1 1 1

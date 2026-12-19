@@ -1,0 +1,56 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/995.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: two single-state CASPT2 gradient calculations in the same
+*                  job. The second one (different input, imaginary shift) must
+*                  be computed anew; it used to abort in SavGradParams2, reading
+*                  the PT2GRD file left by the first one, which holds data only
+*                  after (X)MS gradients.
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: full-valence CAS(8,6); RI integrals (RICD) with a tight aCD
+*           threshold (CDThreshold 1.0d-8, so that the reference tolerance
+*           is 1e-8) and IPEA = 0 set explicitly. RI, so that the test also
+*           runs in parallel (master has no NoCD gradients in parallel).
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+  Coord
+  3
+  water
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+  Basis = cc-pVDZ
+  Group = NoSymm
+
+&SEWARD
+
+&SCF
+
+&RASSCF
+  Inactive = 1
+  Ras2 = 6
+  Nactel = 8 0 0
+
+* First SS-CASPT2 gradient
+&CASPT2
+  GRDT
+  IPEA = 0.0
+  Conv = 1.0d-10
+  MaxIter = 60
+
+&ALASKA
+
+* Second SS-CASPT2 gradient in the same job, with another input (imaginary shift):
+* must be computed anew, not restored from the first one
+&CASPT2
+  GRDT
+  IPEA = 0.0
+  Imaginary = 0.1
+  Conv = 1.0d-10
+  MaxIter = 60
+
+&ALASKA

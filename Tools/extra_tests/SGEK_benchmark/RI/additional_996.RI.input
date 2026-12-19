@@ -1,0 +1,40 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/996.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: ethylene (C2H4), slightly distorted
+* Basis: cc-pVDZ
+* Symmetry: C1
+* Features tested: SA-CASSCF gradient with RICD, MCLR with the Cho-MO algorithm
+*                  (default) and with ChoFock (LK exchange of the one-index
+*                  transformed density, CHO_LK_MCLR)
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: the same gradient twice, Cho-MO and ChoFock; the two must agree to about
+*           1e-10. Before the fix of the LK vector-transformation cut (2026) ChoFock
+*           differed from Cho-MO by 1.1e-5 here (up to 1e-4 for benzene).
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+  6
+  ethylene
+  C   0.000000   0.000000   0.667000
+  C   0.000000   0.000000  -0.667000
+  H   0.000000   0.923000   1.238000
+  H   0.000000  -0.923000   1.238000
+  H   0.000000   0.923000  -1.238000
+  H   0.030000  -0.923000  -1.238000
+  Basis = cc-pVDZ
+  Group = NoSym
+&SEWARD
+&SCF
+&RASSCF
+  nActEl = 2 0 0
+  Inactive = 7
+  Ras2 = 2
+  CIRoot = 2 2 1
+  RlxRoot = 1
+&MCLR
+&ALASKA
+&MCLR
+  ChoFock
+&ALASKA

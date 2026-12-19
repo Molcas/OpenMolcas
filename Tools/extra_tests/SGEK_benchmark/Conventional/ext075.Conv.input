@@ -1,0 +1,60 @@
+* S-GEK benchmark external case ext075 (conventional integrals: NoCD): acrolein s-trans 1A'' (n->pi*); ANO-RCC-VDZP; CAS(6,5); Cs; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 2 (Cs); geometry: idealized (standard bond lengths/angles)
+* why: n-pi* state in Cs
+* start: minimal-basis (ANO-RCC-MB) SCF + CASSCF (active space chosen there), EXPBAS to the target basis
+&GATEWAY
+  Coord
+  8
+  acrolein s-trans 1A'' (n->pi*)
+  C     -1.130345    -0.485282     0.000000
+  C      0.214655    -0.485282     0.000000
+  C      0.958525     0.782613     0.000000
+  O      2.171258     0.856787     0.000000
+  H     -1.672845     0.454355     0.000000
+  H     -1.672845    -1.424920     0.000000
+  H      0.753872    -1.426808     0.000000
+  H      0.377725     1.728537     0.000000
+  Basis = ANO-RCC-MB
+  Group = Z
+  NoCD
+&SEWARD
+&SCF
+  Occupied = 13 2
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 2
+  nActEl = 6 0 0
+  Inactive = 12 0
+  Ras2 = 1 4
+  CIRoot = 1 1 1
+>> COPY $Project.RasOrb INPMB
+>> COPY $Project.RunFile RUNFIL1
+>> RM $Project.RunFile
+&GATEWAY
+  Coord
+  8
+  acrolein s-trans 1A'' (n->pi*)
+  C     -1.130345    -0.485282     0.000000
+  C      0.214655    -0.485282     0.000000
+  C      0.958525     0.782613     0.000000
+  O      2.171258     0.856787     0.000000
+  H     -1.672845     0.454355     0.000000
+  H     -1.672845    -1.424920     0.000000
+  H      0.753872    -1.426808     0.000000
+  H      0.377725     1.728537     0.000000
+  Basis = ANO-RCC-VDZP
+  Group = Z
+  NoCD
+&SEWARD
+>> COPY $Project.RunFile RUNFIL2
+>> COPY INPMB INPORB
+&EXPBAS
+&RASSCF
+  FileOrb = $Project.ExpOrb
+  Spin = 1
+  Symmetry = 2
+  nActEl = 6 0 0
+  Inactive = 12 0
+  Ras2 = 1 4
+  CIRoot = 1 1 1

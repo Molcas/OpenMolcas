@@ -1,0 +1,64 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/505.input; checkfile removed; cut before the failing &RASSI (module error in the smoke run)
+*-------------------------------------------------------------------------------
+* System: 2 H atoms
+* Basis: ano-rcc-vdzp
+* Features tested: Frenkel exciton energies
+* Responsible person: A. Kaiser
+*-------------------------------------------------------------------------------
+> IF ( $MOLCAS_NPROCS != 1 )
+>   EXIT 36
+> ENDIF
+
+>>> FILE A.xyz
+1
+
+H 0.0 0.0 0.0
+>>> EOF
+
+>>> FILE B.xyz
+1
+
+H 0.0 0.0 2.0
+>>> EOF
+
+> COPY A.xyz .
+> COPY B.xyz .
+> export MOLCAS_PRINT=2
+
+
+***** INTEGRALS OF A+B ******
+
+ &GATEWAY
+  NoCD
+coord=A.xyz
+coord=B.xyz
+bsse=2
+Basis=ano-rcc-vdzp
+NoMove
+Group=Nosym
+
+
+ &SEWARD
+
+>>> COPY $Project.RunFile  AUXRFIL1
+
+
+
+***** SYSTEM B ******
+
+ &GATEWAY
+  NoCD
+coord=B.xyz
+Basis=ano-rcc-vdzp
+NoMove
+Group=Nosym
+
+ &SEWARD
+
+
+ &RASSCF
+spin = 2
+inactive = 0
+nactel = 1  0  0
+ras2 = 3
+ciroot = 3  3  1

@@ -1,0 +1,46 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/891.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: N2
+* Basis: cc-pVDZ
+* Symmetry: D2h
+* Features tested: CASPT2 with the Schur-complement solver (SCHUr) when the
+*                  BJAI excitations (case H) occupy all eight irreps: inactive
+*                  orbitals in four irreps (ag, b3u, b2u, b1u) give case-H blocks
+*                  in all irreps, so the in-core scratch of the solver holds up
+*                  to 16 arrays at the same time. The energy must equal that of
+*                  the standard solver (FULLpcg).
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: conventional integrals (NoCD) and IPEA = 0 are set explicitly, so
+*           that the reference does not depend on the defaults.
+*-------------------------------------------------------------------------------
+
+ &GATEWAY
+  NoCD
+Coord
+2
+nitrogen
+N  0.000000  0.000000  0.548850
+N  0.000000  0.000000 -0.548850
+Basis = cc-pVDZ
+Group = X Y Z
+
+ &SEWARD
+
+ &SCF
+
+ &RASSCF
+Inactive = 2 1 1 0 2 0 0 0
+Ras2     = 1 0 0 0 1 0 0 0
+Nactel   = 2 0 0
+
+* Reference: standard PCG solver
+ &CASPT2
+IPEA = 0.0
+Conv = 1.0d-10
+FULLpcg
+
+* Same with the Schur-complement solver
+ &CASPT2
+IPEA = 0.0
+Conv = 1.0d-10
+Schur

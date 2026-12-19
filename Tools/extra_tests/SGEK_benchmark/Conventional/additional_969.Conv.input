@@ -1,0 +1,44 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/969.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H4 (distorted)
+* Basis: cc-pVDZ (ABS aug-cc-pVDZ)
+* Symmetry: C1
+* Features tested: CASPT2-F12 with FOCKtype G1 (CABS extension of the G1 operator)
+* Responsible person: Roland Lindh, Uppsala University, 2026
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  NoCD
+ coord
+ 4
+ H4 distorted
+ H  0.0  0.0  0.0
+ H  0.0  0.1  1.2
+ H  0.2  1.5  0.0
+ H  0.0  1.6  1.25
+ basis = cc-pVDZ
+ group = C1
+ F12
+ ABSB
+ aug-cc-pVDZ
+&SEWARD
+&SCF
+ Thresholds
+ 1.0d-13 1.0d-10 1.0d-10 1.0d-9
+&RASSCF
+ CIONly
+ nActEl
+ 2 0 0
+ Inactive
+ 1
+ Ras2
+ 2
+ CIRoot
+ 1 1 1
+&CASPT2
+ Frozen
+ 0
+ IPEA
+ 0.0
+ FOCKtype
+ G1

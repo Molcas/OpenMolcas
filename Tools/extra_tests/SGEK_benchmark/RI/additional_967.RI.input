@@ -1,0 +1,36 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/967.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: cc-pVDZ-F12 (ABS cc-pVDZ-F12-OptRI)
+* Symmetry: C2v
+* Features tested: SS-CASPT2-F12 with F12NOThreshold
+* Responsible person: Roland Lindh, Uppsala University, 2026
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+ coord
+ 3
+ water
+ O  0.000000  0.000000  0.117790
+ H  0.000000  0.755453 -0.471161
+ H  0.000000 -0.755453 -0.471161
+ basis = cc-pVDZ-F12
+ group = full
+ F12
+&SEWARD
+&SCF
+ Thresholds
+ 1.0d-13 1.0d-10 1.0d-10 1.0d-9
+&RASSCF
+ nActEl
+ 4 0 0
+ Inactive
+ 2 1 0 0
+ Ras2
+ 2 0 0 2
+&CASPT2
+ F12NOThreshold
+ 0.05
+ Frozen
+ 1 0 0 0

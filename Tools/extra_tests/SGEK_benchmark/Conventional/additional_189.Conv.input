@@ -1,0 +1,40 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/189.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: H2O
+* Basis: ano-L-MB
+* Symmetry: C2v
+* Features tested: Constrained optimization
+* Responsible person: Roland Lindh
+* Comments: Geometry optimization using kriging.
+*-------------------------------------------------------------------------------
+&Gateway
+  NoCD
+Symmetry
+x y
+Basis set
+H.ANO-L-MB
+H1             -0.83485   0.00000  -0.54410 angstrom
+End of basis
+Basis set
+O.ANO-L-MB
+O               0.00000   0.00000   0.14286 angstrom
+End of basis
+Constraint
+  r = Bond H1 O
+Value
+  r = 0.80 angstrom
+End of Constraint
+
+>>>>>>>>>>>>>>>>>>> DO while <<<<<<<<<<<<<<<<<<<<
+ &SEWARD
+ &RASSCF
+   Title=water
+   NACTEL= 8 0 0
+   Inactive= 1 0 0 0
+   Ras2= 3 2 1 0
+   Symmetry= 1
+   Spin= 1
+ &SLAPAF
+   kriging
+>>>>>>>>>>>>> ENDDO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+

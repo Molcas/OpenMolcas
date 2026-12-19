@@ -1,0 +1,24 @@
+* S-GEK benchmark external case ext015 (RI integrals: RICD): HF stretched; cc-pVDZ; CAS(2,2); C2v; designed Dec 2026, not from the test suite
+* charge 0, spin multiplicity 1, state symmetry 1 (C2v); geometry: r = 2.50
+* why: heterolytic/homolytic crossover region, (2,2)
+* start: closed-shell SCF in the target basis, active orbitals chosen per irrep (Alter where needed)
+&GATEWAY
+  Coord
+  2
+  HF stretched
+  F      0.000000     0.000000     0.000000
+  H      0.000000     0.000000     2.500000
+  Basis = cc-pVDZ
+  Group = X Y
+  RICD
+&SEWARD
+&SCF
+  Occupied = 3 1 1 0
+&RASSCF
+  FileOrb = $Project.ScfOrb
+  Spin = 1
+  Symmetry = 1
+  nActEl = 2 0 0
+  Inactive = 2 1 1 0
+  Ras2 = 2 0 0 0
+  CIRoot = 1 1 1

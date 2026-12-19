@@ -1,0 +1,89 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/890.input; checkfile removed
+*-------------------------------------------------------------------------------
+* Molecule: CH2 (methylene), C2v
+* Basis: cc-pVDZ
+* Symmetry: C2v
+* Features tested: RASSI with the CI library of the keyword CILIbrary
+*   (SGUGA and FAROALD): pairs of one CI graph in two symmetries
+*   (overlaps, 1-TDMs, spin 1-TDMs, the two-body Hamiltonian), the spin
+*   pairs S = 0, 1 for spin-orbit coupling, own orbitals of every JobIph
+*   (the biorthonormal CI transformation is done by the library of the
+*   run: SGUGA, then Faroald)
+* Responsible person: Roland Lindh
+* Comments: the two RASSI runs must give the same results; the labels
+*   RASSI_CILIB_FAROALD and RASSI_CILIB_FARO_TRA exist only if FAROALD did
+*   the pairs of one graph and the CI transformations
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  RICD
+  Coord
+    3
+    Angstrom
+    C   0.000000   0.000000  -0.100000
+    H   0.000000   0.990000   0.600000
+    H   0.000000  -0.990000   0.600000
+  Basis = cc-pVDZ
+  Group = X Y
+  AMFI
+  AngMom = 0.0 0.0 0.0
+
+&SEWARD
+
+&SCF
+  Charge = 0
+
+&RASSCF
+  Spin = 1
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB001
+
+&RASSCF
+  Spin = 1
+  Symmetry = 2
+  nActEl = 6 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB002
+
+&RASSCF
+  Spin = 3
+  Symmetry = 1
+  nActEl = 6 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB003
+
+&RASSCF
+  Spin = 3
+  Symmetry = 2
+  nActEl = 6 0 0
+  Inactive = 1 0 0 0
+  Ras2 = 3 1 2 0
+  CIRoot = 2 2 1
+>>> COPY $Project.JobIph JOB004
+
+&RASSI
+  NrOfJobIphs
+    4 2 2 2 2
+    1 2
+    1 2
+    1 2
+    1 2
+  SpinOrbit
+
+&RASSI
+  CILIbrary = FAROALD
+  NrOfJobIphs
+    4 2 2 2 2
+    1 2
+    1 2
+    1 2
+    1 2
+  SpinOrbit

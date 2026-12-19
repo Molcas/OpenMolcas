@@ -1,0 +1,48 @@
+* S-GEK benchmark (Conventional integrals: NoCD), from test/additional/289.input; checkfile removed
+>>> DO WHILE <<<<
+ &SEWARD &END
+  NoCD
+Title
+ H2O geom optim, using the ANO-S basis set.
+
+Symmetry
+x z
+
+Basis set
+H.STO-3G
+H1           1.43445       1.110842       0.00000
+*H2          -1.43445       1.110842       0.00000
+End of basis
+
+Basis set
+O.STO-3G
+O        .00000000    .00000000    .00000000
+End of basis
+
+End of input
+
+
+ &RASSCF &End
+nActEl
+8 0 0
+Inactive
+1 0 0 0
+RAS2
+3 2 1 0
+End of Input
+
+ &CASPT2 &End
+PROPerties
+End of Input
+
+*&Alaska &End
+*End of input
+
+ &Slapaf &End
+*Delta
+*5.0D-3
+Iterations
+6
+End of input
+>>>> ENDDO <<<
+

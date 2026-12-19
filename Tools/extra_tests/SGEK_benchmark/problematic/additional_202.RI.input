@@ -1,0 +1,67 @@
+* S-GEK benchmark (RI integrals: RICD), from test/additional/202.input; checkfile removed
+>>>>>>>>>>>>>>>>>>> DO while <<<<<<<<<<<<<<<<<<<<
+
+ &SEWARD &END
+  RICD
+
+
+Symmetry
+x z
+
+Basis Set
+*C.STO-3G....
+C.cc-pVDZ....
+C 0.0 0.0 0.0
+End of Basis
+
+Basis Set
+*H.STO-3G....
+H.cc-pVDZ....
+HA             1.67103            -1.18160             0.0000000000
+HB             0.0000000000        1.18160             1.67103
+End of Basis
+
+End of input
+>>>>>>>>>>> if ( iter = 1 ) <<<<<<<<<<<<<<
+
+ &SCF &END
+Occupation
+3 1 1 0
+End of Input
+>>>>>>>>>  endif <<<<<<<<<<<<<<<<<<<<<<<<
+
+ &RASSCF &END
+Nactel
+8 0 0
+Symmetry
+1
+Spin
+1
+Inactive
+1 0 0 0
+RAS2
+4 2 2 0
+Iterations
+50, 50
+Thrs
+1.0d-7 5.0d-5 5.0d-5
+End of input
+
+
+ &ALASKA &END
+End of Input
+
+ &SLAPAF &END
+Thrshold
+1.0D-7 1.0d-5
+End of Input
+*&Last_Energy
+>>>>>>>>>>>>> ENDDO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+
+ &MCKINLEY &END
+Perturbation
+Hessian
+End of Input
+*&MCLR
+
