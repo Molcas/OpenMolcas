@@ -597,13 +597,19 @@ do iVec=1,nVec
           !     Note also that the "I" parts should change sign with kPhase,
           !     but so does wavevector, so the net result is the opposite.
 
+          !     Note that SMMAT (IFSPIN=2) returns, for the Hermitian triplet
+          !     density (HERMTRIP), the matrix elements of -s_x, Im(s_y), and
+          !     -s_z times the reduced property. Hence, the signs of the x- and
+          !     z-components below are the opposite of those in the
+          !     expressions above, while the y-component is used as is.
+
           if (iCar == 1) then
             call SMMAT_MASKED(PROP,TMP,NSS,IPRTMOM(13),iCar,ISS_INDEX,iMask,ISM,jMask,JSM)
-            DXIM(:,:,3) = DXIM(:,:,3)+wavevector(2)*cst*TMP(:,:)
-            DXIM(:,:,2) = DXIM(:,:,2)-wavevector(3)*cst*TMP(:,:)
+            DXIM(:,:,3) = DXIM(:,:,3)-wavevector(2)*cst*TMP(:,:)
+            DXIM(:,:,2) = DXIM(:,:,2)+wavevector(3)*cst*TMP(:,:)
             call SMMAT_MASKED(PROP,TMP,NSS,IPRTMOM(14),iCar,ISS_INDEX,iMask,ISM,jMask,JSM)
-            DXR(:,:,3) = DXR(:,:,3)-wavevector(2)*cst*TMP(:,:)
-            DXR(:,:,2) = DXR(:,:,2)+wavevector(3)*cst*TMP(:,:)
+            DXR(:,:,3) = DXR(:,:,3)+wavevector(2)*cst*TMP(:,:)
+            DXR(:,:,2) = DXR(:,:,2)-wavevector(3)*cst*TMP(:,:)
           else if (iCar == 2) then
             ! For the y-component we have to interchange the real and
             ! the imaginary components. The real component gets a
@@ -616,11 +622,11 @@ do iVec=1,nVec
             DXRM(:,:,3) = DXRM(:,:,3)+wavevector(1)*cst*TMP(:,:)
           else if (iCar == 3) then
             call SMMAT_MASKED(PROP,TMP,NSS,IPRTMOM(13),iCar,ISS_INDEX,iMask,ISM,jMask,JSM)
-            DXIM(:,:,2) = DXIM(:,:,2)+wavevector(1)*cst*TMP(:,:)
-            DXIM(:,:,1) = DXIM(:,:,1)-wavevector(2)*cst*TMP(:,:)
+            DXIM(:,:,2) = DXIM(:,:,2)-wavevector(1)*cst*TMP(:,:)
+            DXIM(:,:,1) = DXIM(:,:,1)+wavevector(2)*cst*TMP(:,:)
             call SMMAT_MASKED(PROP,TMP,NSS,IPRTMOM(14),iCar,ISS_INDEX,iMask,ISM,jMask,JSM)
-            DXR(:,:,2) = DXR(:,:,2)-wavevector(1)*cst*TMP(:,:)
-            DXR(:,:,1) = DXR(:,:,1)+wavevector(2)*cst*TMP(:,:)
+            DXR(:,:,2) = DXR(:,:,2)+wavevector(1)*cst*TMP(:,:)
+            DXR(:,:,1) = DXR(:,:,1)-wavevector(2)*cst*TMP(:,:)
           end if
         end do
 
@@ -711,12 +717,14 @@ do iVec=1,nVec
               end if
 
               ! Compute the rotatory strength, note that it depends on kPhase
+              ! The sign is such that R follows the Rosenfeld convention,
+              ! R = Im(<0|mu|n>.<n|m|0>), as the multipole expansion (CD keyword)
 
               TM_C(1) = TM_R(2)*TM_I(3)-TM_R(3)*TM_I(2)
               TM_C(2) = TM_R(3)*TM_I(1)-TM_R(1)*TM_I(3)
               TM_C(3) = TM_R(1)*TM_I(2)-TM_R(2)*TM_I(1)
               TM_2 = Two*kPhase(kp)*DDot_(3,TM_C,1,UK,1)
-              R_Temp = 0.75_wp*c_in_au/EDIFF**2*TM_2
+              R_Temp = -0.75_wp*c_in_au/EDIFF**2*TM_2
               R_Temp = R_Temp*AU2REDR
 
               ! Save the raw oscillator and rotatory strengths in a given direction

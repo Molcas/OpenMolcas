@@ -929,6 +929,11 @@ Keywords
 
 :kword:`CD`
   Compute rotatory strengths (for circular dichroism) from the multipole expansion of transition moments.
+  The rotatory strengths follow the Rosenfeld convention, :math:`R = \mathrm{Im}(\langle 0|\hat{\mu}|n\rangle\cdot\langle n|\hat{m}|0\rangle)`,
+  so that a positive value corresponds to a positive :math:`\Delta\varepsilon = \varepsilon_L-\varepsilon_R`. The same convention is
+  used for the rotatory strengths computed with :kword:`TINTensities`.
+  When the electric quadrupole integrals are available, the full rotatory strength tensor is computed (see :kword:`DIREction`);
+  its quadrupole part is evaluated about the origin of the angular momentum integrals, whatever the origins used in |seward|.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CD" APPEAR="Circular dichroism" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: CD <basic>
