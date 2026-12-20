@@ -15,12 +15,14 @@
 ! numbers of electrons and spins, added and freed one by one) and of the
 ! doublet operator a~_p|Psi> (SG_ap_Psi) against the determinant expansions
 ! of the CSFs; the determinant expansions of the open-shell couplings at
-! M_S < S (sg_csfdet) against those at M_S = S through S+.
+! M_S < S (sg_csfdet) against those at M_S = S through S+; the middle level
+! of a large CAS graph (CSF_Graph).
 module test_sguga_mod
 
 use fruit, only: assert_equals, assert_true
 use SGUGA, only: CIS, EXS, generate_detspin, generate_twos, SG_Check_ap_Psi, SG_CSF_StepVec, sg_csfdet, SG_Epq_Psi, SG_Free, &
                  SG_Free_Group, SG_Init_Group, SG_Init_Light, SG_Xpq_Psi, SGS
+use CSF_Graph, only: CSFG_Free, CSFG_Graph, CSFG_Make, CSFG_Walks
 use Symmetry_Info, only: Mul
 use Molcas, only: MxLev, MxSym
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -30,7 +32,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: test_csfdet_ms, test_group_c1, test_group_sym
+public :: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
 
 ! the states (electrons, multiplicity): (4,1), (3,2), (4,3), (3,4)
 integer(kind=iwp), parameter :: nState = 4, StEl(nState) = [4,3,4,3], StSpin(nState) = [1,2,3,4]
@@ -297,6 +299,47 @@ function Spin_Code(nOpen,Spin)
 end function Spin_Code
 
 !> A^T B of A(n,m), B(n,m)
+! CAS(23,23) doublet without symmetry: the walk imbalance |RAW-DAW| exceeds
+! 10**6 at every level, and the middle level must still be the level of the
+! smallest imbalance (not level 1). The CSF count is the Weyl dimension
+! 2/24*C(24,11)*C(24,13).
+subroutine test_midlev_large()
+  integer(kind=iwp), parameter :: nEl = 23, nOrb = 23, Mult = 2
+  type(CSFG_Graph) :: G
+  type(CSFG_Walks) :: W
+  integer(kind=iwp) :: IL, IV, MidRef, NW, NWMin
+  G%nSym = 1
+  G%nActEl = nEl
+  G%iSpin = Mult
+  G%nLev = nOrb
+  G%nRsPrt = 1
+  G%nRas(:,:) = 0
+  G%nRas(1,1) = nOrb
+  G%nRasEl(:) = 0
+  G%nRasEl(1) = nEl
+  G%nRasMx(:) = -1
+  G%IFRAS = 1
+  call mma_allocate(G%ISm,nOrb,Label='G%ISm')
+  G%ISm(:) = 1
+  call CSFG_Make(G,W)
+  MidRef = 0
+  NWMin = 0
+  do IL=1,nOrb-1
+    NW = 0
+    do IV=G%LTV(IL),G%LTV(IL-1)-1
+      NW = NW+abs(G%RAW(IV,4)-G%DAW(IV,4))
+    end do
+    if ((MidRef == 0) .or. (NW < NWMin)) then
+      MidRef = IL
+      NWMin = NW
+    end if
+  end do
+  call assert_true(NWMin > 1000000,'the imbalance exceeds 10**6 at every level')
+  call assert_equals(MidRef,G%MidLev,'the middle level is the level of the smallest imbalance')
+  call assert_equals(519227905728_iwp,W%NCSF(1),'the CSF count of CAS(23,23), doublet')
+  call CSFG_Free(G,W)
+end subroutine test_midlev_large
+
 function Ovl_TN(A,B,n,m) result(C)
   integer(kind=iwp), intent(in) :: n, m
   real(kind=wp), intent(in) :: A(n,m), B(n,m)
@@ -334,10 +377,11 @@ if (n_failed /= 0) error stop
 contains
 
 subroutine test_driver()
-  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym
+  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
   call run_test_case(test_csfdet_ms,'test_csfdet_ms')
   call run_test_case(test_group_c1,'test_group_c1')
   call run_test_case(test_group_sym,'test_group_sym')
+  call run_test_case(test_midlev_large,'test_midlev_large')
 end subroutine test_driver
 
 end program test_sguga
