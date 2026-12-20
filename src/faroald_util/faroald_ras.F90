@@ -173,6 +173,8 @@ logical(kind=iwp), allocatable :: res_cokb(:,:), res_okb(:,:)
 ! element (Cost_GS), per DGEMM call (Cost_Call) and multiply-add (Cost_Flop);
 ! fitted to the timings of CAS/RAS/GAS cases with and without symmetry
 ! (gfortran, MKL, one thread; right within a factor 3)
+! the strings per chunk of the same-spin coefficient block (same_spin)
+integer(kind=iwp), parameter :: ss_chunk = 64
 real(kind=wp), parameter :: Cost_Call = 78.0_wp, Cost_Flop = 0.35_wp, Cost_GS = 6.0_wp, Cost_Op = 56.0_wp
 
 public :: Faro_n_ras, Faro_RAS_active, Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_count_dets, Faro_RAS_det_occ, Faro_RAS_Free, &
@@ -189,7 +191,7 @@ contains
 !> only). spin_flip: all vectors are singlets (Faro_nela = Faro_nelb), symmetric
 !> under the exchange of the alpha and beta strings.
 !> ab_timed: the path of the alpha-beta sigma is the fastest of the first
-!> sigma calls, else (reproducible, for the verification) by the cost
+!> sigma calls, else (the default, reproducible) the cheapest by the cost
 !> estimate (see res_choose).
 subroutine Faro_RAS_Init(Faro_nela,Faro_nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip,ab_timed)
   integer(kind=iwp), intent(in) :: Faro_nela, Faro_nelb, norb, np, o(np), mn(np), mx(np), nsym, osym(norb), lsym
@@ -1019,7 +1021,7 @@ end subroutine mk_resolution
 !> the order direct, fine, coarse), which depends on the CI space only.
 subroutine res_choose(timed)
   logical(kind=iwp), intent(in) :: timed
-  real(kind=wp) :: c_call, c_coarse, c_dir, c_fine, c_fl, c_gs, cmin, d_el, d_gs, d_op, f_call, f_fl, f_gs
+  real(kind=wp) :: c_call, c_coarse, c_dir, c_fine, c_fl, c_gs, cmin, d_el, d_gs, d_op, f_call, f_fl, f_gs, one_val(1)
   logical(kind=iwp) :: coarse
   character(len=*), parameter :: Path(0:2) = ['direct loops               ','resolution, fine blocks    ', &
                                               'resolution, coarse blocks  ']
@@ -1070,6 +1072,12 @@ subroutine res_choose(timed)
     write(u6,'(1X,2A)') 'Faroald alpha-beta sigma uses: ',trim(Path(res_mode))
   else
     write(u6,'(1X,A)') 'Faroald alpha-beta sigma: path timed in the first sigma calls'
+  end if
+  ! for the verification: whether the timed choice was requested (FATImed),
+  ! not which path it picks (that depends on the machine)
+  if (timed) then
+    one_val(1) = One
+    call Add_Info('FARO_TIMED',one_val,1,1)
   end if
 end subroutine res_choose
 
@@ -1573,7 +1581,10 @@ end subroutine transpose_blocks
 !> The same-spin part of sigma for the column spin c (row spin r): for each
 !> column string I the coefficients f(J) = <I|H_c|J> (one-electron and
 !> normal-ordered two-electron same-spin terms), then
-!> sgm(:,I) += f(J) vec(:,J) over the row classes of both blocks. offI,
+!> sgm(:,I) += f(J) vec(:,J) over the row classes of both blocks: for a
+!> chunk of ss_chunk strings I of a column group at a time, per group of J
+!> one DGEMM if at least an eighth of that block of f is filled, else per
+!> element. offI,
 !> offJ are the block offsets (row class, column class) of sgm and vec, op
 !> the symmetry of the operator, dl the same-spin doubles of that symmetry.
 !> comp(cj,ci): some row class cr is allowed with both column classes ci
@@ -1605,94 +1616,147 @@ subroutine same_spin(r,c,offI,offJ,op,dl,h,g,vec,sgm)
   type(dex_list), intent(in) :: dl
   real(kind=wp), intent(in) :: h(ras_norb,ras_norb), g(ras_norb,ras_norb,ras_norb,ras_norb), vec(:)
   real(kind=wp), intent(inout) :: sgm(:)
-  integer(kind=iwp) :: ci, cj, cr, d, dd, e, gi, gj, ii, ij, il, nl, nr, oi, oj, t, u, v, x
-  integer(kind=iwp), allocatable :: lst(:)
-  real(kind=wp), allocatable :: f(:)
-  logical(kind=iwp), allocatable :: comp(:,:), used(:)
+  integer(kind=iwp) :: ci, cj, cr, d, dd, e, gi, gj, i0, ii, ij, mxmem, n_i, n_j, nch, nmax, nr, ntl, o0, oi, oj, t, u, v, x
+  real(kind=wp) :: fv
+  integer(kind=iwp), allocatable :: cnt(:), tl(:), tp(:)
+  real(kind=wp), allocatable :: F(:,:)
+  logical(kind=iwp), allocatable :: comp(:,:), dense(:), mark(:)
 
   call col_pairs(r,c,offI,offJ,comp)
-  call mma_allocate(f,max(1,c%nstr),label='ras_f')
-  call mma_allocate(lst,max(1,c%nstr),label='ras_lst')
-  call mma_allocate(used,max(1,c%nstr),label='ras_used')
-  f(:) = Zero
-  used(:) = .false.
-  do gi=1,c%nstr
-    ci = c%str_cls(gi)
-    nl = 0
+  ! F(J,I) = <I|H_c|J> for the strings I of a chunk of a column group (all
+  ! J). The chunk is a fixed number of strings (ss_chunk), so that the
+  ! summation order (and the choice between DGEMM and the element path)
+  ! depends on the input only, not on the free memory. F needs nstr*ss_chunk
+  ! words; a CI vector holds at least nstr determinants per string of the
+  ! other spin, so a space whose vectors fit never needs more than a small
+  ! part of the memory here: if F does not fit, the space cannot be handled
+  ! anyway. Only the elements touched (tl, per string I of the chunk
+  ! tl(tp(ii-1)+1:tp(ii))) are reset after use.
+  nmax = 0
+  do ci=1,c%ncls
+    if (any(comp(:,ci))) nmax = max(nmax,c%cls_nstr(ci))
+  end do
+  nch = max(1,min(nmax,ss_chunk))
+  call mma_maxDBLE(mxmem)
+  if (Three*real(c%nstr,kind=wp)*real(nch,kind=wp) > Half*real(mxmem,kind=wp)) &
+    call SysAbendMsg('same_spin','Faroald: not enough memory','for the same-spin coefficient block')
+  call mma_allocate(F,max(1,c%nstr),nch,label='ras_F')
+  call mma_allocate(tl,max(1,c%nstr*nch),label='ras_tl')
+  call mma_allocate(tp,[0,nch],label='ras_tp')
+  call mma_allocate(mark,max(1,c%nstr),label='ras_mark')
+  call mma_allocate(cnt,max(1,c%ncls),label='ras_cnt')
+  call mma_allocate(dense,max(1,c%ncls),label='ras_dense')
+  F(:,:) = Zero
+  mark(:) = .false.
+  do ci=1,c%ncls
     ! (no row class allowed with the class of I: no contribution)
     if (.not. any(comp(:,ci))) cycle
-    ! one-electron: J = a+_p a_q I (the pairs of the operator symmetry)
-    do e=c%exs_off(op,gi)+1,c%exs_off(op+1,gi)
-      gj = c%ex_j(e)
-      if (.not. comp(c%str_cls(gj),ci)) cycle
-      call add(gj,c%ex_sgn(e)*h(c%ex_p(e),c%ex_q(e)))
-    end do
-    ! two-electron, same spin: J = a+_t a+_v a_x a_u I, t > v, u > x
-    if (dl%has) then
-      do e=dl%off(gi)+1,dl%off(gi+1)
-        gj = dl%j(e)
-        if (.not. comp(c%str_cls(gj),ci)) cycle
-        call unpack4(dl%tuvx(e),t,u,v,x)
-        call add(gj,dl%sgn(e)*(g(t,u,v,x)-g(t,x,v,u)))
-      end do
-    else
-      do u=2,ras_norb
-        if (.not. btest(c%str(gi),u-1)) cycle
-        do x=1,u-1
-          d = Faro_ann2(x,u,c%str(gi))
-          if (d == -1) cycle
-          do t=2,ras_norb
-            if (btest(d,t-1)) cycle
-            do v=1,t-1
-              dd = Faro_cre2(t,v,d)
-              if (dd == -1) cycle
-              gj = str_index(c,ibits(dd,0,31))
-              if (gj == 0) cycle
-              if (.not. comp(c%str_cls(gj),ci)) cycle
-              call add(gj,Faro_fase(dd)*(g(t,u,v,x)-g(t,x,v,u)))
+    do i0=0,c%cls_nstr(ci)-1,nch
+      n_i = min(nch,c%cls_nstr(ci)-i0)
+      cnt(:) = 0
+      ntl = 0
+      tp(0) = 0
+      do ii=1,n_i
+        gi = c%cls_off(ci)+i0+ii
+        ! one-electron: J = a+_p a_q I (the pairs of the operator symmetry)
+        do e=c%exs_off(op,gi)+1,c%exs_off(op+1,gi)
+          gj = c%ex_j(e)
+          if (.not. comp(c%str_cls(gj),ci)) cycle
+          call ss_add(F(:,ii),mark,cnt,c%str_cls(gj),gj,c%ex_sgn(e)*h(c%ex_p(e),c%ex_q(e)),tl,ntl)
+        end do
+        ! two-electron, same spin: J = a+_t a+_v a_x a_u I, t > v, u > x
+        if (dl%has) then
+          do e=dl%off(gi)+1,dl%off(gi+1)
+            gj = dl%j(e)
+            if (.not. comp(c%str_cls(gj),ci)) cycle
+            call unpack4(dl%tuvx(e),t,u,v,x)
+            call ss_add(F(:,ii),mark,cnt,c%str_cls(gj),gj,dl%sgn(e)*(g(t,u,v,x)-g(t,x,v,u)),tl,ntl)
+          end do
+        else
+          do u=2,ras_norb
+            if (.not. btest(c%str(gi),u-1)) cycle
+            do x=1,u-1
+              d = Faro_ann2(x,u,c%str(gi))
+              if (d == -1) cycle
+              do t=2,ras_norb
+                if (btest(d,t-1)) cycle
+                do v=1,t-1
+                  dd = Faro_cre2(t,v,d)
+                  if (dd == -1) cycle
+                  gj = str_index(c,ibits(dd,0,31))
+                  if (gj == 0) cycle
+                  if (.not. comp(c%str_cls(gj),ci)) cycle
+                  call ss_add(F(:,ii),mark,cnt,c%str_cls(gj),gj,Faro_fase(dd)*(g(t,u,v,x)-g(t,x,v,u)),tl,ntl)
+                end do
+              end do
             end do
           end do
-        end do
+        end if
+        tp(ii) = ntl
+        mark(tl(tp(ii-1)+1:ntl)) = .false.
       end do
-    end if
-    ! sigma update
-    ii = c%str_idx(gi)
-    do il=1,nl
-      gj = lst(il)
-      if (f(gj) /= Zero) then
-        cj = c%str_cls(gj)
-        ij = c%str_idx(gj)
+      ! sigma update, sgm(:,I) += vec(:,J) F(J,I) over the row classes
+      ! allowed with both: per group cj of J one DGEMM if at least an eighth
+      ! of the block F(J of cj, I of the chunk) is touched, else per element
+      do cj=1,c%ncls
+        dense(cj) = (cnt(cj) > 0) .and. (Eight*real(cnt(cj),kind=wp) >= real(n_i,kind=wp)*real(c%cls_nstr(cj),kind=wp))
+        if (.not. dense(cj)) cycle
+        n_j = c%cls_nstr(cj)
+        o0 = c%cls_off(cj)
         do cr=1,r%ncls
           if ((offI(cr,ci) < 0) .or. (offJ(cr,cj) < 0)) cycle
           nr = r%cls_nstr(cr)
-          oi = offI(cr,ci)+(ii-1)*nr
-          oj = offJ(cr,cj)+(ij-1)*nr
-          sgm(oi+1:oi+nr) = sgm(oi+1:oi+nr)+f(gj)*vec(oj+1:oj+nr)
+          if (nr == 0) cycle
+          oj = offJ(cr,cj)
+          oi = offI(cr,ci)+i0*nr
+          call DGEMM_('N','N',nr,n_i,n_j,One,vec(oj+1:oj+nr*n_j),nr,F(o0+1,1),c%nstr,One,sgm(oi+1:oi+nr*n_i),nr)
         end do
-      end if
-      f(gj) = Zero
-      used(gj) = .false.
+      end do
+      do ii=1,n_i
+        do e=tp(ii-1)+1,tp(ii)
+          gj = tl(e)
+          cj = c%str_cls(gj)
+          fv = F(gj,ii)
+          F(gj,ii) = Zero
+          if (dense(cj) .or. (fv == Zero)) cycle
+          ij = c%str_idx(gj)
+          do cr=1,r%ncls
+            if ((offI(cr,ci) < 0) .or. (offJ(cr,cj) < 0)) cycle
+            nr = r%cls_nstr(cr)
+            oi = offI(cr,ci)+(i0+ii-1)*nr
+            oj = offJ(cr,cj)+(ij-1)*nr
+            sgm(oi+1:oi+nr) = sgm(oi+1:oi+nr)+fv*vec(oj+1:oj+nr)
+          end do
+        end do
+      end do
     end do
   end do
-  call mma_deallocate(f)
-  call mma_deallocate(lst)
-  call mma_deallocate(used)
+  call mma_deallocate(dense)
+  call mma_deallocate(cnt)
+  call mma_deallocate(mark)
+  call mma_deallocate(tp)
+  call mma_deallocate(tl)
+  call mma_deallocate(F)
   call mma_deallocate(comp)
 
-  contains
-
-  subroutine add(k,val)
-    integer(kind=iwp), intent(in) :: k
-    real(kind=wp), intent(in) :: val
-    if (.not. used(k)) then
-      used(k) = .true.
-      nl = nl+1
-      lst(nl) = k
-    end if
-    f(k) = f(k)+val
-  end subroutine add
-
 end subroutine same_spin
+
+!> same_spin: Fc(k) += val for the string k of group cj; the first touch of
+!> k (mark) counts it in cnt(cj) and appends it to tl(1:ntl).
+subroutine ss_add(Fc,mark,cnt,cj,k,val,tl,ntl)
+  real(kind=wp), intent(inout) :: Fc(:)
+  logical(kind=iwp), intent(inout) :: mark(:)
+  integer(kind=iwp), intent(inout) :: cnt(:), tl(:), ntl
+  integer(kind=iwp), intent(in) :: cj, k
+  real(kind=wp), intent(in) :: val
+  if (.not. mark(k)) then
+    mark(k) = .true.
+    cnt(cj) = cnt(cj)+1
+    ntl = ntl+1
+    tl(ntl) = k
+  end if
+  Fc(k) = Fc(k)+val
+end subroutine ss_add
 
 !> The alpha-beta part: sgm(Ia,Ib) += sum_tuvx g_tuvx <Ia|e^a_tu|Ja>
 !> <Ib|e^b_vx|Jb> vec(Ja,Jb), over the determinants of the RAS space only.

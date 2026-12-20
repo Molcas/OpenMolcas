@@ -39,6 +39,7 @@ use temptime, only: CHOGET_CPU, CHOGET_WALL, DRVG1_CPU, DRVG1_WALL, PGET2_CPU, P
                     PREPP_WALL, RMULT_CPU, RMULT_WALL, TWOEL2_CPU, TWOEL2_WALL, TWOEL3_CPU, TWOEL3_WALL
 #endif
 use PrintLevel, only: nPrint
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -193,6 +194,12 @@ if (lPSO) then
   call mma_allocate(DMtmp,nTri_Elem(nG1),Label='DMtmp')
   nnP(0:nIrrep-1) = 0
   call Compute_txy(G1,nG1,Txy,n_Txy,nAdens,nIrrep,DMdiag,DMtmp,nAct)
+  ! Compute_txy diagonalizes the active 2-RDM on every process, and the order of the eigenpairs
+  ! returned by NIdiag depends on rounding. Each process builds its slice of Z_p_k with its own
+  ! order, the slices are then summed (Reord_Vk), and Z_p_k and DMdiag are contracted over p across
+  ! slices: all processes must use the same eigenvectors in the same order.
+  call Rank0_Bcast(Txy)
+  call Rank0_Bcast(DMdiag)
   call mma_deallocate(DMtmp)
 else
   call mma_allocate(Txy,1,1,Label='Txy')

@@ -418,7 +418,7 @@ A list of these keywords is given below:
 :kword:`CGS`
   Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
   This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
-  CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with conductor-like PCM),
+  CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
   where the conventional PCG cannot be used.
   Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
 
@@ -429,7 +429,7 @@ A list of these keywords is given below:
               %%Keyword: CGS <advanced>
               Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
               This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
-              CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with conductor-like PCM),
+              CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
               where the conventional PCG cannot be used.
               Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
               </KEYWORD>

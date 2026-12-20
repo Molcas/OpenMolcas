@@ -1885,7 +1885,7 @@ A list of these keywords is given below:
   in the usual (split-graph) order. For CASSCF, RASSCF and GASSCF, with or
   without symmetry; RAS and GAS spaces use string-driven sigma vectors over
   the determinants of the restricted space only, and :kword:`HEXS` and
-  :kword:`DEXS` are supported. With DMRG, NECI or CASVB the keyword is
+  :kword:`DEXS` are supported. With DMRG or NECI the keyword is
   ignored; :kword:`SGEX` has no effect with it. If Faroald cannot run the CI
   (more than 30 active orbitals, or the determinants do not fit in the
   memory), the CI is done by SGUGA, or by Lucia with :kword:`LUCIA`.
@@ -1895,9 +1895,28 @@ A list of these keywords is given below:
               <HELP>
               Do the whole CI with Faroald (determinant-based) in its own CSF
               basis, without Lucia. CASSCF, RASSCF and GASSCF with or without
-              symmetry, also with HEXS and DEXS, not with DMRG, NECI or CASVB.
+              symmetry, also with HEXS and DEXS, not with DMRG or NECI.
               </HELP>
               </KEYWORD>
+:kword:`FATImed`
+  With Faroald (:kword:`FAROALD`): time the paths of the alpha-beta part of
+  the sigma vector (direct loops, or the resolution over the (N-1)-electron
+  strings with fine or coarse blocks) in the first sigma calls and use the
+  fastest. By default the path is the cheapest by an estimate of its cost,
+  which depends on the CI space only, so that the results are reproducible;
+  the paths differ by round-off, and the estimate can pick a path up to about
+  twice as slow as the fastest one. Without :kword:`FAROALD` the keyword has
+  no effect.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="FATIMED" APPEAR="Faroald timed path" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: FATImed <advanced>
+              <HELP>
+              With FAROALD: choose the path of the alpha-beta sigma vector by
+              timing the candidates in the first sigma calls, instead of by the
+              cost estimate (the default, reproducible).
+              </HELP>
+              </KEYWORD>
+
 
 :kword:`SGCI`
   Do the whole CI with the split-graph unitary group approach (Split-Graph
@@ -1908,7 +1927,7 @@ A list of these keywords is given below:
   keyword only states it explicitly. For CASSCF, RASSCF and GASSCF (also with
   :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the products of
   excitation operators are evaluated in a relaxed space whose GAS bounds are
-  widened by one electron). With DMRG, NECI or CASVB the CI is done by Lucia;
+  widened by one electron). With DMRG or NECI the CI is done by Lucia;
   :kword:`FAROALD` and :kword:`LUCIA` select the other libraries. The output
   names the CI library in the line "CI library initialized".
 
@@ -1917,7 +1936,7 @@ A list of these keywords is given below:
               <HELP>
               Do the whole CI with SGUGA (Split-Graph UGA) in its own CSF basis,
               without Lucia. The default. CASSCF, RASSCF and GASSCF (also HEXS,
-              DEXS); with DMRG, NECI or CASVB the CI is done by Lucia.
+              DEXS); with DMRG or NECI the CI is done by Lucia.
               </HELP>
               </KEYWORD>
 
@@ -2077,6 +2096,10 @@ A list of these keywords is given below:
   by :kword:`ENDVB`. Energy-based optimization of the VB parameters is the default,
   and the output level for the main :program:`CASVB` iterations is reduced to :math:`-1`,
   unless the print level for :program:`CASVB` print option 6 is :math:`\geq`\2.
+  Here :program:`CASVB` works with the CI library of the run (SGUGA by default, or the one
+  selected with :kword:`FAROALD` or :kword:`LUCIA`); a stand-alone :program:`CASVB` run
+  uses SGUGA. With SGUGA or Faroald, the parts of a VB wave function with a spin above
+  that of the CI space (:program:`CASVB` keyword :kword:`WAVE`) are done by SGUGA.
 
   .. xmldoc:: <GROUP MODULE="RASSCF" NAME="VB" APPEAR="CASVB" KIND="BLOCK" LEVEL="BASIC">
               %%Keyword: VB <basic>

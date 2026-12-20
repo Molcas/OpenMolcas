@@ -53,7 +53,6 @@ set (sources
      clageig.F90
      clageigt.F90
      clagfinal.F90
-     clagsym.F90
      clagx.F90
      clagx_trfci.F90
      clsfls_caspt2.F90

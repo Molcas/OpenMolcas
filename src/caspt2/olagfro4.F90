@@ -21,7 +21,7 @@ use ChoCASPT2, only: MXNVC, NUMCHO_PT2
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 #endif
-use caspt2_module, only: NBAS, NBTCH, NBTCHES, NDEL, NSYM
+use caspt2_module, only: NBAS, NBTCH, NBTCHES, NSYM
 use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Half
@@ -34,10 +34,12 @@ real(kind=wp), intent(out) :: FMO(NBSQT,nDens)
 real(kind=wp), intent(in) :: CMO(NBSQT)
 integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipChoV(8), ipVec, IRC, iSkip(8), iSMax, iSym, iSymIJ, iSymL, iVec, j, &
                      JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, MaxMem, MUSED, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, &
-                     NBATCH, nOrbI, NSQV, NUMV, NVECS_RED, NVMX, NVRD, NVSUB
-real(kind=wp) :: Scal, tmp
+                     NBATCH, NSQV, NUMV, NVECS_RED, NVMX, NVRD, NVSUB
+real(kind=wp) :: Scal
 logical(kind=iwp) :: MOtrf
-real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), FAO(:,:), WRK1(:)
+real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), WRK1(:)
+real(kind=wp), allocatable, target :: FAO(:,:)
+real(kind=wp), pointer :: FBlk(:,:)
 
 !! FMO is the Fock matrix in MO of each density, where only the columns 1:nCol are computed and the others are zero
 FMO(:,:) = Zero
@@ -71,16 +73,15 @@ if (iSymK == iSymL0) nBasKL = nTri_Elem(nBasK)
 if (nBasKL == 0) return
 
 !! Either G = F[D]*C(:,1:nCol) (AO x MO) or the whole F[D] (AO) is computed, whichever needs fewer operations
-nOrbI = nBasI-nDel(iSymI)
 MOtrf = real(2+4*nDens,kind=wp)*real(nCol,kind=wp) < real(4*nDens,kind=wp)*real(nBasI,kind=wp)
 if (MOtrf) then
   call mma_allocate(FAO,nBasI*nCol,nDens,Label='FAO')
   do iDens=1,nDens
     do i=1,nBasI
       do j=1,i-1
-        tmp = (DAO(i+nBasI*(j-1),iDens)+DAO(j+nBasI*(i-1),iDens))*Half
-        DAO(i+nBasI*(j-1),iDens) = tmp
-        DAO(j+nBasI*(i-1),iDens) = tmp
+        Scal = (DAO(i+nBasI*(j-1),iDens)+DAO(j+nBasI*(i-1),iDens))*Half
+        DAO(i+nBasI*(j-1),iDens) = Scal
+        DAO(j+nBasI*(i-1),iDens) = Scal
       end do
     end do
   end do
@@ -180,14 +181,10 @@ call mma_deallocate(ChoRed)
 if (.not. MOtrf) then
   !! Have to symmetrize Fock-transformed matrices
   do iDens=1,nDens
-    do i=1,nBasI
-      do j=1,i-1
-        tmp = (FAO(i+nBasI*(j-1),iDens)+FAO(j+nBasI*(i-1),iDens))*Half
-        FAO(i+nBasI*(j-1),iDens) = tmp
-        FAO(j+nBasI*(i-1),iDens) = tmp
-      end do
-    end do
+    FBlk(1:nBasI,1:nBasI) => FAO(1:nBasI**2,iDens)
+    FBlk(:,:) = Half*(FBlk(:,:)+transpose(FBlk(:,:)))
   end do
+  nullify(FBlk)
 end if
 
 #ifdef _MOLCAS_MPP_
@@ -199,12 +196,12 @@ if (MOtrf) then
   call mma_deallocate(ChoHalf)
   call mma_deallocate(DChoHalf)
   do iDens=1,nDens
-    call DGEMM_('T','N',nOrbI,nCol,nBasI,One,CMO,nBasI,FAO(1,iDens),nBasI,Zero,FMO(1,iDens),nOrbI)
+    call DGEMM_('T','N',nBasI,nCol,nBasI,One,CMO,nBasI,FAO(1,iDens),nBasI,Zero,FMO(1,iDens),nBasI)
   end do
 else
   do iDens=1,nDens
     call OLagTrf(2,iSym,NBSQT,CMO,FMO(:,iDens),FAO(:,iDens),WRK1)
-    FMO(nOrbI*nCol+1:,iDens) = Zero
+    FMO(nBasI*nCol+1:,iDens) = Zero
   end do
   call mma_deallocate(WRK1)
 end if

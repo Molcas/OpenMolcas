@@ -61,8 +61,8 @@ do iSym=1,nSym
       end do
     end do
     !! Symmetrize DPT2 (for shift)
-    do iOrb=1,nOrb(iSym)
-      do jOrb=1,iOrb
+    do iOrb=1,nOrbI
+      do jOrb=1,iOrb-1
         Val = (DPT2(iMO+iOrb-1+nOrbI*(jOrb-1))+DPT2(iMO+jOrb-1+nOrbI*(iOrb-1)))*Half
         DPT2(iMO+iOrb-1+nOrbI*(jOrb-1)) = Val
         DPT2(iMO+jOrb-1+nOrbI*(iOrb-1)) = Val

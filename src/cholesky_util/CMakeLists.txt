@@ -251,7 +251,6 @@ set (sources
      cho_trcidl_init.F90
      cho_trcidl_report.F90
      cho_trcidl_update.F90
-     cho_trdens.F90
      cho_vecbuf_check.F90
      cho_vecbuf_checkintegrity.F90
      cho_vecbuf_comparenormandsum.F90
