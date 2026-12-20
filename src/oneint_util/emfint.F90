@@ -42,6 +42,7 @@ implicit none
 #include "int_interface.fh"
 integer(kind=iwp) :: iComp, iDCRT(0:7), ipA, ipAOff, ipAxyz, ipB, ipBOff, ipBxyz, ipQxyz, ipRes, ipVxyz, iStabO(0:7), lDCRT, &
                      llOper, LmbdT, nDCRT, nip, nOp, nStabO
+real(kind=wp) :: kT(3)
 integer(kind=iwp), external :: NrOpr
 
 #include "macros.fh"
@@ -88,8 +89,6 @@ write(u6,*) ' In EMFInt: la,lb=',la,lb
 
 rFinal(:,:,:,:) = Zero
 
-call EMFInt_Internal(Array)
-
 llOper = lOper(1)
 do iComp=2,nComp
   llOper = ior(llOper,lOper(iComp))
@@ -98,6 +97,15 @@ call SOS(iStabO,nStabO,llOper)
 call DCR(LmbdT,iStabM,nStabM,iStabO,nStabO,iDCRT,nDCRT)
 
 do lDCRT=0,nDCRT-1
+
+  ! The operator exp(ik.r) is not invariant under the symmetry
+  ! operations: T exp(ik.r) T^-1 = exp(i(Tk).r), while the nabla
+  ! factor of the components transforms as x, y or z (iChO). Compute
+  ! the integrals with the image Tk of the wave vector and accumulate
+  ! them with the characters of T.
+
+  call OA(iDCRT(lDCRT),CoorO(:,1),kT)
+  call EMFInt_Internal(Array)
 
   ! Accumulate contributions
 
@@ -122,8 +130,8 @@ subroutine EMFInt_Internal(Array)
   call c_f_pointer(c_loc(Array(ipBxyz)),zBxyz,[nZeta,3,nHer,lb+nOrdOp+1])
   call c_f_pointer(c_loc(Array(ipQxyz)),zQxyz,[nZeta,3,la+nOrdOp+1,lb+nOrdOp+1])
 
-  call CCrtCmp(Zeta,P,nZeta,A,zAxyz,la+nOrdOp,HerR(iHerR(nHer)),nHer,CoorO)
-  call CCrtCmp(Zeta,P,nZeta,RB,zBxyz,lb+nOrdOp,HerR(iHerR(nHer)),nHer,CoorO)
+  call CCrtCmp(Zeta,P,nZeta,A,zAxyz,la+nOrdOp,HerR(iHerR(nHer)),nHer,kT)
+  call CCrtCmp(Zeta,P,nZeta,RB,zBxyz,lb+nOrdOp,HerR(iHerR(nHer)),nHer,kT)
 
   ! Compute the cartesian components for the multipole moment
   ! integrals. The integrals are factorized into components.
@@ -151,11 +159,11 @@ subroutine EMFInt_Internal(Array)
 
     ! Combine the cartesian components to the full one electron integral.
 
-    call CCmbnVe(zQxyz,nZeta,la,lb,Zeta,rKappa,Array(ipRes),nComp,zVxyz,CoorO,P)
+    call CCmbnVe(zQxyz,nZeta,la,lb,Zeta,rKappa,Array(ipRes),nComp,zVxyz,kT,P)
     nullify(zVxyz)
   else
     call c_f_pointer(c_loc(Array(ipQxyz)),zQxyz2,[nZeta,3,la+1,lb+1,nOrdOp+1])
-    call CCmbnMP(zQxyz2,nZeta,la,lb,nOrdOp,Zeta,rKappa,Array(ipRes),nComp,CoorO,P)
+    call CCmbnMP(zQxyz2,nZeta,la,lb,nOrdOp,Zeta,rKappa,Array(ipRes),nComp,kT,P)
     nullify(zQxyz2)
   end if
 
