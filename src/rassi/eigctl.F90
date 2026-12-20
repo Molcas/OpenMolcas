@@ -2393,8 +2393,13 @@ do iVec=1,nVec
               Rng = sqrt((TM1-TM2)**2+Four*TM3**2)
               Aux(1,ij_) = TM_2+Half*Rng
               Aux(5,ij_) = TM_2-Half*Rng
-              ! The direction for the maximum
-              Ang = Half*atan2(Two*TM3,TM1-TM2)
+              ! The direction for the maximum (atan2(0,0) is invalid: if TM_R and
+              ! TM_I are orthogonal and of equal length, any direction will do)
+              if ((TM3 == Zero) .and. (TM1 == TM2)) then
+                Ang = Zero
+              else
+                Ang = Half*atan2(Two*TM3,TM1-TM2)
+              end if
               Aux(2:4,ij_) = Aux(2:4,ij_)+cos(Ang)*TM_R(:)+sin(Ang)*TM_I(:)
               ! Normalize and compute the direction for the minimum
               ! as a cross product with k

@@ -7,7 +7,10 @@
 * Responsible person: Roland Lindh
 * Comments: all components of 3P, 1D and 1S are included, so the space is
 *   closed under L and S and the J-values of the SO levels are exactly
-*   0, 1, 2 (3P), 2 (1D) and 0 (1S)
+*   0, 1, 2 (3P), 2 (1D) and 0 (1S). The 2p orbitals are degenerate in C1,
+*   so the orientation of the SCF and RASSCF densities, and the basis of
+*   the degenerate SO levels, are arbitrary: multipole moments and
+*   transition moments are not checked, only energies and J-values.
 *-------------------------------------------------------------------------------
 
 &GATEWAY
@@ -22,6 +25,7 @@
 
 &SEWARD
 
+>>export MOLCAS_NOCHECK=MLTPL,TMS
 &SCF
   Charge = 2
   Spin = 3
