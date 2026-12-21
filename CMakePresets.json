@@ -1,0 +1,235 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "ci-gnu-base",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "environment": {
+        "CC": "gcc",
+        "CXX": "g++",
+        "FC": "gfortran"
+      }
+    },
+    {
+      "name": "ci-plain",
+      "displayName": "GitLab CI: plain (GNU)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-plain",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BIGOT": "ON"
+      }
+    },
+    {
+      "name": "ci-options",
+      "displayName": "GitLab CI: options (GNU)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-options",
+      "environment": {
+        "MOLCAS_LINALG_INFO": "YES"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "BUILD_SHARED_LIBS": "ON",
+        "BIGOT": "ON",
+        "LINALG": "Runtime",
+        "IPO": "ON",
+        "CHEMPS2": "ON",
+        "FDE": "ON",
+        "TOOLS": "ON",
+        "MSYM": "ON",
+        "WFA": "ON",
+        "GEN1INT": "ON"
+      }
+    },
+    {
+      "name": "ci-garble",
+      "displayName": "GitLab CI: garble (GNU)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-garble",
+      "environment": {
+        "MOLCAS_TIMELIM": "1000"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Garble",
+        "BIGOT": "ON",
+        "BUILD_SHARED_LIBS": "OFF",
+        "HDF5": "OFF",
+        "DEFMOLCASMEM": "300"
+      }
+    },
+    {
+      "name": "ci-bounds",
+      "displayName": "GitLab CI: bounds (GNU)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-bounds",
+      "environment": {
+        "MOLCAS_TIMELIM": "1000"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BOUNDS": "ON",
+        "DEFMOLCASMEM": "300",
+        "IPO": "ON"
+      }
+    },
+    {
+      "name": "ci-debug",
+      "displayName": "GitLab CI: debug (GNU)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "OFF",
+        "BIGOT": "ON",
+        "DEBUG_DEFS": "_DEBUGPRINT_"
+      }
+    },
+    {
+      "name": "ci-mpi",
+      "displayName": "GitLab CI: mpi (GNU/OpenMPI/GA/OpenBLAS)",
+      "inherits": "ci-gnu-base",
+      "binaryDir": "${sourceDir}/build/ci-mpi",
+      "environment": {
+        "MOLCAS_NPROCS": "2"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BIGOT": "ON",
+        "MPI": "ON",
+        "GA": "ON",
+        "GA_BUILD": "ON",
+        "OPENMP": "ON",
+        "LINALG": "OpenBLAS",
+        "MPI_LAUNCHER": "mpiexec -n 2",
+        "DEFMOLCASMEM": "768"
+      }
+    },
+    {
+      "name": "ci-intel-ifort-syntax",
+      "displayName": "GitLab CI: Intel classic syntax pass",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/ci-intel-ifort",
+      "environment": {
+        "CC": "icx",
+        "CXX": "icx",
+        "FC": "ifort -diag-disable=10448"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "HDF5": "ON",
+        "LINALG": "MKL",
+        "BIGOT": "ON",
+        "EXTRA_FFLAGS": "-fsyntax-only"
+      }
+    },
+    {
+      "name": "ci-intel-ifort",
+      "displayName": "GitLab CI: Intel classic full build",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/ci-intel-ifort",
+      "environment": {
+        "CC": "icx",
+        "CXX": "icx",
+        "FC": "ifort -diag-disable=10448"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "HDF5": "ON",
+        "LINALG": "MKL",
+        "BIGOT": "ON",
+        "EXTRA_FFLAGS": ""
+      }
+    },
+    {
+      "name": "ci-intel-ifx-syntax",
+      "displayName": "GitLab CI: Intel LLVM syntax pass",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/ci-intel-ifx",
+      "environment": {
+        "CC": "icx",
+        "CXX": "icx",
+        "FC": "ifx"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "HDF5": "ON",
+        "LINALG": "MKL",
+        "BIGOT": "ON",
+        "EXTRA_FFLAGS": "-fsyntax-only"
+      }
+    },
+    {
+      "name": "ci-intel-ifx",
+      "displayName": "GitLab CI: Intel LLVM full build",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/ci-intel-ifx",
+      "environment": {
+        "CC": "icx",
+        "CXX": "icx",
+        "FC": "ifx"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "HDF5": "ON",
+        "LINALG": "MKL",
+        "BIGOT": "ON",
+        "EXTRA_FFLAGS": ""
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ci-plain",
+      "configurePreset": "ci-plain"
+    },
+    {
+      "name": "ci-options",
+      "configurePreset": "ci-options"
+    },
+    {
+      "name": "ci-garble",
+      "configurePreset": "ci-garble"
+    },
+    {
+      "name": "ci-bounds",
+      "configurePreset": "ci-bounds"
+    },
+    {
+      "name": "ci-debug",
+      "configurePreset": "ci-debug"
+    },
+    {
+      "name": "ci-mpi",
+      "configurePreset": "ci-mpi"
+    },
+    {
+      "name": "ci-intel-ifort-syntax",
+      "configurePreset": "ci-intel-ifort-syntax",
+      "targets": [
+        "only_objs"
+      ]
+    },
+    {
+      "name": "ci-intel-ifort",
+      "configurePreset": "ci-intel-ifort"
+    },
+    {
+      "name": "ci-intel-ifx-syntax",
+      "configurePreset": "ci-intel-ifx-syntax",
+      "targets": [
+        "only_objs"
+      ]
+    },
+    {
+      "name": "ci-intel-ifx",
+      "configurePreset": "ci-intel-ifx"
+    }
+  ]
+}

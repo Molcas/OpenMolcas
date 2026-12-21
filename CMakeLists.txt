@@ -1336,6 +1336,7 @@ else ()
   configure_file (${custom_dir}/wignernj.cmake ${proj_bin}/CMakeLists.txt COPYONLY)
   add_subdirectory (${proj_bin} ${proj_bin})
 
+  file (MAKE_DIRECTORY ${WIGNERNJ_INCLUDE})
   include_directories (${WIGNERNJ_INCLUDE})
   list (APPEND EXTERNAL_LIBRARIES ${WIGNERNJ_LIBRARIES})
   list (APPEND EXTERNAL_PROJECTS wignernj)
@@ -2221,6 +2222,7 @@ list (REMOVE_ITEM utils
 )
 list (REMOVE_ITEM progs
   parnell
+  molcas_filemap
   symmetrize
   wfa
   nevpt2
@@ -2644,6 +2646,13 @@ foreach (util ${utils})
   list (APPEND public_incs ${inc})
 endforeach (util)
 
+# Program-owned file mappings are part of the common file registry.
+# Compile them independently of whether the corresponding program is enabled.
+foreach (BASE_DIR ${basedirs})
+  file (GLOB file_maps "${BASE_DIR}/src/*/*_file_map.F90")
+  target_sources (mods_obj PRIVATE ${file_maps})
+endforeach ()
+
 # build an actual libmolcas library
 add_library (libmolcas "")
 set_target_properties (libmolcas PROPERTIES PREFIX "")
@@ -2740,6 +2749,20 @@ if (MPI)
   list (APPEND ${prog}_deplibs ${MPI_C_LIBRARIES})
 endif ()
 add_subdirectory (src/${prog} ${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${prog})
+list (APPEND progs_exe ${prog}.exe)
+list (APPEND ALL_SOURCES ${${prog}_sources})
+list (APPEND PROGRAM_EXECUTABLES ${prog}.exe)
+
+# build molcas_filemap as a stand-alone executable
+set (prog molcas_filemap)
+add_subdirectory (src/${prog} ${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${prog})
+if (TARGET ${prog}_obj)
+  target_link_libraries (${prog}_obj ${utils_obj})
+  add_dependencies (only_objs ${prog}_obj)
+endif ()
+if (EXTERNAL_PROJECTS)
+  add_dependencies (${prog}.exe ${EXTERNAL_PROJECTS})
+endif ()
 list (APPEND progs_exe ${prog}.exe)
 list (APPEND ALL_SOURCES ${${prog}_sources})
 list (APPEND PROGRAM_EXECUTABLES ${prog}.exe)
@@ -2956,42 +2979,6 @@ foreach (f ${exe})
     file (REMOVE "${EXECUTABLE_OUTPUT_PATH}/${f}")
   endif ()
 endforeach ()
-
-# generate .prgm files from source
-foreach (BASE_DIR ${basedirs})
-  list (APPEND prgmincs "-I${BASE_DIR}/src/Driver")
-  file (GLOB incs ${BASE_DIR}/src/Driver/*.inc)
-  list (APPEND prgmincfiles ${incs})
-endforeach (BASE_DIR)
-string (REGEX REPLACE "([^;]+)" "-D\\1" defargs "${defs}")
-message ("Definitions: ${defargs}")
-foreach (BASE_DIR ${basedirs})
-  file (GLOB source RELATIVE ${BASE_DIR}/src/Driver ${BASE_DIR}/src/Driver/*.prgm.src)
-  if (DEFINED external_prgm)
-    list (REVERSE external_prgm)
-  endif ()
-  foreach (prgmsrc ${external_prgm})
-    file (GLOB ext_source RELATIVE ${BASE_DIR}/src/Driver ${prgmsrc})
-    list (INSERT source 0 ${ext_source})
-  endforeach ()
-  foreach (prgmsrc ${source})
-    string (REPLACE ".prgm.src" ".prgm" prgm ${prgmsrc})
-    get_filename_component (prgm ${prgm} NAME)
-    if (NOT ";${prgmtargets};" MATCHES ";data/${prgm};")
-      add_custom_command (
-        OUTPUT data/${prgm}
-        DEPENDS ${BASE_DIR}/src/Driver/${prgmsrc} ${prgmincfiles}
-        COMMAND cpp -P ${defargs} ${prgmincs} ${BASE_DIR}/src/Driver/${prgmsrc} data/${prgm}
-        WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
-      )
-      list (APPEND prgmtargets data/${prgm})
-    endif ()
-  endforeach (prgmsrc)
-endforeach (BASE_DIR)
-add_custom_target (prgms ALL
-  DEPENDS ${prgmtargets}
-)
-add_dependencies (mods_obj prgms)
 
 # generate help databases from doc
 if (Python_FOUND)
