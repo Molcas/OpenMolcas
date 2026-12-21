@@ -23,24 +23,14 @@ real(kind=wp), intent(in) :: Cord(3,natom), Grid(3,nGrdPt), T(nMult,nGrdPt), TT(
                              Ext(MxExtPotComp,natom)
 real(kind=wp), intent(out) :: DB(nGrdPt,3,nAtQM)
 type(Alloc4DArray_Type), intent(in) :: DGrid
-real(kind=wp), allocatable :: DT(:,:,:,:), DTT(:,:,:,:), DTTT(:,:,:,:), DTTTT(:,:,:,:)
+real(kind=wp), allocatable :: DTT(:,:,:,:)
 
-! Various derivatives
+! DTT = d(TtT) is the only full-size temporary. CalcDT processes the grid
+! points in blocks, so DT and DTTT are never stored at full size, and it
+! calls CalcDB block by block to accumulate DB = dTTT*V_ext + TTT*dV_ext.
 
-call mma_allocate(DT,nMult,nGrdPt,3,nAtQM,label='DT')
 call mma_allocate(DTT,nMult,nMult,3,nAtQM,label='DTT')
-call mma_allocate(DTTT,nMult,nGrdPt,3,nAtQM,label='DTTT')
-call mma_allocate(DTTTT,nMult,nMult,3,nAtQM,label='DTTTT')
-
-call CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Cord,Grid,T,TT,DT,DTT,DTTTT,DTTT,iGrdTyp,DGrid)
-
-call mma_deallocate(DT)
+call CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Cord,Grid,T,TT,TTT,Ext,DB,DTT,iGrdTyp,DGrid)
 call mma_deallocate(DTT)
-call mma_deallocate(DTTTT)
-
-! Finally dB = dTTT * V_ext + TTT * dV_ext
-
-call CalcDB(nMult,nGrdPt,natom,nAtQM,IsMM,TTT,DTTT,Ext,DB)
-call mma_deallocate(DTTT)
 
 end subroutine InitDB

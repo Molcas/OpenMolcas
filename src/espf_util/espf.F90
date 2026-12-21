@@ -98,15 +98,18 @@ if (iGrdTyp == 1) then
     write(u6,'(A)') ' (C. Chipot and J. Angyan, Henri Poincare University, Nancy, France)'
     write(u6,'(5X,I5,A)') nGrdPt,' grid points'
   end if
+else if (iGrdTyp == 2) then
+    write(u6,'(A)') ' GEPOL grid, depreciated'
+    Call Quit_OnUserError()
 else if (iGrdTyp == 3) then
   call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
   if (iPL >= 2) then
-    write(u6,'(A)') ' LEBEDEV Grid, atom-centered Lebedev spheres (grid derivatives included in the gradient)'
+    write(u6,'(A)') ' LEBEDEV Grid, atom-centered Lebedev spheres'
     write(u6,'(5X,I5,A)') nGrdPt,' grid points'
   end if
 else
   write(u6,'(A,I2)') ' Error in espf: unknown iGrdTyp = ',iGrdTyp
-  call Abend()
+  call Quit_OnUserError()
 end if
 
 ! If this is a standalone call to &ESPF, there are 2 options:

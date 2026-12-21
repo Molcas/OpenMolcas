@@ -151,7 +151,7 @@ end if
 
 ! For a constant electric field the external potential is referenced to the
 ! center of mass (see espf_cefld), which moves together with the nuclei, so that
-! dExt(1,A)/dq_(l,C) = Ext(l+1,A)*(delta_AC - m_C/M) instead of Ext(l+1,A)*delta_AC
+! dExt(1,A)/dq_(l,C) = Ext(l+1,A)*(delta_AC - m_C/M)
 
 if (DoCEFld) then
   call mma_allocate(Mass,nAtom,label='ESPFMass')
@@ -181,7 +181,7 @@ end if
 ! Here I need the integral derivatives, weighted by B and contracted
 ! with the density matrix: B * Sum_mu,nu P_mu,nu*d/dq(<mu|1/R_grid|nu>)
 !
-! Basically, it should work like the following lines ... but it can't now.
+! Basically, it should work like the following lines ... but it can't.
 !
 !  opnuc = Zero
 !  ncmp = 3
