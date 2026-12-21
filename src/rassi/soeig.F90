@@ -391,6 +391,9 @@ call DGEMM_('N','N',NSS,NSS,NSS,One,JXR,NSS,JXI,NSS,Zero,J2I,NSS)
 call DGEMM_('N','N',NSS,NSS,NSS,One,JXI,NSS,JXR,NSS,One,J2I,NSS)
 call DGEMM_('N','N',NSS,NSS,NSS,One,JYR,NSS,JYI,NSS,One,J2I,NSS)
 call DGEMM_('N','N',NSS,NSS,NSS,One,JYI,NSS,JYR,NSS,One,J2I,NSS)
+! J**2 = Jx**2+Jy**2+Jz**2, with Jz**2 already in OMG
+J2R(:,:) = J2R(:,:)+OMGR(:,:)
+J2I(:,:) = J2I(:,:)+OMGI(:,:)
 
 call mma_deallocate(JXR)
 call mma_deallocate(JXI)
@@ -459,6 +462,14 @@ if (IPGLOB >= 1) then
   call Put_dArray('ESO_SINGLE',ESO,NSS)
   call Put_dArray('ESO_LOW',ENSOR(:)+EMIN,NSS)
   call MMA_DEALLOCATE(ESO)
+end if
+
+! J-values for automatic verification runs, if requested explicitly
+if (IFJ2 == 2) then
+  do ISS=1,NSS
+    XJEFF = sqrt(Quart+J2R(ISS,ISS))-Half
+    call Add_Info('J_VALUE',[XJEFF],1,4)
+  end do
 end if
 
 call mma_deallocate(OMGR)

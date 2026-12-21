@@ -794,9 +794,10 @@ if (IFSO) then
           if (abs(EDIFF) < 1.0e-8_wp) cycle
           if (EDIFF > Zero) then
 
-            DX2 = (MDXI(JSS,ISS)+g*SXR(JSS,ISS))**2+(MDXR(JSS,ISS)-g*SXI(JSS,ISS))**2
-            DY2 = (MDYI(JSS,ISS)+g*SYR(JSS,ISS))**2+(MDYR(JSS,ISS)-g*SYI(JSS,ISS))**2
-            DZ2 = (MDZI(JSS,ISS)+g*SZR(JSS,ISS))**2+(MDZR(JSS,ISS)-g*SZI(JSS,ISS))**2
+            ! |l + g*s|^2, with l = i*PROP('ANGMOM') (ANGMOM is stored as -(r x nabla))
+            DX2 = (-MDXI(JSS,ISS)+g*SXR(JSS,ISS))**2+(MDXR(JSS,ISS)+g*SXI(JSS,ISS))**2
+            DY2 = (-MDYI(JSS,ISS)+g*SYR(JSS,ISS))**2+(MDYR(JSS,ISS)+g*SYI(JSS,ISS))**2
+            DZ2 = (-MDZI(JSS,ISS)+g*SZR(JSS,ISS))**2+(MDZR(JSS,ISS)+g*SZI(JSS,ISS))**2
 
             F = (DX2+DY2+DZ2)*EDIFF*ONEOVER6C2
             ! Add it to the total
@@ -1012,9 +1013,11 @@ if (IFSO) then
           write(u6,35)
         end if
 
-        g = FEGVAL*Three/Two ! To remove the 2/3 factor in ONEOVER9C2
-        g = g*Two ! Seem to be needed to agree with the exact term,
-        ! needs to be looked further into!
+        ! The magnetic-quadrupole term of the exact operator (see TINT) is
+        ! -1/6 (k x e)_a k_b M_ab, with M_ab = r_b l_a + l_a r_b + 3 g r_b s_a.
+        ! The OMQ property is stored as -i (r_b l_a + l_a r_b), hence the
+        ! spin part enters as -i * 3 g * <r_b s_a>.
+        g = Three*FEGVAL
         do ISS=1,IEND
           do JSS=JSTART,NSS
             EDIFF = ENSOR(JSS)-ENSOR(ISS)
@@ -1023,26 +1026,23 @@ if (IFSO) then
 
               EDIFF2 = EDIFF**2
 
-              ! Since the Spin-Magnetic-Quadrupole is made from the multiplication of two complex integrals we have
-              ! M^s = (a+ib)(c+id) = ac-bd + i(ad+bc) hence the long expressions below
-              ! Also, since the magnetic quadrupole terms are real and the electric dipole are imaginary
-              ! we multiply the real components of MQ with the imaginary of the dipole term, and vice versa.
-              ! However, the spin y component is imaginary
+              ! Re(<I|D|J> <J|P|I>) = Re(conj(D(J,I)) P(J,I)), with
+              ! P_ab = PROP(OMQ)_ab - i*3*g*<r_b s_a> (S_ab arrays below)
 
               ! Magnetic-Quadrupole   Spin-Magnetic-Quadrupole
               ! Electric-Dipole
-              DXYDZ = -((MQXYI(JSS,ISS)+g*SXYI(JSS,ISS))*DZI(JSS,ISS))+((MQXYR(JSS,ISS)+g*SXYR(JSS,ISS))*DZR(JSS,ISS))
-              DYXDZ = -((MQYXI(JSS,ISS)+g*SYXR(JSS,ISS))*DZI(JSS,ISS))+((MQYXR(JSS,ISS)+g*SYXI(JSS,ISS))*DZR(JSS,ISS))
+              DXYDZ = (MQXYI(JSS,ISS)-g*SXYR(JSS,ISS))*DZI(JSS,ISS)+(MQXYR(JSS,ISS)+g*SXYI(JSS,ISS))*DZR(JSS,ISS)
+              DYXDZ = (MQYXI(JSS,ISS)-g*SYXR(JSS,ISS))*DZI(JSS,ISS)+(MQYXR(JSS,ISS)+g*SYXI(JSS,ISS))*DZR(JSS,ISS)
               FXY = ONEOVER9C2*EDIFF2*(DXYDZ)
               FYX = -ONEOVER9C2*EDIFF2*(DYXDZ)
 
-              DZXDY = -((MQZXI(JSS,ISS)+g*SZXR(JSS,ISS))*DYI(JSS,ISS))+((MQZXR(JSS,ISS)+g*SZXI(JSS,ISS))*DYR(JSS,ISS))
-              DXZDY = -((MQXZI(JSS,ISS)+g*SXZR(JSS,ISS))*DYI(JSS,ISS))+((MQXZR(JSS,ISS)+g*SXZI(JSS,ISS))*DYR(JSS,ISS))
+              DZXDY = (MQZXI(JSS,ISS)-g*SZXR(JSS,ISS))*DYI(JSS,ISS)+(MQZXR(JSS,ISS)+g*SZXI(JSS,ISS))*DYR(JSS,ISS)
+              DXZDY = (MQXZI(JSS,ISS)-g*SXZR(JSS,ISS))*DYI(JSS,ISS)+(MQXZR(JSS,ISS)+g*SXZI(JSS,ISS))*DYR(JSS,ISS)
               FZX = ONEOVER9C2*EDIFF2*(DZXDY)
               FXZ = -ONEOVER9C2*EDIFF2*(DXZDY)
 
-              DYZDX = -((MQYZI(JSS,ISS)+g*SYZR(JSS,ISS))*DXI(JSS,ISS))+((MQYZR(JSS,ISS)+g*SYZI(JSS,ISS))*DXR(JSS,ISS))
-              DZYDX = -((MQZYI(JSS,ISS)+g*SZYI(JSS,ISS))*DXI(JSS,ISS))+((MQZYR(JSS,ISS)+g*SZYR(JSS,ISS))*DXR(JSS,ISS))
+              DYZDX = (MQYZI(JSS,ISS)-g*SYZR(JSS,ISS))*DXI(JSS,ISS)+(MQYZR(JSS,ISS)+g*SYZI(JSS,ISS))*DXR(JSS,ISS)
+              DZYDX = (MQZYI(JSS,ISS)-g*SZYR(JSS,ISS))*DXI(JSS,ISS)+(MQZYR(JSS,ISS)+g*SZYI(JSS,ISS))*DXR(JSS,ISS)
               FYZ = ONEOVER9C2*EDIFF2*(DYZDX)
               FZY = -ONEOVER9C2*EDIFF2*(DZYDX)
 
@@ -1150,7 +1150,10 @@ if (IFSO) then
 
       ! Electric quadrupole (r:p+p:r)
 
-      call Allocate_and_Load_Electric_Quadrupoles(IFANYQ)
+      call Allocate_and_Load_Electric_Quadrupoles(IFANYQ,'MLTPV  2')
+      ! Move it to the origin of the angular momentum (MLTPV 2 and VELOCITY
+      ! are stored with opposite signs)
+      if (IFANYQ /= 0) call Shift_Electric_Quadrupoles('MLTPV  2',-One)
 
       ! Only print the part calculated
 
@@ -1204,24 +1207,22 @@ if (IFSO) then
               D_XI = -DXR(JSS,ISS)
               D_YI = -DYR(JSS,ISS)
               D_ZI = -DZR(JSS,ISS)
-              ! Note r x p = -i*hbar * (r x nabla)
-              D_MXR = MDXI(JSS,ISS)+g*SXR(JSS,ISS)
-              D_MYR = MDYI(JSS,ISS)+g*SYR(JSS,ISS)
-              D_MZR = MDZI(JSS,ISS)+g*SZR(JSS,ISS)
-              D_MXI = -MDXR(JSS,ISS)+g*SXI(JSS,ISS)
-              D_MYI = -MDYR(JSS,ISS)+g*SYI(JSS,ISS)
-              D_MZI = -MDZR(JSS,ISS)+g*SZI(JSS,ISS)
+              ! l + g*s, with l = r x p = -i*hbar * (r x nabla) = i*PROP('ANGMOM'),
+              ! since the ANGMOM property is stored as -(r x nabla)
+              D_MXR = -MDXI(JSS,ISS)+g*SXR(JSS,ISS)
+              D_MYR = -MDYI(JSS,ISS)+g*SYR(JSS,ISS)
+              D_MZR = -MDZI(JSS,ISS)+g*SZR(JSS,ISS)
+              D_MXI = MDXR(JSS,ISS)+g*SXI(JSS,ISS)
+              D_MYI = MDYR(JSS,ISS)+g*SYI(JSS,ISS)
+              D_MZI = MDZR(JSS,ISS)+g*SZI(JSS,ISS)
 
+              ! Rosenfeld: R = Im(<I|mu|J>.<J|m|I>), mu = -r, m = -(l+g*s)/2,
+              ! <I|r|J> = i*<I|p|J>/E, hence R = 1/(2*E) Re(<J|p|I>^*.<J|l+g*s|I>)
               ! R = 1/3 tr(Rtensor)
               RXX = D_XR*D_MXR+D_XI*D_MXI
               RYY = D_YR*D_MYR+D_YI*D_MYI
               RZZ = D_ZR*D_MZR+D_ZI*D_MZI
-              if (abs(EDIFF) > 1.0e-8_wp) then
-                R = Half/EDIFF*AU2REDR*(RXX+RYY+RZZ)
-              else
-                R = ZERO
-              end if
-              write(u6,43) '1/3 Tr(RTensor): ',R
+              R = Half/EDIFF*AU2REDR*(RXX+RYY+RZZ)
 
               ! Compute full rotatory strength tensor
               ! (see Hansen and Bak, 10.1021/jp001899+)
@@ -1262,12 +1263,12 @@ if (IFSO) then
                 RZZX = Q_ZZR*D_XR+Q_ZZI*D_XI
                 RZZY = Q_ZZR*D_YR+Q_ZZI*D_YI
                 ! xx, xy, xz, yy, yz, zz
-                Rtensor(1) = 0.75_wp*(RYY+RZZ+(RXYZ-RXZY))
-                Rtensor(2) = -0.375_wp*(RXY+RYX+(RXXZ+RYZY-RXZX-RYYZ))
-                Rtensor(3) = -0.375_wp*(RXZ+RZX+(RXYX+RZZY-RXXY-RYZZ))
-                Rtensor(4) = 0.75_wp*(RXX+RZZ+(RYZX-RXYZ))
-                Rtensor(5) = -0.375_wp*(RYZ+RZY+(RYYX+RXZZ-RXYY-RZZX))
-                Rtensor(6) = 0.75_wp*(RXX+RYY+(RXZY-RYZX))
+                Rtensor(1) = 0.75_wp*(RYY+RZZ-(RXYZ-RXZY))
+                Rtensor(2) = -0.375_wp*(RXY+RYX-(RXXZ+RYZY-RXZX-RYYZ))
+                Rtensor(3) = -0.375_wp*(RXZ+RZX-(RXYX+RZZY-RXXY-RYZZ))
+                Rtensor(4) = 0.75_wp*(RXX+RZZ-(RYZX-RXYZ))
+                Rtensor(5) = -0.375_wp*(RYZ+RZY-(RYYX+RXZZ-RXYY-RZZX))
+                Rtensor(6) = 0.75_wp*(RXX+RYY-(RXZY-RYZX))
                 if (abs(EDIFF) > 1.0e-8_wp) then
                   Rtensor(:) = AU2REDR/EDIFF*Rtensor(:)
                 else
@@ -1319,6 +1320,8 @@ if (IFSO) then
 
       ! Electric quadrupole (r:r)
       call Allocate_and_Load_Electric_Quadrupoles(IFANYQ)
+      ! Move it to the origin of the angular momentum
+      if (IFANYQ /= 0) call Shift_Electric_Quadrupoles('MLTPL  2',One)
 
       ! Only print the part calculated
 
@@ -1376,14 +1379,14 @@ if (IFSO) then
               D_XI = DXI(JSS,ISS)
               D_YI = DYI(JSS,ISS)
               D_ZI = DZI(JSS,ISS)
-              ! Note r x p = -i*hbar * (r x nabla),
-              ! but we will need i * (r x p) = hbar * r x nabla
-              D_MXI = MDXI(JSS,ISS)+g*SXR(JSS,ISS)
-              D_MYI = MDYI(JSS,ISS)+g*SYR(JSS,ISS)
-              D_MZI = MDZI(JSS,ISS)+g*SZR(JSS,ISS)
-              D_MXR = MDXR(JSS,ISS)+g*SXI(JSS,ISS)
-              D_MYR = MDYR(JSS,ISS)+g*SYI(JSS,ISS)
-              D_MZR = MDZR(JSS,ISS)+g*SZI(JSS,ISS)
+              ! We need i*(l + g*s), with l = r x p = -i*hbar * (r x nabla) = i*PROP('ANGMOM'),
+              ! since the ANGMOM property is stored as -(r x nabla)
+              D_MXR = -MDXR(JSS,ISS)-g*SXI(JSS,ISS)
+              D_MYR = -MDYR(JSS,ISS)-g*SYI(JSS,ISS)
+              D_MZR = -MDZR(JSS,ISS)-g*SZI(JSS,ISS)
+              D_MXI = -MDXI(JSS,ISS)+g*SXR(JSS,ISS)
+              D_MYI = -MDYI(JSS,ISS)+g*SYR(JSS,ISS)
+              D_MZI = -MDZI(JSS,ISS)+g*SZR(JSS,ISS)
 
               ! R = 1/3 tr(Rtensor)
               RXX = D_XR*D_MXR+D_XI*D_MXI
@@ -1429,12 +1432,12 @@ if (IFSO) then
                 RZZX = Q_ZZR*D_XR+Q_ZZI*D_XI
                 RZZY = Q_ZZR*D_YR+Q_ZZI*D_YI
                 ! xx, xy, xz, yy, yz, zz
-                Rtensor(1) = 0.75_wp*(RYY+RZZ+EDIFF*(RXYZ-RXZY))
-                Rtensor(2) = -0.375_wp*(RXY+RYX+EDIFF*(RXXZ+RYZY-RXZX-RYYZ))
-                Rtensor(3) = -0.375_wp*(RXZ+RZX+EDIFF*(RXYX+RZZY-RXXY-RYZZ))
-                Rtensor(4) = 0.75_wp*(RXX+RZZ+EDIFF*(RYZX-RXYZ))
-                Rtensor(5) = -0.375_wp*(RYZ+RZY+EDIFF*(RYYX+RXZZ-RXYY-RZZX))
-                Rtensor(6) = 0.75_wp*(RXX+RYY+EDIFF*(RXZY-RYZX))
+                Rtensor(1) = 0.75_wp*(RYY+RZZ-EDIFF*(RXYZ-RXZY))
+                Rtensor(2) = -0.375_wp*(RXY+RYX-EDIFF*(RXXZ+RYZY-RXZX-RYYZ))
+                Rtensor(3) = -0.375_wp*(RXZ+RZX-EDIFF*(RXYX+RZZY-RXXY-RYZZ))
+                Rtensor(4) = 0.75_wp*(RXX+RZZ-EDIFF*(RYZX-RXYZ))
+                Rtensor(5) = -0.375_wp*(RYZ+RZY-EDIFF*(RYYX+RXZZ-RXYY-RZZX))
+                Rtensor(6) = 0.75_wp*(RXX+RYY-EDIFF*(RXZY-RYZX))
                 Rtensor(:) = AU2REDR*Rtensor(:)
                 if (Do_SK) then
                   ! k^T R k
@@ -2704,21 +2707,11 @@ end subroutine Deallocate_magnetic_dipoles
 subroutine Allocate_and_Load_Spin_Magnetic_dipoles(IFANY)
 
   integer(kind=iwp), intent(out) :: IFANY
-  integer(kind=iwp) :: IPRSX, IPRSY, IPRSZ, ISOPR
 
-  IPRSX = 0
-  IPRSY = 0
-  IPRSZ = 0
-
-  IFANY = 0
-  do ISOPR=1,NSOPR
-    if ((SOPRNM(ISOPR) == 'MLTPL  0') .and. (SOPRTP(ISOPR) == 'ANTITRIP')) then
-      IFANY = 1
-      if (ISOCMP(ISOPR) == 1) IPRSX = ISOPR
-      if (ISOCMP(ISOPR) == 1) IPRSY = ISOPR
-      if (ISOCMP(ISOPR) == 1) IPRSZ = ISOPR
-    end if
-  end do
+  ! Matrix elements of the total spin operator over the spin-free states
+  ! (diagonal in the spatial part). As in SMMAT, S_x and S_z are real
+  ! and S_y is purely imaginary.
+  IFANY = 1
   call mma_allocate(SXR,NSS,NSS,Label='SXR')
   call mma_allocate(SXI,NSS,NSS,Label='SXI')
   call mma_allocate(SYR,NSS,NSS,Label='SYR')
@@ -2731,18 +2724,12 @@ subroutine Allocate_and_Load_Spin_Magnetic_dipoles(IFANY)
   SYI(:,:) = Zero
   SZR(:,:) = Zero
   SZI(:,:) = Zero
-  if (IPRSX > 0) then
-    call SMMAT(PROP,SXR,NSS,IPRSX,1)
-    call ZTRNSF(NSS,USOR,USOI,SXR,SXI)
-  end if
-  if (IPRSY > 0) then
-    call SMMAT(PROP,SYR,NSS,IPRSY,2)
-    call ZTRNSF(NSS,USOR,USOI,SYR,SYI)
-  end if
-  if (IPRSZ > 0) then
-    call SMMAT(PROP,SZR,NSS,IPRSZ,3)
-    call ZTRNSF(NSS,USOR,USOI,SZR,SZI)
-  end if
+  call SMMAT(PROP,SXR,NSS,0,1)
+  call ZTRNSF(NSS,USOR,USOI,SXR,SXI)
+  call SMMAT(PROP,SYI,NSS,0,2)
+  call ZTRNSF(NSS,USOR,USOI,SYR,SYI)
+  call SMMAT(PROP,SZR,NSS,0,3)
+  call ZTRNSF(NSS,USOR,USOI,SZR,SZI)
 
 end subroutine Allocate_and_Load_Spin_Magnetic_dipoles
 
@@ -2771,17 +2758,18 @@ subroutine Allocate_and_Load_Spin_Magnetic_Quadrupoles(IFANY)
   IPRSZX = 0
   IPRSZY = 0
   IFANY = 0
+  ! S_ab = <r_b s_a> (r_b from the MLTPL 1 Hermitian triplet property)
   do ISOPR=1,NSOPR
-    if ((SOPRNM(ISOPR) == 'MLTPL  1') .and. (SOPRTP(ISOPR) == 'ANTITRIP')) then
+    if ((SOPRNM(ISOPR) == 'MLTPL  1') .and. (SOPRTP(ISOPR) == 'HERMTRIP')) then
       IFANY = 1
-      if (ISOCMP(ISOPR) == 1) IPRSXY = ISOPR
-      if (ISOCMP(ISOPR) == 1) IPRSXZ = ISOPR
+      if (ISOCMP(ISOPR) == 1) IPRSYX = ISOPR
+      if (ISOCMP(ISOPR) == 1) IPRSZX = ISOPR
 
-      if (ISOCMP(ISOPR) == 2) IPRSYX = ISOPR
-      if (ISOCMP(ISOPR) == 2) IPRSYZ = ISOPR
+      if (ISOCMP(ISOPR) == 2) IPRSXY = ISOPR
+      if (ISOCMP(ISOPR) == 2) IPRSZY = ISOPR
 
-      if (ISOCMP(ISOPR) == 3) IPRSZX = ISOPR
-      if (ISOCMP(ISOPR) == 3) IPRSZY = ISOPR
+      if (ISOCMP(ISOPR) == 3) IPRSXZ = ISOPR
+      if (ISOCMP(ISOPR) == 3) IPRSYZ = ISOPR
     end if
   end do
   call mma_allocate(SZXR,NSS,NSS,Label='SZXR')
@@ -2810,30 +2798,35 @@ subroutine Allocate_and_Load_Spin_Magnetic_Quadrupoles(IFANY)
   call mma_allocate(SZYI,NSS,NSS,Label='SZYI')
   SZYR(:,:) = Zero
   SZYI(:,:) = Zero
+  ! SMMAT returns -O*s_x, Im(O*s_y), -O*s_z for a HERMTRIP property O*s,
+  ! and the MLTPL 1 property is O = -r, hence r*s_x, -Im(r*s_y), r*s_z.
+  ! The s_y matrices are imaginary in the spin-free basis.
   if (IPRSXY > 0) then
-    call SMMAT(PROP,SXYR,NSS,IPRSXY,2)
+    call SMMAT(PROP,SXYR,NSS,IPRSXY,1)
     call ZTRNSF(NSS,USOR,USOI,SXYR,SXYI)
   end if
   if (IPRSYX > 0) then
-    call SMMAT(PROP,SYXR,NSS,IPRSYX,1)
+    call SMMAT(PROP,SYXI,NSS,IPRSYX,2)
+    SYXI(:,:) = -SYXI(:,:)
     call ZTRNSF(NSS,USOR,USOI,SYXR,SYXI)
   end if
 
   if (IPRSXZ > 0) then
-    call SMMAT(PROP,SXZR,NSS,IPRSXZ,3)
+    call SMMAT(PROP,SXZR,NSS,IPRSXZ,1)
     call ZTRNSF(NSS,USOR,USOI,SXZR,SXZI)
   end if
   if (IPRSZX > 0) then
-    call SMMAT(PROP,SZXR,NSS,IPRSZX,1)
+    call SMMAT(PROP,SZXR,NSS,IPRSZX,3)
     call ZTRNSF(NSS,USOR,USOI,SZXR,SZXI)
   end if
 
   if (IPRSYZ > 0) then
-    call SMMAT(PROP,SYZR,NSS,IPRSYZ,3)
+    call SMMAT(PROP,SYZI,NSS,IPRSYZ,2)
+    SYZI(:,:) = -SYZI(:,:)
     call ZTRNSF(NSS,USOR,USOI,SYZR,SYZI)
   end if
   if (IPRSZY > 0) then
-    call SMMAT(PROP,SZYR,NSS,IPRSZY,2)
+    call SMMAT(PROP,SZYR,NSS,IPRSZY,3)
     call ZTRNSF(NSS,USOR,USOI,SZYR,SZYI)
   end if
 
@@ -2858,9 +2851,11 @@ subroutine Deallocate_Spin_Magnetic_Quadrupoles()
 
 end subroutine Deallocate_Spin_Magnetic_Quadrupoles
 
-subroutine Allocate_and_Load_Electric_Quadrupoles(IFANY)
+subroutine Allocate_and_Load_Electric_Quadrupoles(IFANY,QLabel)
 
   integer(kind=iwp), intent(out) :: IFANY
+  character(len=*), intent(in), optional :: QLabel
+  character(len=8) :: QLab
   integer(kind=iwp) :: IPRDXX, IPRDXY, IPRDXZ, IPRDYY, IPRDYZ, IPRDZZ, ISOPR
 
   IPRDXX = 0
@@ -2870,9 +2865,12 @@ subroutine Allocate_and_Load_Electric_Quadrupoles(IFANY)
   IPRDYZ = 0
   IPRDZZ = 0
 
+  ! Length ('MLTPL  2', default) or velocity ('MLTPV  2') quadrupole
+  QLab = 'MLTPL  2'
+  if (present(QLabel)) QLab = QLabel
   IFANY = 0
   do ISOPR=1,NSOPR
-    if (SOPRNM(ISOPR) == 'MLTPL  2') then
+    if (SOPRNM(ISOPR) == QLab) then
       IFANY = 1
       if (ISOCMP(ISOPR) == 1) IPRDXX = ISOPR
       if (ISOCMP(ISOPR) == 2) IPRDXY = ISOPR
@@ -2932,6 +2930,42 @@ subroutine Allocate_and_Load_Electric_Quadrupoles(IFANY)
   end if
 
 end subroutine Allocate_and_Load_Electric_Quadrupoles
+
+subroutine Shift_Electric_Quadrupoles(QLab,Sgn)
+
+  ! The electric-quadrupole part of the rotatory strength tensor must be
+  ! about the origin of the angular momentum. Move the quadrupole there,
+  ! Q_ab = Q_ab - Sgn*(d_a D_b + d_b D_a), d = C(ANGMOM)-C(Q), with D the
+  ! dipole-type operator already in DXR, DXI, etc.
+  character(len=*), intent(in) :: QLab
+  real(kind=wp), intent(in) :: Sgn
+  integer(kind=iwp) :: IPM, IPQ, IP_
+  real(kind=wp) :: D(3)
+
+  IPM = 0
+  IPQ = 0
+  do IP_=1,NPROP
+    if ((PNAME(IP_) == 'ANGMOM') .and. (IPM == 0)) IPM = IP_
+    if ((PNAME(IP_) == QLab) .and. (IPQ == 0)) IPQ = IP_
+  end do
+  if ((IPM == 0) .or. (IPQ == 0)) return
+  D(:) = PORIG(:,IPM)-PORIG(:,IPQ)
+  if (all(abs(D(:)) < 1.0e-10_wp)) return
+  D(:) = Sgn*D(:)
+  QXXR(:,:) = QXXR(:,:)-Two*D(1)*DXR(:,:)
+  QXXI(:,:) = QXXI(:,:)-Two*D(1)*DXI(:,:)
+  QXYR(:,:) = QXYR(:,:)-D(1)*DYR(:,:)-D(2)*DXR(:,:)
+  QXYI(:,:) = QXYI(:,:)-D(1)*DYI(:,:)-D(2)*DXI(:,:)
+  QXZR(:,:) = QXZR(:,:)-D(1)*DZR(:,:)-D(3)*DXR(:,:)
+  QXZI(:,:) = QXZI(:,:)-D(1)*DZI(:,:)-D(3)*DXI(:,:)
+  QYYR(:,:) = QYYR(:,:)-Two*D(2)*DYR(:,:)
+  QYYI(:,:) = QYYI(:,:)-Two*D(2)*DYI(:,:)
+  QYZR(:,:) = QYZR(:,:)-D(2)*DZR(:,:)-D(3)*DYR(:,:)
+  QYZI(:,:) = QYZI(:,:)-D(2)*DZI(:,:)-D(3)*DYI(:,:)
+  QZZR(:,:) = QZZR(:,:)-Two*D(3)*DZR(:,:)
+  QZZI(:,:) = QZZI(:,:)-Two*D(3)*DZI(:,:)
+
+end subroutine Shift_Electric_Quadrupoles
 
 subroutine Deallocate_Electric_Quadrupoles()
 
