@@ -109,6 +109,7 @@ def normal_mode(dictio,label,method):
     joule_to_kcal = dictio['joule_to_kcal']
     bohr_to_m = dictio['bohr_to_m']
     T=dictio['T']
+    w=dictio.get('w', 5.0)
     ##Generate mass matrix from atoms
     mmatrix=mass_matrix(AtMass, atomN)*amu_to_kg
     ##Convert Coordinates to meters for calculations
@@ -153,8 +154,8 @@ def normal_mode(dictio,label,method):
         if (method==3):
             sample=0
             while (sample==0):
-                rand1=random.uniform(-1, 1)*np.sqrt(hbar/freqSI)
-                rand2=random.uniform(-1, 1)*np.sqrt(hbar*freqSI)
+                rand1=random.uniform(-w, w)*np.sqrt(hbar/freqSI)
+                rand2=random.uniform(-w, w)*np.sqrt(hbar*freqSI)
                 rand3=random.uniform(0, 1)
                 Ei=0.5*(np.power(freqSI*rand1,2)+np.power(rand2,2))
                 probability=1.0/(np.pi)*np.exp(-(2.0*Ei)/(hbar*freqSI))
@@ -168,20 +169,24 @@ def normal_mode(dictio,label,method):
             sample=0
             while (sample==0):
                 alpha=np.tanh(hbar*freqSI/(2.0*kb*T))
-                rand1=random.uniform(-1, 1)*np.sqrt(hbar/(freqSI*alpha))
-                rand2=random.uniform(-1, 1)*np.sqrt(hbar*freqSI*(1.0/alpha))
+                rand1=random.uniform(-w, w)*np.sqrt(hbar/(freqSI*alpha))
+                rand2=random.uniform(-w, w)*np.sqrt(hbar*freqSI*(1.0/alpha))
                 rand3=random.uniform(0, 1)
                 Ei=0.5*(np.power(freqSI*rand1,2)+np.power(rand2,2))
-                probability=alpha/(np.pi)*np.exp(-2.0*alpha*(np.power(freqSI*rand1,2)+np.power(rand2,2))/(hbar*freqSI))
+                probability=alpha/(np.pi)*np.exp(-(2.0*alpha*Ei)/(hbar*freqSI))
                 if (probability > rand3/(np.pi/alpha)):
                     sample=sample+1
                     x=rand1
                     v=rand2
                     Etot=Etot+Ei
         ##Generate displacements and velocities based on sampling method
-        coord_samp=coord_samp+x*NCMatx[j, :]/np.sqrt(mmatrix)
-        coord_samp_save[i, :]=x*NCMatx[j, :]/np.sqrt(mmatrix)
-        velocity_samp=velocity_samp+v*NCMatx[j, :]/np.sqrt(mmatrix)
+        L_mode=NCMatx[j, :]*np.sqrt(mmatrix[0, :])
+        L_norm=np.linalg.norm(L_mode)
+        if (L_norm > 0.0):
+            L_mode=L_mode/L_norm
+        coord_samp=coord_samp+x*L_mode/np.sqrt(mmatrix)
+        coord_samp_save[i, :]=x*L_mode/np.sqrt(mmatrix)
+        velocity_samp=velocity_samp+v*L_mode/np.sqrt(mmatrix)
         j=j+1
         i=i+1
     ##Add displacement to optimized coordinates and generate cartesian velocities
@@ -415,6 +420,12 @@ Keyword to specify the sampling method:
 2 Thermal normal mode sampling where the cumulitative distribution function for a classical boltzmann distribution at temperature T is used to approximate the energy of each mode.
 3 Wigner distribution for the ground vibrational state, n=0.
 4 Thermal Wigner distribution for temperature T based on the analytical solution for a canonical ensemble of harmonic oscillators.'''))
+    parser.add_argument("-w", "--window",
+                        dest="window",
+                        required=False,
+                        type=float,
+                        default=5.0,
+                        help="half-width of dimensionless Wigner sampling box [-w, w] for methods 3 and 4 (default 5.0)")
     args = parser.parse_args()
     return args
 
@@ -706,6 +717,9 @@ def main():
             inputs['T'] = 300
         else:
             inputs['T'] = args.temp
+        if args.window <= 0.0:
+            sys.exit('Wigner sampling window (-w/--window) must be greater than 0')
+        inputs['w'] = args.window
         ##Conversion Factors and constants
         inputs['kb'] = 1.38064852E-23
         inputs['h'] = 6.62607004E-34

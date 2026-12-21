@@ -370,7 +370,7 @@ This tool can be found into the :file:`Tools/` folder and it will provide some g
 From the command prompt: ::
 
   $ python3 dynamixtools.py -h
-  usage: dynamixtools.py [-h] [-s SEED] [-l LABEL] [-i I] [-c CONDITION] [-t TEMP] [-v] [-T] [-D] [-m METHOD]
+  usage: dynamixtools.py [-h] [-s SEED] [-l LABEL] [-i I] [-c CONDITION] [-t TEMP] [-v] [-T] [-D] [-m METHOD] [-w WINDOW]
 
   optional arguments:
   -h, --help            show this help message and exit
@@ -390,6 +390,9 @@ From the command prompt: ::
                         1 Initial conditions based on the molecular vibrational frequencies and energies sampled from a Boltzmann distribution (Default).
                         2 Thermal normal mode sampling where the cumulitative distribution function for a classical boltzmann distribution at temperature T is used to approximate the energy of each mode.
                         3 Wigner distribution for the ground vibrational state, n=0.
+                        4 Thermal Wigner distribution for temperature T based on the analytical solution for a canonical ensemble of harmonic oscillators.
+  -w WINDOW, --window WINDOW
+                        half-width of dimensionless Wigner sampling box [-w, w] for methods 3 and 4 (default 5.0)
 
 Having a :file:`water.freq.molden` file, this is the command to generate 200 initial conditions using 3435432 as seed and a temperature of 300 kelvin: ::
 
