@@ -127,10 +127,9 @@ if (.not. (StandAlone .and. DynExtPot)) then
   call mma_allocate(TTT,nGrdPt,nMult,label='TTT')
   call mma_allocate(B,nGrdPt,label='ExtPot*TTT')
   call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
-  call mma_allocate(DB,nGrdPt,3,nAtQM,label='DerivB')
-  call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM,iGrdTyp,DGrid)
 
   ! Here we must distinguish between an energy run and a gradient run
+  ! (DB = dB/dq is only needed for gradients, so it is computed only then)
 
   if (.not. Forces) then
     call StatusLine('espf: ','Computing energy components')
@@ -171,6 +170,8 @@ if (.not. (StandAlone .and. DynExtPot)) then
     if (iPL >= 2) write(u6,'(A,F16.10)') ' Nuclear energy, including Ext Pot = ',RepNuc
   else
     call StatusLine('espf: ','Computing gradient components')
+    call mma_allocate(DB,nGrdPt,3,nAtQM,label='DerivB')
+    call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM,iGrdTyp,DGrid)
     call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
     call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
     call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
@@ -195,7 +196,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
   call mma_deallocate(TT)
   call mma_deallocate(TTT)
   call mma_deallocate(B)
-  call mma_deallocate(DB)
+  if (allocated(DB)) call mma_deallocate(DB)
 end if
 call mma_deallocate(Cord)
 call mma_deallocate(IsMM)

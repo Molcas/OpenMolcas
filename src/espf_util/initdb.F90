@@ -14,7 +14,6 @@ subroutine InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid,T,TT,TTT,Ext,DB,IsMM,iGrdTy
 
 use espf_global, only: MxExtPotComp
 use Data_Structures, only: Alloc4DArray_Type
-use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
@@ -23,14 +22,10 @@ real(kind=wp), intent(in) :: Cord(3,natom), Grid(3,nGrdPt), T(nMult,nGrdPt), TT(
                              Ext(MxExtPotComp,natom)
 real(kind=wp), intent(out) :: DB(nGrdPt,3,nAtQM)
 type(Alloc4DArray_Type), intent(in) :: DGrid
-real(kind=wp), allocatable :: DTT(:,:,:,:)
 
-! DTT = d(TtT) is the only full-size temporary. CalcDT processes the grid
-! points in blocks, so DT and DTTT are never stored at full size, and it
-! calls CalcDB block by block to accumulate DB = dTTT*V_ext + TTT*dV_ext.
+! CalcDT processes the grid points and the QM atoms in blocks, so no
+! full-size temporary is needed here anymore; it fills DB block by block.
 
-call mma_allocate(DTT,nMult,nMult,3,nAtQM,label='DTT')
-call CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Cord,Grid,T,TT,TTT,Ext,DB,DTT,iGrdTyp,DGrid)
-call mma_deallocate(DTT)
+call CalcDT(nMult,nGrdPt,natom,nAtQM,IsMM,Cord,Grid,T,TT,TTT,Ext,DB,iGrdTyp,DGrid)
 
 end subroutine InitDB
