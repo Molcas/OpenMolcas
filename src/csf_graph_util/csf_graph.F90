@@ -44,7 +44,8 @@ module CSF_Graph
 use Molcas, only: MxGas, MxLev, MxSym
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: iwp, u6
+use Constants, only: Zero, One, Two, Four
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -88,8 +89,8 @@ type CSFG_Walks
   integer(kind=iwp), allocatable :: NOW(:,:,:), IOW(:,:,:), NCSF(:), NOCSF(:,:,:), IOCSF(:,:,:), ICase(:)
 end type CSFG_Walks
 
-public :: CSFG_ATab, CSFG_BTab, CSFG_Count, CSFG_CTab, CSFG_Free, CSFG_Graph, CSFG_LTab, CSFG_Make, CSFG_Mk_IOW, CSFG_MkCOT, &
-          CSFG_nPack, CSFG_NTab, CSFG_Walk_Next, CSFG_Walks
+public :: CSFG_ATab, CSFG_BTab, CSFG_Count, CSFG_CTab, CSFG_Free, CSFG_Graph, CSFG_LTab, CSFG_Make, CSFG_Mid_Real, CSFG_Mk_IOW, &
+          CSFG_MkCOT, CSFG_nPack, CSFG_NTab, CSFG_Walk_Next, CSFG_Walks
 
 contains
 
@@ -160,7 +161,10 @@ subroutine CSFG_Make(SGS,CIS)
   call MKMID(SGS) ! COMPUTE MIDLEVEL AND LIMITS ON MIDVERTICE.
   ! The midlevel is chosen with the walks of all heads, the same for every
   ! head; the reverse arc weights of the walks are those of head IHead.
-  if (SGS%nHead > 1) call Fill_RAW(SGS,SGS%IHead,SGS%IHead)
+  if (SGS%nHead > 1) then
+    call Fill_RAW(SGS,SGS%IHead,SGS%IHead)
+    call Check_Half_Counts(SGS)
+  end if
   call Mk_VKey(SGS)
   call CSFG_MkCOT(SGS,CIS) ! CONSTRUCT THE CASE LIST
 
@@ -364,7 +368,7 @@ subroutine CSFG_Make(SGS,CIS)
     do IV=SGS%nVert-1,1,-1
       do IC=0,3
         IDWN = SGS%Down(IV,IC)
-        SGS%DAW(IV,IC+1) = SGS%DAW(IV,IC)+SGS%DAW(IDWN,4)
+        SGS%DAW(IV,IC+1) = Sat_Add(SGS%DAW(IV,IC),SGS%DAW(IDWN,4))
       end do
     end do
 
@@ -479,21 +483,27 @@ subroutine CSFG_Make(SGS,CIS)
 
     SGS%MidLev = min(SGS%nLev,1)
 
-    MINW = huge(MINW) ! larger than any imbalance
-    do IL=1,SGS%nLev-1 ! Loop from level 1 (one above the root vertex) to the
-      ! level below the head vertex.
+    if (CSFG_Saturated(SGS)) then
+      ! walk counts beyond the integer range: the same choice with real counts
+      call CSFG_Mid_Real(SGS)
+    else
+      MINW = huge(MINW) ! larger than any imbalance
+      do IL=1,SGS%nLev-1 ! Loop from level 1 (one above the root vertex) to the
+        ! level below the head vertex.
 
-      ! SGS%RAW(IV,4) is the number of possible paths from the root vertex up to vertex IV
-      ! SGS%DAW(IV,4) is the number of possible paths from the head vertex down to vertex IV
-      NW = 0
-      do IV=SGS%LTV(IL),SGS%LTV(IL-1)-1  ! Loop over all vertex at this level
-        NW = NW+abs(SGS%RAW(IV,4)-SGS%DAW(IV,4))
+        ! SGS%RAW(IV,4) is the number of possible paths from the root vertex up to vertex IV
+        ! SGS%DAW(IV,4) is the number of possible paths from the head vertex down to vertex IV
+        NW = 0
+        do IV=SGS%LTV(IL),SGS%LTV(IL-1)-1  ! Loop over all vertex at this level
+          NW = Sat_Add(NW,abs(SGS%RAW(IV,4)-SGS%DAW(IV,4)))
+        end do
+        if (NW >= MINW) cycle
+        SGS%MidLev = IL        ! Update level index indicating the midlevel
+        MINW = NW              ! Update MINW
       end do
-      NW = abs(NW)
-      if (NW >= MINW) cycle
-      SGS%MidLev = IL        ! Update level index indicating the midlevel
-      MINW = NW              ! Update MINW
-    end do
+      ! every imbalance beyond the integer range: real counts
+      if ((MINW == huge(MINW)) .and. (SGS%nLev > 1)) call CSFG_Mid_Real(SGS)
+    end if
 
     ! a midlevel fixed by the caller (rebuilt graphs keep their midlevel)
     if (SGS%MidLev_Fix > 0) SGS%MidLev = SGS%MidLev_Fix
@@ -501,6 +511,7 @@ subroutine CSFG_Make(SGS,CIS)
     SGS%MVSta = SGS%LTV(SGS%MidLev)      ! Staring vertex index at level MIDLEV
     SGS%MVEnd = SGS%LTV(SGS%MidLev-1)-1  ! Ending vertex index at level MIDLEV
     CIS%nMidV = SGS%MVEnd-SGS%MVSta+1    ! Number of vertices at level MIDLEV
+    call Check_Half_Counts(SGS)
 
     ! NOW FIND THE MAX NUMBERS OF UPPER AND LOWER WALKS. RESPECTIVELY
     ! (DISREGARDING SYMMETRY)
@@ -705,11 +716,87 @@ subroutine Fill_RAW(SGS,iH1,iH2)
   do IV=SGS%nHead+1,SGS%nVert
     do IC=0,3
       IU = SGS%Up(IV,IC)
-      SGS%RAW(IV,IC+1) = SGS%RAW(IV,IC)+SGS%RAW(IU,4)
+      SGS%RAW(IV,IC+1) = Sat_Add(SGS%RAW(IV,IC),SGS%RAW(IU,4))
     end do
   end do
 
 end subroutine Fill_RAW
+
+!> Sum of two walk counts (>= 0), saturated at huge(): huge() stands for
+!> "huge() or more" (the counts of large graphs above or below the midlevel).
+pure function Sat_Add(N1,N2) result(N)
+  integer(kind=iwp), intent(in) :: N1, N2
+  integer(kind=iwp) :: N
+  if (N1 > huge(N1)-N2) then
+    N = huge(N1)
+  else
+    N = N1+N2
+  end if
+end function Sat_Add
+
+!> True if a walk count in DAW or RAW is saturated (beyond the integer range).
+function CSFG_Saturated(SGS) result(Sat)
+  class(CSFG_Graph), intent(in) :: SGS
+  logical(kind=iwp) :: Sat
+  Sat = any(SGS%DAW(:,:) == huge(1_iwp)) .or. any(SGS%RAW(:,:) == huge(1_iwp))
+end function CSFG_Saturated
+
+!> Midlevel of a graph whose walk counts exceed the integer range: the first
+!> level with the smallest imbalance sum |RAW-DAW| (walks of all heads), as
+!> in MKMID, with the counts in real(wp). Exported for the unit test; callers
+!> get it through CSFG_Make (MKMID).
+subroutine CSFG_Mid_Real(SGS)
+  class(CSFG_Graph), intent(inout) :: SGS
+  integer(kind=iwp) :: IC, IL, IV
+  real(kind=wp) :: MinW, NW
+  real(kind=wp), allocatable :: DR(:), RR(:)
+
+  call mma_allocate(DR,[0,SGS%nVert],Label='DR')
+  call mma_allocate(RR,[0,SGS%nVert],Label='RR')
+  DR(:) = Zero
+  DR(SGS%nVert) = One
+  do IV=SGS%nVert-1,1,-1
+    do IC=0,3
+      DR(IV) = DR(IV)+DR(SGS%Down(IV,IC))
+    end do
+  end do
+  RR(:) = Zero
+  RR(1:SGS%nHead) = One
+  do IV=SGS%nHead+1,SGS%nVert
+    do IC=0,3
+      RR(IV) = RR(IV)+RR(SGS%Up(IV,IC))
+    end do
+  end do
+  MinW = huge(MinW)
+  do IL=1,SGS%nLev-1
+    NW = Zero
+    do IV=SGS%LTV(IL),SGS%LTV(IL-1)-1
+      NW = NW+abs(RR(IV)-DR(IV))
+    end do
+    if (NW >= MinW) cycle
+    SGS%MidLev = IL
+    MinW = NW
+  end do
+  call mma_deallocate(DR)
+  call mma_deallocate(RR)
+
+end subroutine CSFG_Mid_Real
+
+!> The half walks must fit the integer range: DAW at the levels 0..MidLev,
+!> RAW at the levels MidLev..nLev, and the walk numbers of MKMAW/ISGPTH. With
+!> the offset sum S = 1 + sum RAW(MV,4) + sum DAW(MV,4) over the midvertices,
+!> a walk number is at most S + max RAW(MV,4) + max DAW(MV,4) <= 2S; required
+!> is 4S < huge() (a factor 2 for the walk numbers, a factor 2 margin for the
+!> real arithmetic; huge() is compared as 2**digits(), its value in real).
+subroutine Check_Half_Counts(SGS)
+  class(CSFG_Graph), intent(in) :: SGS
+  real(kind=wp) :: S
+  integer(kind=iwp), parameter :: Big = huge(1_iwp)
+  if (SGS%nLev == 0) return
+  S = One+sum(real(SGS%RAW(SGS%MVSta:SGS%MVEnd,4),kind=wp))+sum(real(SGS%DAW(SGS%MVSta:SGS%MVEnd,4),kind=wp))
+  if (any(SGS%DAW(SGS%MVSta:SGS%nVert,:) == Big) .or. any(SGS%RAW(1:SGS%MVEnd,:) == Big) .or. (Four*S >= Two**digits(Big))) &
+    call SysAbendMsg('CSF_Graph','the half walks exceed the integer range','graph too large')
+end subroutine Check_Half_Counts
 
 !> Key of the vertex (a,b,c) of a graph with nLev levels.
 pure function Vertex_Key(nLev,IA,IB,IC) result(Key)
@@ -831,6 +918,8 @@ subroutine CSFG_MkCOT(SGS,CIS)
 # endif
   integer(kind=iwp), allocatable :: SCR(:,:)
   integer(kind=iwp), parameter :: IVERT = 1, ISYM = 2, ISTEP = 3
+
+  if (CSFG_Saturated(SGS)) call SysAbendMsg('CSFG_MkCOT','the number of walks exceeds the integer range','no case list')
 
   do INIT=0,1
     if (INIT == 0) then
