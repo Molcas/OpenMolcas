@@ -504,6 +504,8 @@ end subroutine Post_Process
 
 subroutine CASPT2_TERM()
 
+  logical(kind=iwp) :: Do_ESPF
+
   !! Finishing for gradient calculation
   if (IFGRDT0) then
     call GrdCls(IRETURN,nState,UEFFSav,U0Sav,H0)
@@ -528,6 +530,12 @@ subroutine CASPT2_TERM()
   if (IPRGLB >= USUAL) call FASTIO('STATUS')
 
   call StatusLine('CASPT2: ','Finished.')
+
+  ! espf_analysis (called from PrpCtl) reaches DrvPot, which initializes
+  ! SEWARD (IniSewM) in the caspt2 process; release it again, as the other
+  ! module drivers do (scf, rasscf, alaska, mbpt2, ...)
+  call DecideOnESPF(Do_ESPF)
+  if (Do_ESPF) call ClsSew()
 
 end subroutine CASPT2_TERM
 
