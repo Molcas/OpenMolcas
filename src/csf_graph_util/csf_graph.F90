@@ -479,7 +479,7 @@ subroutine CSFG_Make(SGS,CIS)
 
     SGS%MidLev = min(SGS%nLev,1)
 
-    MINW = 1000000 ! Initiate to a large number
+    MINW = huge(MINW) ! larger than any imbalance
     do IL=1,SGS%nLev-1 ! Loop from level 1 (one above the root vertex) to the
       ! level below the head vertex.
 

@@ -337,17 +337,14 @@ if (NPROP == 0) then
         ! Add properties for the explicit spin part of the transition moments
         ! in the case of spin-orbit coupled wave functrions.
 
+        ! The spin-magnetic quadrupole, r_b*s_a, is a Hermitian triplet
+        ! operator (the spin operator itself is handled directly in SMMAT).
         if (IFSO) then
-          if (PRPLST(IPRP) == 'MLTPL  0') then
+          if (PRPLST(IPRP) == 'MLTPL  1') then
             NSOPR = NSOPR+1
             SOPRNM(NSOPR) = PRPLST(IPRP)
             ISOCMP(NSOPR) = ICMPLST(IPRP)
-            SOPRTP(NSOPR) = 'ANTITRIP'
-          else if (PRPLST(IPRP) == 'MLTPL  1') then
-            NSOPR = NSOPR+1
-            SOPRNM(NSOPR) = PRPLST(IPRP)
-            ISOCMP(NSOPR) = ICMPLST(IPRP)
-            SOPRTP(NSOPR) = 'ANTITRIP'
+            SOPRTP(NSOPR) = 'HERMTRIP'
           ! Uncomment to activate more options!!!
           !else if (PRPLST(IPRP) == 'MLTPL  2') then
           !  NSOPR = NSOPR+1
@@ -407,7 +404,7 @@ end if
 ! available on the oneint file.
 
 ! Check if we need to activate IFJ2/IFJZ automatically
-if (natoms == 1) ifj2 = 1
+if ((natoms == 1) .and. (ifj2 == 0)) ifj2 = 1
 xaxis = sum(abs(coor(1,1:natoms))+abs(coor(2,1:natoms)))
 zaxis = sum(abs(coor(3,1:natoms)))
 if ((xaxis < 1.0e-10_wp) .and. (zaxis > 0.1_wp)) ifjz = 1
@@ -424,7 +421,7 @@ do IPRP=1,NPRPLST
   end if
 end do
 if (MISSAMX+MISSAMY+MISSAMZ > 0) then
-  if (IFJ2 == 1) then
+  if (IFJ2 /= 0) then
     write(u6,*) ' J2 values cannot be computed.'
     write(u6,*) ' Reason: Angular momentum integrals are missing.'
     IFJ2 = 0
@@ -712,7 +709,7 @@ IPUSED(1:NPRPLST) = 0
 do IPROP=1,NPROP
   if (PTYPE(IPROP) /= 'UNDEF.') cycle
   select case (PNAME(IPROP))
-    case ('ANGMOM','MLTPV  2','OMQ','EMFR  RA','EMFR  IA','TMOM  RA','TMOM  IA','TMOM2  I')
+    case ('VELOCITY','ANGMOM','MLTPV  2','OMQ','EMFR  RA','EMFR  IA','TMOM  RA','TMOM  IA','TMOM2  I')
       PTYPE(IPROP) = 'ANTISING'
     case ('AMFI','EMFR0  I')
       PTYPE(IPROP) = 'ANTITRIP'

@@ -32,8 +32,8 @@ use Gateway_Info, only: Align_Only, CoM, CutInt, Do_Align, Do_FckInt, Do_GuessOr
 use DKH_Info, only: BSS, cLightAU, DKroll, iCtrLD, IRELAE, LDKRoll, nCtrlD, radiLD
 use Cholesky, only: Span, ThrCom
 use RICD_Info, only: Chol => Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD, Union_acCD
-use Gateway_global, only: DirInt, Expert, ExtBasDir, Fake_ERIs, Force_Out_of_Core, force_part_c, force_part_p, G_Mode, ifallorb, &
-                          iPack, NoTab, Onenly, Prprt, Run_Mode, S_Mode, Short, SW_FileOrb, Test
+use Gateway_global, only: DirInt, Exc_OneEl, Expert, ExtBasDir, Fake_ERIs, Force_Out_of_Core, force_part_c, force_part_p, G_Mode, &
+                          ifallorb, iPack, NoTab, Onenly, Prprt, Run_Mode, S_Mode, Short, SW_FileOrb, Test
 use rctfld_module, only: lLangevin, lRF, PCM, RDS
 use rmat, only: bParm, Dipol, Dipol1, EpsAbs, EpsQ, EpsRel, QCoul, RMat_On, RMatR
 use define_af, only: AngTp, iTabMx
@@ -122,7 +122,7 @@ character(len=*), parameter :: DefNm = 'basis_library', &
                                             'CHOI','RP-C','SADD','CELL','SPAN','SPRE','LOW ','MEDI','HIGH','DIAG','RIC ','RIJ ', &
                                             'RIJK','RICD','XRIC','NOGU','RELA','RLOC','FOOC','CDTH','SHAC','KHAC','ACD ','FAT-', &
                                             'ACCD','SLIM','ABSC','DOFM','NOAM','RPQM','CONS','NGEX','LOCA','F12 ','F12G','F12N', &
-                                            'F12E','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
+                                            'F12E','EXOE','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
                                             'NOAL','WEIG','ALIG','TINK','ORIG','HYPE','ZCON','SCAL','DOAN','GEOE','OLDZ','OPTH', &
                                             'NOON','GEO ','MXTC','FRGM','TRAN','ROT ','ZONL','BASL','NUME','VART','VARR','SHAK', &
                                             'PAMF','GROM','LINK','EMFR','NOCD','FNMC','ISOT','EFP ']
@@ -722,6 +722,7 @@ do
         KWord = Get_Ln(LuRd)
         read(Kword,*,iostat=istatus) iBSSE
         if (istatus /= 0) call Error(1)
+        call Put_iScalar('nBsse',iBSSE)
         GWInput = .true.
 
       case (KeyW(22))
@@ -1414,6 +1415,16 @@ do
         ! Do not compute two electron integrals.
 
         Onenly = .true.
+
+      case (KeyW(146))
+        !                                                              *
+        !***** EXOE ****************************************************
+        !                                                              *
+        ! Put the AO overlap matrix of the dimer basis on the runfile
+        ! ('Exciton SAO'), needed for the excitonic couplings in RASSI
+        ! (used in both dimer runs, bsse=1 and bsse=2).
+
+        Exc_OneEl = .true.
 
       case (KeyW(75))
         !                                                              *
