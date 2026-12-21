@@ -83,11 +83,11 @@ if (iOpt == 2) then
   CoorO(4:) = Zero
 
   ! The electromagnetic field operator contributes to all
-  ! irreducible irreps, hence OperI=255. Since the operator
-  ! itself is not symmetry-adapted OperC is set to a dummy value.
+  ! irreducible irreps, hence OperI=255. The exp(ik.r) factor is
+  ! handled in EMFInt, there is no other factor (OperC=0).
 
   OperI(:) = 255
-  OperC(:) = 0 ! Dummy
+  OperC(:) = 0
 
   Nuc(:) = Zero
   call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -267,11 +267,12 @@ if (iOpt <= 2) then
   CoorO(4:) = Zero
 
   ! The electromagnetic field operator contributes to all
-  ! irreducible irreps, hence OperI=255. Since the operator
-  ! itself is not symmetry-adapted OperC is set to a dummy value.
+  ! irreducible irreps, hence OperI=255. The exp(ik.r) factor is
+  ! handled in EMFInt, OperC gives the symmetry of the nabla factor
+  ! of each component (x, y, z for Re/Im of the two parts).
 
   OperI(:) = 255
-  OperC(:) = 0 ! Dummy
+  OperC(:) = [1,2,4,1,2,4,1,2,4,1,2,4]
 
   Nuc(:) = Zero
   call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -292,11 +293,11 @@ if (iOpt > 2) then
   CoorO(4:) = Zero
 
   ! The electromagnetic field operator contributes to all
-  ! irreducible irreps, hence OperI=255. Since the operator
-  ! itself is not symmetry-adapted OperC is set to a dummy value.
+  ! irreducible irreps, hence OperI=255. The exp(ik.r) factor is
+  ! handled in EMFInt, there is no other factor (OperC=0).
 
   OperI(:) = 255
-  OperC(:) = 0 ! Dummy
+  OperC(:) = 0
 
   Nuc(:) = Zero
   call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)

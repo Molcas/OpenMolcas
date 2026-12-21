@@ -386,7 +386,8 @@ do
       ToFile = .true.
 
     case ('J-VA')
-      IFJ2 = 1
+      ! 2: requested explicitly (also stored for verification runs)
+      IFJ2 = 2
 
     case ('OMEG')
       IFJZ = 1
