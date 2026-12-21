@@ -44,7 +44,7 @@ module CSF_Graph
 use Molcas, only: MxGas, MxLev, MxSym
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Four
+use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -787,14 +787,14 @@ end subroutine CSFG_Mid_Real
 !> the offset sum S = 1 + sum RAW(MV,4) + sum DAW(MV,4) over the midvertices,
 !> a walk number is at most S + max RAW(MV,4) + max DAW(MV,4) <= 2S; required
 !> is 4S < huge() (a factor 2 for the walk numbers, a factor 2 margin for the
-!> real arithmetic).
+!> real arithmetic; huge() is compared as 2**digits(), its value in real).
 subroutine Check_Half_Counts(SGS)
   class(CSFG_Graph), intent(in) :: SGS
   real(kind=wp) :: S
   integer(kind=iwp), parameter :: Big = huge(1_iwp)
   if (SGS%nLev == 0) return
   S = One+sum(real(SGS%RAW(SGS%MVSta:SGS%MVEnd,4),kind=wp))+sum(real(SGS%DAW(SGS%MVSta:SGS%MVEnd,4),kind=wp))
-  if (any(SGS%DAW(SGS%MVSta:SGS%nVert,:) == Big) .or. any(SGS%RAW(1:SGS%MVEnd,:) == Big) .or. (Four*S >= real(Big,kind=wp))) &
+  if (any(SGS%DAW(SGS%MVSta:SGS%nVert,:) == Big) .or. any(SGS%RAW(1:SGS%MVEnd,:) == Big) .or. (Four*S >= Two**digits(Big))) &
     call SysAbendMsg('CSF_Graph','the half walks exceed the integer range','graph too large')
 end subroutine Check_Half_Counts
 
