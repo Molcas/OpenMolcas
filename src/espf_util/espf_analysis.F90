@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_analysis(lSave)
+subroutine espf_analysis(lSave,UseD1aoVar)
 
 use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, lMorok, &
                        DoCEFld, DoQCon, lESPFDataRead, LebW, LebDW
@@ -20,9 +20,9 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-logical(kind=iwp), intent(in) :: lSave
+logical(kind=iwp), intent(in) :: lSave, UseD1aoVar
 integer(kind=iwp) :: iAt, ibla, ii, iPL, IPotFl, jAt, MltOrdRaw, nChg, natom
-logical(kind=iwp) :: Exists
+logical(kind=iwp) :: Exists, UseVar
 character(len=180) :: ESPFLine
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -33,6 +33,10 @@ integer(kind=iwp), external :: iPL_espf, IsFreeUnit
 character(len=180), external :: Get_Ln
 
 iPL = iPL_espf()
+
+! UseD1aoVar=.true.: take the AO density from D1aoVar (generalized/variational
+! density, e.g. the MP2 density in mbpt2) instead of the state-specific D1ao
+UseVar = UseD1aoVar
 
 if (iPL >= 2) then
   write(u6,*)
@@ -137,7 +141,7 @@ call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
 ! Now the analysis
 
 call mma_allocate(Mltp,nMult,label='ESPFMltp')
-call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL+1,Cord)
+call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL+1,Cord,UseVar)
 call Add_Info('ESPF multipoles',Mltp,nMult,6)
 
 ! Save some data

@@ -174,7 +174,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
     call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM,iGrdTyp,DGrid)
     call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,DoTinker,iGrdTyp,DGrid)
     call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
-    call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
+    call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord,.false.)
   end if
   Close_Seward = .true.
 

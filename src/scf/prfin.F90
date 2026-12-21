@@ -260,7 +260,7 @@ if ((InVec /= 3) .or. (nIter(nIterP) > 0)) then
 
   ! ESPF analysis
 
-  if (Do_ESPF) call espf_analysis(.true.)
+  if (Do_ESPF) call espf_analysis(.true.,.false.)
 
   call mma_deallocate(Scr3)
   call mma_deallocate(Scr2)

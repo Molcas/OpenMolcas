@@ -9,9 +9,11 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid,IsMM,Ext,iPL,Cord)
+subroutine espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid,IsMM,Ext,iPL,Cord,UseD1aoVar)
 ! Compute the expected values of the ESPF operators
 ! i.e. charges or charges+dipoles
+! UseD1aoVar=.true.: contract with the generalized/variational AO density
+! (D1aoVar, falling back to D1ao) instead of the state-specific D1ao
 
 use espf_global, only: MxExtPotComp, DoQCon, N_el, dQ
 use Molcas, only: LenIn
@@ -25,9 +27,11 @@ use BLAS_wrappers, only: ddot_
 
 implicit none
 integer(kind=iwp), intent(in) :: natom, MltOrd, nMult, nGrdPt, IsMM(natom), iPL
+logical(kind=iwp), intent(in) :: UseD1aoVar
 real(kind=wp), intent(in) :: TTT(nGrdPt,nMult), Grid(3,nGrdPt), Ext(MxExtPotComp,natom), Cord(3,natom)
 real(kind=wp), intent(out) :: Mltp(nMult)
 integer(kind=iwp) :: iAddPot, iAtom, iComp, idum(1), iIrrep, iMult, iOpt, iRc, iSyLbl, jMlt, kOrd, kPnt, nAtQM, ncmp, nInts, nSym, ntdg
+logical(kind=iwp) :: UseVar
 real(kind=wp) :: CoM(3), molecular_dipole(3), opnuc(1), SumOfChg, TotElecInt, Ztot
 character(len=8) :: Label
 real(kind=wp), allocatable :: Charge(:), D1ao(:), D2(:), EI(:), Sovl(:)
@@ -52,7 +56,11 @@ call mma_deallocate(Charge)
 opnuc(1) = Zero
 molecular_dipole(:) = Zero
 ncmp = 1
+UseVar = UseD1aoVar
+! iAddPot = -1: contract with D1aoVar (Get_D1ao_Var falls back to D1ao if
+! undefined); iAddPot = -2: state-specific D1ao
 iAddPot = -2
+if (UseVar) iAddPot = -1
 call mma_allocate(D2,nGrdPt,label='dESPF2')
 call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot,0)
 if (iPL >= 5) call RecPrt('PV',' ',D2,nGrdPt,1)
@@ -94,7 +102,11 @@ if (DoQCon) then
     ntdg = ntdg+nTri_Elem(nBas(iIrrep))
   end do
   call mma_allocate(D1ao,ntdg,label='D1ao')
-  call Get_dArray_chk('D1ao',D1ao,ntdg)
+  if (UseVar) then
+    call Get_D1ao_Var(D1ao,ntdg)
+  else
+    call Get_dArray_chk('D1ao',D1ao,ntdg)
+  end if
   Label = 'Mltpl  0'
   iComp = 1
   iSyLbl = 1
