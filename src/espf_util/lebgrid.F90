@@ -30,6 +30,7 @@ subroutine LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Grid,DGrid,nAtQ
 !                                                                      *
 !***********************************************************************
 
+use, intrinsic :: iso_c_binding, only: c_double
 use Lebedev_quadrature, only: available_table, ld_by_rule, order_table, rule_max
 use espf_global, only: LebW, LebDW, GridSmoothSigma, GridWMin
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -49,6 +50,16 @@ logical(kind=iwp) :: Keep
 real(kind=wp), allocatable :: LX(:), LY(:), LZ(:), LW(:)
 integer(kind=iwp), allocatable :: QMAt(:)
 integer(kind=iwp), external :: iPL_espf
+
+! erf (error function) is not accepted implicitly by all compilers, so
+! bind it explicitly to the C library function
+interface
+  function erf_c(x) bind(C,name='erf')
+    use, intrinsic :: iso_c_binding, only: c_double
+    real(kind=c_double), value :: x
+    real(kind=c_double) :: erf_c
+  end function erf_c
+end interface
 real(kind=wp), parameter :: RVDW(0:54) = [2.00_wp, &                                                                    ! X
                                           1.20_wp,1.40_wp, &                                                            ! H-He
                                           1.82_wp,Zero,Zero,1.70_wp,1.55_wp,1.50_wp,1.47_wp,1.54_wp, &                  ! Li-Ne
@@ -140,7 +151,7 @@ do iAt=1,natom
         if (xarg < -8.0_wp) then
           F = Zero
         else
-          F = 0.5_wp*(One+derf(xarg))
+          F = 0.5_wp*(One+erf_c(xarg))
         end if
         Wgt = Wgt*F
       end do
@@ -179,7 +190,7 @@ do iAt=1,natom
                 if (xarg < -8.0_wp) then
                   F = Zero
                 else
-                  F = 0.5_wp*(One+derf(xarg))
+                  F = 0.5_wp*(One+erf_c(xarg))
                 end if
                 if (F <= Zero) cycle
                 dFdd = exp(-xarg*xarg)/(GridSmoothSigma*sqrt(Pi))
