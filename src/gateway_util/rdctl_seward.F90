@@ -82,7 +82,7 @@ logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, Coo
                      ThrInt_UsrDef, Vlct_, Write_BasLib, WriteZMat
 character(len=LenIn) :: CtrLDK(10), dbas
 character(len=512) :: Align_Weights = 'MASS'
-character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Message, Project, temp1, temp2
+character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Project, temp1, temp2
 character(len=180) :: filename, KeepGroup, Key, KWord, Ref(2)
 character(len=80) :: ABS_Name, BSLbl, ChSkip, Title(10) = ''
 character(len=72) :: Header(2) = ''
