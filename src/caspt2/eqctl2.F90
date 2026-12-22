@@ -43,6 +43,7 @@ use caspt2_module, only: CPUDIA, CPUEIG, CPULCS, CPUNAD, CPUOVL, CPUPCG, CPURHS,
                          HZERO, IfChol, IFDENS, IFMSCOUP, IFPROP, NASUP, NINDEP, NISUP, NSYM, RHSDIRECT, SDECOM, SMATRIX, TIODIA, &
                          TIOEIG, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOVEC
 use SC_NEVPT2, only: do_FIC, Do_SC, SC_NEVPT2_NINDEP, SC_NEVPT2_Print
+use PT2_TrDM, only: Do_TrDM
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -250,7 +251,7 @@ if (do_FIC) then
 
   ! IVECC and IVECC2 (the contravariant and covariant solutions, respectively) are used
   ! only by the property, density, gradient, and MS sections hereafter.
-  if (IFDENS .or. IFPROP .or. do_grad .or. IFMSCOUP) then
+  if (IFDENS .or. IFPROP .or. do_grad .or. IFMSCOUP .or. Do_TrDM) then
     call PTRTOC(0,IVECX,IVECC)
     call PTRTOC(1,IVECX,IVECC2)
     call IO_Stamp('Solution to C and covariant')

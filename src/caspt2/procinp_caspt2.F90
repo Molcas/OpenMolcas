@@ -26,6 +26,7 @@ use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCum
                          nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
+use PT2_TrDM, only: Do_TrDM
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
@@ -440,6 +441,7 @@ end if
 ! flags for enabling/disabling sections
 IFPROP = Input%Properties
 IFDENS = Input%DENS
+Do_TrDM = Input%TRDM
 IFMIX = .not. Input%NoMix
 IFXMS = Input%XMUL
 IFRMS = Input%RMUL
@@ -892,6 +894,26 @@ if (do_grad .and. (HZERO == 'DYALL')) then
   if ((.not. Do_FIC) .and. (.not. SC_prop)) then
     call warningMessage(2,'PC-NEVPT2 properties cannot be computed without PC-NEVPT2 energy. Remove the NOPC keyword.')
     call quit_onUserError()
+  end if
+end if
+
+! transition moments (TRDM): only the cases implemented
+if (Do_TrDM) then
+  if (nSym /= 1) then
+    call WarningMessage(2,'TRDM is only available without symmetry (C1).')
+    call Quit_OnUserError()
+  end if
+  if (DMRG) then
+    call WarningMessage(2,'TRDM is not available with DMRG reference wave functions.')
+    call Quit_OnUserError()
+  end if
+  if (NLYROOT /= 0) then
+    call WarningMessage(2,'TRDM needs all states; it cannot be combined with ONLY.')
+    call Quit_OnUserError()
+  end if
+  if (do_grad .or. do_nac) then
+    call WarningMessage(2,'TRDM cannot be combined with analytic gradients or nonadiabatic couplings.')
+    call Quit_OnUserError()
   end if
 end if
 

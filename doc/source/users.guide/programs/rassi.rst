@@ -1116,6 +1116,24 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`PT2D`
+  Adds the first-order CASPT2 corrections of the spin-free transition densities, computed by
+  :program:`CASPT2` with the keyword :kword:`TRDM`, to the transition densities of the states of a JobMix file,
+  so that all spin-free properties (oscillator and rotatory strengths, etc.) are those of the CASPT2 states to
+  first order. Use with :kword:`EJOB` and the JobMix file of the same :program:`CASPT2` run. For job :math:`j`,
+  the corrections are read from the file :file:`PT2TDnnn` (:math:`nnn = j`, as :file:`JOBnnn`); with a single job and
+  no :file:`PT2TD001`, from :file:`$Project.PT2TDM`. Spin densities, and so the spin--orbit coupling, stay at
+  the CASSCF level. A job without a file stays at the zeroth order; at least one file must exist. No symmetry
+  (C1), checked at input.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="PT2D" APPEAR="CASPT2 transition densities" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: PT2D <advanced>
+              <HELP>
+              Add the first-order CASPT2 corrections of the spin-free transition densities
+              (CASPT2 keyword TRDM; files PT2TDnnn or $Project.PT2TDM) to those of the JobMix states.
+              </HELP>
+              </KEYWORD>
+
 :kword:`TOFIle`
   Signals that a set of files with data from :program:`Rassi` should be
   created. This keyword is necessary if :program:`QmStat` is to be run
