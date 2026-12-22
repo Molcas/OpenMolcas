@@ -230,8 +230,8 @@ subroutine TrDM_Pair(JState)
       end do
     end do
     ! the first-order transition density in AO, C_O X C_O^T
-    call dgemm_('N','N',nB,NO,NO,One,C(:,NF+1),nB,X,NO,Zero,Tmp,nB)
-    call dgemm_('N','T',nB,nB,NO,One,Tmp,nB,C(:,NF+1),nB,Zero,XAO(:,:,I,JState),nB)
+    call dgemm_('N','N',nB,NO,NO,One,C(1,NF+1),nB,X,NO,Zero,Tmp,nB)
+    call dgemm_('N','T',nB,nB,NO,One,Tmp,nB,C(1,NF+1),nB,Zero,XAO(:,:,I,JState),nB)
   end do
 
   if (Chk) call FF_Check()
@@ -491,21 +491,25 @@ subroutine TrDM_Write(nSt,Ueff,M)
   real(kind=wp), intent(in) :: Ueff(nSt,nSt), M(nOp,nSt,nSt,2)
   integer(kind=iwp) :: iDisk, iHdr(2), iOp, J, K, L, Lu, nB
   real(kind=wp) :: Dev
-  real(kind=wp), allocatable :: DD(:,:), W(:,:,:)
+  real(kind=wp), allocatable :: DD(:,:), W(:,:,:), W2(:,:,:)
   integer(kind=iwp), external :: isFreeUnit
 
   nB = size(XAO,1,kind=iwp)
   ! dD^KL = T^KL + (T^LK)^T, with T^KL = sum_IJ Ueff(I,K) Ueff(J,L) X^IJ, rotated in place (both indices)
   call mma_allocate(W,nB,nB,nSt,Label='TrDM_W')
+  call mma_allocate(W2,nB,nB,nSt,Label='TrDM_W2')
   call mma_allocate(DD,nB,nB,Label='TrDM_DD')
   do J=1,nSt
     call dgemm_('N','N',nB*nB,nSt,nSt,One,XAO(:,:,:,J),nB*nB,Ueff,nSt,Zero,W,nB*nB)
     XAO(:,:,:,J) = W(:,:,:)
   end do
   do K=1,nSt
+    ! XAO(:,:,K,:) is not contiguous: rotate through two contiguous buffers
     W(:,:,:) = XAO(:,:,K,:)
-    call dgemm_('N','N',nB*nB,nSt,nSt,One,W,nB*nB,Ueff,nSt,Zero,XAO(:,:,K,:),nB*nB)
+    call dgemm_('N','N',nB*nB,nSt,nSt,One,W,nB*nB,Ueff,nSt,Zero,W2,nB*nB)
+    XAO(:,:,K,:) = W2(:,:,:)
   end do
+  call mma_deallocate(W2)
   Lu = isFreeUnit(30)
   call DaName(Lu,'PT2TDM')
   iDisk = 0
