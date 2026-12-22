@@ -9,15 +9,26 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine TMOMInt(wavevector,iOpt)
+subroutine TMOMInt( &
+#                  define _CALLING_
+#                  include "tmomint_interface.fh"
+                  )
 !***********************************************************************
 !                                                                      *
 ! Object: driver for computation of TMOM integrals                     *
 !                                                                      *
+!         For iOpt <= 2 the integrals are returned in memory, in TMInt *
+!         and not written to ONEINT. Each component is stored as on    *
+!         ONEINT: the nTM elements of the symmetry blocks in lOpTM,    *
+!         then the origin (3) and the nuclear contribution (1),        *
+!         starting at TMInt(ipTM). The components are ordered as       *
+!         TMOM RS, TMOM IS, TMOM RA, TMOM IA (x, y, z each), then      *
+!         TMOM0 R and TMOM0 I (iOpt = 2 only; ipTM = 0 otherwise).     *
+!                                                                      *
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-use Integral_interfaces, only: int_kernel, int_mem
+use Integral_interfaces, only: int_kernel, int_mem, OneEl_Integrals
 
 #ifdef _DEBUGPRINT_
 use Index_Functions, only: nTri_Elem, nTri_Elem1
@@ -32,15 +43,17 @@ use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
 implicit none
-real(kind=wp), intent(in) :: wavevector(3)
-integer(kind=iwp), intent(in) :: iOpt
-integer(kind=iwp) :: nComp, nOrdOp
+#include "tmomint_interface.fh"
+integer(kind=iwp) :: iComp_, ip0(2), ip1(12), iPrp, lOp0(2), lOp1(12), n0, n1, nComp, nOrdOp
 real(kind=wp) :: dum(1), rHrmt
 character(len=8) :: Label
 integer(kind=iwp), allocatable :: ipList(:), OperC(:), OperI(:)
-real(kind=wp), allocatable :: CoorO(:), Nuc(:)
+real(kind=wp), allocatable :: CoorO(:), Ints0(:), Ints1(:), Nuc(:)
+! The TMOM component (RS, RA, IS, IA, as computed) of each TMOM entry of TMInt (RS, IS, RA, IA)
+integer(kind=iwp), parameter :: iMap(12) = [1,2,3,7,8,9,4,5,6,10,11,12]
 procedure(int_kernel) :: EMFInt
 procedure(int_mem) :: EMFMem
+integer(kind=iwp), external :: n2Tri
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, iCase, iComp, idum(1), ij, ilen, iMltpl, IOFF(8,8), iOpt0, iOpt1, iRc, iSyLbl, iSyLbl_TMOM, ix, iy, iz, j, &
                      jOff, Len_, Length, nInts, nInts_TMOM, Phase
@@ -57,6 +70,10 @@ real(kind=wp), allocatable :: Fact, Int_I(:), Int_I_O(:), Int_R(:), Int_R_O(:), 
 
 call Set_Basis_Mode('Valence')
 call Setup_iSD()
+
+ipTM(:) = 0
+nTM(:) = 0
+lOpTM(:) = 0
 
 !***********************************************************************
 !***********************************************************************
@@ -90,7 +107,9 @@ if (iOpt == 2) then
   OperC(:) = 0
 
   Nuc(:) = Zero
-  call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+  call OneEl_Integrals(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,rHrmt,OperC,Ints0,rNuc=Nuc)
+  ip0(:) = ipList(:)
+  lOp0(:) = OperI(:)
 
   call Deallocate_Aux()
 # ifdef _DEBUGPRINT_
@@ -104,23 +123,18 @@ if (iOpt == 2) then
   ! exact operator with truncated expansions of the operator in
   ! terms of multipole integrals
 
-  iOpt0 = 0 ! Write
+  iOpt0 = 0 ! Read
   iOpt1 = ibset(0,sOpSiz) ! Read just data size and symmetry
-  iRc = -1
-  Label = 'TMOM0  R'
-  iComp = 1
-  ! Pick up the size and the symmetry label.
-  call iRdOne(iRc,iOpt1,Label,iComp,idum,iSyLbl_TMOM)
-  nInts_TMOM = idum(1)
+  ! The size and the symmetry label of TMOM0 (the same for R and I).
+  iSyLbl_TMOM = lOp0(1)
+  nInts_TMOM = n2Tri(iSyLbl_TMOM)
   call mma_allocate(Int_R,nInts_TMOM+4,Label='Int_R')
   call mma_allocate(Int_I,nInts_TMOM+4,Label='Int_I')
   call mma_allocate(Int_R_O,nInts_TMOM+4,Label='Int_R_O')
   call mma_allocate(Int_I_O,nInts_TMOM+4,Label='Int_I_O')
 
-  call RdOne(iRc,iOpt0,Label,iComp,Int_R_O,iSyLbl_TMOM)
-  Label = 'TMOM0  I'
-  iComp = 1
-  call RdOne(iRc,iOpt0,Label,iComp,Int_I_O,iSyLbl_TMOM)
+  Int_R_O(:) = Ints0(ip0(1):ip0(1)+nInts_TMOM+3)
+  Int_I_O(:) = Ints0(ip0(2):ip0(2)+nInts_TMOM+3)
   Length = 0
   IOFF(:,:) = -1
   do i=1,nIrrep
@@ -238,12 +252,8 @@ if (iOpt == 2) then
 
   ! Overwrite the integrals with a truncated expansion.
 
-  Label = 'TMOM0  R'
-  iComp = 1
-  call WrOne(iRc,iOpt0,Label,iComp,Int_R,iSyLbl_TMOM)
-  Label = 'TMOM0  I'
-  iComp = 1
-  call WrOne(iRc,iOpt0,Label,iComp,Int_I,iSyLbl_TMOM)
+  Ints0(ip0(1):ip0(1)+nInts_TMOM+3) = Int_R(:)
+  Ints0(ip0(2):ip0(2)+nInts_TMOM+3) = Int_I(:)
 
   call mma_deallocate(Int_R_O)
   call mma_deallocate(Int_I_O)
@@ -275,12 +285,38 @@ if (iOpt <= 2) then
   OperC(:) = [1,2,4,1,2,4,1,2,4,1,2,4]
 
   Nuc(:) = Zero
-  call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+  call OneEl_Integrals(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,rHrmt,OperC,Ints1,rNuc=Nuc)
+  ip1(:) = ipList(:)
+  lOp1(:) = OperI(:)
 
   call Deallocate_Aux()
+
+  ! Collect the components in TMInt in the order of the callers.
+
+  n1 = size(Ints1,kind=iwp)
+  n0 = 0
+  if (iOpt == 2) n0 = size(Ints0,kind=iwp)
+  call mma_allocate(TMInt,n1+n0,Label='TMInt')
+  TMInt(1:n1) = Ints1(:)
+  do iPrp=1,12
+    iComp_ = iMap(iPrp)
+    ipTM(iPrp) = ip1(iComp_)
+    lOpTM(iPrp) = lOp1(iComp_)
+    nTM(iPrp) = n2Tri(lOpTM(iPrp))
+  end do
+  call mma_deallocate(Ints1)
+  if (iOpt == 2) then
+    TMInt(n1+1:n1+n0) = Ints0(:)
+    do iPrp=13,14
+      ipTM(iPrp) = n1+ip0(iPrp-12)
+      lOpTM(iPrp) = lOp0(iPrp-12)
+      nTM(iPrp) = n2Tri(lOpTM(iPrp))
+    end do
+    call mma_deallocate(Ints0)
+  end if
 end if
 
-! The A^2 term
+! The A^2 term (written to ONEINT; not returned in TMInt)
 
 if (iOpt > 2) then
   nOrdOp = 0
