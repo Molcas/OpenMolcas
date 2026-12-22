@@ -27,7 +27,7 @@ integer(kind=iwp), intent(in) :: nMult, nGrdPt, natom, nAtQM, IsMM(natom), iQM
 real(kind=wp), intent(in) :: TTT(nGrdPt,nMult), DTTT(nMult,nGrdPt,3), ExtPot(MxExtPotComp,natom)
 real(kind=wp), intent(out) :: DB(nGrdPt,3)
 integer(kind=iwp) :: iAt, iMlt, iOrd, iPL, iPnt, jAt, jPnt, jQM, nOrd
-real(kind=wp) :: MTot, wC
+real(kind=wp) :: MTot = Zero, wC
 real(kind=wp), allocatable :: ExtQ(:,:), Mass(:), TTTsum(:)
 integer(kind=iwp), external :: iPL_espf
 

@@ -36,6 +36,7 @@ real(kind=wp) :: FX(4), MTot, opnuc(1), wC, XCExt(3)
 logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label
+character(len=80) :: LabelG
 real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), &
                               Sovl(:), Temp(:), TempS(:), XC(:)
 integer(kind=iwp), allocatable :: lOper(:)
@@ -311,7 +312,8 @@ if (DoQCon) then
   lOper(:) = 1
   call mma_allocate(TempS,nGrad,label='TempS')
   DiffOp = .false.
-  call OneEl_g(OvrGrd,OvrMmG,TempS,nGrad,DiffOp,Coor,D1ao,ntdg,lOper,ncmp,nOrdOp,' ESPF QCON: Tr(P dS/dq)')
+  LabelG = ' ESPF QCON: Tr(P dS/dq)'
+  call OneEl_g(OvrGrd,OvrMmG,TempS,nGrad,DiffOp,Coor,D1ao,ntdg,lOper,ncmp,nOrdOp,LabelG)
 
   ! Explicit -(dPhiAv/dq)*N_el term together with -PhiAv*Tr(P dS/dq)
 
