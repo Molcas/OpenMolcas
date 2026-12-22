@@ -29,6 +29,7 @@ use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvecto
 use CI_Input, only: NRS1, NRS2, NRS3
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM, Level
+use PT2TDM_RASSI, only: Do_PT2TDM, PT2TDM_Add
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
 use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
@@ -42,7 +43,6 @@ use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetO
 use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
-use qcmaquis_interface_utility_routines, only: pretty_print_util
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half, auToEV
@@ -882,6 +882,8 @@ job2_loop: do JST=1,NSTAT(JOB2)
         !> transform to AO basis
         call MKTDZZ(CMO1,CMO2,TDMAB,TDMZZ,iRC)
         if (iRC == 1) iEmpty = 1
+        !> first-order CASPT2 correction (PT2D)
+        if (Do_PT2TDM) call PT2TDM_Add(ISTATE,JSTATE,TDMZZ,nTDMZZ,iEmpty)
 
         !> spin-TDM
         call MKTDAB(Zero,TRASD,TSDMAB,iRC)
@@ -1054,11 +1056,7 @@ if (JOB1 == JOB2) then
   end do
 end if
 
-if (IPGLOB >= 4) then
-  write(u6,*) 'full SF-HAMILTONIAN'
-  write(u6,*) 'dimension: ',nstate**2
-  call pretty_print_util(HAM,1,nstate,1,nstate,nstate,nstate,1,u6)
-end if
+if (IPGLOB >= 4) call RecPrt('full SF-HAMILTONIAN','',HAM,nState,nState)
 
 !> create actual property data and put everything to file (if requested)
 !> in case of using eigenvectors of a multi-state (PT2) Hamiltonian

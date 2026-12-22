@@ -24,7 +24,7 @@ public :: Caspt2FileEntries
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
 ! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
-type(FileEntry), parameter :: Caspt2FileEntries(29+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
+type(FileEntry), parameter :: Caspt2FileEntries(30+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
                                                 +size(Grp_WfnFiles)+size(Grp_MoldenFiles)+size(Grp_EspfFiles) &
                                                 +size(Grp_RysFiles)+size(Grp_GeoData)) = &
                               [FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR,Writable=.false.), &
@@ -32,6 +32,7 @@ type(FileEntry), parameter :: Caspt2FileEntries(29+size(Grp_AOInts)+size(Grp_Cho
                                FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
                                FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
                                FileEntry('JOBMIX','$Project$SubProject.JobMix',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('PT2TDM','$Project$SubProject.PT2TDM',BASE_WORKDIR), &
                                FileEntry('LUHLF1','purge.hlf1',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
                                FileEntry('LUHLF2','purge.hlf2',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
                                FileEntry('LUHLF3','purge.hlf3',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
