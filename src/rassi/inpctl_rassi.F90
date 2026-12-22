@@ -19,6 +19,7 @@ use rassi_data, only: ENUC, NASH, NBASF
 use Cntrl, only: BINA, HEff, IBINA, IfHDia, IFHEXT, IFShft, ISTAT, MLTPLT, MXJOB, NACTE, NATO, nAtoms, NBINA, NJOB, NRNATO, NSTAT, &
                  NSTATE, RefEne
 use mspt2_eigenvectors, only: init_mspt2_eigenvectors
+use PT2TDM_RASSI, only: PT2TDM_Check
 use Symmetry_Info, only: nIrrep
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -136,6 +137,9 @@ call Put_iArray('NSTAT_SINGLE',NSTAT,MXJOB)
 !call Put_iArray('ISTAT_SINGLE',ISTAT,MXJOB)
 
 ! .. and print it out
+
+! first-order CASPT2 transition densities (PT2D): supported cases
+call PT2TDM_Check()
 
 ! Additional input processing. Start writing report.
 call INPPRC()

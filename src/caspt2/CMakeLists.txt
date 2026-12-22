@@ -286,6 +286,7 @@ set (sources
      psgmdia.F90
      pt2cls.F90
      pt2_get.F90
+     pt2_trdm.F90
      pt2ini.F90
      pt2_put.F90
      pt2wfn.F90
@@ -378,6 +379,7 @@ set (sources
      traone.F90
      trdact.F90
      trdns1.F90
+     trdns1t.F90
      trdns2a.F90
      trdns2d.F90
      trdns2o.F90
