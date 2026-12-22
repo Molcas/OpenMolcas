@@ -105,6 +105,7 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use SX_SGEK, only: SX_SGEK_Defer, SX_SGEK_Deferred
 use EnergyExp, only: Calculate_Exp_Hamil
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -1076,6 +1077,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    ! FA from TRACTL2 was built with D1A of the previous CI step. It is rebuilt here (not in Fmat)
+    ! because every orbital step (all of them call SXCTL) and the final step read it.
+    call FA_Refresh(CMO,D1A,FA)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_Coupled_Check(CMO,DMAT,PMAT,FI)
     call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
@@ -1319,6 +1323,12 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(DE) > THRE) cycle outer
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
+      ! S-GEK orbital step (SXSOlver = SGEK) lowered the exact fixed-CI energy by
+      ! more than THRE: these orbitals are not stationary
+      if (SX_SGEK_Defer) then
+        call SX_SGEK_Deferred()
+        cycle outer
+      end if
       ! the orbital step went back to earlier orbitals (second-order guard):
       ! DE, CBLBM and ROTMAX belong to the rejected step, not to these orbitals
       if (Orbital_Step%restored()) cycle outer

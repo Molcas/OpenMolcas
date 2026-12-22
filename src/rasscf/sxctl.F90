@@ -65,7 +65,7 @@ use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
 use rasscf_global, only: Do_CC_CI, ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, &
-                         NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
+                         NAC, NACPAR, NACPR2, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
 use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
 use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
@@ -78,6 +78,7 @@ use mh5, only: mh5_put_dset
 use raswfn, only: wfn_mocoef, wfn_occnum
 #endif
 use BLAS_wrappers, only: ddot_
+use SX_SGEK, only: SX_SGEK_Covered, SX_SGEK_Defer, SX_SGEK_Finish, SX_SGEK_On, SX_SGEK_Step
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -89,10 +90,11 @@ integer(kind=iwp) :: IC, iDisk, IndType(7,8), iPrLev, iRC, iRef, iWay, kMax, LCS
                      NIAIA, nP2Act, NQ, NSXS
 integer(kind=iwp), save :: nCall
 real(kind=wp) :: CASDFT_En, CIDUMMY(1), CPES, CPTS, Dummy(1), P2act(1), P2reo_size, TIOES, TIOS, XSXMAX
-logical(kind=iwp) :: TraOnly
+logical(kind=iwp) :: Do_SGEK, TraOnly
 character(len=80) :: VecTyp
-real(kind=wp), allocatable :: BM(:), CMON(:), CMOX(:), CSX(:), DA(:), DIA(:), EDum(:), F1(:), F2(:), Fck(:), FTR(:), P2Raw(:), &
-                              P2reo(:), PUVX(:), QMat(:), SQ(:), STRP(:), SXG(:), SXH(:), SXHD(:), SXN(:), VEC(:), WO(:)
+real(kind=wp), allocatable :: BM(:), CMON(:), CMOX(:), CSX(:), D_SG(:), DA(:), DIA(:), EDum(:), F1(:), F2(:), Fck(:), FTR(:), &
+                              P2Raw(:), P2reo(:), P_SG(:), PUVX(:), QMat(:), SQ(:), STRP(:), SXG(:), SXH(:), SXHD(:), SXN(:), &
+                              VEC(:), WO(:)
 real(kind=wp), allocatable, target :: SMAT(:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -108,17 +110,29 @@ integer(kind=iwp), external :: IsFreeUnit
 ! term, proportional to the square norm of the orbital rotations, is
 ! added to the optimization problem: this means in practice that a small
 ! extra term is added in the SIGVEC routine.
-! Also, an extra term is added to the overlap calculation. The
-! proportionality factor in SIGVEC should be small, but larger than the
-! one used in the COVLP routine.
-! Presently I try the following values:
+! Also, an extra term is added to the overlap (metric) of the super-CI
+! basis. The proportionality factor in SIGVEC should be small, but larger
+! than the one in the metric.
+! Present values:
 ! Huge elements in diagonal values: 1.0e32
 ! (Tested against 1.0e20 in IF-statements)
-! Extra term in overlaps (COVLP, SXHAM): 1.0e-14
-! Extra term in SIGVEC:                  1.0e-12
+! Extra term in the metric: SX_Shift (module SX_Metric)
+! Extra term in SIGVEC:     SXDAMP (rasscf_global, set in rasscf_init)
 ! Local print level (if any)
 IPRLEV = IPRLOC(4)
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering SXCTL'
+! S-GEK orbital step (SXSOlver = SGEK): the densities of this macro iteration,
+! before SXCTL changes P; no deferral of the convergence test unless this
+! iteration's S-GEK step asks for it
+Do_SGEK = .false.
+SX_SGEK_Defer = .false.
+if (SX_SGEK_On .and. (IFINAL == 0)) Do_SGEK = SX_SGEK_Covered()
+if (Do_SGEK) then
+  call mma_allocate(D_SG,NACPAR,Label='D_SG')
+  call mma_allocate(P_SG,NACPR2,Label='P_SG')
+  D_SG(:) = D(1:NACPAR)
+  P_SG(:) = P(1:NACPR2)
+end if
 
 ! compute constants needed for addressing
 NSXS = sum((NISH(1:NSYM)+NASH(1:NSYM))*(NASH(1:NSYM)+NSSH(1:NSYM)))
@@ -137,6 +151,7 @@ call SXCTL_Prelude()
 if (IFINAL == 1) then
 
   call SXCTL_Final()
+  call SX_SGEK_Finish()
 
 else
 
@@ -462,6 +477,13 @@ subroutine SXCTL_Iterate()
   IC = NROOT+LCSXI-1
   CSX(IC+1:IC+NSXS) = SXN(1:NSXS)*CSX(IC+1:IC+NSXS)/CSX(LCSXI)
   XSXMAX = maxval(abs(CSX(IC+1:IC+NSXS)))
+  if (Do_SGEK) then
+    ! the S-GEK step replaces the super-CI step (whose largest element caps its first micro step)
+    call SX_SGEK_Step(CMO,D_SG,P_SG,NSXS,CSX(IC+1:IC+NSXS))
+    XSXMAX = maxval(abs(CSX(IC+1:IC+NSXS)))
+    call mma_deallocate(D_SG)
+    call mma_deallocate(P_SG)
+  end if
   if (IPRLEV >= DEBUG) then
     write(u6,*) 'SXCTL after DAVCRE, Renormalized SX coeffs:'
     write(u6,'(1X,8F14.6)') (CSX(IC+I),I=1,NSXS)
