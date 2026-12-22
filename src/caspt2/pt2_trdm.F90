@@ -61,7 +61,7 @@ implicit none
 private
 
 logical(kind=iwp) :: Do_TrDM = .false.
-integer(kind=iwp), parameter :: ICases(3) = [1,4,5], nOp = 9
+integer(kind=iwp), parameter :: nOp = 9
 character(len=8), parameter :: Labels(3) = ['MLTPL  1','VELOCITY','ANGMOM  ']
 real(kind=wp), allocatable :: Oao(:,:,:), P0(:,:,:), P1(:,:,:,:), P1T(:,:,:,:), XAO(:,:,:,:)
 logical(kind=iwp) :: OpOK(nOp) = .false.
@@ -75,7 +75,8 @@ subroutine TrDM_Init(nSt,nB)
   use OneDat, only: sOpSiz
 
   integer(kind=iwp), intent(in) :: nSt, nB
-  integer(kind=iwp) :: i, iComp, idum(1), iLab, iOp, iOpt, iRc, iSymLbl, j
+  integer(kind=iwp) :: i, iCmp, iComp, idum(1), iLab, iOp, iOpt, iRc, iSymLbl, j
+  character(len=8) :: Lbl
   real(kind=wp), allocatable :: Buf(:)
 
   call mma_allocate(Oao,nB,nB,nOp,Label='TrDM_Oao')
@@ -92,13 +93,16 @@ subroutine TrDM_Init(nSt,nB)
   do iLab=1,3
     do iComp=1,3
       iOp = 3*(iLab-1)+iComp
+      ! iRdOne/RdOne take label and component as intent(inout): pass copies
+      Lbl = Labels(iLab)
+      iCmp = iComp
       iRc = -1
       iSymLbl = 1
-      call iRdOne(iRc,ibset(0,sOpSiz),Labels(iLab),iComp,idum,iSymLbl)
+      call iRdOne(iRc,ibset(0,sOpSiz),Lbl,iCmp,idum,iSymLbl)
       if ((iRc /= 0) .or. (idum(1) /= nTri_Elem(nB))) cycle
       iRc = -1
       iOpt = 0
-      call RdOne(iRc,iOpt,Labels(iLab),iComp,Buf,iSymLbl)
+      call RdOne(iRc,iOpt,Lbl,iCmp,Buf,iSymLbl)
       if (iRc /= 0) cycle
       OpOK(iOp) = .true.
       ! VELOCITY and ANGMOM are antisymmetric, stored as the lower triangle;
