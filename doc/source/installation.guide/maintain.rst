@@ -140,47 +140,44 @@ After making changes to the setup files you have to issue the commands
 directory. It is highly recommended to run the verification suite after
 any changes in configuration file.
 
-.. MT:sec:prgm:
+.. _MT\:sec:prgm:
 
 Customizing handling of files
 .............................
 
-The location and attributes of files used by |molcas| are defined in PRGM files.
-The master copy of these files is located at the :file:`data` directory in the |molcas| root.
-A user can copy these files and modify them. The highest priority is given
-to the files located in the subdirectory :file:`prgm` in the current (:variable:`CurrDir`) directory,
-next the :file:`$HOME/.Molcas` and finally the original location at :file:`$MOLCAS/data`.
+The files used by each |molcas| module are defined in a file table that is
+built into the programs. Each entry of the table associates the name by which
+the file is known in the code (e.g. ``RUNFILE``) with the actual file name
+(e.g. :file:`$Project.RunFile` in the :variable:`WorkDir` directory), and has a
+set of attributes that define how the file is handled:
 
-The simplest way to manipulate prgm files is to use the :command:`molcas prgm` command.
-A command :command:`molcas prgm init global` makes a copy of the prgm files in the :file:`.Molcas`
-directory. :command:`molcas prgm init local` creates a :file:`prgm` subdirectory, and copies the prgm files
-into it.
-The editing of the files can be performed by your favourite editor, or by the :command:`molcas prgm` script.
+=========== ============================================================================
+``Copy``    after the module, the file is copied to the output directory
+``Move``    after the module, the file is moved to the output directory
+``Purge``   after the module, the file is deleted from the work directory
+``Multi``   the file name can be extended with a suffix (e.g. ``RASORB.1``)
+``FastDir`` the file is placed in :variable:`FastDir` instead of :variable:`WorkDir`
+``Lustre``  in parallel runs, the file is shared by all processes (only in builds
+            compiled with ``MOLCAS_LUSTRE`` defined)
+=========== ============================================================================
 
-The structure of PRGM files is simple. The field ``(file)`` is followed by the
-FORTRAN name (as this file is known for |molcas|), real file name (as this file is known by the Operating system), and finally the attributes.
+The file tables are part of the source code (the files :file:`src/*/*_file_map.F90`
+and :file:`src/filemap_util/prgm_file_groups.F90`) and cannot be modified at run time.
+The file table of a module can be printed with: ::
 
-The attributes are listed here:
+  $MOLCAS/bin/molcas_filemap.exe scf
 
-====== =====================================================
-``ro`` the file is accessed for reading
-``rw`` the file is accessed for reading and writing
-``s``  the file will be saved (copied) from the scratch area
-``m``  the file will be saved (moved) from the scratch area
-``g``  the file can be visualized by program "gv/luscus"
-``t``  the file is an ASCII text
-``*``  multifile
-``.``  multifile (for internal use)
-``l``  use lustre filesystem in parallel run
-``p``  the file will be deleted
-``e``  the file will be placed to memory (see FiM)
-``f``  use an alternative file location (FastDir)
-====== =====================================================
+Each line of the output shows the name used in the code, the actual file name
+and the attributes, in the notation ``rw`` (read and written) or ``ro`` (read
+only), ``s`` (copy), ``m`` (move), ``p`` (purge), ``*`` or ``.`` (multi file),
+``f`` (fast directory) and ``l`` (Lustre), e.g.: ::
 
-A command :command:`molcas prgm +x ScfOrb` will add the attribute ``x`` to all ScfOrb files. A regexp can be used for a filename.
-An opposite command :command:`molcas prgm -x ScfOrb` will remove the attribute ``x``.
-A command :command:`molcas prgm comp [global]` shows the list of modifications in the local (:file:`prgm`), or global (:file:`.Molcas`)
-directories.
+  (file) RASORB $WorkDir/$Project$SubProject.RasOrb rw*s
+
+A module that creates additional files that should be copied, moved or deleted
+after it finishes can list them in a file :file:`extra.prgm` in the work directory,
+with one line per file in the same notation. The :program:`pymolcas` driver
+processes and deletes this file after the module.
 
 .. _MT\:sec:fim:
 

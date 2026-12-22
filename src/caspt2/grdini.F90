@@ -69,7 +69,7 @@ if (IfChol) call DANAME_MF_wa(LUAPT2,'LUAPT2')
 !! If this is the first call, compute CASPT2 energies;
 !! otherwise read many things from the PT2GRD file.
 !! PT2GRD file is always deleted when a RASSCF is finished
-!! This is written in Driver/rasscf.prgm.src, but I'm not sure
+!! This is written in rasscf/rasscf_file_map.F90, but I'm not sure
 !! this is the right way to manipulate files...
 FileName = 'PT2GRD'
 call f_inquire(FileName,Exists)

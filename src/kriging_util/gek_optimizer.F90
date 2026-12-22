@@ -32,7 +32,7 @@ subroutine GEK_Optimizer(mDiis,nDiis,Max_Iter,q_diis,g_diis,dq_diis,Energy,H_dii
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 use Index_Functions, only: iTri, nTri_Elem
-use Kriging_mod, only: blavAI
+use Kriging_mod, only: blavAI, Fit_Failed, Fit_NoAbort, ThrGrd_GEK
 use Kriging_procedures, only: Setup_Kriging
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -56,8 +56,7 @@ logical(kind=iwp) :: Converged, Terminate
 character(len=6) :: UpMeth_
 character :: Step_Trunc_
 real(kind=wp), allocatable :: H_surr(:,:), Val(:), Vec(:,:)
-real(kind=wp), parameter :: Beta_Disp_Min = 5.0e-3_wp, Beta_Disp_Seed = 0.05_wp, StepMax_Seed = 0.1_wp, Thr_RS = 1.0e-7_wp, &
-                            ThrGrd = 1.0e-7_wp
+real(kind=wp), parameter :: Beta_Disp_Min = 5.0e-3_wp, Beta_Disp_Seed = 0.05_wp, StepMax_Seed = 0.1_wp, Thr_RS = 1.0e-7_wp
 
 !write(u6,*) 'previous energies',Energy(1:nDiis)
 Energy(nDiis+1:Max_Iter) = Zero
@@ -70,6 +69,15 @@ write(u6,*) 'Enter GEK_Optimizer'
 ! We need to set the bias
 blavAI = bias
 call Setup_Kriging(nDiis,mDiis,q_diis,g_diis,Energy,Hessian_HMF=H_diis)
+if (Fit_NoAbort .and. Fit_Failed) then
+  ! singular GEK correlation matrix and the caller handles it (see Kriging_mod): no step
+  dq_diis(:) = Zero
+  dqdq = Zero
+  Step_Trunc = 'K'
+  UpMeth = 'KFAIL'
+  call Finish_Kriging()
+  return
+end if
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! Here starts the code doing the actual optimization
@@ -288,7 +296,7 @@ do while (.not. Converged) ! Micro iterate on the surrogate model
 # endif
 
   if (Step_Trunc == '.') Step_Trunc = ' '
-  Converged = ((FAbs < ThrGrd) .and. (RMS < Four*ThrGrd) .and. (RMSMx < ThrGrd*Six) .and. &
+  Converged = ((FAbs < ThrGrd_GEK) .and. (RMS < Four*ThrGrd_GEK) .and. (RMSMx < ThrGrd_GEK*Six) .and. &
                ((Step_Trunc == ' ') .or. (Step_Trunc == '#')))
 
 # ifdef _DEBUGPRINT_

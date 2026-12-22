@@ -69,9 +69,10 @@ if ((IPRLOC(1) < DEBUG) .and. (iRc == _RC_ALL_IS_WELL_)) then
         if (qcmaquis_input) exit
 
         KeyFlags(iCmd) = .true.
-        ! Special case: Skip title line, and the names after CISOlver and
-        ! OPTImizer (they may be the name of a keyword, e.g. Dice)
-        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI')) read(LuInput,'(A)',iostat=istatus) Line
+        ! Special case: Skip title line, and the names after CISOlver,
+        ! OPTImizer and SXSOlver (they may be the name of a keyword, e.g. Dice)
+        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI') .or. (Command == 'SXSO')) &
+          read(LuInput,'(A)',iostat=istatus) Line
         if (istatus /= 0) then
           call Error(istatus)
           return
@@ -129,8 +130,8 @@ else
 
         write(u6,*) ' Understood keyword '''//Cmd(iCmd)//''''
         KeyFlags(iCmd) = .true.
-        ! Special case: Skip title line, and the names after CISOlver and OPTImizer
-        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI')) then
+        ! Special case: Skip title line, and the names after CISOlver, OPTImizer and SXSOlver
+        if ((Command == 'TITL') .or. (Command == 'CISO') .or. (Command == 'OPTI') .or. (Command == 'SXSO')) then
           write(u6,*) ' Dummy read of the next line.'
           read(LuInput,'(A)',iostat=istatus) Line
           if (istatus /= 0) then

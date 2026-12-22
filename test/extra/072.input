@@ -59,6 +59,10 @@ inactive = 14
 ras2 = 4
 CIRoot = 3 3 1
 RlxRoot = 2
+* Tight thresholds: the relaxed root of the state average is otherwise
+* fixed only to ~3e-6, and the optimization then stops at a step whose
+* energy change is at the Slapaf threshold (1e-4)
+Thrs = 1.0e-11 1.0e-7 1.0e-7
 
  &Slapaf
 Cartesian
