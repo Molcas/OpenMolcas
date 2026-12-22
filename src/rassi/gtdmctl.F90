@@ -42,7 +42,6 @@ use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetO
 use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
-use qcmaquis_interface_utility_routines, only: pretty_print_util
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half, auToEV
@@ -1054,11 +1053,7 @@ if (JOB1 == JOB2) then
   end do
 end if
 
-if (IPGLOB >= 4) then
-  write(u6,*) 'full SF-HAMILTONIAN'
-  write(u6,*) 'dimension: ',nstate**2
-  call pretty_print_util(HAM,1,nstate,1,nstate,nstate,nstate,1,u6)
-end if
+if (IPGLOB >= 4) call RecPrt('full SF-HAMILTONIAN','',HAM,nState,nState)
 
 !> create actual property data and put everything to file (if requested)
 !> in case of using eigenvectors of a multi-state (PT2) Hamiltonian
