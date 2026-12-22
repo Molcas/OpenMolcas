@@ -3,7 +3,11 @@
 * Symmetry: C1
 * Features tested: CMS-PDFT calculation
 * Responsible person: Jie J. Bao, 2022
-* Comments:
+* Comments: the CMS start rotation (CMSS) is read from the file CMSStart: the
+*           converged CMS rotation turned by 0.05, -0.05 and 0.03 rad. Q_a-a
+*           does not depend on the order of the intermediate states, so from
+*           the XMS start the order they come out in changed with round-off.
+*           Test 924 keeps the Newton solve from the XMS start.
 *-------------------------------------------------------------------------------
 &Gateway
 Coord
@@ -29,6 +33,14 @@ INACTIVE=7
 RAS2=3
 CIROOT=3 3 1
 
+>>FILE CMSStart
+ -0.4500049263410695   0.3326159894072037   0.8287714822912822
+  0.2410213774554472  -0.8483725593314737   0.4713519875663471
+  0.8598861912359095   0.4118623607032173   0.3016042671409589
+CMS-start
+>>EOF
+>> COPY CMSStart .
+
 >> COPY $Project.RasOrb INPORB
 &RASSCF
 LumOrb
@@ -39,6 +51,8 @@ INACTIVE=7
 RAS2=3
 CIROOT=3 3 1
 CMSI
+CMSS
+CMSStart
 CMSO=Newton
 CMTH=1.0d-10
 

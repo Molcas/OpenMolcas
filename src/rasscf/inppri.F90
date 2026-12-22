@@ -45,6 +45,7 @@ use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT1
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order
 use SO_WMK_Step, only: WMK_Print_Settings
+use SX_SGEK, only: SX_SGEK_On
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Space_Def, only: Space_Removals
 use DWSol, only: DWSol_fixed, DWSolv, W_SOLV
@@ -357,7 +358,11 @@ if (IPRLEV > SILENT) then
     if (Optimizer_Type == Second_Order) then
       call WMK_Print_Settings(left)
     else
-      write(u6,Fmt1) 'Optimizer: two-step (super-CI)'
+      if (SX_SGEK_On) then
+        write(u6,Fmt1) 'Optimizer: two-step (S-GEK orbital step at fixed CI, quasi-Newton update)'
+      else
+        write(u6,Fmt1) 'Optimizer: two-step (super-CI)'
+      end if
     end if
     if (ISUPSM /= 0) then
       write(u6,Fmt1) 'Supersymmetry is used to disable selected orbital rotations'

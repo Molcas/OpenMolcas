@@ -33,13 +33,17 @@
 module SO_Dense
 
 use rasscf_global, only: CBLBM, KSDFT, NACPAR, NACPR2, RFpert
-use Fock_util_global, only: dmpK, nScreen
+use Fock_util_global, only: dmpK, DoCholesky, nScreen
 use SO_Integrals, only: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Integrals_Need, SO_Spaces, SO_Transform
 use Index_Functions, only: iTri, nTri_Elem
+use OneDat, only: sNoNuc, sNoOri
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par, nProcs
+#endif
 use BLAS_wrappers, only: dgemm_, dgemv_
-use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
-                        Fock_Opt, JK2_Pairs_All
+use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_Build_JK, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, &
+                        Fock_OK, Fock_Opt, JK2_Pairs_All
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -84,7 +88,7 @@ real(kind=wp), allocatable :: GOp(:,:,:,:)
 real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
 
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
-          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
+          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
           SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_HessVec_T, &
           SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, &
           SO_Sq_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
@@ -242,7 +246,6 @@ end subroutine SO_Set_Densities
 
 !> Integrals for the orbitals CMO, then FI, FA, A and the energy (fixed densities)
 subroutine SO_Orbitals(CMO,FI_AO)
-  use OneDat, only: sNoNuc, sNoOri
   real(kind=wp), intent(in) :: CMO(nTot2)
   !> optional: the inactive Fock matrix of RASSCF (AO, triangular per irrep, as
   !> after TRACTL2). Then the compact mode: only J^tu, K^tu of the active pairs
@@ -498,6 +501,98 @@ subroutine SO_HessVec_Fock(R,HR,Screen)
   call mma_deallocate(S)
   call mma_deallocate(Y)
 end subroutine SO_HessVec_Fock
+
+!> FI of the orbitals CMO in the AO basis (lower triangle per irrep, the layout of RASSCF's FI after TRACTL2):
+!> FI = h + J[D_I] - 1/2 K[D_I], D_I = 2 sum_i C_i C_i^T over the frozen and inactive orbitals of CMO.
+!> The integrals the run has decide the route (DecideOnCholesky): Cholesky/RI: one Fock_Build_JK call (LK backend
+!> without screening: the energies and gradients of the S-GEK micro loop, module SX_SGEK, need exact data);
+!> conventional: FTwo_Drv (FOCKTWO on the two-electron integral file, as FA_Refresh and CASPT2's frozen Fock).
+!> FTwo_Drv gets D_I as the folded triangle (DI%A0: off-diagonal elements doubled, diagonal as is) and as square
+!> matrices (DSq), and adds the two-electron part to what F(1) holds (zero here).
+!> Parallel runs: Fock_Build does not sum F over the processes (each holds its share of the Cholesky vectors):
+!> GADgop of the two-electron part, as FA_Refresh. FTwo_Drv returns the full F on every process (replicated work
+!> on the integral file, as RASSCF's own conventional Fock matrices): no sum.
+subroutine SO_FI_AO(CMO,FIAO)
+  real(kind=wp), intent(in) :: CMO(nTot2)
+  real(kind=wp), intent(out) :: FIAO(nTot1)
+  integer(kind=iwp) :: i, iC, iComp, ij, iOpt, iRc, iS, iSyLbl, iT, j, k, Keep(8), n, nb, nc(8), rc
+  logical(kind=iwp) :: Use_Cho
+  character(len=8) :: Label
+  type(DSBA_Type), target :: DI, XI
+  type(DSBA_Type) :: F(1)
+  real(kind=wp), allocatable :: DSq(:), HAO(:)
+
+  nc(:) = 0
+  nc(1:nSym) = nFro(1:nSym)+nIsh(1:nSym)
+  call Allocate_DT(XI,nBas,nc,nSym)
+  call Allocate_DT(DI,nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(F(1),nBas,nBas,nSym,aCase='TRI')
+  iC = 0
+  do iS=1,nSym
+    nb = nBas(iS)
+    do k=1,nc(iS)
+      XI%SB(iS)%A2(:,k) = sqrt(Two)*CMO(iC+(k-1)*nb+1:iC+k*nb)
+    end do
+    ij = 0
+    do i=1,nb
+      do j=1,i
+        ij = ij+1
+        DI%SB(iS)%A1(ij) = Zero
+        do k=1,nc(iS)
+          DI%SB(iS)%A1(ij) = DI%SB(iS)%A1(ij)+XI%SB(iS)%A2(i,k)*XI%SB(iS)%A2(j,k)
+        end do
+        if (i /= j) DI%SB(iS)%A1(ij) = Two*DI%SB(iS)%A1(ij)
+      end do
+    end do
+    F(1)%SB(iS)%A1(:) = Zero
+    iC = iC+nb**2
+  end do
+  call DecideOnCholesky(Use_Cho)
+  ! the LK backend must never see a run without Cholesky/RI vectors
+  if (Use_Cho .neqv. DoCholesky) call SysAbendMsg('SO_FI_AO','Cholesky/RI flags of the run disagree','')
+  if ((sum(nc) > 0) .and. Use_Cho) then
+    call Fock_Build_JK(rc,F,nBas,DI,XI,nc,-Half, &
+                       Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=Dmpk_NoScreen,dFmat=abs(CBLBM),LKExactBound=.false.))
+    if (rc /= Fock_OK) call SysAbendMsg('SO_FI_AO','Fock_Build failed','')
+#   ifdef _MOLCAS_MPP_
+    if ((nProcs > 1) .and. Is_Real_Par()) call GADgop(F(1)%A0,nTot1,'+')
+#   endif
+  else if (sum(nc) > 0) then
+    ! FTwo_Drv: D_I folded (DI, off-diagonal doubled) and square (DSq); F accumulated
+    call mma_allocate(DSq,nTot2,Label='SO_DSq')
+    iC = 0
+    do iS=1,nSym
+      nb = nBas(iS)
+      if (nb*nc(iS) > 0) then
+        call DGEMM_('N','T',nb,nb,nc(iS),One,XI%SB(iS)%A2,nb,XI%SB(iS)%A2,nb,Zero,DSq(iC+1),nb)
+      else
+        DSq(iC+1:iC+nb**2) = Zero
+      end if
+      iC = iC+nb**2
+    end do
+    Keep(:) = 0
+    call FTwo_Drv(nSym,nBas,nc,Keep,DI%A0,DSq,F(1)%A0,nTot1,One,maxval(nBas(1:nSym)),CMO)
+    call mma_deallocate(DSq)
+  end if
+  call mma_allocate(HAO,nTot1+4,Label='HAO')
+  iRc = -1
+  Label = 'OneHam'
+  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
+  iComp = 1
+  iSyLbl = 1
+  call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
+  if (iRc /= 0) call SysAbendMsg('SO_FI_AO','Error reading OneHam','')
+  iT = 0
+  do iS=1,nSym
+    n = nTri_Elem(nBas(iS))
+    FIAO(iT+1:iT+n) = HAO(iT+1:iT+n)+F(1)%SB(iS)%A1(1:n)
+    iT = iT+n
+  end do
+  call mma_deallocate(HAO)
+  call Deallocate_DT(XI)
+  call Deallocate_DT(DI)
+  call Deallocate_DT(F(1))
+end subroutine SO_FI_AO
 
 !> FT(:,:,1) = F~I, FT(:,:,2) = F~A (MO, all orbitals; SO_HessVec_Fock) for the rotation R and the
 !> orbitals CMO_Cur: one Fock_Build with the two densities as LK factor pairs (X = C_j, Y = (C R)_j;
