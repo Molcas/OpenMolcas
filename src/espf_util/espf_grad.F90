@@ -30,14 +30,14 @@ integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom), iGrdTyp
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM)
 logical(kind=iwp), intent(in) :: DoTinker
 type(Alloc4DArray_Type), intent(in) :: DGrid
-integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iComp, iCur, idum(1), iIrrep, iNumb, iOpt, iPL, iPnt, iQM, iRc, iStep, iSyLbl, ITkQMMM, iXYZ, &
-                     jAtom, jPnt, jXYZ, nAtMM, ncmp, nData, nDiff, nGrad, nInts, nOrdOp, nSym, ntdg
+integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iComp, iCur, idum(1), iIrrep, iNumb, iOpt, iPL, iPnt, iQM, iRc, iStep, &
+                     iSyLbl, ITkQMMM, iXYZ, jAtom, jPnt, jXYZ, nAtMM, ncmp, nData, nDiff, nGrad, nInts, nOrdOp, nSym, ntdg
 real(kind=wp) :: FX(4), MTot, opnuc(1), wC, XCExt(3)
 logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label
-real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), Sovl(:), Temp(:), &
-                              TempS(:), XC(:)
+real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), &
+                              Sovl(:), Temp(:), TempS(:), XC(:)
 integer(kind=iwp), allocatable :: lOper(:)
 procedure(grd_kernel) :: OvrGrd
 procedure(grd_mem) :: OvrMmG

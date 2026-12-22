@@ -30,7 +30,8 @@ integer(kind=iwp), intent(in) :: natom, MltOrd, nMult, nGrdPt, IsMM(natom), iPL
 logical(kind=iwp), intent(in) :: UseD1aoVar
 real(kind=wp), intent(in) :: TTT(nGrdPt,nMult), Grid(3,nGrdPt), Ext(MxExtPotComp,natom), Cord(3,natom)
 real(kind=wp), intent(out) :: Mltp(nMult)
-integer(kind=iwp) :: iAddPot, iAtom, iComp, idum(1), iIrrep, iMult, iOpt, iRc, iSyLbl, jMlt, kOrd, kPnt, nAtQM, ncmp, nInts, nSym, ntdg
+integer(kind=iwp) :: iAddPot, iAtom, iComp, idum(1), iIrrep, iMult, iOpt, iRc, iSyLbl, jMlt, kOrd, kPnt, nAtQM, ncmp, &
+                     nInts, nSym, ntdg
 logical(kind=iwp) :: UseVar
 real(kind=wp) :: CoM(3), molecular_dipole(3), opnuc(1), SumOfChg, TotElecInt, Ztot
 character(len=8) :: Label
