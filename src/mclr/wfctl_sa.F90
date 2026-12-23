@@ -257,6 +257,8 @@ else
     call Compress(Temp3,Sigma,iSym)
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
 
+    iStpPCM = 2
+
     ! Warm start from the solution of the previous call (previous geometry, same target)
     WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
     Warm = .false.
@@ -363,7 +365,6 @@ else
     end if
     delta0 = delta
     iter = 1
-    iStpPCM = 2
     !-------------------------------------------------------------------
 
     cnvrgd = .true.
