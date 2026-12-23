@@ -30,7 +30,6 @@ subroutine LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Grid,DGrid,nAtQ
 !                                                                      *
 !***********************************************************************
 
-use, intrinsic :: iso_c_binding, only: c_double
 use Lebedev_quadrature, only: available_table, ld_by_rule, order_table, rule_max
 use espf_global, only: LebW, LebDW, GridSmoothSigma, GridWMin
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -44,7 +43,7 @@ integer(kind=iwp), intent(inout) :: nGrdPt
 real(kind=wp), intent(out) :: Grid(3,nGrdPt)
 real(kind=wp), intent(out) :: DGrid(nGrdPt,nAtQM,3,3)
 logical(kind=iwp), intent(in) :: DoDeriv, Process
-integer(kind=iwp) :: iAt, iAtC, iBest, iCar, iPt, iQM, iSet, jAt, jSh, jQM, l, mPt, nLeb, iPL
+integer(kind=iwp) :: iAt, iAtC, iBest, iCar, iPt, iQM, iSet, jAt, jSh, jQM, l, mPt, iPL
 real(kind=wp) :: BestDiff, d, dFdd, deltaC, dx, dy, dz, dvec(3), F, Px, Py, Pz, R2, RA, Rj, Rtmp, Wgt, xarg
 logical(kind=iwp) :: Keep
 real(kind=wp), allocatable :: LX(:), LY(:), LZ(:), LW(:)
@@ -91,7 +90,6 @@ end if
 ! Select the available full (sym=0) Lebedev rule closest to nLebPt points
 
 iBest = 0
-nLeb = 0
 BestDiff = huge(One)
 do iSet=1,rule_max
   if (available_table(iSet) == 1) then
@@ -99,7 +97,6 @@ do iSet=1,rule_max
     if (abs(mPt-nLebPt) < BestDiff) then
       BestDiff = abs(real(mPt-nLebPt,kind=wp))
       iBest = iSet
-      nLeb = mPt
     end if
   end if
 end do

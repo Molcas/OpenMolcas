@@ -25,10 +25,8 @@ real(kind=wp), intent(in) :: Cord(3,nAtom), CEFld(3)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
 character(len=12) :: ExtPotFormat
 real(kind=wp) :: CoM(3)
-integer(kind=iwp) :: iPL, iAtom
-integer(kind=iwp), external :: iPL_espf, IsFreeUnit
+integer(kind=iwp) :: iAtom
 
-iPL = iPL_espf()
 write(ExtPotFormat,'(a4,i2,a6)') '(I4,',MxExtPotComp,'F13.8)'
 call Get_dArray('Center of Mass',CoM,3)
 Ext(:,:) = Zero
