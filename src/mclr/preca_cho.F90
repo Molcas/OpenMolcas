@@ -137,7 +137,7 @@ do ksym=1,nsym
 
             do ii=1,jvert
               ni = jvert-ii+1
-              ip = nTri-nTri_Elem(nd-(nIsh(jS)+ii)+1)+1
+              ip = nTri-nTri_Elem(jVert-ii+1)+1
               rout(ip:ip+ni-1) = rout(ip:ip+ni-1)+rDensabb*A_J((nO+ii-1)*nl+no+ii:(nO+ii-1)*nl+no+jvert)
               if ((iJK == 2) .and. (jCC > jDD)) &
                 rout(ip:ip+ni-1) = rout(ip:ip+ni-1)+rDensabb*A_J((no+ii-1)*nl+no+ii:(no+ii+ni-1)*nl+no+ii-1:nl)
