@@ -65,8 +65,8 @@ use CI_Input, only: DoSGEx, Faro_Timed, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, n
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
                        CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid, CI_SG_VB_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, CI_Space_Free, &
-                         CI_Space_From_RAS, RAS_Bounds, RAS_Partitions
+use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_No_Reuse, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, &
+                         CI_Space_Free, CI_Space_From_RAS, RAS_Bounds, RAS_Partitions
 use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk, CI_SG_ReOrd
 use CI_Space_Def, only: Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Print, Space_Removals, Space_Remove
 use CI_Verify_Options, only: CI_Verify
@@ -216,12 +216,12 @@ public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro
           CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, &
           CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, &
           CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
-          CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Faroald, &
+          CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Epq_Psi, CI_Lib_Faroald, &
           CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
           CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
           CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, &
-          CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, &
-          CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+          CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, &
+          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -255,8 +255,14 @@ end subroutine CI_Lib_Initialize
 
 !> One line, once the CI library is initialized: which library does the CI.
 subroutine CI_Lib_Report()
+  write(u6,'(1X,A,A)') 'CI library initialized: ',trim(Lib_Name(CI_Lib_Selected))
+end subroutine CI_Lib_Report
+
+!> The name of the CI library iLib (CI_Lib_*) for messages.
+function Lib_Name(iLib) result(Name)
+  integer(kind=iwp), intent(in) :: iLib
   character(len=24) :: Name
-  select case (CI_Lib_Selected)
+  select case (iLib)
     case (CI_Lib_Lucia)
       Name = 'LUCIA'
     case (CI_Lib_SGUGA)
@@ -268,8 +274,7 @@ subroutine CI_Lib_Report()
     case default
       Name = 'none'
   end select
-  write(u6,'(1X,A,A)') 'CI library initialized: ',trim(Name)
-end subroutine CI_Lib_Report
+end function Lib_Name
 
 !> Free the library of the CI state (safe to call in any case); the
 !> selection is kept (CI_Lib_Defs: other code of the program may still read it)
@@ -638,6 +643,26 @@ subroutine CI_HEXS_Proj(Keep,v)
   if (size(Keep,kind=iwp) /= size(v,kind=iwp)) return
   where (.not. Keep) v = Zero
 end subroutine CI_HEXS_Proj
+
+!> SGM = SGM + CPQ E_pq CI for the CI state iState: CI of symmetry ISYCI,
+!> SGM of symmetry Mul(ISYCI,Sym(p,q)), both in the order of the files
+!> (the split-graph order of CI_Lib_Space(iState)); IP, IQ are levels of
+!> the state's graph. CI_Tag (optional): the same tag for every call on an
+!> unchanged CI, so that the library may reuse intermediates; a new tag
+!> (CI_New_Tag) whenever CI changes, CI_No_Reuse for a vector used
+!> once; without it the vector is recognized by its contents. Only the
+!> split-graph library (SGUGA) has it; any other selection stops.
+subroutine CI_Lib_Epq_Psi(iState,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
+  integer(kind=iwp), intent(in) :: iState, IP, IQ, ISYCI
+  real(kind=wp), intent(in) :: CPQ, CI(*)
+  real(kind=wp), intent(inout) :: SGM(*)
+  integer(kind=iwp), intent(in), optional :: CI_Tag
+  if (CI_Lib_Selected == CI_Lib_SGUGA) then
+    call CI_Epq_Psi(iState,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
+  else
+    call SysAbendMsg('CI_Lib_Epq_Psi','E_pq|Psi> is not available in the CI library',trim(Lib_Name(CI_Lib_Selected)))
+  end if
+end subroutine CI_Lib_Epq_Psi
 
 !> S = H C (S is overwritten, never accumulated) for the CI state iState
 !> (its CI space, CI_Lib_Space(iState)), C of symmetry iCSym (nC = nCSF(iCSym)),

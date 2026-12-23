@@ -42,11 +42,11 @@ integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, i
                      iEmpty, iEnd, iEnd_, IfAnyD, IfAnyM, IfAnyQ, iGo, iGrp, ii, ij, ij_, ijSO, IOFF(8), iOpt, iPrDX, iPrDxD, &
                      iPrDxM, iPrDxx, iPrDxxx, iPrDxxy, iPrDxxz, iPrDxy, iPrDxz, iPRDY, iPrDyD, iPrDyM, iPrDyx, iPrDyy, iPrDyyx, &
                      iPrDyyy, iPrDyyz, iPrDyz, iPRDZ, iPrDzD, iPrDzM, iPrDzx, iPrDzy, iPrDzz, iPrDzzx, iPrDzzy, iPrDzzz, iPrint, &
-                     iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), iQuad, iSet, iStart_, iState, &
-                     iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
-                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, Mask, &
-                     Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, nLST, &
-                     nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
+                     iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), ipTM(14), iQuad, iSet, iStart_, &
+                     iState, iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
+                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOpTM(14), lOsc_Strength, lPos, lState, lSym3, &
+                     lSym4, Mask, Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, &
+                     nLST, nMax2, nScr, nSets, nTM(14), nTmp, nVec, SECORD(4)
 real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, Dx2, Dxx, Dxx2, DxxDyy, DxxDzz, DxxxDx, DxxyDy, &
                  DxxzDz, Dxy, Dxy2, DxyDz, Dxz, Dxz2, DxzDy, Dy, Dy2, DysThr, DyxDz, Dyy, Dyy2, DyyDzz, DyyxDx, DyyyDy, DyyzDz, &
                  Dyz, Dyz2, DyzDx, Dz, Dz2, DzxDy, DzyDx, Dzz, Dzz2, DzzxDx, DzzyDy, DzzzDz, E0, E1, E2, E3, EDiff, EDiff2, &
@@ -61,10 +61,9 @@ character(len=100) :: line
 character(len=60) :: FMTLINE
 character(len=8) :: LABEL
 integer(kind=iwp), allocatable :: ILST(:), IndexE(:), LIST(:), STACK(:), TMOgrp1(:), TMOgrp2(:)
-real(kind=wp), allocatable :: Aux(:,:), DL(:), DV(:), DYSAMPS2(:,:), ESFS(:), HH(:), HSQ(:), IP(:), L2(:), L2DIA(:), M2DIA(:), &
-                              OscStr(:,:), pol_Vector(:,:), RAW(:,:,:), Rquad(:,:), SCR(:,:), SCR1(:), SS(:), TDMZZ(:), &
-                              TOT2K(:,:), UU(:), VLST(:), WDMZZ(:)
-real(kind=wp), allocatable :: QSH(:,:,:)
+real(kind=wp), allocatable :: Aux(:,:), DL(:), DV(:), DYSAMPS2(:,:), ESFS(:), HH(:), HSQ(:), L2(:), L2DIA(:), M2DIA(:), &
+                              OscStr(:,:), pol_Vector(:,:), QSH(:,:,:), RAW(:,:,:), Rquad(:,:), SCR(:,:), SCR1(:), SS(:), &
+                              TDMZZ(:), TMInt(:), TOT2K(:,:), UU(:), VLST(:), WDMZZ(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: ijSF, ip_kVector, ip_TMI, ip_TMR, ip_W, nData, nIJ
 real(kind=wp), allocatable :: Storage(:,:,:,:)
@@ -73,6 +72,15 @@ real(kind=wp), parameter :: AU2REDR = 200.0_wp*Debye, DLT = 1.0e-18_wp, ONEOVER1
                             ONEOVER30C = ONEOVER10C/Three, ONEOVER6C2 = One/(Six*c_in_au**2), ONEOVER9C2 = One/(Nine*c_in_au**2), &
                             Two3rds = Two/Three, TWOOVERM45C = -Two/(45.0_wp*c_in_au**2)
 integer(kind=iwp), external :: cho_x_gettol, IsFreeUnit
+interface
+  subroutine TMOMInt( &
+#                    define _CALLING_
+#                    include "tmomint_interface.fh"
+                    )
+    import :: wp, iwp
+#   include "tmomint_interface.fh"
+  end subroutine TMOMInt
+end interface
 
 DIAGONAL = .true.
 
@@ -2057,10 +2065,6 @@ else
 end if
 if (Do_Pol) call mma_allocate(pol_Vector,3,nVec*nQuad,Label='POL')
 
-! Scratch for one-electron integrals
-
-NIP = 4+nTri_Elem(NBST)
-call mma_allocate(IP,NIP,Label='IP')
 #ifdef _HDF5_
 
 ! Allocate vector to store all individual transition moments.
@@ -2243,7 +2247,7 @@ do iVec=1,nVec
         ! direction of the wave vector k.
 
         iOpt = 1
-        call TMOMInt(Wavevector,iOpt)
+        call TMOMInt(Wavevector,iOpt,TMInt,ipTM,nTM,lOpTM)
 
         ! Compute the transition property of the property
         ! integrals between the two states.
@@ -2281,6 +2285,7 @@ do iVec=1,nVec
               call dens2file(TDMZZ,Dummy,WDMZZ,nTDMZZ,LUTDM,IDISK,iEmpty,iOpt,iGo,I,J)
               call MK_TWDM(nIrrep,TDMZZ,WDMZZ,nTDMZZ,SCR,nSCR,IOFF,NBASF,ISY12)
               do IPRP=1,12
+                if (mod(lOpTM(IPRP)/MASK,2) == 0) cycle
                 IPROP = IPRTMOM(IPRP)
                 ITYPE = 0
                 if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1
@@ -2288,7 +2293,8 @@ do iVec=1,nVec
                 if (PTYPE(IPROP) == 'HERMTRIP') ITYPE = 3
                 if (PTYPE(IPROP) == 'ANTITRIP') ITYPE = 4
                 LABEL = PNAME(IPROP)
-                call MK_PROP(PROP,IPROP,I,J,LABEL,ITYPE,IP,NIP,SCR,nSCR,MASK,ISY12,IOFF)
+                call MK_PROP_Buff(PROP,IPROP,I,J,LABEL,ITYPE,TMInt(ipTM(IPRP)),nTM(IPRP)+4,nTM(IPRP),lOpTM(IPRP),SCR,nSCR,ISY12, &
+                                  IOFF)
               end do ! IPRP
             else
 
@@ -2319,6 +2325,7 @@ do iVec=1,nVec
                   call MK_TWDM(nIrrep,TDMZZ,WDMZZ,nTDMZZ,SCR,nSCR,IOFF,NBASF,ISY34)
 
                   do IPRP=1,12
+                    if (mod(lOpTM(IPRP)/MASK34,2) == 0) cycle
                     IPROP = IPRTMOM(IPRP)
                     ITYPE = 0
                     if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1
@@ -2326,7 +2333,8 @@ do iVec=1,nVec
                     if (PTYPE(IPROP) == 'HERMTRIP') ITYPE = 3
                     if (PTYPE(IPROP) == 'ANTITRIP') ITYPE = 4
                     LABEL = PNAME(IPROP)
-                    call MK_PROP(PROP,IPROP,K,L,LABEL,ITYPE,IP,NIP,SCR,nSCR,MASK34,ISY34,IOFF)
+                    call MK_PROP_Buff(PROP,IPROP,K,L,LABEL,ITYPE,TMInt(ipTM(IPRP)),nTM(IPRP)+4,nTM(IPRP),lOpTM(IPRP),SCR,nSCR, &
+                                      ISY34,IOFF)
                   end do ! IPRP
                 end do
               end do
@@ -2469,6 +2477,7 @@ do iVec=1,nVec
             OscStr(2,ij_) = OscStr(2,ij_)+Weight*R_Temp
           end do ! j_
         end do ! i_
+        call mma_deallocate(TMInt)
 
       end do ! iQuad
 
@@ -2592,7 +2601,6 @@ call mma_deallocate(Storage)
 ! Deallocate some arrays.
 
 call mma_deallocate(RAW)
-call mma_deallocate(IP)
 call mma_deallocate(OscStr)
 call mma_deallocate(Aux)
 if (TMOgroup) then

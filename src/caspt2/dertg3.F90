@@ -34,8 +34,8 @@ subroutine DERTG3(LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,
 ! all the symmetries (The ''absolute'' active index).
 
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MXCI
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
@@ -179,7 +179,7 @@ end if
 NVECS = 2*NASHT**2
 NLEV = CI_Lib_Space(istate)%nLev
 ! But what is really available?
-! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
+! tags of the CI vectors for CI_Lib_Epq_Psi: CI1, CI2 and each buffered
 ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
 call mma_allocate(TAG_S2,NASHT**2,Label='TAG_S2')
 TAG1 = CI_New_Tag()
@@ -244,7 +244,7 @@ do IP3STA=1,NASHT**2,NYZBUF
     end if
     TG3WRK(LTO:LTO+MXCI-1) = Zero
     ! LTO is first element of Sigma2 = E(YZ) Psi2
-    call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
+    call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
     TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
     !! It is possible to calculate the contribution using
     !! DGEMV, but DAXPY seems to be faster than DGEMV
@@ -269,7 +269,7 @@ do IP3STA=1,NASHT**2,NYZBUF
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
       TG3WRK(LTO:LTO+MXCI-1) = Zero
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
       if ((mod(IP1-1,nProcs) == MyRank) .and. (ISSG1 == LSYM1) .and. (DTG1(IU,IT) /= Zero) .and. (IP3STA == 1)) &
         CLAG2(1:NCI1) = CLAG2(1:NCI1)+DTG1(IU,IT)*TG3WRK(LTO:LTO+NCI1-1)
       LTO = LTO+MXCI
@@ -306,7 +306,7 @@ do IP3STA=1,NASHT**2,NYZBUF
           ISTAU_tmp(NVEC) = Mul(Mul(IASYM(IV),IASYM(IX)),ISSG2)
           BUFX(:,NVEC) = Zero
           ! BUFX(:,NVEC) = E(VX) Sigma2 = E(VX) E(YZ) Psi2
-          call CI_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),BUFX(1,NVEC),TAG_S2(IP3-IP3STA+1))
+          call CI_Lib_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),BUFX(1,NVEC),TAG_S2(IP3-IP3STA+1))
         end do
         ibmx = IP1END-IP1STA+1
         ibmn = max(IP2STA,IP1STA)-IP1STA+1
@@ -328,7 +328,7 @@ do IP3STA=1,NASHT**2,NYZBUF
               ibuf = lsgm1+mxci*(ip2-ip1sta)
               DYZ(1:MXCI,LFROMD) = DYZ(1:MXCI,LFROMD)+DTG2(IV,IX,IY,IZ)*TG3WRK(IBUF:IBUF+MXCI-1)
             else if (abs(DTG2(IV,IX,IY,IZ)) < 1.0e-12_wp) then
-              call CI_Epq_Psi(istate,JL,IL,DTG2(IV,IX,IY,IZ),ISSG2,CI1,DYZ(1,LFROMD),TAG1)
+              call CI_Lib_Epq_Psi(istate,JL,IL,DTG2(IV,IX,IY,IZ),ISSG2,CI1,DYZ(1,LFROMD),TAG1)
             end if
             DTG2(IV,IX,IY,IZ) = Zero
           end if
@@ -351,7 +351,7 @@ do IP3STA=1,NASHT**2,NYZBUF
         do IVEC=1,NVEC
           IL = P2LEV(1,IP2_tmp(IVEC))
           JL = P2LEV(2,IP2_tmp(IVEC))
-          call CI_Epq_Psi(istate,JL,IL,One,ISTAU_tmp(IVEC),BUFX(1,IVEC),DYZ(1,LFROMD))
+          call CI_Lib_Epq_Psi(istate,JL,IL,One,ISTAU_tmp(IVEC),BUFX(1,IVEC),DYZ(1,LFROMD))
         end do
       end do
       LFROM = LFROM+MXCI
@@ -370,7 +370,7 @@ do IP3STA=1,NASHT**2,NYZBUF
       ITS = IASYM(IT)
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM1,DTU(1,LTO),CLAG1)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,DTU(1,LTO),CLAG1)
       LTO = LTO+1
     end do
     ! End of IP1STA sectioning loop
@@ -391,7 +391,7 @@ do IP3STA=1,NASHT**2,NYZBUF
     IM = P2LEV(1,IP3)
     JM = P2LEV(2,IP3)
     ! LTO is first element of Sigma2 = E(YZ) Psi2
-    call CI_Epq_Psi(istate,JM,IM,One,LSYM2,DYZ(1,LTO),CLAG2)
+    call CI_Lib_Epq_Psi(istate,JM,IM,One,LSYM2,DYZ(1,LTO),CLAG2)
     LTO = LTO+1
   end do
   ! End of IP3STA sectioning loop
