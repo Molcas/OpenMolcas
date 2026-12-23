@@ -434,6 +434,36 @@ A list of these keywords is given below:
               Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
               </KEYWORD>
 
+:kword:`GCR`
+  Use the generalized conjugate residual (GCR) method instead of the conventional PCG method.
+  This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
+  GCR does not require a symmetric electronic Hessian, so it can be used with PCM as well.
+  It needs one Hessian product per iteration, whereas CGS needs two.
+  The CI and orbital rotations of the last :kword:`NGCR` iterations are stored twice, which can increase the memory requirement
+  substantially.
+  The stored vectors are distributed over the processes.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="GCR" APPEAR="Generalized conjugate residual method" KIND="SINGLE" LEVEL="ADVANCED">
+              <HELP>
+              Use the generalized conjugate residual method.
+              </HELP>
+              %%Keyword: GCR <advanced>
+              Use the generalized conjugate residual (GCR) method instead of the conventional PCG method.
+              This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
+              </KEYWORD>
+
+:kword:`NGCR`
+  Number of previous iterations stored in the GCR method (:kword:`GCR`). Default 5.
+  A larger number can reduce the number of iterations, but increases the memory requirement.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NGCR" APPEAR="Stored GCR iterations" KIND="INT" DEFAULT_VALUE="5" LEVEL="ADVANCED" MIN_VALUE="1">
+              <HELP>
+              Specify the number of previous iterations stored in the GCR method.
+              </HELP>
+              %%Keyword: NGCR <advanced>
+              Number of previous iterations stored in the GCR method. Default 5.
+              </KEYWORD>
+
 :kword:`COLD`
   Start the Z-vector equations from zero. By default, inside a geometry loop (:command:`Do while`) and in
   molecular dynamics, :program:`MCLR` starts the SA-MCSCF and MC-PDFT Z-vector equations from the solution of the
