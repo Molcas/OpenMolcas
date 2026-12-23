@@ -797,6 +797,35 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`TRDM`
+  Computes transition moments between the final (MS, XMS, RMS or single-state) CASPT2 states from their
+  first-order wave functions. For the reference states :math:`|0_I\rangle` (the rotated ones for XMS and
+  RMS) and their first-order corrections :math:`\Psi^{(1)}_I`, the transition density to first order is
+
+  .. math:: D^{IJ}_{pq} = \langle 0_I|E_{pq}|0_J\rangle + \langle 0_I|E_{pq}|\Psi^{(1)}_J\rangle
+            + \langle \Psi^{(1)}_I|E_{pq}|0_J\rangle
+
+  (no :math:`\langle\Psi^{(1)}|E_{pq}|\Psi^{(1)}\rangle` term and no normalization), and it is rotated with the
+  eigenvectors of the effective Hamiltonian. The electric dipole (length and velocity) and angular momentum
+  transition moments, the oscillator strengths and the rotatory strengths (velocity and mixed gauge,
+  in the conventions of :program:`RASSI`) are printed, together with the "mixed" values: CASPT2 energies with
+  the transition moments of the (rotated) reference states. The first-order corrections of the transition
+  densities are written to the file :file:`$Project.PT2TDM`, which :program:`RASSI` reads with the keyword
+  :kword:`PT2D`. Restrictions, checked at input: no symmetry (C1), CI reference wave functions (no DMRG), all
+  states (not with :kword:`ONLY`), no analytic gradients or nonadiabatic couplings. The first-order transition
+  densities of all pairs of states are kept in memory (:math:`n_\text{bas}^2 N^2` words for :math:`N` states).
+  With print level DEBUG, the results are checked against the existing
+  :program:`CASPT2` routines, including a finite-field test with the right-hand side of the CASPT2 equations.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="TRDM" APPEAR="Transition moments" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRDM <advanced>
+              <HELP>
+              Transition moments, oscillator and rotatory strengths between the final CASPT2 states
+              from their first-order wave functions; the first-order transition densities are
+              written to $Project.PT2TDM for RASSI (keyword PT2D). C1, CI references only.
+              </HELP>
+              </KEYWORD>
+
 :kword:`GRDT`
   Enable the calculation of quantities required by :program:`MCLR` to obtain the
   Lagrange multipliers for computing the analytical nuclear gradients.

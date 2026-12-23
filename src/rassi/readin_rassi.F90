@@ -30,6 +30,7 @@ use frenkel_global_vars, only: DoCoul, DoExcitonics, doK, doS4, doSAPT, excl, iT
 use kVectors, only: e_Vector, k_Vector, nk_Vector
 use Lebedev_quadrature, only: available_table, rule_max
 use rassi_data, only: CHFRACMEM
+use PT2TDM_RASSI, only: Do_PT2TDM
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
 use spool, only: Close_LuSpool, Spoolinp
 use rasscf_global, only: doDMRG
@@ -361,6 +362,10 @@ do
 
     case ('EJOB')
       IFEJOB = .true.
+
+    case ('PT2D')
+      ! first-order CASPT2 transition densities (file PT2TDM from CASPT2, keyword TRDM)
+      Do_PT2TDM = .true.
 
     case ('HDIA')
       if (nState == 0) then

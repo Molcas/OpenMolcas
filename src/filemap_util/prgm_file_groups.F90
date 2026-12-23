@@ -300,7 +300,7 @@ type(FileEntry), parameter :: Grp_RasscfFiles(11+size(Grp_McpdftFiles)) = &
                                FileEntry('ITERROOTSEN','IterationsRootsEnergy.txt',BASE_WORKDIR,Copy=.true.,Move=.true.), &
                                Grp_McpdftFiles]
 
-type(FileEntry), parameter :: Grp_StateInteraction(18+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
+type(FileEntry), parameter :: Grp_StateInteraction(19+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
                                                    +size(Grp_WfnFiles)+size(Grp_MoldenFiles)) = &
                               [Grp_AOInts,Grp_ChoInts,Grp_Orbitals,Grp_WfnFiles,Grp_MoldenFiles, &
                                FileEntry('JOBIPH','$Project.JobIph',BASE_WORKDIR,Writable=.false.), &
@@ -315,6 +315,7 @@ type(FileEntry), parameter :: Grp_StateInteraction(18+size(Grp_AOInts)+size(Grp_
                                FileEntry('JOBIPH09','$Project.JobIph09',BASE_WORKDIR,Writable=.false.), &
                                FileEntry('JOBIPH10','$Project.JobIph10',BASE_WORKDIR,Writable=.false.), &
                                FileEntry('JOBMIX','$Project.JobMix',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('PT2TDM','$Project.PT2TDM',BASE_WORKDIR,Writable=.false.), &
                                FileEntry('SCRATCH','purge.tmp001',BASE_WORKDIR), &
                                FileEntry('TDMFILE','purge.tmp002',BASE_WORKDIR), &
                                FileEntry('ANNI','purge.tmp003',BASE_WORKDIR), &

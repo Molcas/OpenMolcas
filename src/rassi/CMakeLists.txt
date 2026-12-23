@@ -90,6 +90,7 @@ set (sources
      prepmps.F90
      prepsym.F90
      proper.F90
+     pt2tdm_rassi.F90
      prprop.F90
      prprop_tm_exact.F90
      prprttab.F90

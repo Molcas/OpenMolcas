@@ -105,6 +105,8 @@ type InputTable
   integer(kind=iwp), allocatable :: nDel(:)
   ! DENS  computes full density matrix from the 1st-order wavefunction
   logical(kind=iwp) :: DENS = .false.
+  ! TRDM  transition moments from the 1st-order wavefunctions
+  logical(kind=iwp) :: TRDM = .false.
   ! RFPE  make a perturbative reaction field calculation
   logical(kind=iwp) :: RFPert = .false.
   ! THRE  thresholds for removal of:
@@ -574,6 +576,9 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('DENS')
         Input%DENS = .true.
+
+      case ('TRDM')
+        Input%TRDM = .true.
 
       case ('PROP')
         Input%Properties = .true.

@@ -35,6 +35,7 @@ use RASSIWfn, only: wfn_overlap
 use qcmaquis_info, only: qcmaquis_info_deinit
 use qcmaquis_interface, only: qcmaquis_interface_deinit
 use rasscf_global, only: doDMRG
+use PT2TDM_RASSI, only: PT2TDM_Free
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -355,6 +356,7 @@ call mma_deallocate(ESHFT)
 call mma_deallocate(HDIAG)
 call mma_deallocate(jDisk_TDM)
 call mma_deallocate(JBNUM)
+call PT2TDM_Free()
 call mma_deallocate(LROOT)
 call mma_deallocate(TocM)
 call mma_deallocate(Prop)
