@@ -37,7 +37,7 @@ logical(kind=iwp) :: DiffOp, DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 character(len=8) :: Label
 character(len=80) :: LabelG
-real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), MMGrd(:,:,:), &
+real(kind=wp), allocatable :: Coor(:,:), D1ao(:), D2(:), Fld(:,:), Grad(:,:), GrdI(:,:), HC(:), Mass(:), Mat(:,:), MMGrd(:,:,:), &
                               Sovl(:), Temp(:), TempS(:), XC(:)
 integer(kind=iwp), allocatable :: lOper(:)
 procedure(grd_kernel) :: OvrGrd
@@ -241,14 +241,19 @@ if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
   iAddPot = -1
   call mma_allocate(Fld,ncmp,nGrdPt,label='ESPF_Fld')
   call DrvPot(Grid,opnuc,ncmp,Fld,nGrdPt,iAddPot,nOrdOp)
+  call mma_allocate(Mat,3,3,label='ESPF_Mat')
   iQM = 0
   do iAt=1,natom
     if (IsMM(iAt) == 1) cycle
     iQM = iQM+1
     do jPnt=1,NGrdPt
-      call dgemv_('T',3,3,-B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
+      ! copy to a contiguous array: passing a non-contiguous array section to
+      ! dgemv_ makes the compiler create a temporary (flagged by verify)
+      Mat(:,:) = DGrid%A(jPnt,iQM,:,:)
+      call dgemv_('T',3,3,-B(jPnt),Mat,3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
     end do
   end do
+  call mma_deallocate(Mat)
   call mma_deallocate(Fld)
   if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF grid-point derivatives',Grad,lDisp(0))
 end if
