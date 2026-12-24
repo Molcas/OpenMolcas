@@ -25,7 +25,7 @@ use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat,
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, NROOTS, PT2, STEPTYPE, &
                       TWOSTEP
 use PCM_grad, only: def_solv, do_RF, iStpPCM, PCM_grad_CLag, PCM_grad_PT2
-use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_init, ISR_projection, ISR_RHS
+use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_final2, ISR_init, ISR_projection, ISR_RHS
 use cgs_mod, only: CGS, CGS_final, CGS_init
 use gcr_mod, only: GCR, GCR_final, GCR_init
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
@@ -141,6 +141,7 @@ if (TwoStep .and. (StepType == 'RUN1')) then
   call ipIn(ipPre2)
   call ddafile(LuQDAT,1,W(ipPre2)%A,npre2,iaddressQDAT)
   call idafile(LuQDAT,1,iPre,nipre2,iaddressQDAT)
+  call ISR_final2() ! Deallocate ISR%p for RUN1
 else
 
   ! OK START WORKING
