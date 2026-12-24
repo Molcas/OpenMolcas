@@ -22,8 +22,10 @@
 !> the densities D, P) are fixed while the orbitals are optimized. Instead of
 !> the super-CI step, a short loop of micro iterations minimizes the energy
 !> E(kappa) of C(kappa) = C0 exp(kappa) at fixed D, P, from exact energies and
-!> gradients (one inactive Fock matrix, SO_FI_AO, and one active-pair J/K
-!> pass, SO_Orbitals, per point; Cholesky/RI or conventional integrals) with
+!> gradients (Cholesky/RI: one Fock build with the inactive and the active
+!> density and the (pu|vx) integrals per point, SO_Point_Ints and
+!> SO_Orbitals_Point; conventional integrals: the inactive Fock matrix,
+!> SO_FI_AO, and the active-pair J/K transformation, SO_Orbitals) with
 !> steps from a gradient-enhanced Kriging surrogate (GEK_Optimizer, as in the
 !> S-GEK of SCF) built on these points in the subspace of the step and
 !> gradient differences:
@@ -50,23 +52,27 @@
 !> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), too little
 !> memory, no active orbitals, ATOM/LINEar, SUPSym.
 !>
-!> Parallel runs: every process evaluates every micro point (SO_FI_AO and
-!> SO_Orbitals contain the collective operations), and every decision is taken
+!> Parallel runs: every process evaluates every micro point (SO_Point_Ints,
+!> SO_FI_AO and SO_Orbitals contain the collective operations), and every decision is taken
 !> from data of process 0 (Rank0_Bcast), so that all processes take the same
 !> points and call the collectives in the same order. Per macro iteration:
 !>   SX_SGEK_Covered: Bcast(Covered);
-!>   point 1: SO_FI_AO [Cholesky/RI: Fock_Build_JK + GADgop of its F], SO_Orbitals
-!>            [its own reductions], Bcast(Hd), Bcast(E_1), Bcast(g_1), Bcast(Cap);
+!>   point 1: Cholesky/RI: SO_Point_Ints [Fock_Build + GADgop of FI, FA and
+!>            (pu|vx)], SO_Orbitals [its own reductions; for the prior Hd only],
+!>            SO_Orbitals_Point [none]; conventional: SO_FI_AO, SO_Orbitals [none
+!>            in SO_FI_AO; SO_Orbitals' own]; then Bcast(Hd), Bcast(E_1),
+!>            Bcast(g_1), Bcast(Cap);
 !>   each micro step: GEK branch: Bcast(Fit_Failed) (soft failure: all leave
 !>            the loop here); then Bcast(dq) (GEK or BFGS step); the point:
-!>            SO_FI_AO, SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
+!>            SO_Point_Ints + SO_Orbitals_Point (Cholesky/RI) or SO_FI_AO +
+!>            SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
 !>   end: Bcast(X) (kappa*); iBest, ELower and SX_SGEK_Defer then follow from
 !>        identical data on every process.
 
 module SX_SGEK
 
 use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Exp_Rotate, SO_FI_AO, SO_Gradient, &
-                    SO_Memory_Need, SO_Orbitals, SO_Supported
+                    SO_Memory_Need, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints, SO_Supported
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
 use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
@@ -129,7 +135,7 @@ end subroutine SX_SGEK_Reset
 !> SX_SGEK_Finish; the caller keeps the super-CI step.
 function SX_SGEK_Covered() result(Covered)
   logical(kind=iwp) :: Covered
-  integer(kind=iwp) :: MaxDbl, nB
+  integer(kind=iwp) :: MaxDbl, nA, nB
   character(len=40) :: Why
   if (SO_Supported(Why)) then
     if (sum(nAsh(1:nSym)) == 0) then
@@ -141,10 +147,13 @@ function SX_SGEK_Covered() result(Covered)
     else
       ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
       ! (rotation map, kappa, gradient and series work matrices, the point and
-      ! gradient stores); the GEK subspace arrays are small against these
+      ! gradient stores) + 2 nB^2 + nB nA^3 (SO_Point_Ints: the D_A factor and
+      ! its work square, the (pu|vx) integrals); the GEK subspace arrays are
+      ! small against these
       nB = sum(nBas(1:nSym))
+      nA = sum(nAsh(1:nSym))
       call mma_maxDBLE(MaxDbl)
-      if (SO_Memory_Need(.false.)+16*nB**2 > MaxDbl) Why = 'memory'
+      if (SO_Memory_Need(.false.)+18*nB**2+nB*nA**3 > MaxDbl) Why = 'memory'
     end if
   end if
   Covered = (Why == '')
@@ -186,9 +195,10 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   real(kind=wp), intent(inout) :: X(nX)
   integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
   real(kind=wp) :: Cap, E1, EpsE, g1, gn
-  logical(kind=iwp) :: Noise
+  logical(kind=iwp) :: Noise, Use_Pt
   integer(kind=iwp), allocatable :: KMap(:), KPos(:,:), Pp(:), Pq(:)
-  real(kind=wp), allocatable :: Cx(:), Dp(:), dq(:), Ep(:), FIx(:), Gm(:,:), Gp(:,:), Hd(:), Km(:,:), Pcur(:), Qp(:,:)
+  real(kind=wp), allocatable :: Cx(:), Dp(:), dq(:), Ep(:), FAx(:), FIx(:), Gm(:,:), Gp(:,:), Hd(:), Km(:,:), Pcur(:), PW(:), &
+                                Qp(:,:)
   logical(kind=iwp), allocatable :: IsA(:,:)
 
   nUsed = nUsed+1
@@ -229,18 +239,29 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   call mma_allocate(Km,nOrbT,nOrbT,Label='SG_K')
   call mma_allocate(Cx,nTot2,Label='SG_Cx')
   call mma_allocate(FIx,nTot1,Label='SG_FIx')
+  call mma_allocate(FAx,nTot1,Label='SG_FAx')
   call mma_allocate(Gm,nOrbT,nOrbT,Label='SG_G')
   call mma_allocate(Qp,nPar,MaxMicro+1,Label='SG_Q')
   call mma_allocate(Gp,nPar,MaxMicro+1,Label='SG_Gp')
   call mma_allocate(Ep,MaxMicro+1,Label='SG_E')
   call mma_allocate(Hd,nPar,Label='SG_Hd')
   call mma_allocate(dq,nPar,Label='SG_dq')
-  ! point 1: C0
-  call SO_FI_AO(C0,FIx)
+  ! point 1: C0. Cholesky/RI (Use_Pt): E and g from the point integrals (SO_Point_Ints, the
+  ! surface of all points), the J^tu/K^tu of SO_Orbitals only for the prior diagonal (Orb_Precond)
+  Use_Pt = SO_Point_Avail()
+  if (Use_Pt) then
+    call SO_Point_Ints(C0,FIx,FAx,PW)
+  else
+    call SO_FI_AO(C0,FIx)
+  end if
   call SO_Orbitals(C0,FIx)
   call SO_Build_Eff()
   call Orb_Precond(nPar,Pp,Pq,IsA,Hd)
   Hd(:) = max(Hd(:),HdFloor)
+  if (Use_Pt) then
+    call SO_Orbitals_Point(C0,FIx,FAx,PW)
+    call mma_deallocate(PW)
+  end if
   nPt = 1
   Qp(:,1) = Zero
   Ep(1) = SO_Energy()
@@ -285,7 +306,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
     call Rank0_Bcast(dq)
     nPt = nPt+1
     Qp(:,nPt) = Qp(:,nPt-1)+dq(:)
-    call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Km,Cx,FIx,Gm,Ep(nPt),Gp(:,nPt))
+    call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Use_Pt,Km,Cx,FIx,FAx,Gm,Ep(nPt),Gp(:,nPt))
     call Rank0_Bcast(Ep(nPt))
     call Rank0_Bcast(Gp(:,nPt))
     gn = sqrt(sum(Gp(:,nPt)**2))
@@ -318,6 +339,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   call Rank0_Bcast(X)
   call mma_deallocate(Cx)
   call mma_deallocate(FIx)
+  call mma_deallocate(FAx)
   call mma_deallocate(Gm)
   call mma_deallocate(Qp)
   call mma_deallocate(Gp)
@@ -338,22 +360,32 @@ end subroutine SX_SGEK_Step
 !> E and the gradient at C0 exp(K(qq)) (K(p,q) = qq, K(q,p) = -qq for the
 !> rotations Pp > Pq), the gradient in the frame of C0:
 !> g = sum_j ad_K^j(G)/(j+1)!, G the gradient at the rotated orbitals (series
-!> to relative 1e-17, at most 40 terms). Km, Cx, FIx, Gm: work arrays.
-subroutine Point(C0,nPar,Pp,Pq,qq,Km,Cx,FIx,Gm,E,g)
+!> to relative 1e-17, at most 40 terms). Use_Pt: the point integrals
+!> (SO_Point_Ints, Cholesky/RI), else SO_FI_AO + SO_Orbitals. Km, Cx, FIx,
+!> FAx, Gm: work arrays.
+subroutine Point(C0,nPar,Pp,Pq,qq,Use_Pt,Km,Cx,FIx,FAx,Gm,E,g)
   real(kind=wp), intent(in) :: C0(nTot2)
   integer(kind=iwp), intent(in) :: nPar, Pp(nPar), Pq(nPar)
   real(kind=wp), intent(in) :: qq(nPar)
-  real(kind=wp), intent(out) :: Km(nOrbT,nOrbT), Cx(nTot2), FIx(nTot1), Gm(nOrbT,nOrbT), E, g(nPar)
+  logical(kind=iwp), intent(in) :: Use_Pt
+  real(kind=wp), intent(out) :: Km(nOrbT,nOrbT), Cx(nTot2), FIx(nTot1), FAx(nTot1), Gm(nOrbT,nOrbT), E, g(nPar)
   integer(kind=iwp) :: j, m
-  real(kind=wp), allocatable :: S(:,:), T(:,:), U(:,:)
+  real(kind=wp), allocatable :: PW(:), S(:,:), T(:,:), U(:,:)
   Km(:,:) = Zero
   do m=1,nPar
     Km(Pp(m),Pq(m)) = qq(m)
     Km(Pq(m),Pp(m)) = -qq(m)
   end do
   call SO_Exp_Rotate(C0,nOrbT,Km,One,Cx)
-  call SO_FI_AO(Cx,FIx)
-  call SO_Orbitals(Cx,FIx)
+  if (Use_Pt) then
+    call SO_Point_Ints(Cx,FIx,FAx,PW)
+    call SO_Orbitals_Point(Cx,FIx,FAx,PW)
+    call mma_deallocate(PW)
+  else
+    FAx(:) = Zero
+    call SO_FI_AO(Cx,FIx)
+    call SO_Orbitals(Cx,FIx)
+  end if
   E = SO_Energy()
   call SO_Gradient(Gm)
   call mma_allocate(T,nOrbT,nOrbT,Label='SG_T')
