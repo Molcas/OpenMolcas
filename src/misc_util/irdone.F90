@@ -51,7 +51,7 @@ subroutine iRdOne(rc,Option,InLab,Comp,rData,SymLab)
 use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pOp, rcOne, sDbg, sNoNuc, sNoOri, &
+use OneDat, only: AuxOne, LenOp, MxOp, NaN, nBas, nSym, oAddr, oComp, oLabel, OneLab, oSymLb, pOp, rcOne, sDbg, sNoNuc, sNoOri, &
                   sOpSiz, sRdCur, sRdFst, sRdNxt, TocOne
 use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6, ItoB, RtoI
@@ -65,7 +65,7 @@ character(len=*), intent(inout) :: InLab
 integer(kind=iwp), intent(inout) :: Comp, SymLab
 integer(kind=iwp), intent(_OUT_) :: rData(*)
 integer(kind=iwp), parameter :: lBuf = 1024
-integer(kind=iwp) :: CmpTmp, CurrOp = 1, i, iDisk, idx, ij, iLen, IndAux, IndDta, iOpt, iRC, j, Length, LuOne, nCopy, nSave, TmpCmp
+integer(kind=iwp) :: CurrOp = 1, i, iDisk, idx, ij, iLen, IndAux, IndDta, iOpt, iRC, j, LabTmp(2), Length, LuOne, nCopy, nSave
 real(kind=wp) :: AuxBuf(4), TmpBuf(lBuf)
 logical(kind=iwp) :: debug, doclose
 character(len=8) :: Label, TmpLab
@@ -130,10 +130,10 @@ else if (btest(option,sRdNxt) .and. btest(option,sRdCur)) then
   call SysWarnMsg('RdOne','Invalid value','sRdNxt and sRdCur')
 end if
 !----------------------------------------------------------------------*
-! Load back TocOne                                                     *
+! TocOne is not read back from disk: while the file is open, the copy  *
+! in memory is the current one (only OpnOne and iWrOne change the TOC, *
+! and iWrOne writes it from memory to disk).                           *
 !----------------------------------------------------------------------*
-iDisk = 0
-call iDaFile(LuOne,2,TocOne,lTocOne,iDisk)
 !----------------------------------------------------------------------*
 ! Read operators from integral records                                 *
 !----------------------------------------------------------------------*
@@ -192,17 +192,22 @@ else if (btest(option,sRdCur)) then
     Comp = TocOne(pOp+LenOp*(i-1)+oComp)
   end if
 else
+  ! Find the first operator with this label and component. The label is
+  ! compared in its integer form. iWrOne fills the lowest empty slot and
+  ! no slot is ever cleared, so the search can stop at the first empty one.
+  LabTmp(:) = OneLab(Label)
   CurrOp = 0
-  do i=MxOp,1,-1
-    !LabTmp(1) = TocOne(pOp+LenOp*(i-1)+oLabel)
-    !#ifndef _I8_
-    !LabTmp(2) = TocOne(pOp+LenOp*(i-1)+oLabel+1)
-    !#endif
-    idx = pOp+LenOp*(i-1)+oLabel
-    TmpLab = transfer(TocOne(idx:idx+iLen-1),TmpLab)
-    CmpTmp = TocOne(pOp+LenOp*(i-1)+oComp)
-    TmpCmp = Comp
-    if ((TmpLab == Label) .and. (CmpTmp == TmpCmp)) CurrOp = i
+  do i=1,MxOp
+    idx = pOp+LenOp*(i-1)
+    if (TocOne(idx+oLabel) == NaN) exit
+#   ifdef _I8_
+    if ((TocOne(idx+oLabel) == LabTmp(1)) .and. (TocOne(idx+oComp) == Comp)) then
+#   else
+    if ((TocOne(idx+oLabel) == LabTmp(1)) .and. (TocOne(idx+oLabel+1) == LabTmp(2)) .and. (TocOne(idx+oComp) == Comp)) then
+#   endif
+      CurrOp = i
+      exit
+    end if
   end do
 end if
 if (CurrOp == 0) then

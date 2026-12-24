@@ -13,7 +13,7 @@
 
 !> The constants of the CI operations (CI_Lib_Core), shared with the CI
 !> libraries that it calls, and the CI library selected for the run (one
-!> selection for every program: RASSCF and MCLR set it with CI_Lib_Select,
+!> selection for every program: RASSCF, MCLR and CASPT2 set it with CI_Lib_Select,
 !> everyone else reads CI_Lib_Selected or asks CI_Lib_Is)
 module CI_Lib_Defs
 
