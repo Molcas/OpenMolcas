@@ -35,7 +35,7 @@ integer(kind=iwp), intent(inout) :: iSym
 real(kind=wp), intent(in) :: reco, Fancy(nRoots**3)
 real(kind=wp), intent(inout) :: Kappa(nDensC), dKappa(nDensC), Sigma(nDensC), Temp4(nDensC), Sc1(nDens)
 real(kind=wp), intent(out) :: delta, resk, resci, deltak, deltac
-integer(kind=iwp) :: i, j, m, nCI, nRow, nVec
+integer(kind=iwp) :: i, m, nCI, nRow, nVec
 real(kind=wp) :: APnorm, rAlpha, rBeta(nGCR)
 real(kind=wp), allocatable :: APvec(:), Pvec(:)
 
@@ -62,7 +62,7 @@ if (.not. InvSCF) then
 end if
 
 ! compute beta, q = q + beta*q_j, and p = p + beta*p_j (twice for numerical stability)
-m = min(iter-1,nGCR)
+m = mod(iter-1,nGCR+1)
 if (m > 0) then
   do i=1,2
     rBeta(:) = Zero
@@ -84,10 +84,11 @@ APnorm = sqrt(APnorm)
 APvec(iSta:iEnd) = APvec(iSta:iEnd)/APnorm
 Pvec(iSta:iEnd) = Pvec(iSta:iEnd)/APnorm
 
-! replace the oldest p_j and q_j
-j = mod(iter-1,nGCR)+1
-Pold(:,j) = Pvec(iSta:iEnd)
-APold(:,j) = APvec(iSta:iEnd)
+! store p and q, unless the next iteration is a restart
+if (m < nGCR) then
+  Pold(:,m+1) = Pvec(iSta:iEnd)
+  APold(:,m+1) = APvec(iSta:iEnd)
+end if
 
 #ifdef _MOLCAS_MPP_
 ! collect p and q

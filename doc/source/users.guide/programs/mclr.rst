@@ -435,33 +435,36 @@ A list of these keywords is given below:
               </KEYWORD>
 
 :kword:`GCR`
-  Use the generalized conjugate residual (GCR) method instead of the conventional PCG method.
-  This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
-  GCR does not require a symmetric electronic Hessian, so it can be used with PCM as well.
+  Use the generalized conjugate residual (GCR) method instead of the
+  conventional PCG method. This option is currently applicable to the
+  computation of molecular gradients and NACs for SA-CASSCF. GCR does not
+  require a symmetric electronic Hessian, so it can be used with PCM as well.
   It needs one Hessian product per iteration, whereas CGS needs two.
-  The CI and orbital rotations of the last :kword:`NGCR` iterations are stored twice, which can increase the memory requirement
-  substantially.
-  The stored vectors are distributed over the processes.
+  The CI and orbital rotations of up to :kword:`NGCR` iterations and their
+  products with the Hessian are stored (two vectors per iteration), which can
+  increase the memory requirement substantially for large CI problems.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="GCR" APPEAR="Generalized conjugate residual method" KIND="SINGLE" LEVEL="ADVANCED">
               <HELP>
               Use the generalized conjugate residual method.
               </HELP>
               %%Keyword: GCR <advanced>
-              Use the generalized conjugate residual (GCR) method instead of the conventional PCG method.
-              This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
+              Use the generalized conjugate residual (GCR) method instead of
+              the conventional PCG method. This option is currently applicable
+              to the computation of molecular gradients and NACs for SA-CASSCF.
               </KEYWORD>
 
 :kword:`NGCR`
-  Number of previous iterations stored in the GCR method (:kword:`GCR`). Default 5.
-  A larger number can reduce the number of iterations, but increases the memory requirement.
+  Number of previous iterations stored in the GCR method (:kword:`GCR`). Default
+  is 5 (10 vectors). A larger number can reduce the number of iterations, but
+  increases the memory requirement.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NGCR" APPEAR="Stored GCR iterations" KIND="INT" DEFAULT_VALUE="5" LEVEL="ADVANCED" MIN_VALUE="1">
               <HELP>
               Specify the number of previous iterations stored in the GCR method.
               </HELP>
               %%Keyword: NGCR <advanced>
-              Number of previous iterations stored in the GCR method. Default 5.
+              Number of previous iterations stored in the GCR method. Default is 5.
               </KEYWORD>
 
 :kword:`COLD`

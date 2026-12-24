@@ -11,14 +11,13 @@
 ! Copyright (C) 2026, Yoshio Nishimoto                                 *
 !***********************************************************************
 !
-! (Right-preconditioned) Generalized Conjugate Residual (GCR) method, truncated to the last nGCR directions
-! Strictly speaking, this is Orthomin(m) with m = nGCR, whereas GCR(m) is the restarted version.
+! (Right-preconditioned) Generalized Conjugate Residual (GCR) method, restarted every nGCR+1 iterations
+! This is GCR(k) with k = nGCR in the first ref.
 !
-! Ref: Vinsome, P. K. W. Proc. Fourth Symposium on Reservoir Simulation, Society of Petroleum Engineers of AIME, 1976, 149-159.
-!      Eisenstat, S. C.; Elman, H. C.; Schultz, M. H. SIAM J. Numer. Anal. 1983, 20, 345-357.
+! Ref: Eisenstat, S. C.; Elman, H. C.; Schultz, M. H. SIAM J. Numer. Anal. 1983, 20, 345-357.
 !      Abe, K.; Zhang, S.-L. Trans. Jpn. Soc. Ind. Appl. Math. 2006, 16, 385-398.
-! The algorithm corresponds to Algorithm 1 in the third ref (Japanese literature),
-! but with A*K-1 instead of A for the preconditioning.
+! The algorithm corresponds to Algorithm 1 in the second ref (Japanese literature),
+! but restarted (GCR(k)) instead of truncated (Orthomin(k)), and with A*K-1 instead of A for the preconditioning.
 !
 ! GCR does not assume the electronic Hessian is symmetric, and requires one Hessian product per iteration.
 ! However, it is intended to be used with PCM (it does not improve the convergence in vacuum).

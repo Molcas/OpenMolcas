@@ -353,6 +353,7 @@ else
     else
       deltaC = Zero
       if (PT2 .or. do_RF .or. Warm) deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
+      if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%Rvec,1,ISR%prec,1)
       call ipOut(ipcid)
       deltaK = ddot_(nDensC,Kappa,1,Sigma,1)
       Kappa(:) = Zero
@@ -563,10 +564,10 @@ else
   call mma_deallocate(Kappa)
   call mma_deallocate(Sc2)
   call mma_deallocate(Sc1)
+  if (CGS) call CGS_final()
+  if (GCR) call GCR_final()
 end if
 
-if (CGS) call CGS_final()
-if (GCR) call GCR_final()
 call ISR_final()
 
 ! Free all memory and remove from disk all data
