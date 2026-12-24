@@ -59,13 +59,13 @@ call RdInp_MCLR(iPL)  ! Read in input
 
 call ipopen(.true.)
 ! the CI library of MCLR, through the CI interface (keyword CILIbrary):
-! its copy of Lucia (default), SGUGA or Faroald
-if (CILib == 'SGUGA') then
-  call CI_Lib_Select(CI_Lib_SGUGA)
+! SGUGA (default), its copy of Lucia or Faroald
+if (CILib == 'LUCIA') then
+  call CI_Lib_Select(CI_Lib_MCLR_Lucia)
 else if (CILib == 'FAROALD') then
   call CI_Lib_Select(CI_Lib_Faroald)
 else
-  call CI_Lib_Select(CI_Lib_MCLR_Lucia)
+  call CI_Lib_Select(CI_Lib_SGUGA)
 end if
 
 PT2 = .false.

@@ -38,9 +38,9 @@ real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP)
 integer(kind=iwp), intent(in) :: NSS, JBNUM(NSTATE)
 real(kind=wp), intent(in) :: USOR(NSS,NSS), USOI(NSS,NSS), ENSOR(NSS), EigVec(NSTATE,NSTATE)
 integer(kind=iwp) :: I, iCar, IDISK, IEMPTY, IEND, iEnd_, IGO, iGrp, IJ_, ijSO, IJSS(4), IMSS, IOFF(8), iOpt, iPrint, IPROP, iPrP, &
-                     IPRTMOM(14), iQuad, iQuad_, ISF, ISM, ISO, ISS, ISSM, iStart_, iState, iSy12, ITYPE, iVec, iVec_, J, JEnd, &
-                     jEnd_, jGrp, JMSS, Job, Job1, Job2, JSF, JSM, JSO, JSS, JSSM, JSTart, jStart_, K, KP, lRaw, lRaw_, MASK, &
-                     MaxGrp1, MaxGrp2, NDIFF, NGROUP1, NGROUP2, NIP, NMAX2, nQuad_, NSCR, nTmp, NVEC
+                     IPRTMOM(14), ipTM(14), iQuad, iQuad_, ISF, ISM, ISO, ISS, ISSM, iStart_, iState, iSy12, ITYPE, iVec, iVec_, &
+                     J, JEnd, jEnd_, jGrp, JMSS, Job, Job1, Job2, JSF, JSM, JSO, JSS, JSSM, JSTart, jStart_, K, KP, lOpTM(14), &
+                     lRaw, lRaw_, MASK, MaxGrp1, MaxGrp2, NDIFF, NGROUP1, NGROUP2, NMAX2, nQuad_, NSCR, nTM(14), nTmp, NVEC
 real(kind=wp) :: A, ANG, CST, Dummy(1), EDiff, EDiff_, EnSOR1, EnSOR2, F, F_Check, F_temp, kPhase(2), OSThr, R, R_Check, R_temp, &
                  RefEne, RKNorm, RNG, RNorm, Tau, TCPU1, TCPU2, TEMP, Thrs, ThrsParse, TM1, TM2, TM3, TM_2, TM_C(3), TM_I(3), &
                  TM_R(3), TWALL1, TWALL2, UK(3), wavevector(3), Weight
@@ -48,14 +48,23 @@ logical(kind=iwp) :: TMOgroup
 character(len=52) :: STLNE2
 character(len=8) :: LABEL
 integer(kind=iwp), allocatable :: iMask(:), ISS_INDEX(:), iSSMask(:), jMask(:), jSSMask(:), TMOgrp1(:), TMOgrp2(:)
-real(kind=wp), allocatable :: Aux(:,:), DXI(:,:,:), DXIM(:,:,:), DXR(:,:,:), DXRM(:,:,:), IP(:), OscStr(:,:), pol_Vector(:,:), &
-                              RAW(:), Rquad(:,:), SCR(:,:), TDMZZ(:), TMI(:,:,:), TMP(:,:), TMR(:,:,:), VSOI(:,:), VSOR(:,:), &
+real(kind=wp), allocatable :: Aux(:,:), DXI(:,:,:), DXIM(:,:,:), DXR(:,:,:), DXRM(:,:,:), OscStr(:,:), pol_Vector(:,:), RAW(:), &
+                              Rquad(:,:), SCR(:,:), TDMZZ(:), TMI(:,:,:), TMInt(:), TMP(:,:), TMR(:,:,:), VSOI(:,:), VSOR(:,:), &
                               WDMZZ(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: ijSO_, ip_kVector, ip_TMi, ip_TMr, ip_W, nData, nij
 real(kind=wp), allocatable :: Storage(:,:,:,:)
 #endif
 real(kind=wp), parameter :: AFACTOR = Two/c_in_au**3/(auTofs*1.0e-15_wp), AU2REDR = 200.0_wp*Debye, THRSH = 1.0e-10_wp
+interface
+  subroutine TMOMInt( &
+#                    define _CALLING_
+#                    include "tmomint_interface.fh"
+                    )
+    import :: wp, iwp
+#   include "tmomint_interface.fh"
+  end subroutine TMOMInt
+end interface
 
 #define _TIME_TMOM_
 #ifdef _TIME_TMOM_
@@ -220,9 +229,6 @@ call mma_Allocate(TMP,NSS,NSS,Label='TMP')
 call mma_allocate(TMR,NSS,NSS,3,Label='TMR')
 call mma_allocate(TMI,NSS,NSS,3,Label='TMI')
 
-! ALLOCATE A BUFFER FOR READING ONE-ELECTRON INTEGRALS
-NIP = 4+nTri_Elem(NBST)
-call mma_allocate(IP,NIP,Label='IP')
 #ifdef _HDF5_
 
 ! Allocate vector to store all individual transition moments.
@@ -463,10 +469,10 @@ do iVec=1,nVec
         end if
 
         ! Generate the property integrals associated with this
-        ! direction of the wave vector k.
+        ! direction of the wave vector k, in memory.
 
         iOpt = 2
-        call TMOMInt(wavevector,iOpt)
+        call TMOMInt(wavevector,iOpt,TMInt,ipTM,nTM,lOpTM)
 
         !***************************************************************
         !                                                              *
@@ -514,6 +520,7 @@ do iVec=1,nVec
             ! integrals between the two states.
 
             do IPRP=1,14
+              if (mod(lOpTM(IPRP)/MASK,2) == 0) cycle
               IPROP = IPRTMOM(IPRP)
               ITYPE = 0
               if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1
@@ -521,11 +528,13 @@ do iVec=1,nVec
               if (PTYPE(IPROP) == 'HERMTRIP') ITYPE = 3
               if (PTYPE(IPROP) == 'ANTITRIP') ITYPE = 4
               LABEL = PNAME(IPROP)
-              call MK_PROP(PROP,IPROP,I,J,LABEL,ITYPE,IP,NIP,SCR,nSCR,MASK,ISY12,IOFF)
+              call MK_PROP_Buff(PROP,IPROP,I,J,LABEL,ITYPE,TMInt(ipTM(IPRP)),nTM(IPRP)+4,nTM(IPRP),lOpTM(IPRP),SCR,nSCR,ISY12, &
+                                IOFF)
             end do
 
           end do ! J
         end do ! I
+        call mma_deallocate(TMInt)
 
         ! DXR & DXI hold the component that does not change from k to -k
         ! DXRM & DXIM hold the component that changes sign
@@ -903,7 +912,6 @@ call mma_deallocate(Storage)
 ! Do some cleanup
 
 call mma_deallocate(RAW)
-call mma_deallocate(IP)
 call mma_deallocate(DXR)
 call mma_deallocate(DXI)
 call mma_deallocate(DXRM)

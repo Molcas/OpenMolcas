@@ -49,9 +49,9 @@ subroutine iWrOne(rc,Option,InLab,Comp,rData,SymLab)
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nAuxDt, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pNext, pOp, rcOne, sDbg, &
-                  TocOne
-use Definitions, only: iwp, u6, ItoB, RtoI
+use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nAuxDt, nBas, nSym, oAddr, oComp, oLabel, OneLab, oSymLb, pNext, pOp, rcOne, &
+                  sDbg, TocOne
+use Definitions, only: iwp, u6, RtoI
 
 #include "intent.fh"
 
@@ -97,8 +97,7 @@ end if
 !----------------------------------------------------------------------*
 Label = InLab
 call UpCase(Label)
-Length = len(Label,kind=iwp)/ItoB
-LabTmp(:Length) = transfer(Label,LabTmp,Length)
+LabTmp(:) = OneLab(Label)
 !----------------------------------------------------------------------*
 ! Print debugging information                                          *
 !----------------------------------------------------------------------*

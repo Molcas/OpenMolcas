@@ -12,8 +12,8 @@
 subroutine FOPAB(FIFA,NFIFA,IBRA,IKET,FOPEL)
 
 use Index_Functions, only: iTri, nTri_Elem
+use CI_Lib_Core, only: CI_Lib_Epq_Psi
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi
 use caspt2_global, only: IDCIEX, LUCIEX
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: ISCF, NAES, NCONF, NISH, NORB, NSYM
@@ -130,7 +130,7 @@ do LEVU=1,CI_Lib_Space(iState)%nLev
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,KET,SGM)
+    call CI_Lib_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,KET,SGM)
   end do
 end do
 ! Add contribution from inactive part:
@@ -173,7 +173,7 @@ do LEVU=2,CI_Lib_Space(iState)%nLev
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,BRA,SGM)
+    call CI_Lib_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,BRA,SGM)
   end do
 end do
 

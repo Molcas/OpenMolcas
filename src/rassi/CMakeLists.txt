@@ -66,6 +66,7 @@ set (sources
      mkdyszz.F90
      mk_ioff.F90
      mk_prop.F90
+     mk_prop_buff.F90
      mksodiag.F90
      mksxy.F90
      mktdab.F90

@@ -126,8 +126,8 @@ end subroutine TrDM_Init
 
 subroutine TrDM_Pair(JState)
 
+  use CI_Lib_Core, only: CI_Lib_Epq_Psi
   use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_States, only: CI_Epq_Psi
   use PrintLevel, only: DEBUG
   use EQSOLV, only: IVECC, IVECW, IVECX
 
@@ -260,7 +260,7 @@ subroutine TrDM_Pair(JState)
     S(:,:,:) = Zero
     do LU=1,CI_Lib_Space(1)%nLev
       do LT=1,CI_Lib_Space(1)%nLev
-        call CI_Epq_Psi(1,LT,LU,One,CI_Lib_Space(1)%STSym,CIK,S(:,CI_Lib_Space(1)%L2Act(LT),CI_Lib_Space(1)%L2Act(LU)))
+        call CI_Lib_Epq_Psi(1,LT,LU,One,CI_Lib_Space(1)%STSym,CIK,S(:,CI_Lib_Space(1)%L2Act(LT),CI_Lib_Space(1)%L2Act(LU)))
       end do
     end do
   end subroutine Sigma_Set
@@ -304,7 +304,7 @@ subroutine TrDM_Pair(JState)
           ! column of the pair (t,u) is t+NA*(u-1); its bra sigma vector is E_ut |B>
           iCol = CI_Lib_Space(1)%L2Act(LT)+NA*(CI_Lib_Space(1)%L2Act(LU)-1)
           do IV=1,nLoc
-            if (Cols(IV) == iCol) call CI_Epq_Psi(1,LU,LT,One,CI_Lib_Space(1)%STSym,CIB,SB(:,IV))
+            if (Cols(IV) == iCol) call CI_Lib_Epq_Psi(1,LU,LT,One,CI_Lib_Space(1)%STSym,CIB,SB(:,IV))
           end do
         end do
       end do

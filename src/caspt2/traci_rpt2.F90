@@ -11,8 +11,8 @@
 
 subroutine TRACI_RPT2(ISTART,NDIM,XMAT,STSYM,NCI,CI)
 
+use CI_Lib_Core, only: CI_Lib_Epq_Psi
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
@@ -80,10 +80,10 @@ do J=1,NDIM
     if (Is_Real_Par()) then
       ITASK = ITASK+1
       if (mod(ITASK-1,nProcs) /= MyRank) cycle
-      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
+      call CI_Lib_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
     else
 #   endif
-      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
+      call CI_Lib_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -110,10 +110,10 @@ do J=1,NDIM
     if (Is_Real_Par()) then
       ITASK = ITASK+1
       if (mod(ITASK-1,nProcs) /= MyRank) cycle
-      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CIACC)
+      call CI_Lib_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CIACC)
     else
 #   endif
-      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CI)
+      call CI_Lib_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CI)
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif

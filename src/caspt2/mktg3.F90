@@ -33,8 +33,8 @@ subroutine MKTG3(LSYM1,LSYM2,CI1,CI2,OVL,TG1,TG2,NTG3,TG3)
 
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MxCI, NASHT
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
@@ -116,7 +116,7 @@ if (ISCF == 0) then
   ! Wishful thinking:
   NVECS = 3*NASHT**2
   ! But what is really available?
-  ! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
+  ! tags of the CI vectors for CI_Lib_Epq_Psi: CI1, CI2 and each buffered
   ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
   call mma_allocate(TAG_S2,NASHT**2,Label='TAG_S2')
   TAG1 = CI_New_Tag()
@@ -170,7 +170,7 @@ if (ISCF == 0) then
       end if
       TG3WRK(LTO:LTO+MXCI-1) = Zero
       ! LTO is first element of Sigma2 = E(YZ) Psi2
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
       TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
       if (ISSG2 == LSYM1) TG1(IY,IZ) = DDOT_(NCI1,CI1,1,TG3WRK(LTO),1)
       LTO = LTO+MXCI
@@ -190,7 +190,7 @@ if (ISCF == 0) then
         IUS = IASYM(IU)
         ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
         TG3WRK(LTO:LTO+MXCI-1) = Zero
-        call CI_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
+        call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
         LTO = LTO+MXCI
       end do
       ! Now compute as many elements as possible:
@@ -219,7 +219,7 @@ if (ISCF == 0) then
           L = LTAU+NVX*MXCI
           TG3WRK(L:L+MXCI-1) = Zero
           ! L will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
-          call CI_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
+          call CI_Lib_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
           if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(L),1,CI1,1)
           NVX = NVX+1
           ! Collect tau vectors of the same symmetry and contract them at once with DGEMM

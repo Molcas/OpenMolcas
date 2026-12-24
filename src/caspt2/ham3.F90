@@ -25,8 +25,8 @@ subroutine HAM3(OP0,OP1,NOP2,OP2,NOP3,OP3,ISYCI,CI,SGM,NCI)
 
 use Index_Functions, only: iTri, nTri3_Elem
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use Molcas, only: MxLev
 use caspt2_module, only: IASYM, ISCF, MxCI, NASHT, NCONF, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -70,7 +70,7 @@ do ISYM=1,NSYM
   end do
 end do
 
-! tags of the CI vectors for CI_Epq_Psi (CI fixed, SGM1 and SGM2 new per pair)
+! tags of the CI vectors for CI_Lib_Epq_Psi (CI fixed, SGM1 and SGM2 new per pair)
 TAG_CI = CI_New_Tag()
 do IZ=1,NASHT
   do IY=1,NASHT
@@ -85,7 +85,7 @@ do IZ=1,NASHT
       SGM1(1:nSGM1) = Zero
       LEVY = IATOG(IY)
       LEVZ = IATOG(IZ)
-      call CI_Epq_Psi(istate,LEVY,LEVZ,One,ISYCI,CI,SGM1,TAG_CI)
+      call CI_Lib_Epq_Psi(istate,LEVY,LEVZ,One,ISYCI,CI,SGM1,TAG_CI)
       TAG_S1 = CI_New_Tag()
       ! Add non-zero 1-el contribution to SGM:
       if (ISYZ == 1) then
@@ -116,7 +116,7 @@ do IZ=1,NASHT
           SGM2(1:nSGM2) = Zero
           LEVV = IATOG(IV)
           LEVX = IATOG(IX)
-          call CI_Epq_Psi(istate,LEVV,LEVX,One,ISYM1,SGM1,SGM2,TAG_S1)
+          call CI_Lib_Epq_Psi(istate,LEVV,LEVX,One,ISYM1,SGM1,SGM2,TAG_S1)
           TAG_S2 = CI_New_Tag()
           ! Add non-zero 2-el contribution to SGM:
           if (ISVXYZ == 1) then
@@ -145,7 +145,7 @@ do IZ=1,NASHT
             if (ISCF == 0) then
               LEVT = IATOG(IT)
               LEVU = IATOG(IU)
-              call CI_Epq_Psi(istate,LEVT,LEVU,X,ISYM2,SGM2,SGM,TAG_S2)
+              call CI_Lib_Epq_Psi(istate,LEVT,LEVU,X,ISYM2,SGM2,SGM,TAG_S2)
             else
               ! Closed-shell or hi-spin case:
               if (IT /= IU) cycle

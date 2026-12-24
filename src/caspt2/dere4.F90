@@ -17,8 +17,8 @@ use Index_Functions, only: nTri_Elem
 use BDerNEV, only: Gact, Gder
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX
 use caspt2_module, only: JSTATE, MXCI, NSYM
+use CI_Lib_Core, only: CI_Lib_Epq_Psi
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi
 use NEVPT2_E4, only: ixyzend, ixyzsta, NEVPT2_E4_derivative1, NEVPT2_E4_derivative2, NEVPT2_E4_derivative3, NEVPT2_E4_Xder1, &
                      NEVPT2_E4_Xder2, NEVPT2_E4_XVEC, NEVPT2_E4_ZVEC, NXVEC, NXY_work, nxyzdim, NZVEC
 use PrintLevel, only: verbose
@@ -274,7 +274,7 @@ else
     !ia = CI_Lib_Space(istate)%L2Act(ialev)
     !ib = CI_Lib_Space(istate)%L2Act(iblev)
     BUF2(1:nsgm4,4) = Zero
-    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2(:,4))
+    call CI_Lib_Epq_Psi(istate,IALEV,IBLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2(:,4))
     do ip3=ip4,nlev2
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
@@ -284,7 +284,7 @@ else
       !iy = CI_Lib_Space(istate)%L2Act(iylev)
       !iz = CI_Lib_Space(istate)%L2Act(izlev)
       BUF2(1:nsgm3,3) = Zero
-      call CI_Epq_Psi(istate,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
+      call CI_Lib_Epq_Psi(istate,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
       write(u6,'(a,2f10.3)') ' AC_E4(1): CPU/WALL TIME=',cput,wallt
     end do
     do ip2=ip3,nlev2
@@ -296,7 +296,7 @@ else
       !iv = CI_Lib_Space(istate)%L2Act(ivlev)
       !ix = CI_Lib_Space(istate)%L2Act(ixlev)
       BUF2(1:nsgm2,2) = Zero
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
       do ip1=ip2,nlev2
         itlev = idx2ij(1,ip1)
         iulev = idx2ij(2,ip1)
@@ -306,7 +306,7 @@ else
         !it = CI_Lib_Space(istate)%L2Act(itlev)
         !iu = CI_Lib_Space(istate)%L2Act(iulev)
         BUF2(1:nsgm1,1) = Zero
-        call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
+        call CI_Lib_Epq_Psi(istate,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
       end do
     end do
   end do

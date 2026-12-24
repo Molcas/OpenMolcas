@@ -133,8 +133,22 @@ integer(kind=iwp) :: nBas(8), nSym
 type(AuxOne_type) :: AuxOne
 integer(kind=iwp), allocatable :: TocOne(:)
 
-public :: AuxOne, FInfoOne, LenOp, lTocOne, MxOp, NaN, nAuxDt, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pALbl, pAtom, pBas, &
-          pChrge, pCoC, pCoM, pCoord, pEnd, pFID, pIndex, pNext, pOp, pOption, pPot, pSym, pSymOp, pTitle, pType, pVersN, rcOne, &
-          sDbg, sDmp, sNew, sNoNuc, sNoOri, sOpSiz, sRdCur, sRdFst, sRdNxt, TocOne
+public :: AuxOne, FInfoOne, LenOp, lTocOne, MxOp, NaN, nAuxDt, nBas, nSym, oAddr, oComp, oLabel, OneLab, oSymLb, pALbl, pAtom, &
+          pBas, pChrge, pCoC, pCoM, pCoord, pEnd, pFID, pIndex, pNext, pOp, pOption, pPot, pSym, pSymOp, pTitle, pType, pVersN, &
+          rcOne, sDbg, sDmp, sNew, sNoNuc, sNoOri, sOpSiz, sRdCur, sRdFst, sRdNxt, TocOne
+
+contains
+
+! Integer form of an operator label, as stored at oLabel in the TOC
+! (one integer with 8-byte integers, two with 4-byte integers)
+function OneLab(Label) result(LabInt)
+
+  character(len=8), intent(in) :: Label
+  integer(kind=iwp) :: LabInt(2)
+
+  LabInt(:) = 0
+  LabInt(:8/ItoB) = transfer(Label,LabInt,8/ItoB)
+
+end function OneLab
 
 end module OneDat

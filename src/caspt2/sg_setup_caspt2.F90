@@ -16,6 +16,7 @@ subroutine SG_SETUP_CASPT2()
 use Molcas, only: MxLev
 use caspt2_qmc_interface, only: DoFCIQMC
 use RefWfn, only: L2Act, Level
+use CI_Lib_Defs, only: CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Setup_RAS
 use Orbital_Spaces, only: nAsh
@@ -34,6 +35,9 @@ do ISYM=1,NSYM
     ISM(LEVEL(nLEV)) = ISYM
   end do
 end do
+
+! the CI library of CASPT2 (CI_Lib_Epq_Psi): the split-graph UGA
+call CI_Lib_Select(CI_Lib_SGUGA)
 
 ! NEVPT2 applies E_pq to the reference also for a single determinant (MKNEVE4).
 if ((.not. DoCumulant) .and. (nactel > 0) .and. ((iscf == 0) .or. (HZERO == 'DYALL')) .and. (.not. DoFCIQMC) .and. (.not. DMRG)) &
