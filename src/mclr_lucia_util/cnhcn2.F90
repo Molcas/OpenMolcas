@@ -36,9 +36,7 @@ integer(kind=iwp) :: IAGRP, IBGRP, ICLL, ICLR, IOPL, IOPR, IPL, IPR, ISYM, KLCHD
 real(kind=wp) :: ECOREP
 integer(kind=iwp), allocatable :: iSCR(:), iSCRl(:,:), iSCRn(:,:), iSCRr(:,:), jWork(:,:)
 
-! Length of SCR : 2 * NDET + NDET**2 + NDET*NCSF +
-!                 (NDET*NEL) + 2*NEL
-! where the last line arises from the local memory in CNFSTR respectively
+! Length of SCR : 2 * NDET + NDET**2 + NDET*NCSF
 
 IAGRP = IASTFI(INTSPC)
 IBGRP = IBSTFI(INTSPC)
@@ -58,7 +56,7 @@ NCSFL = NCSFTP(ITPL)
 NCSFR = NCSFTP(ITPR)
 
 KLFREE = 1
-! 2* Ndet for holding string numbers and signs
+! 2* Ndet for holding signs
 KLISL = KLFREE
 KLFREE = KLFREE+NDETL
 

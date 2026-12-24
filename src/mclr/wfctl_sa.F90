@@ -482,7 +482,7 @@ else
           call ipOut(ipCID)
           if (.not. InvSCF) ISR%p(:,:) = ISR%prec(:,:)+rbeta*ISR%p(:,:)
         end if
-      end if ! CGS vs PCG
+      end if ! CGS/GCR vs PCG
 
       !  ######  #    #  #####        #####    ####    ####
       !  #       ##   #  #    #       #    #  #    #  #    #

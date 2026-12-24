@@ -419,7 +419,7 @@ A list of these keywords is given below:
   Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
   This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
   CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
-  where the conventional PCG cannot be used.
+  where the conventional PCG cannot be used, unless :kword:`GCR` is specified.
   Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CGS" APPEAR="Conjugate gradient squared method" KIND="SINGLE" LEVEL="ADVANCED">
@@ -456,8 +456,8 @@ A list of these keywords is given below:
 
 :kword:`NGCR`
   Number of previous iterations stored in the GCR method (:kword:`GCR`). Default
-  is 5 (10 vectors). A larger number can reduce the number of iterations, but
-  increases the memory requirement.
+  is 5 (10 vectors). A larger :kword:`NGCR`, such as 10, usually improves the
+  convergence, but increases the memory requirement.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NGCR" APPEAR="Stored GCR iterations" KIND="INT" DEFAULT_VALUE="5" LEVEL="ADVANCED" MIN_VALUE="1">
               <HELP>

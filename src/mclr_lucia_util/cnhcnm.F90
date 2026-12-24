@@ -38,9 +38,8 @@ integer(kind=iwp) :: ICNL, ICNR, IIL, IILACT, IILB, IIR, IIRACT, IIRB, IIRMAX, I
                      MDIF1, MDIF2, MXCSFC, MXR, NCSFL, NCSFR, NDIF0, NDIF1, NDIF2
 integer(kind=iwp), allocatable :: iSCR(:,:)
 
-! Length of scratch: MXCSFC                             (used in CNHCNM)
-!                  + 2*MXDTFC+MXDTFC**2+MXDTFC+MXCSFC   (used in CNHCN2)
-!                  + MAX(MXDTFC*NEL+2*NEL,4*NORB+2*NEL) (used in DIHDJ,CNFSTR)
+! Length of scratch: MXCSFC**2                          (used in CNHCNM)
+!                  + 2*MXDTFC+MXDTFC**2+MXDTFC*MXCSFC   (used in CNHCN2)
 
 NDIF0 = 0
 NDIF1 = 0
