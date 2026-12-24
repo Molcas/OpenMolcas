@@ -106,14 +106,14 @@ Estimate = .false.
 TwoStep = .false.
 StepType = 'xxxx'
 ColdStart = .false.
-! the CI library: LUCIA unless the keyword CILIbrary is given (for
-! comparisons the default can be set with the environment variable
-! MCLR_CILIB)
+! the CI library: SGUGA unless the keyword CILIbrary is given (since MCLR
+! is usually called implicitly, the default can also be set with the
+! environment variable MCLR_CILIB)
 EnvLib = ''
 call get_environment_variable('MCLR_CILIB',EnvLib)
 call UpCase(EnvLib)
-CILib = 'LUCIA'
-if (EnvLib == 'SGUGA') CILib = 'SGUGA'
+CILib = 'SGUGA'
+if (EnvLib == 'LUCIA') CILib = 'LUCIA'
 if (EnvLib == 'FAROALD') CILib = 'FAROALD'
 CGS = .false.
 GCR = .false.
