@@ -122,6 +122,15 @@ integer(kind=iwp) :: myRank, NPROCS
 integer(kind=iwp), allocatable :: NVRank(:,:)
 ! MAXRECV: largest element count passing the 2 GB byte check in ALLGATHER_R
 integer(kind=iwp), parameter :: MAXRECV = (huge(1_c_int)-mod(int(huge(1_c_int),kind=iwp),RtoB))/RtoB
+interface
+  subroutine RHS_Slot_IO( &
+#                        define _CALLING_
+#                        include "rhs_slot_io_interface.fh"
+                        )
+    import :: wp, iwp
+#   include "rhs_slot_io_interface.fh"
+  end subroutine RHS_Slot_IO
+end interface
 #endif
 
 nSh(1:nSym,Inactive) = NISH(1:nSym)
@@ -1856,15 +1865,13 @@ end subroutine Cnst_A_PT2
 subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 
 # ifdef _MOLCAS_MPP_
-  use caspt2_global, only: LURHS
-  use caspt2_module, only: IOFFRHS
   use EQSOLV, only: HOnDisk, iCaseH1
 # endif
 
   integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
   integer(kind=iwp), intent(out) :: ipT
 # ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: IDISK, IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, lg_H, NCOLMX, NLOC, NSEND
+  integer(kind=iwp) :: IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, lg_H, NCOLMX, NLOC, NSEND
   real(kind=wp), allocatable :: TLOC(:)
 # endif
 
@@ -1884,8 +1891,7 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
     call RHS_DISTRIBUTION(NAS,NIS,ILO,IHI,JLO,JHI)
     NLOC = NAS*(JHI-JLO+1)
     call mma_allocate(TLOC,max(NLOC,1),Label='TLOC')
-    IDISK = IOFFRHS(iSYM,iCASE)
-    if (NLOC > 0) call DDAFILE(LURHS(iVEC),2,TLOC,NLOC,IDISK)
+    if (NLOC > 0) call RHS_Slot_IO(iVEC,2,TLOC,NLOC,iSYM,iCASE)
 
     !! gather in chunks of columns to stay under 2 GB
     NCOLMX = max(MAXRECV/NAS,1)
