@@ -56,11 +56,14 @@
 !>
 !> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
 !> and the label SXSGEK_PASS in the verification data): what the second-order
-!> energy model does not cover (SO_Model_Reason: reaction field, ESPF,
-!> CAS-DFT, orbital-free embedding, CASVB), a CI solver without deterministic
-!> RDMs (Solver_Deterministic_RDMs: NECI, CC-CI), too little memory, no
-!> active orbitals, ATOM/LINEar. A potential embedding (EMBEdding of SEWARD)
-!> is covered: it is part of the one-electron Hamiltonian. The step works at
+!> energy model does not cover (SO_Model_Reason: a self-consistent reaction
+!> field, ESPF with Tinker, CAS-DFT, orbital-free embedding, CASVB), a CI
+!> solver without deterministic RDMs (Solver_Deterministic_RDMs: NECI,
+!> CC-CI), too little memory, no active orbitals, ATOM/LINEar. Fixed
+!> one-electron terms are covered: a potential embedding (EMBEdding of
+!> SEWARD) and a static ESPF potential (both part of the one-electron
+!> Hamiltonian on file), a reaction field of a previous run (RFPErt; the
+!> one-electron Hamiltonian of SGFCIN, SO_Keep_Fixed). The step works at
 !> fixed CI and uses only the orbitals and the state-averaged D and P that
 !> SXCTL receives, as the solver returned them; it needs no CI vectors, so
 !> the external solvers (QCMaquis, Block, CheMPS2, Dice) are covered.

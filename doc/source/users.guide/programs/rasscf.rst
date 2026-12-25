@@ -2860,13 +2860,14 @@ orbital optimization.
   spaces are optimized as well. With :kword:`SUPSym` the rotations between
   orbitals of different supersymmetry classes are not optimized, as in the
   super-CI step. The external CI solvers (QCMaquis, Block, CheMPS2, Dice) are
-  covered: the step needs only the density matrices. A potential embedding
-  (:kword:`EMBEdding` of :program:`SEWARD`) is covered: it is part of the
-  one-electron Hamiltonian.
+  covered: the step needs only the density matrices. Fixed one-electron terms
+  are covered: a potential embedding (:kword:`EMBEdding` of :program:`SEWARD`),
+  a reaction field of a previous calculation (:kword:`RFPErt`) and an ESPF
+  potential of fixed external charges.
 
   The super-CI step is kept, with a line in the output, where ``SGEK`` is not
-  available: with a reaction field, ESPF, CAS-DFT, orbital-free embedding or
-  CASVB, with CI solvers whose density matrices are not deterministic (NECI,
+  available: with a self-consistent reaction field, ESPF with Tinker, CAS-DFT,
+  orbital-free embedding or CASVB, with CI solvers whose density matrices are not deterministic (NECI,
   the CC-CI solver), without active orbitals, with :kword:`ATOM` or
   :kword:`LINEar`, and when its arrays do not fit into the available memory.
   Ignored, with a warning, with a second-order optimizer.

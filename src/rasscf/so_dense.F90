@@ -92,13 +92,21 @@ real(kind=wp), allocatable :: GOp(:,:,:,:)
 !> operators are 2 F (inactive q = l), F D_tu (active t, u) and zero otherwise,
 !> so only F_E = F and the A matrix AM_E are stored (GContract_Eff)
 real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
+!> The fixed reaction field of a previous run (RFpert) as SGFCIN used it in the current macro
+!> iteration (SO_Keep_Fixed): H_Fixed = SGFCIN's one-electron Hamiltonian (OneHam plus the field;
+!> AO, lower triangle per irrep, nTot1) and E_Fixed its shift of the constant energy (RF self
+!> energy). Both are independent of the densities, so they hold at every orbital point of the
+!> step. Get_OneHam and Set_Energies use them when allocated; freed by SO_Free_Fixed at the end
+!> of RASSCF
+real(kind=wp), allocatable :: H_Fixed(:)
+real(kind=wp) :: E_Fixed = Zero
 
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
-          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
-          SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_HessVec_T, &
-          SO_Is_Rotation, SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Pack_H2, SO_Point_Avail, &
-          SO_Point_Ints, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, SO_Supported, SO_SymGemm, &
-          SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
+          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_Free_Fixed, SO_GContract, SO_Gradient, &
+          SO_Gradient_Dens, SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, &
+          SO_HessVec_T, SO_Is_Rotation, SO_Keep_Fixed, SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, &
+          SO_Pack_H2, SO_Point_Avail, SO_Point_Ints, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, &
+          SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
 
@@ -607,6 +615,12 @@ subroutine Get_OneHam(HAO)
   real(kind=wp), intent(out) :: HAO(nTot1+4)
   integer(kind=iwp) :: iComp, iOpt, iRc, iSyLbl
   character(len=8) :: Label
+  ! the one-electron Hamiltonian of SGFCIN with its fixed terms (SO_Keep_Fixed)
+  if (allocated(H_Fixed)) then
+    HAO(1:nTot1) = H_Fixed(:)
+    HAO(nTot1+1:) = Zero
+    return
+  end if
   iRc = -1
   Label = 'OneHam'
   ! RdOne may write to its option, component and symmetry arguments: variables
@@ -616,6 +630,22 @@ subroutine Get_OneHam(HAO)
   call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
   if (iRc /= 0) call SysAbendMsg('SO_Dense','Error reading OneHam','')
 end subroutine Get_OneHam
+
+!> Keep the one-electron Hamiltonian H1 (AO, lower triangle per irrep) and the constant-energy shift
+!> Shift that SGFCIN used in this iteration with a fixed reaction field (RFpert): the model of the
+!> S-GEK step then uses them instead of OneHam and PotNuc (module variables H_Fixed, E_Fixed)
+subroutine SO_Keep_Fixed(H1,Shift)
+  real(kind=wp), intent(in) :: H1(nTot1), Shift
+  if (.not. allocated(H_Fixed)) call mma_allocate(H_Fixed,nTot1,Label='SO_HFixed')
+  H_Fixed(:) = H1(:)
+  E_Fixed = Shift
+end subroutine SO_Keep_Fixed
+
+!> Free the fixed terms of SO_Keep_Fixed (end of RASSCF)
+subroutine SO_Free_Fixed()
+  call mma_deallocate(H_Fixed,safe='*')
+  E_Fixed = Zero
+end subroutine SO_Free_Fixed
 
 !> Whether SO_Point_Ints can be used: the run has Cholesky/RI vectors (the LK backend)
 function SO_Point_Avail() result(Avail)
@@ -1027,7 +1057,7 @@ subroutine Set_Energies()
   real(kind=wp) :: PotNuc
 
   call Get_dScalar('PotNuc',PotNuc)
-  E_Cur = PotNuc
+  E_Cur = PotNuc+E_Fixed
   do kg=1,nOcc
     i = Occ(kg)
     if (Typ(i) <= Typ_Inact) E_Cur = E_Cur+H(i,i)+FI(i,i)
@@ -2002,7 +2032,7 @@ function SO_Supported(Why) result(Res)
   character(len=40) :: Model, Reason
   ! RAS/GAS spaces first; a reason of the energy model takes precedence
   Reason = SO_Space_Reason()
-  Model = SO_Model_Reason(Embpot=.true.)
+  Model = SO_Model_Reason(Strict=.true.)
   if (Model /= '') Reason = Model
   if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
   Res = (Reason == '')
@@ -2012,34 +2042,48 @@ end function SO_Supported
 !> Why the second-order energy model E(h, (pq|rs), D, P) does not describe
 !> this calculation (blank if it does), for SO_Supported and the S-GEK step:
 !> anything that adds orbital-dependent terms to the Hamiltonian of SGFCIN
-!> (reaction field, ESPF, CAS-DFT, orbital-free embedding) or a CASVB wave
-!> function. RAS/GAS spaces are not a limit of the model (the S-GEK step
-!> covers them); SO_Space_Reason reports them for SO_Supported. A potential
-!> embedding (EMBEdding of SEWARD, FDE builds) is a fixed one-electron
-!> operator that SEWARD adds to the one-electron Hamiltonian, so h contains
-!> it and the model covers it; with Embpot = .true. (SO_Supported: the
-!> second-order optimizers are not tested with it) it is reported as
-!> 'embedding' too, in the same order as before
-function SO_Model_Reason(Embpot) result(Reason)
+!> (a self-consistent reaction field, ESPF with Tinker, CAS-DFT, orbital-free
+!> embedding) or a CASVB wave function. RAS/GAS spaces are not a limit of the
+!> model (the S-GEK step covers them); SO_Space_Reason reports them for
+!> SO_Supported. Fixed one-electron terms are covered: a potential embedding
+!> (EMBEdding of SEWARD, FDE builds) and a static ESPF potential are part of
+!> OneHam and PotNuc (written by SEWARD and the ESPF module); a reaction
+!> field of a previous run (RFpert) is taken from SGFCIN (SO_Keep_Fixed,
+!> before the orbital step; without it the reason stays). ESPF with Tinker
+!> is not covered: with QM/MM coupling (DynExtPot) the MM potential follows
+!> the QM multipoles and SGFCIN adds it in every iteration; static Tinker
+!> runs are refused too (not tested). With Strict = .true.
+!> (SO_Supported: the second-order optimizers are not tested with fixed terms)
+!> these are reported too ('reaction field', 'ESPF', 'embedding'), as before
+function SO_Model_Reason(Strict) result(Reason)
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
-  logical(kind=iwp), intent(in), optional :: Embpot
+  use espf_global, only: DoTinker, lESPFDataRead
+  logical(kind=iwp), intent(in), optional :: Strict
   character(len=40) :: Reason
   integer(kind=iwp) :: iEmb
-  logical(kind=iwp) :: Do_ESPF, Found
+  logical(kind=iwp) :: All_Terms, Do_ESPF, Found
   call DecideOnESPF(Do_ESPF)
+  All_Terms = .false.
+  if (present(Strict)) All_Terms = Strict
   ! embedding potential (FDE builds): the runfile flag read by RASSCF
   iEmb = 0
-  if (present(Embpot)) then
-    if (Embpot) then
-      call Qpg_iScalar('embpot',Found)
-      if (Found) call Get_iScalar('embpot',iEmb)
-    end if
+  if (All_Terms) then
+    call Qpg_iScalar('embpot',Found)
+    if (Found) call Get_iScalar('embpot',iEmb)
   end if
   Reason = ''
-  if (lRF .or. RFpert) Reason = 'reaction field'
-  if (Do_ESPF) Reason = 'ESPF'
+  if (lRF .or. RFpert) then
+    if (All_Terms .or. (.not. RFpert) .or. (.not. allocated(H_Fixed))) Reason = 'reaction field'
+  end if
+  if (Do_ESPF) then
+    if (All_Terms .or. (.not. lESPFDataRead)) then
+      Reason = 'ESPF'
+    else if (DoTinker) then
+      Reason = 'ESPF with Tinker'
+    end if
+  end if
   if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
   if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
   if (ifvb /= 0) Reason = 'CASVB'
