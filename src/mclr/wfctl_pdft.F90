@@ -37,8 +37,8 @@ implicit none
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: i, iDis, iDisp, ij, iLen, iOff, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iS, iSym, Iter, j, ji, jS, jSpin, &
-                     kSym, Left, lLine, lPaper, Lu_50, nConf3, nG1, nG2, nOrbAct, nPre2, nTri
+integer(kind=iwp) :: i, iDis, iDisp, ij, iLen, iOff, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iS, iSym, Iter, j, ji, jS, kSym, &
+                     Left, lLine, lPaper, Lu_50, nConf3, nG1, nG2, nOrbAct, nPre2, nTri
 real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, Diff, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), rE, ReCo, Res, rEsci, &
                  rEsk, TRoot, WScale
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Warm, WarmOK
@@ -133,7 +133,6 @@ call ipOut(ippre2)
 ! OK START WORKING
 
 !idisp = 1
-jspin = 0
 
 ! Allocate areas for scratch and state variables
 
@@ -224,7 +223,7 @@ do iDisp=1,nDisp
 
   call get_darray('F2_PDFT',FMO2t,nacpr2)
 
-  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t,kind=iwp),rdum,1,ipci,ipST, &
+  call CISigma_sa(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t,kind=iwp),rdum,1,ipci,ipST, &
                   .true.)
   call mma_deallocate(FMO2t)
 
@@ -404,7 +403,7 @@ do iDisp=1,nDisp
   call dgemv_('N',nconf1,nroots,One,W(ipCI)%A,nconf1,lmroots_new,1,Zero,W(ipcid)%A(1+(irlxroot-1)*nconf1),1)
 
   ! First iter of PCG
-  call TimesE2_(kap_new,ipCId,1,reco,jspin,ipS2,kap_new_temp,ipS1)
+  call TimesE2_(kap_new,ipCId,1,reco,ipS2,kap_new_temp,ipS1)
 
   call DgeMV_('T',nconf1,nroots,One,W(ipCI)%A,nconf1,W(ipST)%A(1+(irlxroot-1)*nconf1),1,Zero,lmroots,1)
 
@@ -447,7 +446,7 @@ do iDisp=1,nDisp
       dKappa(:) = X0k(:)
       call ipIn(ipCId)
       W(ipCId)%A(1:nConf1*nroots) = X0c(:)
-      call TimesE2_(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+      call TimesE2_(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
       ! keep the guess only if it lowers the residual (it need not after a large step)
       call ipIn(ipS1)
       call ipIn(ipST)
@@ -523,7 +522,7 @@ do iDisp=1,nDisp
   do
     if (delta == Zero) exit
 
-    call TimesE2_(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+    call TimesE2_(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
 
     !-------------------------------------------------------------------
     !
@@ -691,7 +690,7 @@ do iDisp=1,nDisp
 
   !MGD This last call seems unused, so I comment it
 
-  !call TimesE2(Kappa,ipCIT,1,reco,jspin,ipS2,Temp4,ipS2)
+  !call TimesE2(Kappa,ipCIT,1,reco,ipS2,Temp4,ipS2)
   iCISigDisp(iDisp) = iDis
   call ipin(ipST)
   call dDaFile(LuTemp,1,W(ipST)%A,iLen,iDis)

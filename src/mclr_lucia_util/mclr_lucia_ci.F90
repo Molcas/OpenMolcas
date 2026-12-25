@@ -22,9 +22,9 @@ module MCLR_Lucia_CI
 
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
-use MCLR_Lucia_Data, only: i12, ICISTR, IDC, iRefSM, iST, KAIN1, KINT2, L_iSpin, L_nActEl, L_nAsh, L_nCSF, L_nElec3, L_nHole1, &
-                           L_nIsh, L_nOrb, L_nRs1, L_nRs2, L_nRs3, L_nSym, L_STSym, LuCSF2SD, NACOB, NAELCI, NBELCI, NCNFTP, &
-                           NCSFTP, NDPCNT, NOCSF, NTYP, pInt1, PSSIGN, Square, XISPSM
+use MCLR_Lucia_Data, only: i12, ICISTR, IDC, iRefSM, KAIN1, KINT2, L_iSpin, L_nActEl, L_nAsh, L_nCSF, L_nElec3, L_nHole1, L_nIsh, &
+                           L_nOrb, L_nRs1, L_nRs2, L_nRs3, L_nSym, L_STSym, LuCSF2SD, NACOB, NAELCI, NBELCI, NCNFTP, NCSFTP, &
+                           NDPCNT, NOCSF, NTYP, pInt1, PSSIGN, Square, XISPSM
 use CandS, only: ICSM, ISSM
 use Str_Info, only: CFTP, CNSM, DFTP, DTOC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -118,8 +118,8 @@ subroutine Use_Syms(iSym1,iSym2)
 end subroutine Use_Syms
 
 !> sigma = H C (Sigma_Proc of CI_Lib_Core)
-subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Have_2_el,Square_,nC,C,nS,S)
-  integer(kind=iwp), intent(in) :: iState, iOpSpin, iCSym, iSSym, nInt1, nInt2, nC, nS
+subroutine MCLR_Lucia_Sigma(iState,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Have_2_el,Square_,nC,C,nS,S)
+  integer(kind=iwp), intent(in) :: iState, iCSym, iSSym, nInt1, nInt2, nC, nS
   real(kind=wp), target, intent(in) :: Int1(nInt1), Int2(nInt2)
   logical(kind=iwp), intent(in) :: Have_2_el, Square_
   real(kind=wp), intent(in) :: C(nC)
@@ -156,8 +156,7 @@ subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Hav
   ! symmetry of the operator: the one-body blocks
   iOp = Mul(iCSM,iSSM)
   call Int1_Offsets(iOp,pInt1)
-  ! singlet/triplet operator, symmetric/square integrals
-  ist = iOpSpin+1
+  ! symmetric/square integrals
   Square = Square_
 
   ! C and sigma are expanded in determinants in place: work space of the
@@ -230,8 +229,9 @@ subroutine MCLR_Lucia_Sigma_Act(iState,iOpSpin,iCSym,iSSym,Square_,Have_2_el,nTU
   real(kind=wp), intent(out) :: S(nS)
   integer(kind=iwp) :: nInt1
   real(kind=wp), allocatable, target :: Int1(:)
+  if (iOpSpin /= 0) call SysAbendMsg('MCLR_Lucia_Sigma_Act','the MCLR copy of Lucia has spin-free operators only','')
   call Expand_TU(Mul(iCSym,iSSym),Square_,nTU,TU,nInt1,Int1)
-  call MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nTUVX,TUVX,Have_2_el,Square_,nC,C,nS,S)
+  call MCLR_Lucia_Sigma(iState,iCSym,iSSym,nInt1,Int1,nTUVX,TUVX,Have_2_el,Square_,nC,C,nS,S)
   call mma_deallocate(Int1)
 end subroutine MCLR_Lucia_Sigma_Act
 
@@ -414,7 +414,7 @@ subroutine MCLR_Lucia_TDens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,
   ! Densi2_MCLR takes L as the sigma (ISSM) and R as the C vector (ICSM)
   iCSM = iRSym
   iSSM = iLSym
-  call Densi2_MCLR(I12,Rho1,Rho2,LDet,RDet,0,0,0,n1,n2)
+  call Densi2_MCLR(I12,Rho1,Rho2,LDet,RDet,0,0,n1,n2)
   call mma_deallocate(RDet)
   call mma_deallocate(LDet)
 

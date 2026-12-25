@@ -33,8 +33,8 @@ integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDis
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
 #include "warnings.h"
-integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iSym, Iter, JRoot, jSpin, Left, lLine, lPaper, &
-                     Lu_50, LURot, nConf3, niPre2, nPre2
+integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iSym, Iter, JRoot, Left, lLine, lPaper, Lu_50, &
+                     LURot, nConf3, niPre2, nPre2
 real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk
 logical(kind=iwp) :: CI, cnvrgd, lPrint
 character(len=16) :: VecName
@@ -143,7 +143,6 @@ else
   ! OK START WORKING
   !
   !idisp = 1
-  jspin = 0
 
   ! Allocate areas for scratch and state variables
 
@@ -257,7 +256,7 @@ else
 
     do
       if (delta == Zero) exit
-      call TimesE2MSPDFT(dKappa,ipCId,1,reco,jspin,ipS2,Temp3,ipS1)
+      call TimesE2MSPDFT(dKappa,ipCId,1,reco,ipS2,Temp3,ipS1)
 
       !-----------------------------------------------------------------
       !
@@ -390,7 +389,7 @@ else
 
     ! MGD This last call seems unused, so I comment it
 
-    !call TimesE2(Kappa,ipCIT,1,reco,jspin,ipS2,Temp3,ipS2)
+    !call TimesE2(Kappa,ipCIT,1,reco,ipS2,Temp3,ipS2)
     iCISigDisp(iDisp) = iDis
     call ipin(ipST)
     call dDaFile(LuTemp,1,W(ipST)%A,iLen,iDis)

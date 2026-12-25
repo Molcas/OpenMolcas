@@ -37,7 +37,7 @@ implicit none
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iR, iSym, Iter, jSpin, Left, lLine, lPaper, Lu_50, &
+integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iR, iSym, Iter, Left, lLine, lPaper, Lu_50, &
                      nConf3, niPre2, nPre2
 real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk, rEss
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Warm, WarmOK
@@ -145,7 +145,6 @@ else
   ! OK START WORKING
 
   !idisp = 1
-  jspin = 0
 
   ! Allocate areas for scratch and state variables
 
@@ -275,7 +274,7 @@ else
         call ipIn(ipCId)
         W(ipCId)%A(1:nConf1*nRoots) = X0c(:)
         if (.not. InvSCF) ISR%p(:,:) = reshape(X0s,[nRoots,nRoots])
-        call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+        call TimesE2(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
         ! Sigma, ipST and ISR%Rvec hold -b at this point: the residual is A*x0-b.
         ! Keep the guess only if it lowers the residual (it need not after a large step).
         call ipIn(ipS1)
@@ -371,13 +370,13 @@ else
       if (delta == Zero) exit
       if (CGS) then
         !! (Preconditioned) Conjugate Gradient Squared (CGS) method, instead of the conventional PCG
-        call cgs_x(nDensC,nConf1,nRoots,iSym,jspin,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,reco,Fancy,Kappa,dKappa, &
+        call cgs_x(nDensC,nConf1,nRoots,iSym,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,reco,Fancy,Kappa,dKappa, &
                    Sigma,Temp4,Sc1,iPre,delta,resk,resci,deltak,deltac)
         !! end of CGS
       else
         !! standard PCG starts here
 
-        call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+        call TimesE2(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
 
         !---------------------------------------------------------------
         !
@@ -539,7 +538,7 @@ else
 
     !MGD This last call seems unused, so I comment it
 
-    !call TimesE2(Kappa,ipCIT,1,reco,jspin,ipS2,Temp4,ipS2)
+    !call TimesE2(Kappa,ipCIT,1,reco,ipS2,Temp4,ipS2)
     iCISigDisp(iDisp) = iDis
     call ipin(ipST)
     call dDaFile(LuTemp,1,W(ipST)%A,iLen,iDis)

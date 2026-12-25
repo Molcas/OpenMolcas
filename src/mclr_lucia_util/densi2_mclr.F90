@@ -11,7 +11,7 @@
 ! Copyright (C) 1994-1996, Jeppe Olsen                                 *
 !***********************************************************************
 
-subroutine DENSI2_MCLR(I12,RHO1,RHO2,L,R,LUL,LUR,ieaw,n1,n2)
+subroutine DENSI2_MCLR(I12,RHO1,RHO2,L,R,LUL,LUR,n1,n2)
 ! Density matrices between L and R
 !
 ! I12 = 1 => only one-body density
@@ -40,7 +40,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: I12, LUL, LUR, ieaw, n1, n2
+integer(kind=iwp), intent(in) :: I12, LUL, LUR, n1, n2
 real(kind=wp), intent(out) :: RHO1(NACOB,NACOB), RHO2(nTri_Elem(NACOB**2))
 real(kind=wp), intent(inout) :: L(*), R(*)
 integer(kind=iwp) :: IATP, IATP2, IBTP, IBTP2, idum(1), IDUMMY(1), IMNMX, INTSCR, IOCTPA, IOCTPB, JATP, JBTP, LSCR1, LSCR12, &
@@ -182,13 +182,13 @@ if (ICISTR == 1) then
                    NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,L_nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
                    C2(1:LSCR2),NGAS,Str(IATP)%EL123,Str(IBTP)%EL123,IDC,OOS(:,1),OOS(:,2),OOS(:,3),OOS(:,4),OOS(:,5),OOS(:,6), &
                    OOS(:,7),OOS(:,8),OOS(:,9),OOS(:,10),IX(:,1),XIXS(:,1),IX(:,2),XIXS(:,2),IX(:,3),XIXS(:,3),IX(:,4),XIXS(:,4), &
-                   INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,ieaw,n1,n2)
+                   INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,n1,n2)
 else if (ICISTR >= 2) then
   call GASDN2_MCLR(I12,RHO1,RHO2,R,L,R,L,C2,CIOIO,SIOIO,ICSM,ISSM,CBLTP,SBLTP,NACOB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,NAEL,IATP, &
                    NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,L_nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
                    C2(1:LSCR2),NGAS,Str(IATP)%EL123,Str(IBTP)%EL123,IDC,OOS(:,1),OOS(:,2),OOS(:,3),OOS(:,4),OOS(:,5),OOS(:,6), &
                    OOS(:,7),OOS(:,8),OOS(:,9),OOS(:,10),IX(:,1),XIXS(:,1),IX(:,2),XIXS(:,2),IX(:,3),XIXS(:,3),IX(:,4),XIXS(:,4), &
-                   INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,ieaw,n1,n2)
+                   INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,n1,n2)
 end if
 
 if ((IDC /= 1) .and. (ICISTR == 1)) then
@@ -201,9 +201,8 @@ end if
 ! The densities have been accumulated with the type ordered active
 ! orbitals of the CI code (RAS1, RAS2, RAS3, symmetries within each),
 ! while the rest of MCLR uses symmetry ordered active indices. Reorder
-! (a no-op without RAS1/RAS3 orbitals or without symmetry). The ieaw=1
-! densities (no current caller) mix two storage layouts and are left as they are.
-if (ieaw == 0) call Reorder_TS_Densities()
+! (a no-op without RAS1/RAS3 orbitals or without symmetry).
+call Reorder_TS_Densities()
 
 ! Free memory
 

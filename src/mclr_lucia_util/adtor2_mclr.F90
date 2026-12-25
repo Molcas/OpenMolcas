@@ -242,22 +242,6 @@ else if (ITYPE == 2) then
     end do
   end do
 
-else if (itype == 3) then
-  do I=1,NI
-    do J=1,NJ
-      do K=1,NK
-        do L=1,NL
-          IJ = (J+JOFF-2)*NORB+I+IOFF-1
-          KL = (L+LOFF-2)*NORB+K+KOFF-1
-          !IJKL = iTri(IJ,KL)
-          IJKL = (IJ-1)*NORB**2+KL
-          IJKLT = (L-1)*NJ*NK*NI+(K-1)*NJ*NI+(J-1)*NI+I
-          RHO2(IJKL) = RHO2(IJKL)+RHO2T(IJKLT)
-        end do
-      end do
-    end do
-  end do
-
 end if
 
 !i = 1

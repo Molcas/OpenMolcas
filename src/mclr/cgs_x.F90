@@ -13,7 +13,7 @@
 !
 ! See cgs_mod.F90 for details
 
-subroutine CGS_x(nDensC,nConf1,nRoots,iSym,jspin,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,reco,Fancy,Kappa,dKappa,Sigma, &
+subroutine CGS_x(nDensC,nConf1,nRoots,iSym,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,reco,Fancy,Kappa,dKappa,Sigma, &
                  Temp4,Sc1,iPre,delta,resk,resci,deltak,deltac)
 
 use ipPage, only: ipIn, opOut, W
@@ -23,7 +23,7 @@ use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, jspin, ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2, iPre(*)
+integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2, iPre(*)
 integer(kind=iwp), intent(inout) :: iSym, iter
 real(kind=wp), intent(inout) :: reco, Fancy(*), Kappa(*), dKappa(*), Sigma(*), Temp4(*), Sc1(*), delta, resk, resci, deltak, deltac
 real(kind=wp) :: ralpha, rAlphaC, rAlphaK, rbeta
@@ -43,11 +43,11 @@ select case (PCGS)
     if (.not. InvSCF) call DMInvISR(ISR%Pvec,ISR%p)
 
     !! A*K-1*p
-    call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+    call TimesE2(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
   case (5)
     if (.not. InvSCF) ISR%p(:,:) = ISR%Pvec(:,:)
     !! A*p
-    call TimesE2(CGSvec%Pvec,CGSvec%ipPvec,1,reco,jspin,ipS2,dKappa,ipCId)
+    call TimesE2(CGSvec%Pvec,CGSvec%ipPvec,1,reco,ipS2,dKappa,ipCId)
 
     !! precondition A*p (K-1*A*p)
     call ipIn(ipS2)
@@ -102,7 +102,7 @@ select case (PCGS)
     if (.not. InvSCF) ISR%Xvec(:,:) = ISR%Xvec(:,:)+ralpha*ISR%p(:,:)
 
     !! A*K-1*(u+q)
-    call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+    call TimesE2(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
   case (5)
     !! x_k+1 = x_k + alpha*(u+q)
     Kappa(1:nDensC) = Kappa(1:nDensC)+ralpha*CGSvec%Uvec(1:nDensC)
@@ -111,7 +111,7 @@ select case (PCGS)
 
     !! A*(u+q)
     if (.not. InvSCF) ISR%p(:,:) = ISR%Uvec(:,:)
-    call TimesE2(CGSvec%Uvec,CGSvec%ipUvec,1,reco,jspin,ipS2,dKappa,ipCId)
+    call TimesE2(CGSvec%Uvec,CGSvec%ipUvec,1,reco,ipS2,dKappa,ipCId)
 
     !! precondition A*(u+q)
     !! rather than computing K-1*r_k+1, accumulate -K^1*A*(u+q)

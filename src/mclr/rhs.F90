@@ -140,7 +140,7 @@ if (btest(ntpert(idisp),3)) then
 
   ! kappa rmo Fi Fa
 
-  call r2ElInt(Temp1,MOT,MOT2,Temp3,Temp4,iDSym,One,-Half,0)
+  call r2ElInt(Temp1,MOT,MOT2,Temp3,Temp4,iDSym,One,-Half)
 
   if (imethod == 2) MOT(:) = MOT(:)+MOT2(:)
   call mma_deallocate(MOT2)
@@ -197,7 +197,7 @@ if ((iMethod == 2) .and. btest(ntpert(idisp),2)) call ABXpY(MOT,MOX,idsym)
 
 if (CI) then
 
-  call CiSigma(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),FIX,nDens,MOX,size(MOX,kind=iwp),rdum,1,ipCI, &
+  call CiSigma(CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),FIX,nDens,MOX,size(MOX,kind=iwp),rdum,1,ipCI, &
                ipst,.true.)
 
   call ipin(ipst)

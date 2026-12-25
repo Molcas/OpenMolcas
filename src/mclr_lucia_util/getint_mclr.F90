@@ -10,10 +10,10 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine GETINT_MCLR(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,ICOUL,ieaw)
+subroutine GETINT_MCLR(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,ICOUL)
 ! Outer routine for accessing integral block
 
-use MCLR_Lucia_Data, only: KINT2, KINT2A, Square
+use MCLR_Lucia_Data, only: KINT2, Square
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Index_Functions, only: nTri_Elem
@@ -25,17 +25,13 @@ use Definitions, only: u6
 
 implicit none
 real(kind=wp), intent(_OUT_) :: XINT(*)
-integer(kind=iwp), intent(in) :: ITP, ISM, JTP, JSM, KTP, KSM, LTP, LSM, IXCHNG, IKSM, JLSM, ICOUL, ieaw
+integer(kind=iwp), intent(in) :: ITP, ISM, JTP, JSM, KTP, KSM, LTP, LSM, IXCHNG, IKSM, JLSM, ICOUL
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: nI, nIJ, nIK, nJ, nJL, nK, nKL, nL
 #endif
 
 if (.not. square) then
-  if (ieaw /= 0) then
-    call GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,KINT2a,ICOUL,ieaw)
-  else
-    call GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,KINT2,ICOUL,ieaw)
-  end if
+  call GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,KINT2,ICOUL)
 else
   call GETINC_ABS(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,KINT2,ICOUL)
 end if
