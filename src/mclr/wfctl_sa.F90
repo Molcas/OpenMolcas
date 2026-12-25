@@ -25,8 +25,9 @@ use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat,
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, NROOTS, PT2, STEPTYPE, &
                       TWOSTEP
 use PCM_grad, only: def_solv, do_RF, iStpPCM, PCM_grad_CLag, PCM_grad_PT2
-use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_init, ISR_projection, ISR_RHS
+use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_final2, ISR_init, ISR_projection, ISR_RHS
 use cgs_mod, only: CGS, CGS_final, CGS_init
+use gcr_mod, only: GCR, GCR_final, GCR_init
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -140,6 +141,7 @@ if (TwoStep .and. (StepType == 'RUN1')) then
   call ipIn(ipPre2)
   call ddafile(LuQDAT,1,W(ipPre2)%A,npre2,iaddressQDAT)
   call idafile(LuQDAT,1,iPre,nipre2,iaddressQDAT)
+  call ISR_final2() ! Deallocate ISR%p for RUN1
 else
 
   ! OK START WORKING
@@ -156,6 +158,7 @@ else
   call mma_allocate(Sc1,nDens,Label='Sc1')
   call mma_allocate(Sc2,nDensC,Label='Sc2')
   if (CGS) call CGS_init(nconf1,nRoots,nDens)
+  if (GCR) call GCR_init(nDensC+nConf1*nRoots+merge(0,nRoots**2,InvSCF))
 
   do iDisp=1,nDisp
     Kappa(:) = Zero
@@ -256,6 +259,8 @@ else
     call Compress(Temp3,Sigma,iSym)
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
 
+    iStpPCM = 2
+
     ! Warm start from the solution of the previous call (previous geometry, same target)
     WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
     Warm = .false.
@@ -347,7 +352,8 @@ else
       call cgs_pre(nDensC,nConf1,nRoots,Kappa,dKappa,Sigma,Fancy,Sc1,ipCI,ipCId,ipDia,ipPre2,iPre,ipST,ipS1,delta,iSym,iter)
     else
       deltaC = Zero
-      if (PT2 .or. Warm) deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
+      if (PT2 .or. do_RF .or. Warm) deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
+      if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%Rvec,1,ISR%prec,1)
       call ipOut(ipcid)
       deltaK = ddot_(nDensC,Kappa,1,Sigma,1)
       Kappa(:) = Zero
@@ -362,7 +368,6 @@ else
     end if
     delta0 = delta
     iter = 1
-    iStpPCM = 2
     !-------------------------------------------------------------------
 
     cnvrgd = .true.
@@ -373,6 +378,10 @@ else
         call cgs_x(nDensC,nConf1,nRoots,iSym,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,reco,Fancy,Kappa,dKappa, &
                    Sigma,Temp4,Sc1,iPre,delta,resk,resci,deltak,deltac)
         !! end of CGS
+      else if (GCR) then
+        !! Generalized Conjugate Residual (GCR) method, instead of the conventional PCG
+        call gcr_x(nDensC,nConf1,nRoots,nipre2,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,iPre,iSym,reco,Fancy,Kappa, &
+                   dKappa,Sigma,Temp4,Sc1,delta,resk,resci,deltak,deltac)
       else
         !! standard PCG starts here
 
@@ -472,7 +481,7 @@ else
           call ipOut(ipCID)
           if (.not. InvSCF) ISR%p(:,:) = ISR%prec(:,:)+rbeta*ISR%p(:,:)
         end if
-      end if ! CGS vs PCG
+      end if ! CGS/GCR vs PCG
 
       !  ######  #    #  #####        #####    ####    ####
       !  #       ##   #  #    #       #    #  #    #  #    #
@@ -555,9 +564,10 @@ else
   call mma_deallocate(Kappa)
   call mma_deallocate(Sc2)
   call mma_deallocate(Sc1)
+  if (CGS) call CGS_final()
+  if (GCR) call GCR_final()
 end if
 
-if (CGS) call CGS_final()
 call ISR_final()
 
 ! Free all memory and remove from disk all data

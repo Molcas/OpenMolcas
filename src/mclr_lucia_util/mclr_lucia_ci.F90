@@ -377,7 +377,7 @@ subroutine MCLR_Lucia_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP
     MxCSFC = max(0,maxval(NCSFTP(1:NTYP)))
     MxDTFC = max(0,maxval(NDPCNT(1:NTYP)))
     nActEl = NAELCI(1)+NBELCI(1)
-    lScr = MxCSFC**2+2*MxDTFC+MxDTFC**2+MxDTFC+MxCSFC+max(MxDTFC*nActEl+2*nActEl,4*NACOB+2*nActEl)
+    lScr = MxCSFC**2+2*MxDTFC+MxDTFC**2+MxDTFC*MxCSFC
     call mma_allocate(Scr,lScr,Label='Scr')
     call CNHCNM(HP,1,IPC,nPC,IPC,nPC,nP,Scr,CNSM(iEaw)%ICONF,nActEl,iSym,NAELCI(1),NBELCI(1),NACOB,DFTP,DTOC,1,iComb,PSign)
     call mma_deallocate(Scr)

@@ -45,7 +45,7 @@ use ISRotation, only: InvEne, InvSCF, InvSol, ISR
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Half
+use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -210,7 +210,7 @@ subroutine PCM_grad_init()
     end do
   end if
 
-  if (DWSolv%DWZeta /= One) InvSCF = .false.
+  if (DWSolv%DWZeta /= Zero) InvSCF = .false.
 
 end subroutine PCM_grad_init
 

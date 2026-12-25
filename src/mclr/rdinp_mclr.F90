@@ -30,6 +30,7 @@ use input_mclr, only: CasInt, ChoNoCache, CILib, ColdStart, Debug, double, Eps, 
                       TwoStep, UserP, UserT
 use PCM_grad, only: RFPERT
 use cgs_mod, only: CGS
+use gcr_mod, only: GCR, nGCR
 use Molcas, only: MxAtom
 use RASDim, only: MxTit
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -46,12 +47,12 @@ character(len=4) :: Command
 character(len=2) :: Element(MxAtom)
 real(kind=wp), allocatable :: umass(:)
 character(len=3), allocatable :: cmass(:)
-integer(kind=iwp), parameter :: nCom = 41
+integer(kind=iwp), parameter :: nCom = 43
 character(len=*), parameter :: ComTab(nCom) = ['TITL','DEBU','ROOT','    ','CGS ','RFPE','ITER','THRE','END ','TIME', &
                                                '    ','NOFI','SEWA','NOCO','NOTW','SPIN','PRIN','PCGD','RESI','NOTO', &
                                                'EXPD','NEGP','LOWM','    ','SAVE','RASS','DISO','CASI','SALA','NODE', &
                                                'ESTE','    ','MASS','NAC ','    ','THER','CHOF','TWOS','COLD','CILI', &
-                                               'NOCA']
+                                               'NOCA','GCR ','NGCR']
 
 !----------------------------------------------------------------------*
 !     Locate "start of input"                                          *
@@ -115,6 +116,8 @@ CILib = 'SGUGA'
 if (EnvLib == 'LUCIA') CILib = 'LUCIA'
 if (EnvLib == 'FAROALD') CILib = 'FAROALD'
 CGS = .false.
+GCR = .false.
+nGCR = 5
 RFPERT = .false.
 !----------------------------------------------------------------------*
 !     Read the input stream line by line and identify key command      *
@@ -490,6 +493,14 @@ outer: do
         call WarningMessage(2,'CILIbrary: unknown CI library '//trim(CILib)//' (LUCIA, SGUGA or FAROALD)')
         call Quit_OnUserError()
       end if
+
+    case (42)
+      !---- GCR  ------------------------------------------------------*
+      GCR = .true.
+
+    case (43)
+      !---- NGCR ------------------------------------------------------*
+      read(u5,*) nGCR
 
     case default
       jCom = 0

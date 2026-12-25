@@ -67,6 +67,7 @@ set (sources
      freqanal.F90
      freq.F90
      g2qtog2r.F90
+     gcr_x.F90
      getdmatao.F90
      getpdftfock.F90
      getpdftfock_nac.F90

@@ -71,7 +71,7 @@ call mma_allocate(Scr,n2,Label='Scr')
 RAS = Has_RAS_Rotations()
 if (RAS) then
   call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
-  call Precaaa_Pre(ActInt,JInt,Scr)
+  call Precaaa_Pre(ActInt)
 end if
 
 ip = 1

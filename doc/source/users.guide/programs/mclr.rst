@@ -419,7 +419,7 @@ A list of these keywords is given below:
   Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
   This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
   CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
-  where the conventional PCG cannot be used.
+  where the conventional PCG cannot be used, unless :kword:`GCR` is specified.
   Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CGS" APPEAR="Conjugate gradient squared method" KIND="SINGLE" LEVEL="ADVANCED">
@@ -432,6 +432,39 @@ A list of these keywords is given below:
               CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
               where the conventional PCG cannot be used.
               Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
+              </KEYWORD>
+
+:kword:`GCR`
+  Use the generalized conjugate residual (GCR) method instead of the
+  conventional PCG method. This option is currently applicable to the
+  computation of molecular gradients and NACs for SA-CASSCF. GCR does not
+  require a symmetric electronic Hessian, so it can be used with PCM as well.
+  It needs one Hessian product per iteration, whereas CGS needs two.
+  The CI and orbital rotations of up to :kword:`NGCR` iterations and their
+  products with the Hessian are stored (two vectors per iteration), which can
+  increase the memory requirement substantially for large CI problems.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="GCR" APPEAR="Generalized conjugate residual method" KIND="SINGLE" LEVEL="ADVANCED">
+              <HELP>
+              Use the generalized conjugate residual method.
+              </HELP>
+              %%Keyword: GCR <advanced>
+              Use the generalized conjugate residual (GCR) method instead of
+              the conventional PCG method. This option is currently applicable
+              to the computation of molecular gradients and NACs for SA-CASSCF.
+              </KEYWORD>
+
+:kword:`NGCR`
+  Number of previous iterations stored in the GCR method (:kword:`GCR`). Default
+  is 5 (10 vectors). A larger :kword:`NGCR`, such as 10, usually improves the
+  convergence, but increases the memory requirement.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NGCR" APPEAR="Stored GCR iterations" KIND="INT" DEFAULT_VALUE="5" LEVEL="ADVANCED" MIN_VALUE="1">
+              <HELP>
+              Specify the number of previous iterations stored in the GCR method.
+              </HELP>
+              %%Keyword: NGCR <advanced>
+              Number of previous iterations stored in the GCR method. Default is 5.
               </KEYWORD>
 
 :kword:`COLD`
