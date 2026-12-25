@@ -54,7 +54,7 @@ subroutine David5(nDet,mxItr,nItr,CI_Conv,ThrEne,iSel,ExplE,ExplV,nTU,TU,nTUVX,T
 !***********************************************************************
 
 use timers, only: TimeDavid, TimeSigma
-use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, NCONF, NSEL
+use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, n_keep, NCONF, NSEL
 use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
@@ -79,7 +79,12 @@ real(kind=wp), intent(in) :: ThrEne, ExplE(nSel), ExplV(nSel,nSel), TU(nTU), TUV
 integer(kind=iwp) :: i, iConf, iConv, idelta, IPRLEV, iskipconv, it_ci, jEnd, jRoot, l1, l2, l3, lPrint, mRoot, nBasVec, &
                      nconverged, nleft, nnew, nP, nRestart, nRow, ntrial
 real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl, R, RR, scl, ThrRes, Time1(2), Time2(2), updsiz, Z
-logical(kind=iwp) :: Skip
+logical(kind=iwp) :: BigCs, Skip
+! ThrCs: |Cs| <= 1 for an orthonormal basis; larger coefficients mean a nearly singular subspace. The sigma
+! vectors of such best vectors carry rounding errors of order eps*|E|*max|Cs|, and their rows from
+! Best_Vec_Rows of order eps*|E|*max|Cs|**2; 100 keeps the latter near 1e-10. Above it the iteration computes
+! the sigma vectors of the best vectors, takes their rows from the stored vectors and ends with a thick restart.
+real(kind=wp), parameter :: ThrCs = 100.0_wp
 ! Incremental subspace update (see header). HP, SP are indexed by the physical vector page, not by the
 ! subspace index, since the ring moves the vectors between subspace positions:
 !   Pg(j)     page of subspace vector j (= PageNo(j)), j = 1..nvec
@@ -218,6 +223,7 @@ do it_ci=1,mxItr
   call Rank0_Bcast(nBasVec)
   call Rank0_Bcast(Es(1:ntrial))
   call Rank0_Bcast(Cs(1:ntrial*ntrial))
+  BigCs = maxval(abs(Cs(1:ntrial*lRoots))) > ThrCs
   if (nBasVec < lRoots) then
     write(u6,*) 'David: nBasVec less than lRoots'
     write(u6,*) 'nBasvec, lRoots = ',nBasVec,lRoots
@@ -251,6 +257,14 @@ do it_ci=1,mxItr
     RScl(mRoot) = scl
     Vec1(:) = scl*Vec1(:)
     Vec2(:) = scl*Vec2(:)
+    if (BigCs) then
+      ! the combined sigma vector carries an error of order eps*|E|*max|Cs| (see ThrCs): compute it instead
+      call Timing(Time2(1),dum1,dum2,dum3)
+      call CI_Lib_Sigma(iState,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf, &
+                        Vec1,nConf,Vec2)
+      call Timing(Time2(2),dum1,dum2,dum3)
+      TimeSigma = TimeSigma+Time2(2)-Time2(1)
+    end if
     call Save_tmp_CI_vec(mRoot,nConf,Vec1,LuDavid)
     call Save_tmp_Sig_vec(mRoot,nConf,Vec2,LuDavid)
     ! compute residual vector
@@ -440,11 +454,13 @@ do it_ci=1,mxItr
   ! move the index of CI_vec
   istart = istart+nnew
   istart = mod(istart,nkeep-n_Roots)
-  ! Thick restart (GD+1) when the buffer is full, see Thick_Restart
-  if (nvec >= nkeep) then
+  ! Thick restart (GD+1) when the buffer is full or after large coefficients (ThrCs), see Thick_Restart
+  if ((nvec >= nkeep) .or. BigCs) then
     call Thick_Restart(lRoots,nKeep,nConf,LuDavid,nvec,istart,Fresh,Vec1,Vec2,Vec3,nP)
     nRestart = nRestart+1
     if (iprlev >= DEBUG) write(u6,'(1X,A,I5,A,I4,A,I3)') 'David5: restart at iter',it_ci,' no.',nRestart,' kept previous',nP
+    ! for tests that set NKEEp: one entry per restart
+    if (n_keep > 0) call Add_Info('CI_KEPT_PREV',[real(nP,kind=wp)],1,8)
   end if
 
   nnew = 0
@@ -506,6 +522,7 @@ do it_ci=1,mxItr
     call Save_CI_vec(mRoot,nConf,Vec1,LuDavid)
     call Load_tmp_Sig_vec(mRoot,nConf,Vec1,LuDavid)
     call Save_Sig_vec(mRoot,nConf,Vec1,LuDavid)
+    if (BigCs) Fresh(PageNo(mRoot)) = .true.
   end do
 
   ! end of the long loop over iterations
@@ -662,9 +679,12 @@ subroutine Thick_Restart(nR,nK,nCf,Lu,nV,iStrt,Fresh,V1,V2,V3,nP)
   real(kind=wp), intent(out) :: V1(nCf), V2(nCf), V3(nCf)
   integer(kind=iwp) :: iPass, m, n
   real(kind=wp) :: Nrm, Nrm0, Ov
-  ! ThrLinDep: a previous best vector with a smaller norm after projection is linearly dependent and dropped
+  ! ThrLinDep: a previous best vector with a smaller norm after projection is dropped. Its sigma vector is
+  ! projected and rescaled by 1/Nrm like the CI vector, so its rounding error, of order eps*|E|, grows to
+  ! eps*|E|/Nrm and sigma = H c no longer holds in the subspace; nothing checks this. 1e-4 bounds the error
+  ! by eps*|E|*1e4, about 2e-10 for |E| ~ 100.
   ! ThrReorth: a second Gram-Schmidt pass if the projection removes more than this fraction of the norm
-  real(kind=wp), parameter :: ThrLinDep = 1.0e-8_wp, ThrReorth = Half
+  real(kind=wp), parameter :: ThrLinDep = 1.0e-4_wp, ThrReorth = Half
 
   nV = nR
   iStrt = 0

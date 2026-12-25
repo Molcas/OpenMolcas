@@ -35,6 +35,7 @@ from glob import glob
 from errno import EEXIST, ENOENT
 from shlex import split as shsplit
 from contextlib import contextmanager
+from functools import lru_cache
 from textwrap import fill
 
 from tee import teed_call
@@ -1046,19 +1047,32 @@ def _copy_any(src, dest):
   else:
     raise ValueError(f"Source {src} is neither a file nor a directory.")
 
-# TODO: custom .prgm, gracefully fail
+# The tables are fixed in the executables, so each one is read only once per run
+@lru_cache(maxsize=None)
+def file_map(molcas, name):
+  '''Get the built-in file table of a module, in .prgm format.'''
+  resolver = join(molcas, 'bin', 'molcas_filemap.exe')
+  try:
+    return check_output([resolver, name]).decode('utf-8').splitlines()
+  except (OSError, CalledProcessError) as e:
+    raise MolcasException('Cannot get the file map of {0}: {1}'.format(name, e))
+
 def parse_prgm(prgm_file):
-  '''Parse a .prgm file to find the module executable and files.'''
+  '''Parse a .prgm file (or a list of lines) to find the module executable and files.'''
   prgm = None
   file_list = {}
-  with utf8_open(prgm_file, 'r') as p_f:
-    for line in p_f:
-      match = _prgm_match.match(line)
-      if (match):
-        prgm = [expandvars(match.group(1), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(2)[0]]
-      match = _file_match.match(line)
-      if (match):
-        file_list[match.group(1)] = [expandvars(match.group(2), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(3)]
+  if (isinstance(prgm_file, list)):
+    lines = prgm_file
+  else:
+    with utf8_open(prgm_file, 'r') as p_f:
+      lines = p_f.readlines()
+  for line in lines:
+    match = _prgm_match.match(line)
+    if (match):
+      prgm = [expandvars(match.group(1), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(2)[0]]
+    match = _file_match.match(line)
+    if (match):
+      file_list[match.group(1)] = [expandvars(match.group(2), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(3)]
   return (prgm, file_list)
 
 def sanitize(text):
@@ -1086,17 +1100,10 @@ class Molcas_module(object):
       self.name = self.parent.alias[name]
     else:
       self.name = name
-    # Read the .prgm file to find the executable and the list of module files
-    try:
-      prgm_file = join(self.parent.molcas, 'data', self.name + '.prgm')
-      (self._exec, self._files) = parse_prgm(prgm_file)
-    except FileNotFoundError as e:
-      if (e.errno == ENOENT):
-        raise MolcasException('Unknown module: {0}'.format(self.name))
-      else:
-        raise
-    prgm_file = join(self.parent.molcas, 'data', 'global.prgm')
-    self._files.update(parse_prgm(prgm_file)[1])
+    # Get the executable and the list of module files (including global files)
+    (self._exec, self._files) = parse_prgm(file_map(self.parent.molcas, self.name))
+    if (self._exec is None):
+      raise MolcasException('Unknown module: {0}'.format(self.name))
     self._links = []
     self.rc = 0
     # Pass the input
@@ -1311,9 +1318,7 @@ class Molcas_module(object):
       orblist = ['GVORB', 'LOCORB', 'SIORB', 'PT2ORB', 'CIORB01', 'CPFORB', 'RASORB', 'MP2ORB', 'UHFORB', 'UNAORB', 'SCFORB', 'GSSORB']
     else:
       orblist = ['GVORB', 'LOCORB', 'RASORB', 'PT2ORB', 'UNAORB', 'SCFORB', 'CIORB01', 'CPFORB', 'SIORB', 'GSSORB']
-    #TODO: fail gracefully if file does not exist
-    prgm_file = join(self.parent.molcas, 'data', 'inporb_files.prgm')
-    filelist = parse_prgm(prgm_file)[1]
+    filelist = parse_prgm(file_map(self.parent.molcas, 'inporb_files'))[1]
     orblist = [filelist[x][0] for x in orblist if x in filelist]
     print('')
     inporb = join(self.parent.scratch, 'INPORB')

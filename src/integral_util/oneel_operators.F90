@@ -450,7 +450,12 @@ subroutine EMFR_Op(Label,nComp,nOrdOp,OI)
   CoorO(:,:) = Zero
   CoorO(:,1) = KVector(:)
   OperI(:) = 255
-  OperC(:) = 0 ! Dummy
+  ! symmetry of the nabla factor; exp(ik.r) is handled in EMFInt
+  if (nOrdOp == 1) then
+    OperC(:) = [1,2,4,1,2,4,1,2,4,1,2,4]
+  else
+    OperC(:) = 0
+  end if
   Nuc(:) = Zero
   ! rHrmt is not used for these integrals
   call Op_Ints(EMFInt,EMFMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,-One,OI)

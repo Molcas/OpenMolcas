@@ -60,8 +60,8 @@ module NEVPT2_E4
 
 use Index_Functions, only: iTri, nTri_Elem
 use caspt2_module, only: MXCI, NTUVES
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use NEVPT2_mod, only: ex2, ex3
 use SUPERINDEX, only: KTUV
 use Symmetry_Info, only: Mul
@@ -150,7 +150,7 @@ subroutine NEVPT2_E4_ZVEC(NLEV,idx2ij,Gact,CI,ZVEC,WRK)
       end do
     end if
     WRK(:,ibuf) = Zero
-    call CI_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,WRK(:,ibuf))
+    call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,WRK(:,ibuf))
     if (ibuf == NZVEC) then
       ! Finalize the contribution
       call dgemm_('N','T',MXCI,nxy,ibuf,One,WRK,MXCI,Gact_sort,nxy,Scal,ZVEC,MXCI)
@@ -211,9 +211,9 @@ subroutine NEVPT2_E4_XVEC(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,ZVEC,XVEC
       if (it /= ix) cycle
       BUFT(1:nsgm1) = Zero
       if (NXY_work == NLEV) then
-        call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,ZVEC(:,ip2),BUFT)
+        call CI_Lib_Epq_Psi(istate,ITLEV,IULEV,One,issg2,ZVEC(:,ip2),BUFT)
       else
-        call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,ZVEC(:,ivlev-ixyzsta+1+nxyzdim*(ixlev-1)),BUFT)
+        call CI_Lib_Epq_Psi(istate,ITLEV,IULEV,One,issg2,ZVEC(:,ivlev-ixyzsta+1+nxyzdim*(ixlev-1)),BUFT)
       end if
       ! Etu Evx * (at|vx) -> Xau
       if (NXY_work == NLEV) then
@@ -366,7 +366,7 @@ subroutine NEVPT2_E4_contract2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,X
   real(kind=wp), intent(inout) :: BUFT(:), BA(:), BC(:)
   real(kind=wp), intent(in) :: CI(:), XVEC(MXCI,NXVEC), Xcont(:,:)
   real(kind=wp), intent(out) :: Xtmp(:,:), ZVEC(:,:)
-  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  ! iTag_E4 : tag of the reused CI vector for CI_Lib_Epq_Psi
   integer(kind=iwp) :: I, ibufxy, ID, ip1, ip2, ipxy, iS0, issg1, issg2, istu, ISUP, isvx, isyz, it, iTag_E4, itlev, iu, iulev, &
                        iv, ivlev, ix, ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp) :: tmp1, tmp2
@@ -392,7 +392,7 @@ subroutine NEVPT2_E4_contract2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,X
     iy = CI_Lib_Space(istate)%L2Act(iylev)
     iz = CI_Lib_Space(istate)%L2Act(izlev)
     BUFT(1:nsgm1) = Zero
-    call CI_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
+    call CI_Lib_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
     iTag_E4 = CI_New_Tag()
 
     if (NXY_work == NLEV) then
@@ -424,9 +424,9 @@ subroutine NEVPT2_E4_contract2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,X
       iv = CI_Lib_Space(istate)%L2Act(ivlev)
       ix = CI_Lib_Space(istate)%L2Act(ixlev)
       if (NXY_work == NLEV) then
-        call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg1,BUFT(:),ZVEC(1:nsgm2,ip2-ip1+1),iTag_E4)
+        call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg1,BUFT(:),ZVEC(1:nsgm2,ip2-ip1+1),iTag_E4)
       else
-        call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg1,BUFT(:),ZVEC(1:nsgm2,nbufxy),iTag_E4)
+        call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg1,BUFT(:),ZVEC(1:nsgm2,nbufxy),iTag_E4)
         if (nbufxy == nlev) then
           call dgemm_('T','N',nxy,nbufxy,nsgm2,One,Xvec(:,:),mxci,ZVEC(:,:),mxci,Zero,Xtmp(:,ibufxy-ip1+1),NXVEC)
           nbufxy = 0
@@ -694,7 +694,7 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
   integer(kind=iwp), intent(in) :: iSym0, iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(inout) :: BUFT(:), Xcont(:,:), Xcontder(:,:), Xder(:,:), ZVEC(:,:), Xtmp(:,:)
   real(kind=wp), intent(in) :: CI(:), BDERA(:,:), BDERC(:,:)
-  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  ! iTag_E4 : tag of the reused CI vector for CI_Lib_Epq_Psi
   integer(kind=iwp) :: ibufxy, ID, ip1, ip2, ip23, ip3, ipxy, issg2, issg3, istu, ISUP, isvx, isyz, it, iTag_E4, itlev, iu, iulev, &
                        iv, ivlev, ix, ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm2, nsgm3, nTask, nxy
   real(kind=wp) :: tmp1, tmp2
@@ -791,7 +791,7 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
     end do
 
     BUFT(1:nsgm3) = Zero
-    call CI_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
+    call CI_Lib_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
     iTag_E4 = CI_New_Tag()
 
     if (NXY_work == NLEV) then
@@ -813,9 +813,9 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
       iv = CI_Lib_Space(istate)%L2Act(ivlev)
       ix = CI_Lib_Space(istate)%L2Act(ixlev)
       if (NXY_work == NLEV) then
-        call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUFT(:),ZVEC(1:nsgm2,ip2-ip3+1),iTag_E4)
+        call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUFT(:),ZVEC(1:nsgm2,ip2-ip3+1),iTag_E4)
       else
-        call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUFT(:),ZVEC(1:nsgm2,nbufxy),iTag_E4)
+        call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUFT(:),ZVEC(1:nsgm2,nbufxy),iTag_E4)
         if (nbufxy == nlev) then
           call dgemm_('N','T',MXCI,nxy,nbufxy,One,ZVEC(:,:),MXCI,Xtmp(:,ibufxy-ip3+1),NXVEC,One,Xder(:,:),MXCI)
           nbufxy = 0
@@ -936,7 +936,7 @@ subroutine NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,Xcont,Xder,
     !iu = CI_Lib_Space(istate)%L2Act(iulev)
     nbufxy = nbufxy+1
     ZVEC(1:nsgm1,nbufxy) = Zero
-    call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(istate)%STSym,CI,ZVEC(:,nbufxy))
+    call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(istate)%STSym,CI,ZVEC(:,nbufxy))
     Xtmp(1:nxy,nbufxy) = Xcont(1:nxy,ip1)
     if (nbufxy == NZVEC) then
       ! ----- E*X terms (the E*Y terms are folded into Xcont by derivative1)
@@ -962,7 +962,7 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
   integer(kind=iwp), intent(in) :: iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(inout) :: BUFT(:), Gder(:,:,:,:), Zder(:,:)
   real(kind=wp), intent(in) :: CI(:), Xder(:,:)
-  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  ! iTag_E4 : tag of the reused CI vector for CI_Lib_Epq_Psi
   integer(kind=iwp) :: ID, ip1, ip2, ipxy, issg1, issg2, istu, isvx, it, iTag_E4, itlev, iu, iulev, iv, ivlev, ix, ixlev, iy, &
                        iylev, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp), allocatable :: BUF1(:), BUF2(:)
@@ -1007,10 +1007,10 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
             BUFT(1:nsgm2) = BUFT(1:nsgm2)+Xder(1:nsgm2,ivlev-ixyzsta+1+nxyzdim*(iulev-1))
         end if
         if (NXY_work == NLEV) then
-          call CI_Epq_Psi(istate,IULEV,ITLEV,One,issg2,BUFT(:),Zder(:,ip2))
+          call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,issg2,BUFT(:),Zder(:,ip2))
         else
-          call CI_Epq_Psi(istate,IULEV,ITLEV,One,issg2,BUFT(:), &
-                          Zder(:,ivlev-ixyzsta+1+nxyzdim*(ixlev-1)))
+          call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,issg2,BUFT(:), &
+                              Zder(:,ivlev-ixyzsta+1+nxyzdim*(ixlev-1)))
         end if
       end do
     end do
@@ -1032,7 +1032,7 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
       iv = CI_Lib_Space(istate)%L2Act(ivlev)
       ix = CI_Lib_Space(istate)%L2Act(ixlev)
       buf1(1:nsgm2) = Zero
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,buf1(:))
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,buf1(:))
       iTag_E4 = CI_New_Tag()
       !! electron repulsion terms
       do ip1=ip2,nlev2
@@ -1045,7 +1045,7 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
         it = CI_Lib_Space(istate)%L2Act(itlev)
         iu = CI_Lib_Space(istate)%L2Act(iulev)
         buf2(1:nsgm1) = Zero
-        call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,buf1(:),BUF2(:),iTag_E4)
+        call CI_Lib_Epq_Psi(istate,ITLEV,IULEV,One,issg2,buf1(:),BUF2(:),iTag_E4)
         do iylev=1,nlev
           iy = CI_Lib_Space(istate)%L2Act(iylev)
           ! Etu Evx * (at|vx) -> Xau
@@ -1061,10 +1061,10 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
           buft(1:nsgm1) = buf2(1:nsgm1)
           if ((itlev == ixlev) .and. &
               (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iulev),CI_Lib_Space(istate)%ISm(ivlev)),CI_Lib_Space(istate)%STSym))) &
-            call CI_Epq_Psi(istate,IVLEV,IULEV,+One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
+            call CI_Lib_Epq_Psi(istate,IVLEV,IULEV,+One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
           if ((iulev == ivlev) .and. &
               (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(ixlev)),CI_Lib_Space(istate)%STSym))) &
-            call CI_Epq_Psi(istate,ITLEV,IXLEV,-One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
+            call CI_Lib_Epq_Psi(istate,ITLEV,IXLEV,-One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
           do iylev=1,nlev
             iy = CI_Lib_Space(istate)%L2Act(iylev)
             ! Evx Etu * (av|tu) -> Xat
@@ -1131,7 +1131,7 @@ subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,
       ix = CI_Lib_Space(istate)%L2Act(ixlev)
       !ibuf = ibuf + 1
       BUFT(1:MXCI) = Zero
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
       if (NXY_work == NLEV) then
         call dgemv_('T',nsgm2,nxy,One,Zder,MXCI,BUFT,1,Zero,Gder_sort,1)
         BUFT(1:nsgm2) = Zero
@@ -1142,12 +1142,12 @@ subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,
           iu = CI_Lib_Space(istate)%L2Act(iulev)
           !Gact_sort(ip1,ibuf) = Gact(it,iu,iv,ix)
           Gder(it,iu,iv,ix) = Gder(it,iu,iv,ix)+Gder_sort(ip1)
-          !call CI_Epq_Psi(istate,IvLEV,IxLEV,Gact(itlev,iulev,ivlev,ixlev),STSYM,Zder(:,ip1),CLag(:))
+          !call CI_Lib_Epq_Psi(istate,IvLEV,IxLEV,Gact(itlev,iulev,ivlev,ixlev),STSYM,Zder(:,ip1),CLag(:))
           Gact_sort(ip1) = Gact(itlev,iulev,ivlev,ixlev)
           !BUFT(1:nsgm2) = BUFT(1:nsgm2)+Gact(itlev,iulev,ivlev,ixlev)*Zder(1:nsgm2,ip1)
         end do
         call dgemv_('N',nsgm2,nlev2,One,Zder(:,:),MXCI,Gact_sort(:),1,Zero,BUFT,1)
-        !call CI_Epq_Psi(istate,IvLEV,IxLEV,One,STSYM,BUFT(:),CLag(:))
+        !call CI_Lib_Epq_Psi(istate,IvLEV,IxLEV,One,STSYM,BUFT(:),CLag(:))
       else
         call dgemv_('T',nsgm2,nxy,One,Zder,MXCI,BUFT,1,Zero,Gder_sort,1)
         do itlev=ixyzsta,ixyzend
@@ -1204,18 +1204,18 @@ subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,
           iu = CI_Lib_Space(istate)%L2Act(iulev)
           !if (NXY_work == NLEV) then
           nbufxy = nbufxy+1
-          call CI_Epq_Psi(istate,IULEV,ITLEV,One,issg1,ZVEC(:,nbufxy),BUFT(:))
+          call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,issg1,ZVEC(:,nbufxy),BUFT(:))
           !else if ((itlev >= ixyzsta) .and. (iulev <= ixyzend)) then
           !  nbufxy = nbufxy+1
           !  !nbufxy = itlev-ixyzsta+1+nxyzdim*(iulev-1)
-          !  call CI_Epq_Psi(istate,IULEV,ITLEV,One,issg1,ZVEC(:,nbufxy),BUFT(:))
+          !  call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,issg1,ZVEC(:,nbufxy),BUFT(:))
           !end if
         end do
       end do Zbufloop
 
       call dgemv_('N',nsgm1,nxy,One,Xvec(:,:),mxci,Xcont(:,ip2),1,One,BUFT(:),1)
 
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg2,BUFT(:),CLag)
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg2,BUFT(:),CLag)
     end do
 
   else
@@ -1245,7 +1245,7 @@ subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,
           !! X(z,u) = (zt|vx)*<I|EtuEvx|Psi>
           ipxy = ij2idx(izlev,iulev)
           if ((ipxy >= ipxysta) .and. (ipxy <= ipxyend)) &
-            call CI_Epq_Psi(istate,IULEV,ITLEV,Gact(izlev,itlev,ivlev,ixlev),issg2,Xder(:,ipxy-ipxysta+1),BUFT(:))
+            call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,Gact(izlev,itlev,ivlev,ixlev),issg2,Xder(:,ipxy-ipxysta+1),BUFT(:))
         end do
       end do
 
@@ -1261,13 +1261,13 @@ subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,
         iu = CI_Lib_Space(istate)%L2Act(iulev)
         ip23 = iTri(ip2,ip3_rev)
         do ipxy=1,nxy
-          call CI_Epq_Psi(istate,IULEV,ITLEV,Xcontder(ipxy,ip23),issg1,Xvec(:,ipxy),BUFT(:))
+          call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,Xcontder(ipxy,ip23),issg1,Xvec(:,ipxy),BUFT(:))
         end do
       end do
 
       call dgemv_('N',nsgm1,nxy,One,Xvec(:,:),mxci,Xcont(:,ip3),1,One,BUFT(:),1)
 
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg2,BUFT(:),CLag)
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,issg2,BUFT(:),CLag)
     end do
   end if
 
@@ -1296,6 +1296,9 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
   ! YD2: O = E_tu, from Gamma2 (dense on every rank)
   ! YD3: O = E_tu E_vx, from Gamma3 (distributed, reduced at the end)
   ! XcontG3: the X contraction <Psi|E_tu X_yz> of contract1, from the same walk over Gamma3, so contract1 needs no CI work
+
+  ! Note that this algorithm requires N^8 operations. It is more efficient than the original (Kollmar's) algorithm even for
+  ! CAS(14e,14o), but we may need the original Y-based algorithm for RAS calculations.
 
   call mma_allocate(YD2,nAshT,nAshT,nAshT,nAshT,Label='YD2')
   call mma_allocate(YD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='YD3')
@@ -1427,79 +1430,59 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
 
   contains
 
-  subroutine Add_YD3(i,j,k,l,m,n)
+  subroutine Add_YD3(it_,iu_,iv_,ix_,iy_,iz_)
 
-    integer(kind=iwp), intent(in) :: i, j, k, l, m, n
-    integer(kind=iwp) :: ir, iw, iy
+    integer(kind=iwp), intent(in) :: it_, iu_, iv_, ix_, iy_, iz_
+    integer(kind=iwp) :: ir, iw
 
-    ! G3VAL = <Psi|E_ij E_kl E_mn|Psi>
-    ! one line per term, ir is the free index besides y
+    ! See Eqs. (7) and (12): YD3(y,z,t,u,v,x) with \hat{O} = E_tu E_vx is evaluated
+    ! G3VAL = <Psi|E_tu E_vx E_yz|Psi>
 
     ! <Psi|E_tu X_yz> = sum_wcd (yw|cd) G(tu,wz,cd)
-    do iy=1,nAshT
-      XcontG3(iy,l,i,j) = XcontG3(iy,l,i,j)+Gact(iy,k,m,n)*G3VAL
-    end do
+    XcontG3(:,ix_,it_,iu_) = XcontG3(:,ix_,it_,iu_)+Gact(:,iv_,iy_,iz_)*G3VAL
+
     ! Eq. (7): O^\dagger = Exv Eut
     ! sum_wd (yw|wd) G(xv,ut,dz)
-    do iy=1,nAshT
-      do iw=1,nAshT
-        YD3(iy,n,l,k,j,i) = YD3(iy,n,l,k,j,i)+Gact(iy,iw,iw,m)*G3VAL
-      end do
+    do iw=1,nAshT
+      YD3(:,iz_,ix_,iv_,iu_,it_) = YD3(:,iz_,ix_,iv_,iu_,it_)+Gact(:,iw,iw,iy_)*G3VAL
     end do
     ! - sum_wc (yw|cz) G(xv,ut,wc)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,l,k,j,i) = YD3(iy,ir,l,k,j,i)-Gact(iy,m,n,ir)*G3VAL
-      end do
+      YD3(:,ir,ix_,iv_,iu_,it_) = YD3(:,ir,ix_,iv_,iu_,it_)-Gact(:,iy_,iz_,ir)*G3VAL
     end do
+
     ! Eq. (12)
     ! d_zx sum_wcd (yw|cd) G(dc,wv,ut)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,n,m,l,ir) = YD3(iy,ir,n,m,l,ir)+Gact(iy,k,j,i)*G3VAL
-      end do
+      YD3(:,ir,iz_,iy_,ix_,ir) = YD3(:,ir,iz_,iy_,ix_,ir)+Gact(:,iv_,iu_,it_)*G3VAL
     end do
     ! - sum_cd (yv|cd) G(dc,xz,ut)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,l,n,m,ir,k) = YD3(iy,l,n,m,ir,k)-Gact(iy,ir,j,i)*G3VAL
-      end do
+      YD3(:,ix_,iz_,iy_,ir,iv_) = YD3(:,ix_,iz_,iy_,ir,iv_)-Gact(:,ir,iu_,it_)*G3VAL
     end do
     ! d_zu sum_wcd (yw|cd) G(dc,xv,wt)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,n,ir,l,k) = YD3(iy,ir,n,ir,l,k)+Gact(iy,m,j,i)*G3VAL
-      end do
+      YD3(:,ir,iz_,ir,ix_,iv_) = YD3(:,ir,iz_,ir,ix_,iv_)+Gact(:,iy_,iu_,it_)*G3VAL
     end do
     ! - sum_cd (yt|cd) G(dc,xv,uz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,ir,m,l,k) = YD3(iy,n,ir,m,l,k)-Gact(iy,ir,j,i)*G3VAL
-      end do
+      YD3(:,iz_,ir,iy_,ix_,iv_) = YD3(:,iz_,ir,iy_,ix_,iv_)-Gact(:,ir,iu_,it_)*G3VAL
     end do
     ! sum_wd (yw|xd) G(dv,ut,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,k,j,ir) = YD3(iy,n,l,k,j,ir)+Gact(iy,m,ir,i)*G3VAL
-      end do
+      YD3(:,iz_,ix_,iv_,iu_,ir) = YD3(:,iz_,ix_,iv_,iu_,ir)+Gact(:,iy_,ir,it_)*G3VAL
     end do
     ! - sum_wc (yw|cv) G(xc,ut,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,k,ir,i) = YD3(iy,n,l,k,ir,i)-Gact(iy,m,j,ir)*G3VAL
-      end do
+      YD3(:,iz_,ix_,iv_,ir,it_) = YD3(:,iz_,ix_,iv_,ir,it_)-Gact(:,iy_,iu_,ir)*G3VAL
     end do
     ! sum_wd (yw|ud) G(xv,dt,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,ir,j,i) = YD3(iy,n,l,ir,j,i)+Gact(iy,m,ir,k)*G3VAL
-      end do
+      YD3(:,iz_,ix_,ir,iu_,it_) = YD3(:,iz_,ix_,ir,iu_,it_)+Gact(:,iy_,ir,iv_)*G3VAL
     end do
     ! - sum_wc (yw|ct) G(xv,uc,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,ir,k,j,i) = YD3(iy,n,ir,k,j,i)-Gact(iy,m,l,ir)*G3VAL
-      end do
+      YD3(:,iz_,ir,iv_,iu_,it_) = YD3(:,iz_,ir,iv_,iu_,it_)-Gact(:,iy_,ix_,ir)*G3VAL
     end do
 
   end subroutine Add_YD3

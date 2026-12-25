@@ -44,7 +44,6 @@ set (sources
      cmsrot.F90
      cmsscalex.F90
      cmstail.F90
-     covlp.F90
      cpinp.F90
      creiph.F90
      cvbinp_rvb.F90
@@ -54,6 +53,7 @@ set (sources
      done_rasscf.F90
      dwdens_rasscf.F90
      export1.F90
+     fa_refresh.F90
      fcidump.F90
      fcidump_dump.F90
      fcidump_reorder.F90
@@ -142,6 +142,9 @@ set (sources
      spinorb.F90
      sumveenew.F90
      supsch.F90
+     sx_metric.F90
+     sx_precond.F90
+     sx_sgek.F90
      sxctl.F90
      sxham.F90
      thetaopt.F90

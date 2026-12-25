@@ -192,8 +192,8 @@ contains
   procedure :: free => WMK_Free
 end type WMK_Step_t
 
-public :: AH_Core, Create_WMK_Step, Max_Abs_Len, Orb_HVec, OS_Flat_HVec, OS_Flat_Len, OS_Flat_Project, WMK_Print_Settings, &
-          WMK_Step_t
+public :: AH_Core, Create_WMK_Step, Max_Abs_Len, Orb_HVec, Orb_Precond, OS_Flat_HVec, OS_Flat_Len, OS_Flat_Project, Rotation_List, &
+          WMK_Print_Settings, WMK_Step_t
 
 contains
 

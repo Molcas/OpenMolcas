@@ -83,8 +83,8 @@ character(len=72) :: Header1I(2), HeaderJP(2), TitleJp(mxTit)
 character(len=16) :: Perturbation
 character(len=8) :: TitleIN(180)
 character(len=4) :: StepType
-! the CI library (keyword CILIbrary): LUCIA (MCLR's copy of Lucia), SGUGA or FAROALD
-character(len=8) :: CILib = 'LUCIA'
+! the CI library (keyword CILIbrary): SGUGA (default), LUCIA (MCLR's copy of Lucia) or FAROALD
+character(len=8) :: CILib = 'SGUGA'
 character(len=3) :: chirr(8)
 
 public :: AtLbl, CASINT, chirr, ChoNoCache, CILib, ColdStart, Coor, debug, double, Eps, ERASSCF, ESCF, fail, Header1I, HeaderJP, &

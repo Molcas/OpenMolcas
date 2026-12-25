@@ -17,8 +17,8 @@ use Index_Functions, only: nTri_Elem
 use PrintLevel, only: DEBUG, VERBOSE
 use Symmetry_Info, only: Mul
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag, CI_No_Reuse
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag, CI_No_Reuse
 use caspt2_global, only: iPrGlb, nbuf1_grad
 use caspt2_module, only: EPSA, MxCI, nSym
 #ifdef _MOLCAS_MPP_
@@ -52,7 +52,7 @@ integer(kind=iwp), parameter :: iState = 1
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return
 
-! tags of the CI vectors for CI_Epq_Psi (CI is fixed, BUF2 changes per ip3)
+! tags of the CI vectors for CI_Lib_Epq_Psi (CI is fixed, BUF2 changes per ip3)
 TAG_CI = CI_New_Tag()
 TAG_BUF2 = CI_No_Reuse
 if (CI_Lib_Space(iState)%nActEl == 0) return
@@ -230,7 +230,7 @@ if (IFF == 1) then
 # endif
 end if
 
-call CLagSym(nLev,DG1,DG2,DF1,DF2,2)
+DF1(:,:) = Half*(DF1(:,:)+transpose(DF1(:,:)))
 
 call mma_MaxDBLE(memmax)
 
@@ -427,7 +427,7 @@ do issg1=1,nsym
         ibuf1 = ibuf1+1
         ip1_buf(ibuf1) = ip1loc
         BUF1(1:nsgm1,ibuf1) = Zero
-        call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
+        call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
       end do
       myBuffer = iTask
       DTU(1:MXCI,1:ibuf1) = Zero
@@ -452,7 +452,7 @@ do issg1=1,nsym
         iu = CI_Lib_Space(istate)%L2Act(iulev)
         !write(u6,'('itlev,iulev,it,iu = ',4i3)') itlev,iulev,it,iu
         !! DG1 contribution
-        SCAL = DG1(iT,iU)+DG1(iT,iU)
+        SCAL = DG1(iT,iU)+DG1(iU,iT)
         CLag(1:nsgm1) = CLag(1:nsgm1)+SCAL*BUF1(1:nsgm1,ib)
 
         if (IFF == 1) then
@@ -494,7 +494,7 @@ do issg1=1,nsym
     iy = CI_Lib_Space(istate)%L2Act(iylev)
     iz = CI_Lib_Space(istate)%L2Act(izlev)
     buf2(1:nsgm2) = Zero
-    call CI_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
+    call CI_Lib_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
     TAG_BUF2 = CI_New_Tag()
     DYZ(1:nsgm1) = Zero
     if (issg2 == issg1) then
@@ -585,11 +585,11 @@ do issg1=1,nsym
       BUFX(1:nsgm1,1:NCOL) = Zero
       if (IFF == 1) then
         do ivlev=1,nlev
-          call CI_Epq_Psi(istate,IVLEV,IXLEV0,One,CI_Lib_Space(iState)%STSym,BUF2,BUFX(:,ivlev),TAG_BUF2)
+          call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV0,One,CI_Lib_Space(iState)%STSym,BUF2,BUFX(:,ivlev),TAG_BUF2)
         end do
       else
         do IVEC=1,NVEC
-          call CI_Epq_Psi(istate,IVLEV_tmp(IVEC),IXLEV_tmp(IVEC),One,CI_Lib_Space(iState)%STSym,BUF2,BUFX(:,IVEC),TAG_BUF2)
+          call CI_Lib_Epq_Psi(istate,IVLEV_tmp(IVEC),IXLEV_tmp(IVEC),One,CI_Lib_Space(iState)%STSym,BUF2,BUFX(:,IVEC),TAG_BUF2)
         end do
       end if
 
@@ -644,15 +644,15 @@ do issg1=1,nsym
 
       !! right derivative (2): <0|EtuEvx|I>*Dtuvxyz
       do IVEC=1,NVEC
-        call CI_Epq_Psi(istate,IXLEV_tmp(IVEC),IVLEV_tmp(IVEC),One,CI_Lib_Space(iState)%STSym,BUFX(:,ICOL_tmp(IVEC)),DYZ, &
-                        CI_No_Reuse)
+        call CI_Lib_Epq_Psi(istate,IXLEV_tmp(IVEC),IVLEV_tmp(IVEC),One,CI_Lib_Space(iState)%STSym,BUFX(:,ICOL_tmp(IVEC)),DYZ, &
+                            CI_No_Reuse)
       end do
       NVEC = 0
     end do !! end of ixlev0 loop
 
     !! Complete the right derivative contribution:
     !! <0|EtuEyz|I> and <0|EtuEvxEyz|I>
-    call CI_Epq_Psi(istate,IZLEV,IYLEV,One,CI_Lib_Space(iState)%STSym,DYZ,CLAG,CI_No_Reuse)
+    call CI_Lib_Epq_Psi(istate,IZLEV,IYLEV,One,CI_Lib_Space(iState)%STSym,DYZ,CLAG,CI_No_Reuse)
 
     if (iPrGlb >= DEBUG) then
       write(u6,'("DEBUG> ",I8,1X,"[",I4,"..",I4,"]",1X,I4,1X,I9)') iSubTask,ip1sta,ip1end,ip3,nbtot
@@ -757,7 +757,7 @@ subroutine LEFT_DEPSA(have_task)
       iulev = idx2ij(2,idx)
       !! left derivative
       if (IFF == 1) DTU(1:nsgm1,ibloc) = DTU(1:nsgm1,ibloc)+DAB(1:nsgm1,ibloc)*BUFD(1:nsgm1)
-      call CI_Epq_Psi(istate,ITLEV,IULEV,One,CI_Lib_Space(iState)%STSym,DTU(1,ibloc),CLAG,CI_No_Reuse)
+      call CI_Lib_Epq_Psi(istate,ITLEV,IULEV,One,CI_Lib_Space(iState)%STSym,DTU(1,ibloc),CLAG,CI_No_Reuse)
     end do
   end if
   if (IFF /= 1) return
@@ -773,13 +773,13 @@ subroutine LEFT_DEPSA(have_task)
     iulev = idx2ij(2,idx)
     if (.not. have_task) then
       BUF1(1:nsgm1,ibloc) = Zero
-      call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibloc),TAG_CI)
+      call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibloc),TAG_CI)
     end if
     TAG_DAB = CI_New_Tag()
     do IALEVloc=1,NLEV
       do IBLEVloc=1,NLEV
         BUF2(1:nsgm1) = Zero
-        call CI_Epq_Psi(istate,IALEVloc,IBLEVloc,One,CI_Lib_Space(iState)%STSym,DAB(1,ibloc),BUF2,TAG_DAB)
+        call CI_Lib_Epq_Psi(istate,IALEVloc,IBLEVloc,One,CI_Lib_Space(iState)%STSym,DAB(1,ibloc),BUF2,TAG_DAB)
         DEPSA(IALEVloc,IBLEVloc) = DEPSA(IALEVloc,IBLEVloc)+dot_product(BUF1(1:nsgm1,IBloc),BUF2(1:nsgm1))
       end do
     end do

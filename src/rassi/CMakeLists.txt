@@ -14,6 +14,9 @@ set (sources
      appdercpl.F90
      atens_rassi.F90
      binat.F90
+     calc_sapt.F90
+     calc_sapt_core.F90
+     calc_sapt_symm.F90
      cho_rassi_rdinp.F90
      cntrl.F90
      cplot_diag.F90
@@ -32,7 +35,14 @@ set (sources
      dysnorm.F90
      eigctl.F90
      exccoupl.F90
+     exc_check_dimer.F90
+     exc_cho_trdens.F90
+     exc_desym_mod.F90
+     exc_io.F90
+     exc_orb.F90
+     exc_store_monomer.F90
      exctdm.F90
+     exctdm_symm.F90
      findt.F90
      fock_rassi.F90
      frenkelexc.F90
@@ -56,6 +66,7 @@ set (sources
      mkdyszz.F90
      mk_ioff.F90
      mk_prop.F90
+     mk_prop_buff.F90
      mksodiag.F90
      mksxy.F90
      mktdab.F90
@@ -76,8 +87,11 @@ set (sources
      prcmat2.F90
      prcmat3.F90
      prcmat.F90
+     prep_sapt.F90
      prepmps.F90
+     prepsym.F90
      proper.F90
+     pt2tdm_rassi.F90
      prprop.F90
      prprop_tm_exact.F90
      prprttab.F90
@@ -87,6 +101,7 @@ set (sources
      rassi.F90
      rassi_global_arrays.F90
      rassiwfn.F90
+     rdcmo_cmplt.F90
      rdcmo_rassi.F90
      rdjob.F90
      rdjob_nstates.F90
@@ -95,6 +110,7 @@ set (sources
      readci.F90
      readin_rassi.F90
      rtdm2_print.F90
+     s4.F90
      sg_setup_rassi.F90
      sinani.F90
      smmat.F90

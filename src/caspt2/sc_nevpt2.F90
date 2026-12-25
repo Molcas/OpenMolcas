@@ -17,7 +17,7 @@
 module SC_NEVPT2
 
 use Index_Functions, only: iTri, nTri_Elem
-use caspt2_global, only: imag_shift, iPrGlb, jStLag, LUSBT, real_shift, sigma_p_epsilon
+use caspt2_global, only: EMP2, imag_shift, iPrGlb, jStLag, LUSBT, real_shift, sigma_p_epsilon
 use caspt2_module, only: CASES, EREF, IfChol, JSTATE, MXCASE, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NIGEJ, NIGEJES, NIGTJ, &
                          NIGTJES, NINDEP, NISH, NISUP, NSSH, NSTATE, NSYM
 use EQSOLV, only: IDBMAT, IDSMAT, IVECC, IVECC2, IVECW
@@ -205,6 +205,7 @@ end subroutine SC_NEVPT2_Map
 
 subroutine SC_NEVPT2_Print()
 
+  use InputData, only: Input
   use PrintLevel, only: TERSE, USUAL
 
   integer(kind=iwp) :: IC, iCase, IS, iSym, LAXITY
@@ -242,6 +243,7 @@ subroutine SC_NEVPT2_Print()
   E2NONV_SC = ECORR_SC(0,0)
   E2CORR_SC = E2NONV_SC !! Two*E2NONV_SC + OVLAPS_SC(0,0)
   E2TOT_SC = EREF+E2CORR_SC
+  if (Input%FnoCASPT2 .or. Input%LovCASPT2) E2TOT_SC = E2TOT_SC+EMP2
   DENORM_SC = One+OVLAPS_SC(0,0)
   REFWGT_SC = One/DENORM_SC
   RNORM_SC = Zero
@@ -270,6 +272,11 @@ subroutine SC_NEVPT2_Print()
     write(u6,'(6x,a,f18.10)') 'Reference energy:     ',EREF
     write(u6,'(6x,a,f18.10)') 'E2 (Non-variational): ',E2NONV_SC
     write(u6,'(6x,a,f18.10)') 'E2 (Variational):     ',E2CORR_SC
+    if (Input%FnoCASPT2) then
+      write(u6,'(6x,a,f18.10,a)') 'FNO correction:       ',EMP2,'   (estimate)'
+    else if (Input%LovCASPT2) then
+      write(u6,'(6x,a,f18.10)') 'Frozen region E2 :    ',EMP2
+    end if
     write(u6,'(6x,a,f18.10)') 'Total energy:         ',E2TOT_SC
     write(u6,'(6x,a,f18.10)') 'Residual norm:        ',RNORM_SC
     write(u6,'(6x,a,f13.5)') 'Reference weight:     ',REFWGT_SC

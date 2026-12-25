@@ -32,8 +32,8 @@ subroutine GETSGM2(ILEV,JLEV,ISYCI,CI,nCI,SGM,MSGM)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -56,6 +56,6 @@ if (NSGM > MSGM) then
 end if
 if (NSGM == 0) return
 
-call CI_Epq_Psi(istate,ILEV,JLEV,One,ISYCI,CI,SGM)
+call CI_Lib_Epq_Psi(istate,ILEV,JLEV,One,ISYCI,CI,SGM)
 
 end subroutine GETSGM2

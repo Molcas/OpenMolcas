@@ -27,11 +27,14 @@ integer(kind=iwp) :: IGSOCCX(mxGAS,2) = 0, NGAS = 0, NGSSH(mxGAS,mxSym) = 0
 logical(kind=iwp) :: iDoGas = .false.
 ! Explicit CI Hamiltonian of the CI start from SGUGA (keyword SGEX)
 logical(kind=iwp) :: DoSGEx = .false.
+! Faroald: the path of the alpha-beta sigma timed in the first sigma calls
+! (keyword FATImed); else chosen by the cost estimate (reproducible)
+logical(kind=iwp) :: Faro_Timed = .false.
 ! The HEXS/DEXS requests of the input (keywords HEXS, DEXS), from which
 ! CI_Space_Setup builds the removals of the CI space
 type(CI_Space_Input) :: HEXS_DEXS_Inp
 
-public :: DoSGEx, HEXS_DEXS_Inp, iDoGas, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NLEV, NRS1, NRS1T, NRS2, NRS2T, &
-          NRS3, NRS3T, STSYM
+public :: DoSGEx, Faro_Timed, HEXS_DEXS_Inp, iDoGas, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NLEV, NRS1, NRS1T, NRS2, &
+          NRS2T, NRS3, NRS3T, STSYM
 
 end module CI_Input

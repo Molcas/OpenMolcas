@@ -17,7 +17,7 @@
             %%Description:
             <HELP>
             The DYNAMIX program allows to do molecular dynamics simulations using
-            the velocity Verlet algorithm. It has also the capability to detect
+            the velocity Verlet or Verlet algorithm. It has also the capability to detect
             non-adiabatic transition using a surface hopping algorithm.
             </HELP>
 
@@ -112,6 +112,17 @@ General keywords
               %%Keyword: VELVerlet <basic>
               <HELP>
               Specifies the velocity Verlet algorithm for MD simulation.
+              </HELP>
+              </KEYWORD>
+
+:kword:`VERLet`
+  Uses the position Verlet algorithm instead of velocity Verlet to integrate Newton's equations of motion.
+  The geometry of the previous step is stored on the runfile and velocities are obtained by finite differences.
+
+  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="VERLET" APPEAR="Verlet algorithm" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: VERLet <basic>
+              <HELP>
+              Specifies the position Verlet algorithm for MD simulation.
               </HELP>
               </KEYWORD>
 
@@ -227,6 +238,30 @@ General keywords
               </HELP>
               </KEYWORD>
 
+:kword:`RED`
+  Enables dynamics in reduced dimensionality through an external Python script, :file:`transformer.py`.
+  This keyword is followed by a line with three strings:
+
+  #. ``pca`` or ``var``: the reduction is based on principal component analysis (PCA) or on normal mode variance (NMV);
+  #. ``force`` or ``geom``: the reduction is applied to the gradient or to the new geometry at each step;
+  #. the name of the ``.pickle`` file that describes the selected subspace.
+
+  Whenever a quantity must be reduced, DYNAMIX writes it to :file:`RED_INPUT` and runs
+  ``python3 transformer.py RED_INPUT RED_OUTPUT <arg1> <mode> <arg3>``, where ``<mode>`` is ``force``, ``vel`` or ``geom``
+  depending on the quantity being transformed. The result is read back from :file:`RED_OUTPUT`.
+  The initial velocities are also projected onto the subspace.
+  :file:`transformer.py` and the ``.pickle`` file must be in the working directory, and ``python3`` must be in the path.
+  The reduction on the geometry is not implemented with :kword:`VELVerlet`; use :kword:`VERLet` instead.
+  This keyword is ignored if :kword:`OUT` or :kword:`IN` is given.
+
+  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="RED" APPEAR="Reduced dimensionality via external script" KIND="STRING" LEVEL="ADVANCED" EXCLUSIVE="OUT,IN">
+              %%Keyword: RED <advanced>
+              <HELP>
+              Enables dynamics in reduced dimensionality through an external Python script (transformer.py).
+              Followed by three strings on the next line: pca or var, force or geom, and the .pickle file name.
+              </HELP>
+              </KEYWORD>
+
 :kword:`RESTART`
   This keyword allows to restart the trajectory at a given time.
   The time is given on the next line in atomic units.
@@ -335,7 +370,7 @@ This tool can be found into the :file:`Tools/` folder and it will provide some g
 From the command prompt: ::
 
   $ python3 dynamixtools.py -h
-  usage: dynamixtools.py [-h] [-s SEED] [-l LABEL] [-i I] [-c CONDITION] [-t TEMP] [-v] [-T] [-D] [-m METHOD]
+  usage: dynamixtools.py [-h] [-s SEED] [-l LABEL] [-i I] [-c CONDITION] [-t TEMP] [-v] [-T] [-D] [-m METHOD] [-w WINDOW]
 
   optional arguments:
   -h, --help            show this help message and exit
@@ -355,6 +390,9 @@ From the command prompt: ::
                         1 Initial conditions based on the molecular vibrational frequencies and energies sampled from a Boltzmann distribution (Default).
                         2 Thermal normal mode sampling where the cumulitative distribution function for a classical boltzmann distribution at temperature T is used to approximate the energy of each mode.
                         3 Wigner distribution for the ground vibrational state, n=0.
+                        4 Thermal Wigner distribution for temperature T based on the analytical solution for a canonical ensemble of harmonic oscillators.
+  -w WINDOW, --window WINDOW
+                        half-width of dimensionless Wigner sampling box [-w, w] for methods 3 and 4 (default 5.0)
 
 Having a :file:`water.freq.molden` file, this is the command to generate 200 initial conditions using 3435432 as seed and a temperature of 300 kelvin: ::
 

@@ -33,11 +33,12 @@ subroutine MKTG3(LSYM1,LSYM2,CI1,CI2,OVL,TG1,TG2,NTG3,TG3)
 
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MxCI, NASHT
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use Para_Info, only: Is_Real_Par
+use GA_Wrapper, only: GA_NNodes, GA_NodeId
 #endif
 use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -50,12 +51,21 @@ real(kind=wp), intent(in) :: CI1(MXCI), CI2(MXCI)
 real(kind=wp), intent(out) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
 integer(kind=iwp) :: IL, IND1, IND2, IND3, IP, IP1, IP1END, IP1STA, IP1STAU, IP2, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, &
                      ISSG2, ISTAU, IT, IT1, IT2, IT3, ITG3, ITS, IU, IU1, IU2, IU3, IUS, IV, IVS, IVX, IX, IXS, IY, IYS, IZ, IZS, &
-                     JL, jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, NB, NCI1, NTAU, NTG3WRK, NTUBUF, NVECS, NVX, NVXBUF, NYZBUF, &
-                     TAG1, TAG2
+                     JL, jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, MyRank, NB, NCI1, nProcs, NTAU, NTG3WRK, NTUBUF, NVECS, NVX, &
+                     NVXBUF, NYZBUF, TAG1, TAG2
 real(kind=wp) :: OCC, VAL
 integer(kind=iwp), allocatable :: P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: TG3BUF(:), TG3WRK(:)
 integer(kind=iwp), parameter :: istate = 1
+
+MyRank = 0
+nProcs = 1
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) then
+  MyRank = GA_NodeId()
+  nProcs = GA_NNodes()
+end if
+#endif
 
 ! Put in zeroes. Recognize special cases:
 OVL = One
@@ -106,7 +116,7 @@ if (ISCF == 0) then
   ! Wishful thinking:
   NVECS = 3*NASHT**2
   ! But what is really available?
-  ! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
+  ! tags of the CI vectors for CI_Lib_Epq_Psi: CI1, CI2 and each buffered
   ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
   call mma_allocate(TAG_S2,NASHT**2,Label='TAG_S2')
   TAG1 = CI_New_Tag()
@@ -116,8 +126,9 @@ if (ISCF == 0) then
   NVECS = NTG3WRK/MXCI
   NTG3WRK = NVECS*MXCI
   ! Find optimal subdivision of available vectors.
-  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors.
-  NVXBUF = max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2)
+  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors,
+  ! and at most 32 (= NCOL*NBATMX = 32 in mkfg3.F90)
+  NVXBUF = min(32,max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2))
   NYZBUF = nint(real(NVECS-NVXBUF,kind=wp)/real(NASHT,kind=wp),kind=iwp)
   NYZBUF = max(1,NYZBUF)
   NTUBUF = min(NASHT**2,NVECS-NVXBUF-NYZBUF)
@@ -152,9 +163,14 @@ if (ISCF == 0) then
       IYS = IASYM(IY)
       IZS = IASYM(IZ)
       ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
+      ! Only the IP3 of this rank need Sigma2
+      if (IP3_Rank(IP3) /= MyRank) then
+        LTO = LTO+MXCI
+        cycle
+      end if
       TG3WRK(LTO:LTO+MXCI-1) = Zero
       ! LTO is first element of Sigma2 = E(YZ) Psi2
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
       TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
       if (ISSG2 == LSYM1) TG1(IY,IZ) = DDOT_(NCI1,CI1,1,TG3WRK(LTO),1)
       LTO = LTO+MXCI
@@ -174,18 +190,16 @@ if (ISCF == 0) then
         IUS = IASYM(IU)
         ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
         TG3WRK(LTO:LTO+MXCI-1) = Zero
-        call CI_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
+        call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
         LTO = LTO+MXCI
       end do
       ! Now compute as many elements as possible:
       LFROM = LSGM2
       do IP3=IP3STA,IP3END
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par() .and. (mod(IP3-1,nProcs) /= MyRank)) then
+        if (IP3_Rank(IP3) /= MyRank) then
           LFROM = LFROM+MXCI
           cycle
         end if
-#       endif
         IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
         IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
         ! LFROM will be start element of Sigma2=E(YZ) Psi2
@@ -205,7 +219,7 @@ if (ISCF == 0) then
           L = LTAU+NVX*MXCI
           TG3WRK(L:L+MXCI-1) = Zero
           ! L will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
-          call CI_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
+          call CI_Lib_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
           if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(L),1,CI1,1)
           NVX = NVX+1
           ! Collect tau vectors of the same symmetry and contract them at once with DGEMM
@@ -259,6 +273,7 @@ if (ISCF == 0) then
 
 # ifdef _MOLCAS_MPP_
   if (Is_Real_Par()) then
+    call GADGOP(TG1,NASHT**2,'+')
     call GADGOP(TG2,NASHT**4,'+')
     call GADGOP(TG3,NTG3,'+')
   end if
@@ -379,5 +394,21 @@ else
   end do
 
 end if
+
+contains
+
+function IP3_Rank(IP3_)
+
+  integer(kind=iwp) :: IP3_Rank
+  integer(kind=iwp), intent(in) :: IP3_
+
+  ! Rank (0-based) that handles the pair index IP3_.
+  ! The work per IP3 decreases with IP3, so the ranks are dealt in turn
+  ! forward and backward (0..nProcs-1, nProcs-1..0, ...) to balance it.
+
+  IP3_Rank = mod(IP3_-1,nProcs)
+  if (mod((IP3_-1)/nProcs,2) == 1) IP3_Rank = nProcs-1-IP3_Rank
+
+end function IP3_Rank
 
 end subroutine MKTG3

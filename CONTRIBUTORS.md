@@ -123,6 +123,7 @@ Denis Jelovina
 Marcus Johansson  
 Andy Kaiser  
 Erik Källman  
+Lukhmanul Hakeem Kannadan  
 Gunnar Karlström  
 Benjamin W. Kaufold  
 Stefan Knecht  
@@ -150,6 +151,7 @@ Thomas Müller
 Prashant J. Nair  
 Takahito Nakajima  
 Naoki Nakatani  
+Alessandro Nicola Nardi  
 Pavel Neogrády  
 Yoshio Nishimoto  
 Jesper Norell  
@@ -182,6 +184,7 @@ Bernd Schimmelpfennig
 Lukas Schreder  
 Martin Schütz  
 Thais Scott  
+Francesco Segatta  
 Luis Seijo  
 Luis Serrano-Andrés  
 Grigory A. Shamov  

@@ -19,11 +19,10 @@ use kVectors, only: e_Vector, k_Vector, nk_Vector
 use rassi_global_arrays, only: JBNUM
 use do_grid, only: Do_Lebedev
 use nq_Grid, only: Pax
-use frenkel_global_vars, only: iTyp
 use rassi_data, only: NBASF, NBST, NTDMZZ
 use Cntrl, only: DIPR, Do_Pol, Do_SK, Do_TMom, DoCD, DySO, EMin, iComp, IfJ2, IfJz, IPUSED, IRREP, L_Eff, LoopDivide, lSym1, &
                  lSym2, LuTDM, MLTPLT, NACTE, NPROP, nQUad, NSTATE, OSThr_DiPr, OSThr_QIPR, PNAME, PrDipVec, PrRaw, PrWeight, &
-                 PTYPE, QIAll, QIPR, ReduceLoop, RSPR, RSThr, TDipMin, TMGR_Thrs, Tolerance
+                 PORIG, PTYPE, QIAll, QIPR, ReduceLoop, RSPR, RSThr, TDipMin, TMGR_Thrs, Tolerance
 #ifdef _HDF5_
 use Dens2HDF5, only: UpdateIdx
 use mh5, only: mh5_put_dset
@@ -43,11 +42,11 @@ integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, i
                      iEmpty, iEnd, iEnd_, IfAnyD, IfAnyM, IfAnyQ, iGo, iGrp, ii, ij, ij_, ijSO, IOFF(8), iOpt, iPrDX, iPrDxD, &
                      iPrDxM, iPrDxx, iPrDxxx, iPrDxxy, iPrDxxz, iPrDxy, iPrDxz, iPRDY, iPrDyD, iPrDyM, iPrDyx, iPrDyy, iPrDyyx, &
                      iPrDyyy, iPrDyyz, iPrDyz, iPRDZ, iPrDzD, iPrDzM, iPrDzx, iPrDzy, iPrDzz, iPrDzzx, iPrDzzy, iPrDzzz, iPrint, &
-                     iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), iQuad, iSet, iStart_, iState, &
-                     iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
-                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOsc_Strength, lPos, lState, lSym3, lSym4, LuT1, &
-                     Mask, Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, NIP, &
-                     nLST, nMax2, nScr, nSets, nTmp, nVec, SECORD(4)
+                     iProp, iPrp, iPrQxx, iPrQxy, iPrQxz, iPrQyy, iPrQyz, iPrQzz, IPRTMOM(12), ipTM(14), iQuad, iSet, iStart_, &
+                     iState, iSy12, iSy34, iTol, iType, iVec, iVec_, J, J_, jEnd_, jGrp, jj, Job1, Job2, Job3, Job4, jSet, jSTart, &
+                     jStart_, jState, k, K_, kEnd, kSTA, kState, L, L_, LNCNT, lOpTM(14), lOsc_Strength, lPos, lState, lSym3, &
+                     lSym4, Mask, Mask34, MaxGrp1, MaxGrp2, MPLET1, MPLET2, mState, nActe1, nActe2, nDiff, nGroup1, nGroup2, nHH, &
+                     nLST, nMax2, nScr, nSets, nTM(14), nTmp, nVec, SECORD(4)
 real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, Dx2, Dxx, Dxx2, DxxDyy, DxxDzz, DxxxDx, DxxyDy, &
                  DxxzDz, Dxy, Dxy2, DxyDz, Dxz, Dxz2, DxzDy, Dy, Dy2, DysThr, DyxDz, Dyy, Dyy2, DyyDzz, DyyxDx, DyyyDy, DyyzDz, &
                  Dyz, Dyz2, DyzDx, Dz, Dz2, DzxDy, DzyDx, Dzz, Dzz2, DzzxDx, DzzyDy, DzzzDz, E0, E1, E2, E3, EDiff, EDiff2, &
@@ -60,12 +59,11 @@ real(kind=wp) :: A, AFactor, ANG, Ax, Ay, Az, COMPARE, DMax, DSZ, Dummy(1), Dx, 
 logical(kind=iwp) :: Diagonal, TMOgroup
 character(len=100) :: line
 character(len=60) :: FMTLINE
-character(len=13) :: filnam
 character(len=8) :: LABEL
 integer(kind=iwp), allocatable :: ILST(:), IndexE(:), LIST(:), STACK(:), TMOgrp1(:), TMOgrp2(:)
-real(kind=wp), allocatable :: Aux(:,:), DL(:), DV(:), DYSAMPS2(:,:), ESFS(:), HH(:), HSQ(:), IP(:), L2(:), L2DIA(:), M2DIA(:), &
-                              OscStr(:,:), pol_Vector(:,:), RAW(:,:,:), Rquad(:,:), SCR(:,:), SCR1(:), SS(:), TDMZZ(:), &
-                              TOT2K(:,:), UU(:), VLST(:), WDMZZ(:)
+real(kind=wp), allocatable :: Aux(:,:), DL(:), DV(:), DYSAMPS2(:,:), ESFS(:), HH(:), HSQ(:), L2(:), L2DIA(:), M2DIA(:), &
+                              OscStr(:,:), pol_Vector(:,:), QSH(:,:,:), RAW(:,:,:), Rquad(:,:), SCR(:,:), SCR1(:), SS(:), &
+                              TDMZZ(:), TMInt(:), TOT2K(:,:), UU(:), VLST(:), WDMZZ(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: ijSF, ip_kVector, ip_TMI, ip_TMR, ip_W, nData, nIJ
 real(kind=wp), allocatable :: Storage(:,:,:,:)
@@ -74,6 +72,15 @@ real(kind=wp), parameter :: AU2REDR = 200.0_wp*Debye, DLT = 1.0e-18_wp, ONEOVER1
                             ONEOVER30C = ONEOVER10C/Three, ONEOVER6C2 = One/(Six*c_in_au**2), ONEOVER9C2 = One/(Nine*c_in_au**2), &
                             Two3rds = Two/Three, TWOOVERM45C = -Two/(45.0_wp*c_in_au**2)
 integer(kind=iwp), external :: cho_x_gettol, IsFreeUnit
+interface
+  subroutine TMOMInt( &
+#                    define _CALLING_
+#                    include "tmomint_interface.fh"
+                    )
+    import :: wp, iwp
+#   include "tmomint_interface.fh"
+  end subroutine TMOMInt
+end interface
 
 DIAGONAL = .true.
 
@@ -272,13 +279,6 @@ call mh5_put_dset(wfn_sfs_coef,EIGVEC)
 #endif
 
 if (IPGLOB >= 1) then
-  write(filnam,'(A,I1)') 'stE',iTyp
-  LuT1 = isFreeUnit(11)
-  call molcas_open(LuT1,filnam)
-  do istate=1,nstate
-    write(LuT1,*) energy(istate)
-  end do
-  close(LuT1)
   do istate=1,nstate
     call PrintResult(u6,'(6x,A,I5,5X,A,F23.14)','RASSI State',ISTATE,'Total energy:',ENERGY(ISTATE),1)
   end do
@@ -720,9 +720,6 @@ if (IPGLOB >= 1) then
   ! Keywords for printing transition dipole vectors
   ! PRDIPVEC TDIPMIN
   if (PRDIPVEC .and. (NSTATE > 1) .and. (IFANYD /= 0)) then
-    write(filnam,'(A,I1)') 'dip_vec',iTyp
-    LuT1 = isFreeUnit(11)
-    call molcas_open(LuT1,filnam)
 
     write(u6,*)
     call CollapseOutput(1,'Dipole transition vectors (spin-free states):')
@@ -773,7 +770,6 @@ if (IPGLOB >= 1) then
               end if
               LNCNT = LNCNT+1
               write(u6,33) I,J,DX,DY,DZ,DSZ
-              write(LuT1,222) I,J,DX,DY,DZ
             end if
             call Add_Info('TVC(SF,Len)',[DSZ],1,6)
           end if
@@ -790,7 +786,6 @@ if (IPGLOB >= 1) then
     end do ! iVec
 
   end if
-  close(LuT1)
 end if
 
 ! Transition moments computed with the velocity operator.
@@ -1615,6 +1610,13 @@ if (DOCD) then
 
   if ((IFANYD /= 0) .and. (IFANYM /= 0)) then
 
+    ! The electric-quadrupole part of the tensor must be about the same
+    ! origin as the angular momentum. Move the quadrupole integrals there,
+    ! Q_ab(C+d) = Q_ab(C) - d_a D_b - d_b D_a (transition elements), with D
+    ! the dipole-type operator (VELOCITY for MLTPV 2, which are stored with
+    ! opposite signs, hence Sgn = -1).
+    if (IFANYQ /= 0) call Shift_Quadrupole(-One)
+
     ! Only print the part calculated
 
     write(u6,*)
@@ -1656,9 +1658,13 @@ if (DOCD) then
           EDIFF = ENERGY(J)-ENERGY(I)
           if (EDIFF > Zero) then
 
-            ! R = e^2*hbar/(2*m^2*E) <J|p|I>.<I|l|J>
-            !   = e^2*hbar/(2*m^2*E) -i*hbar*<J|nabla|I>.-i*hbar*<I|r x nabla|J>
-            !   = e^2*hbar^3/(2*m^2*E) <J|nabla|I>.<J|r x nabla|I>
+            ! Rosenfeld: R = Im(<I|mu|J>.<J|m|I>), with mu = -r and m = -l/2 (a.u.)
+            ! Velocity form, <I|r|J> = <I|nabla|J>/E:
+            !   R = 1/(2*E) <J|nabla|I>.<J|r x nabla|I>
+            ! The properties are stored as
+            !   PROP(J,I,'VELOCITY') =  <J|nabla|I>
+            !   PROP(J,I,'ANGMOM')   = -<J|r x nabla|I>   (l = -i r x nabla = i*PROP)
+            ! hence R = -1/(2*E) PROP(VELOCITY).PROP(ANGMOM)
 
             RXX = Zero
             RYY = Zero
@@ -1667,7 +1673,7 @@ if (DOCD) then
             if ((IPRDYD > 0) .and. (IPRDYM > 0)) RYY = PROP(J,I,IPRDYD)*PROP(J,I,IPRDYM)
             if ((IPRDZD > 0) .and. (IPRDZM > 0)) RZZ = PROP(J,I,IPRDZD)*PROP(J,I,IPRDZM)
             R = RXX+RYY+RZZ
-            R = R*Half/EDIFF*AU2REDR
+            R = -R*Half/EDIFF*AU2REDR
 
             ! Compute full rotatory strength tensor
             ! (see Hansen and Bak, 10.1021/jp001899+)
@@ -1700,21 +1706,21 @@ if (DOCD) then
               if ((IPRDYD > 0) .and. (IPRDZM > 0)) RYZ = PROP(J,I,IPRDYD)*PROP(J,I,IPRDZM)
               if ((IPRDZD > 0) .and. (IPRDXM > 0)) RZX = PROP(J,I,IPRDZD)*PROP(J,I,IPRDXM)
               if ((IPRDZD > 0) .and. (IPRDYM > 0)) RZY = PROP(J,I,IPRDZD)*PROP(J,I,IPRDYM)
-              if ((IPRQXX > 0) .and. (IPRDYD > 0)) RXXY = PROP(J,I,IPRQXX)*PROP(J,I,IPRDYD)
-              if ((IPRQXX > 0) .and. (IPRDZD > 0)) RXXZ = PROP(J,I,IPRQXX)*PROP(J,I,IPRDZD)
-              if ((IPRQXY > 0) .and. (IPRDXD > 0)) RXYX = PROP(J,I,IPRQXY)*PROP(J,I,IPRDXD)
-              if ((IPRQXY > 0) .and. (IPRDZD > 0)) RXYZ = PROP(J,I,IPRQXY)*PROP(J,I,IPRDZD)
-              if ((IPRQXZ > 0) .and. (IPRDXD > 0)) RXZX = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDXD)
-              if ((IPRQXZ > 0) .and. (IPRDYD > 0)) RXZY = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDYD)
-              if ((IPRQXY > 0) .and. (IPRDYD > 0)) RXYY = PROP(J,I,IPRQXY)*PROP(J,I,IPRDYD)
-              if ((IPRQYY > 0) .and. (IPRDXD > 0)) RYYX = PROP(J,I,IPRQYY)*PROP(J,I,IPRDXD)
-              if ((IPRQYY > 0) .and. (IPRDZD > 0)) RYYZ = PROP(J,I,IPRQYY)*PROP(J,I,IPRDZD)
-              if ((IPRQYZ > 0) .and. (IPRDXD > 0)) RYZX = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDXD)
-              if ((IPRQYZ > 0) .and. (IPRDYD > 0)) RYZY = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDYD)
-              if ((IPRQXZ > 0) .and. (IPRDZD > 0)) RXZZ = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDZD)
-              if ((IPRQYZ > 0) .and. (IPRDZD > 0)) RYZZ = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDZD)
-              if ((IPRQZZ > 0) .and. (IPRDXD > 0)) RZZX = PROP(J,I,IPRQZZ)*PROP(J,I,IPRDXD)
-              if ((IPRQZZ > 0) .and. (IPRDYD > 0)) RZZY = PROP(J,I,IPRQZZ)*PROP(J,I,IPRDYD)
+              if ((IPRQXX > 0) .and. (IPRDYD > 0)) RXXY = QSH(J,I,1)*PROP(J,I,IPRDYD)
+              if ((IPRQXX > 0) .and. (IPRDZD > 0)) RXXZ = QSH(J,I,1)*PROP(J,I,IPRDZD)
+              if ((IPRQXY > 0) .and. (IPRDXD > 0)) RXYX = QSH(J,I,2)*PROP(J,I,IPRDXD)
+              if ((IPRQXY > 0) .and. (IPRDZD > 0)) RXYZ = QSH(J,I,2)*PROP(J,I,IPRDZD)
+              if ((IPRQXZ > 0) .and. (IPRDXD > 0)) RXZX = QSH(J,I,3)*PROP(J,I,IPRDXD)
+              if ((IPRQXZ > 0) .and. (IPRDYD > 0)) RXZY = QSH(J,I,3)*PROP(J,I,IPRDYD)
+              if ((IPRQXY > 0) .and. (IPRDYD > 0)) RXYY = QSH(J,I,2)*PROP(J,I,IPRDYD)
+              if ((IPRQYY > 0) .and. (IPRDXD > 0)) RYYX = QSH(J,I,4)*PROP(J,I,IPRDXD)
+              if ((IPRQYY > 0) .and. (IPRDZD > 0)) RYYZ = QSH(J,I,4)*PROP(J,I,IPRDZD)
+              if ((IPRQYZ > 0) .and. (IPRDXD > 0)) RYZX = QSH(J,I,5)*PROP(J,I,IPRDXD)
+              if ((IPRQYZ > 0) .and. (IPRDYD > 0)) RYZY = QSH(J,I,5)*PROP(J,I,IPRDYD)
+              if ((IPRQXZ > 0) .and. (IPRDZD > 0)) RXZZ = QSH(J,I,3)*PROP(J,I,IPRDZD)
+              if ((IPRQYZ > 0) .and. (IPRDZD > 0)) RYZZ = QSH(J,I,5)*PROP(J,I,IPRDZD)
+              if ((IPRQZZ > 0) .and. (IPRDXD > 0)) RZZX = QSH(J,I,6)*PROP(J,I,IPRDXD)
+              if ((IPRQZZ > 0) .and. (IPRDYD > 0)) RZZY = QSH(J,I,6)*PROP(J,I,IPRDYD)
               ! xx, xy, xz, yy, yz, zz
               Rtensor(1) = 0.75_wp*(RYY+RZZ+(RXYZ-RXZY))
               Rtensor(2) = -0.375_wp*(RXY+RYX+(RXXZ+RYZY-RXZX-RYYZ))
@@ -1722,7 +1728,9 @@ if (DOCD) then
               Rtensor(4) = 0.75_wp*(RXX+RZZ+(RYZX-RXYZ))
               Rtensor(5) = -0.375_wp*(RYZ+RZY+(RYYX+RXZZ-RXYY-RZZX))
               Rtensor(6) = 0.75_wp*(RXX+RYY+(RXZY-RYZX))
-              Rtensor(:) = AU2REDR/EDIFF*Rtensor(:)
+              ! Same sign convention as for R above (the electric-quadrupole
+              ! terms keep the tensor origin independent)
+              Rtensor(:) = -AU2REDR/EDIFF*Rtensor(:)
               if (Do_SK) then
                 ! k^T R k
                 R = k_vector(1,iVec)**2*Rtensor(1)+k_vector(2,iVec)**2*Rtensor(4)+k_vector(3,iVec)**2*Rtensor(6)+ &
@@ -1741,6 +1749,8 @@ if (DOCD) then
       end do
       write(u6,35)
     end do
+
+    if (allocated(QSH)) call mma_deallocate(QSH)
 
     call CollapseOutput(0,'Circular Dichroism - velocity gauge Electric-Dipole - Magnetic-Dipole rotatory strengths (spin-free '// &
                         'states):')
@@ -1790,6 +1800,13 @@ if (DOCD) then
 
   if ((IFANYD /= 0) .and. (IFANYM /= 0)) then
 
+    ! The electric-quadrupole part of the tensor must be about the same
+    ! origin as the angular momentum. Move the quadrupole integrals there,
+    ! Q_ab(C+d) = Q_ab(C) - d_a D_b - d_b D_a (transition elements), with D
+    ! the dipole-type operator (MLTPL 1 for MLTPL 2, stored with the same
+    ! sign, hence Sgn = +1).
+    if (IFANYQ /= 0) call Shift_Quadrupole(One)
+
     ! Only print the part calculated
 
     write(u6,*)
@@ -1834,9 +1851,12 @@ if (DOCD) then
           EDIFF = ENERGY(J)-ENERGY(I)
           if (EDIFF > Zero) then
 
-            ! R = -i*e^2/(2*m) <J|r|I>.<I|l|J>
-            !   = -i*e^2/(2*m) <J|r|I>.-i*hbar*<I|r x nabla|J>
-            !   = e^2*hbar/(2*m) <J|r|I>.<J|r x nabla|I>
+            ! Rosenfeld: R = Im(<I|mu|J>.<J|m|I>), with mu = -r and m = -l/2 (a.u.)
+            !   R = 1/2 <J|r|I>.<J|r x nabla|I>
+            ! The properties are stored as
+            !   PROP(J,I,'MLTPL  1') = -<J|r|I>
+            !   PROP(J,I,'ANGMOM')   = -<J|r x nabla|I>   (l = -i r x nabla = i*PROP)
+            ! hence R = -1/2 PROP(MLTPL 1).PROP(ANGMOM)
 
             RXX = Zero
             RYY = Zero
@@ -1845,7 +1865,7 @@ if (DOCD) then
             if ((IPRDYD > 0) .and. (IPRDYM > 0)) RYY = PROP(J,I,IPRDYD)*PROP(J,I,IPRDYM)
             if ((IPRDZD > 0) .and. (IPRDZM > 0)) RZZ = PROP(J,I,IPRDZD)*PROP(J,I,IPRDZM)
             R = RXX+RYY+RZZ
-            R = R*Half*AU2REDR
+            R = -R*Half*AU2REDR
 
             ! Compute full rotatory strength tensor
             ! (see Hansen and Bak, 10.1021/jp001899+)
@@ -1878,21 +1898,21 @@ if (DOCD) then
               if ((IPRDYD > 0) .and. (IPRDZM > 0)) RYZ = PROP(J,I,IPRDYD)*PROP(J,I,IPRDZM)
               if ((IPRDZD > 0) .and. (IPRDXM > 0)) RZX = PROP(J,I,IPRDZD)*PROP(J,I,IPRDXM)
               if ((IPRDZD > 0) .and. (IPRDYM > 0)) RZY = PROP(J,I,IPRDZD)*PROP(J,I,IPRDYM)
-              if ((IPRQXX > 0) .and. (IPRDYD > 0)) RXXY = PROP(J,I,IPRQXX)*PROP(J,I,IPRDYD)
-              if ((IPRQXX > 0) .and. (IPRDZD > 0)) RXXZ = PROP(J,I,IPRQXX)*PROP(J,I,IPRDZD)
-              if ((IPRQXY > 0) .and. (IPRDXD > 0)) RXYX = PROP(J,I,IPRQXY)*PROP(J,I,IPRDXD)
-              if ((IPRQXY > 0) .and. (IPRDZD > 0)) RXYZ = PROP(J,I,IPRQXY)*PROP(J,I,IPRDZD)
-              if ((IPRQXZ > 0) .and. (IPRDXD > 0)) RXZX = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDXD)
-              if ((IPRQXZ > 0) .and. (IPRDYD > 0)) RXZY = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDYD)
-              if ((IPRQXY > 0) .and. (IPRDYD > 0)) RXYY = PROP(J,I,IPRQXY)*PROP(J,I,IPRDYD)
-              if ((IPRQYY > 0) .and. (IPRDXD > 0)) RYYX = PROP(J,I,IPRQYY)*PROP(J,I,IPRDXD)
-              if ((IPRQYY > 0) .and. (IPRDZD > 0)) RYYZ = PROP(J,I,IPRQYY)*PROP(J,I,IPRDZD)
-              if ((IPRQYZ > 0) .and. (IPRDXD > 0)) RYZX = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDXD)
-              if ((IPRQYZ > 0) .and. (IPRDYD > 0)) RYZY = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDYD)
-              if ((IPRQXZ > 0) .and. (IPRDZD > 0)) RXZZ = PROP(J,I,IPRQXZ)*PROP(J,I,IPRDZD)
-              if ((IPRQYZ > 0) .and. (IPRDZD > 0)) RYZZ = PROP(J,I,IPRQYZ)*PROP(J,I,IPRDZD)
-              if ((IPRQZZ > 0) .and. (IPRDXD > 0)) RZZX = PROP(J,I,IPRQZZ)*PROP(J,I,IPRDXD)
-              if ((IPRQZZ > 0) .and. (IPRDYD > 0)) RZZY = PROP(J,I,IPRQZZ)*PROP(J,I,IPRDYD)
+              if ((IPRQXX > 0) .and. (IPRDYD > 0)) RXXY = QSH(J,I,1)*PROP(J,I,IPRDYD)
+              if ((IPRQXX > 0) .and. (IPRDZD > 0)) RXXZ = QSH(J,I,1)*PROP(J,I,IPRDZD)
+              if ((IPRQXY > 0) .and. (IPRDXD > 0)) RXYX = QSH(J,I,2)*PROP(J,I,IPRDXD)
+              if ((IPRQXY > 0) .and. (IPRDZD > 0)) RXYZ = QSH(J,I,2)*PROP(J,I,IPRDZD)
+              if ((IPRQXZ > 0) .and. (IPRDXD > 0)) RXZX = QSH(J,I,3)*PROP(J,I,IPRDXD)
+              if ((IPRQXZ > 0) .and. (IPRDYD > 0)) RXZY = QSH(J,I,3)*PROP(J,I,IPRDYD)
+              if ((IPRQXY > 0) .and. (IPRDYD > 0)) RXYY = QSH(J,I,2)*PROP(J,I,IPRDYD)
+              if ((IPRQYY > 0) .and. (IPRDXD > 0)) RYYX = QSH(J,I,4)*PROP(J,I,IPRDXD)
+              if ((IPRQYY > 0) .and. (IPRDZD > 0)) RYYZ = QSH(J,I,4)*PROP(J,I,IPRDZD)
+              if ((IPRQYZ > 0) .and. (IPRDXD > 0)) RYZX = QSH(J,I,5)*PROP(J,I,IPRDXD)
+              if ((IPRQYZ > 0) .and. (IPRDYD > 0)) RYZY = QSH(J,I,5)*PROP(J,I,IPRDYD)
+              if ((IPRQXZ > 0) .and. (IPRDZD > 0)) RXZZ = QSH(J,I,3)*PROP(J,I,IPRDZD)
+              if ((IPRQYZ > 0) .and. (IPRDZD > 0)) RYZZ = QSH(J,I,5)*PROP(J,I,IPRDZD)
+              if ((IPRQZZ > 0) .and. (IPRDXD > 0)) RZZX = QSH(J,I,6)*PROP(J,I,IPRDXD)
+              if ((IPRQZZ > 0) .and. (IPRDYD > 0)) RZZY = QSH(J,I,6)*PROP(J,I,IPRDYD)
               ! xx, xy, xz, yy, yz, zz
               Rtensor(1) = 0.75_wp*(RYY+RZZ+EDIFF*(RXYZ-RXZY))
               Rtensor(2) = -0.375_wp*(RXY+RYX+EDIFF*(RXXZ+RYZY-RXZX-RYYZ))
@@ -1900,7 +1920,8 @@ if (DOCD) then
               Rtensor(4) = 0.75_wp*(RXX+RZZ+EDIFF*(RYZX-RXYZ))
               Rtensor(5) = -0.375_wp*(RYZ+RZY+EDIFF*(RYYX+RXZZ-RXYY-RZZX))
               Rtensor(6) = 0.75_wp*(RXX+RYY+EDIFF*(RXZY-RYZX))
-              Rtensor(:) = AU2REDR*Rtensor(:)
+              ! Same sign convention as for R above
+              Rtensor(:) = -AU2REDR*Rtensor(:)
               if (Do_SK) then
                 ! k^T R k
                 R = k_vector(1,iVec)**2*Rtensor(1)+k_vector(2,iVec)**2*Rtensor(4)+k_vector(3,iVec)**2*Rtensor(6)+ &
@@ -1919,6 +1940,8 @@ if (DOCD) then
       end do
       write(u6,35)
     end do
+
+    if (allocated(QSH)) call mma_deallocate(QSH)
 
     call CollapseOutput(0,'Circular Dichroism - mixed gauge Electric-Dipole - Magnetic-Dipole rotatory strengths (spin-free '// &
                         'states):')
@@ -1955,6 +1978,12 @@ if (DYSO) then
   end do ! I
   call CollapseOutput(0,'Dyson amplitudes Biorth. corrected (spin-free states):')
   write(u6,*)
+  ! for the checkfile: the Dyson intensities of all pairs of input states
+  do J=2,NSTATE
+    do I=1,J-1
+      call Add_Info('DYSON_SF',[DYSAMPS2(I,J)**2],1,6)
+    end do
+  end do
   call mma_deallocate(DYSAMPS2)
 end if
 ! +++ J. Norell
@@ -2036,10 +2065,6 @@ else
 end if
 if (Do_Pol) call mma_allocate(pol_Vector,3,nVec*nQuad,Label='POL')
 
-! Scratch for one-electron integrals
-
-NIP = 4+nTri_Elem(NBST)
-call mma_allocate(IP,NIP,Label='IP')
 #ifdef _HDF5_
 
 ! Allocate vector to store all individual transition moments.
@@ -2222,7 +2247,7 @@ do iVec=1,nVec
         ! direction of the wave vector k.
 
         iOpt = 1
-        call TMOMInt(Wavevector,iOpt)
+        call TMOMInt(Wavevector,iOpt,TMInt,ipTM,nTM,lOpTM)
 
         ! Compute the transition property of the property
         ! integrals between the two states.
@@ -2260,6 +2285,7 @@ do iVec=1,nVec
               call dens2file(TDMZZ,Dummy,WDMZZ,nTDMZZ,LUTDM,IDISK,iEmpty,iOpt,iGo,I,J)
               call MK_TWDM(nIrrep,TDMZZ,WDMZZ,nTDMZZ,SCR,nSCR,IOFF,NBASF,ISY12)
               do IPRP=1,12
+                if (mod(lOpTM(IPRP)/MASK,2) == 0) cycle
                 IPROP = IPRTMOM(IPRP)
                 ITYPE = 0
                 if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1
@@ -2267,7 +2293,8 @@ do iVec=1,nVec
                 if (PTYPE(IPROP) == 'HERMTRIP') ITYPE = 3
                 if (PTYPE(IPROP) == 'ANTITRIP') ITYPE = 4
                 LABEL = PNAME(IPROP)
-                call MK_PROP(PROP,IPROP,I,J,LABEL,ITYPE,IP,NIP,SCR,nSCR,MASK,ISY12,IOFF)
+                call MK_PROP_Buff(PROP,IPROP,I,J,LABEL,ITYPE,TMInt(ipTM(IPRP)),nTM(IPRP)+4,nTM(IPRP),lOpTM(IPRP),SCR,nSCR,ISY12, &
+                                  IOFF)
               end do ! IPRP
             else
 
@@ -2298,6 +2325,7 @@ do iVec=1,nVec
                   call MK_TWDM(nIrrep,TDMZZ,WDMZZ,nTDMZZ,SCR,nSCR,IOFF,NBASF,ISY34)
 
                   do IPRP=1,12
+                    if (mod(lOpTM(IPRP)/MASK34,2) == 0) cycle
                     IPROP = IPRTMOM(IPRP)
                     ITYPE = 0
                     if (PTYPE(IPROP) == 'HERMSING') ITYPE = 1
@@ -2305,7 +2333,8 @@ do iVec=1,nVec
                     if (PTYPE(IPROP) == 'HERMTRIP') ITYPE = 3
                     if (PTYPE(IPROP) == 'ANTITRIP') ITYPE = 4
                     LABEL = PNAME(IPROP)
-                    call MK_PROP(PROP,IPROP,K,L,LABEL,ITYPE,IP,NIP,SCR,nSCR,MASK34,ISY34,IOFF)
+                    call MK_PROP_Buff(PROP,IPROP,K,L,LABEL,ITYPE,TMInt(ipTM(IPRP)),nTM(IPRP)+4,nTM(IPRP),lOpTM(IPRP),SCR,nSCR, &
+                                      ISY34,IOFF)
                   end do ! IPRP
                 end do
               end do
@@ -2372,8 +2401,13 @@ do iVec=1,nVec
               Rng = sqrt((TM1-TM2)**2+Four*TM3**2)
               Aux(1,ij_) = TM_2+Half*Rng
               Aux(5,ij_) = TM_2-Half*Rng
-              ! The direction for the maximum
-              Ang = Half*atan2(Two*TM3,TM1-TM2)
+              ! The direction for the maximum (atan2(0,0) is invalid: if TM_R and
+              ! TM_I are orthogonal and of equal length, any direction will do)
+              if ((TM3 == Zero) .and. (TM1 == TM2)) then
+                Ang = Zero
+              else
+                Ang = Half*atan2(Two*TM3,TM1-TM2)
+              end if
               Aux(2:4,ij_) = Aux(2:4,ij_)+cos(Ang)*TM_R(:)+sin(Ang)*TM_I(:)
               ! Normalize and compute the direction for the minimum
               ! as a cross product with k
@@ -2415,8 +2449,10 @@ do iVec=1,nVec
             TM_2 = Two*DDot_(3,TM_C,1,UK,1)
 
             ! R = 3/4 * c*hbar^2/DeltaE^2 * (|T^L|^2 - |T^R|^2)
+            ! The sign is such that R follows the Rosenfeld convention,
+            ! R = Im(<0|mu|n>.<n|m|0>), as the multipole expansion (CD keyword)
 
-            R_Temp = 0.75_wp*c_in_au/EDIFF**2*TM_2
+            R_Temp = -0.75_wp*c_in_au/EDIFF**2*TM_2
 
             ! Now let's convert this to reduced rotational strength
             ! (units of 1e-2 debye*Bohr_magneton)
@@ -2441,6 +2477,7 @@ do iVec=1,nVec
             OscStr(2,ij_) = OscStr(2,ij_)+Weight*R_Temp
           end do ! j_
         end do ! i_
+        call mma_deallocate(TMInt)
 
       end do ! iQuad
 
@@ -2564,7 +2601,6 @@ call mma_deallocate(Storage)
 ! Deallocate some arrays.
 
 call mma_deallocate(RAW)
-call mma_deallocate(IP)
 call mma_deallocate(OscStr)
 call mma_deallocate(Aux)
 if (TMOgroup) then
@@ -2593,7 +2629,6 @@ call ClsSew()
 
 call FinishUp()
 
-222 format(5X,2(1X,I4),5X,3(1X,ES18.8))
 30 format(5X,A,1X,ES15.8)
 31 format(5X,2(1X,A4),6X,A15,1X,A47,1X,A15)
 32 format(5X,95('-'))
@@ -2633,5 +2668,37 @@ subroutine FinishUp()
   call mma_DeAllocate(IndexE)
 
 end subroutine FinishUp
+
+subroutine Shift_Quadrupole(Sgn)
+
+  ! Copy the quadrupole integrals to QSH, moved to the origin of ANGMOM:
+  ! QSH_ab = Q_ab - Sgn*(d_a D_b + d_b D_a), d = C(ANGMOM)-C(Q)
+  real(kind=wp), intent(in) :: Sgn
+
+  integer(kind=iwp) :: IA, IB, IPD(3), IPQ(6), IQ
+  real(kind=wp) :: D(3)
+
+  ! Quadrupole components xx, xy, xz, yy, yz, zz and the dipole-type operator
+  IPQ(:) = [IPRQXX,IPRQXY,IPRQXZ,IPRQYY,IPRQYZ,IPRQZZ]
+  IPD(:) = [IPRDXD,IPRDYD,IPRDZD]
+  call mma_allocate(QSH,NSTATE,NSTATE,6,Label='QSH')
+  QSH(:,:,:) = Zero
+  do IQ=1,6
+    if (IPQ(IQ) > 0) QSH(:,:,IQ) = PROP(:,:,IPQ(IQ))
+  end do
+  ! Shift from the origin of the quadrupole to that of the angular momentum
+  if ((IPQ(1) == 0) .or. (IPRDXM == 0)) return
+  D(:) = PORIG(:,IPRDXM)-PORIG(:,IPQ(1))
+  if (all(abs(D(:)) < 1.0e-10_wp)) return
+  IQ = 0
+  do IA=1,3
+    do IB=IA,3
+      IQ = IQ+1
+      if ((IPQ(IQ) == 0) .or. (IPD(IA) == 0) .or. (IPD(IB) == 0)) cycle
+      QSH(:,:,IQ) = QSH(:,:,IQ)-Sgn*(D(IA)*PROP(:,:,IPD(IB))+D(IB)*PROP(:,:,IPD(IA)))
+    end do
+  end do
+
+end subroutine Shift_Quadrupole
 
 end subroutine EigCtl

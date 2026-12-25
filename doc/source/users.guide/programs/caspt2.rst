@@ -797,6 +797,35 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`TRDM`
+  Computes transition moments between the final (MS, XMS, RMS or single-state) CASPT2 states from their
+  first-order wave functions. For the reference states :math:`|0_I\rangle` (the rotated ones for XMS and
+  RMS) and their first-order corrections :math:`\Psi^{(1)}_I`, the transition density to first order is
+
+  .. math:: D^{IJ}_{pq} = \langle 0_I|E_{pq}|0_J\rangle + \langle 0_I|E_{pq}|\Psi^{(1)}_J\rangle
+            + \langle \Psi^{(1)}_I|E_{pq}|0_J\rangle
+
+  (no :math:`\langle\Psi^{(1)}|E_{pq}|\Psi^{(1)}\rangle` term and no normalization), and it is rotated with the
+  eigenvectors of the effective Hamiltonian. The electric dipole (length and velocity) and angular momentum
+  transition moments, the oscillator strengths and the rotatory strengths (velocity and mixed gauge,
+  in the conventions of :program:`RASSI`) are printed, together with the "mixed" values: CASPT2 energies with
+  the transition moments of the (rotated) reference states. The first-order corrections of the transition
+  densities are written to the file :file:`$Project.PT2TDM`, which :program:`RASSI` reads with the keyword
+  :kword:`PT2D`. Restrictions, checked at input: no symmetry (C1), CI reference wave functions (no DMRG), all
+  states (not with :kword:`ONLY`), no analytic gradients or nonadiabatic couplings. The first-order transition
+  densities of all pairs of states are kept in memory (:math:`n_\text{bas}^2 N^2` words for :math:`N` states).
+  With print level DEBUG, the results are checked against the existing
+  :program:`CASPT2` routines, including a finite-field test with the right-hand side of the CASPT2 equations.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="TRDM" APPEAR="Transition moments" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRDM <advanced>
+              <HELP>
+              Transition moments, oscillator and rotatory strengths between the final CASPT2 states
+              from their first-order wave functions; the first-order transition densities are
+              written to $Project.PT2TDM for RASSI (keyword PT2D). C1, CI references only.
+              </HELP>
+              </KEYWORD>
+
 :kword:`GRDT`
   Enable the calculation of quantities required by :program:`MCLR` to obtain the
   Lagrange multipliers for computing the analytical nuclear gradients.
@@ -989,9 +1018,9 @@ Keywords
   standard preconditioned conjugate gradient method over all excitation cases, including the
   BJAI excitations, instead of the Schur-complement solver (see :kword:`SCHUr`). The solution
   is the same to within the convergence threshold. :kword:`SCHDisk` and :kword:`HDIRect` have no
-  effect with :kword:`FULLpcg`. :kword:`FULLpcg` and :kword:`SCHUr` cannot be given together.
+  effect with :kword:`FULLpcg`. :kword:`FULLpcg` cannot be given together with :kword:`SCHUr` or :kword:`SGSPrec`.
 
-  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="FULLPCG" APPEAR="Standard PCG solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="SCHUR">
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="FULLPCG" APPEAR="Standard PCG solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="SCHUR,SGSPREC">
               %%Keyword: FullPCG <advanced>
               <HELP>
               Use the standard PCG solver over all excitation cases, including the BJAI
@@ -1094,6 +1123,29 @@ Keywords
               <HELP>
               Implies HDIRect. A serial gradient (also MS, XMS, RMS, XDW) or NAC that cannot keep two copies
               of case H in memory keeps it in chunks (formed again in every pass, slower) instead of on disk.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SGSPrec`
+  With the Schur-complement solver (the default; an input error with :kword:`FULLpcg`): precondition the conjugate
+  gradients of the reduced system (cases A--G) by a symmetric Gauss--Seidel sweep over the excitation cases in case
+  order, instead of by the diagonal. It is applied with Eisenstat's trick, so that one iteration costs about one sigma
+  operation, as without it. It applies to the amplitude equations and to the lambda equations of analytic gradients.
+  The equations and the convergence threshold are unchanged, and the solver stops only when the true residual is below
+  it, so the results are the same as without the keyword to within the threshold. The number of iterations drops by
+  about 60 %. The solve time drops by about 40 % for an iron porphyrin with ANO-RCC-VDZP. For ferrocene it drops by
+  about 35 % with ANO-RCC-VTZP and by about 20--25 % with ANO-RCC-VDZP, where the cost of setting up the sweeps weighs
+  more in the short solve. A solve that needs no iterations costs a little more than without it. The sweeps need two
+  more vectors of cases A--G on disk (:file:`RHS_09`, :file:`RHS_10`), and with case H on disk also case H on one of
+  them. If an element of the diagonal (energy denominators with the shifts) is not positive, as with intruder states
+  or negative shifts, the preconditioner is not used, which the output says, and the solver uses the diagonal.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SGSPREC" APPEAR="SGS preconditioner" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="FULLPCG">
+              %%Keyword: SGSPrec <advanced>
+              <HELP>
+              With the Schur solver: symmetric Gauss-Seidel preconditioner in case order for the conjugate
+              gradients instead of the diagonal. Fewer iterations, same results; two more vectors on disk. Not used
+              if the diagonal is not positive.
               </HELP>
               </KEYWORD>
 

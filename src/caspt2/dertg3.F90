@@ -34,8 +34,8 @@ subroutine DERTG3(LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,
 ! all the symmetries (The ''absolute'' active index).
 
 use Symmetry_Info, only: Mul
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MXCI
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
@@ -51,9 +51,10 @@ integer(kind=iwp), intent(in) :: LSYM1, LSYM2, NCONF, NASHT, NTG3
 real(kind=wp), intent(in) :: CI1(NCONF), CI2(NCONF), OVL
 ! DTG1/DTG2/DTG3 must be replicated, and CLAG1/CLAG2 must be summed later
 real(kind=wp), intent(inout) :: DTG1(NASHT,NASHT), DTG2(NASHT,NASHT,NASHT,NASHT), DTG3(NTG3), CLAG1(NCONF), CLAG2(NCONF)
-integer(kind=iwp) :: ibmn, ibmx, ibuf, IL, IM, IP, IP1, IP1END, IP1STA, IP2, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, ISSG2, &
-                     ISTAU, IT, ITS, IU, IUS, IV, IVEC, IVS, IX, IXLEV0, IXS, IY, IYS, IZ, IZS, JL, JM, JTUVXYZ, LFROM, LFROMD, &
-                     LSGM1, LSGM2, LTO, MyRank, NB, NCI1, NLEV, nProcs, NTAU, NTG3WRK, NTUBUF, NVEC, NVECS, NYZBUF, TAG1, TAG2
+integer(kind=iwp) :: ibmn, ibmx, ibuf, IL, IM, IP, IP1, IP1END, IP1STA, IP2, IP2STA, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, &
+                     ISSG2, ISTAU, IT, ITS, IU, IUS, IV, IVEC, IVS, IX, IXS, IY, IYS, IZ, IZS, JL, JM, JTUVXYZ, LFROM, LFROMD, &
+                     LSGM1, LSGM2, LTO, MyRank, NB, NCI1, NLEV, nProcs, NTAU, NTG3WRK, NTUBUF, NVEC, NVECS, NVXBUF, NYZBUF, TAG1, &
+                     TAG2
 real(kind=wp) :: VAL
 integer(kind=iwp), allocatable :: IP2_tmp(:), ISTAU_tmp(:), P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: BUFX(:,:), CG(:,:), DTU(:,:), DYZ(:,:), TG3WRK(:)
@@ -178,13 +179,16 @@ end if
 NVECS = 2*NASHT**2
 NLEV = CI_Lib_Space(istate)%nLev
 ! But what is really available?
-! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
+! tags of the CI vectors for CI_Lib_Epq_Psi: CI1, CI2 and each buffered
 ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
 call mma_allocate(TAG_S2,NASHT**2,Label='TAG_S2')
 TAG1 = CI_New_Tag()
 TAG2 = CI_New_Tag()
 call mma_MaxDBLE(NTG3WRK)
 NTG3WRK = NTG3WRK-NLEV*(MXCI+NASHT**2+2) ! for BUFX, CG, IP2_tmp, and ISTAU_tmp, allocated later
+! Number of consecutive IP2 batched into one DGEMM: at least NLEV, and at most 32 (= NCOL*NBATMX = 32 in mkfg3.F90)
+NVXBUF = max(NLEV,min(32,NLEV+(NTG3WRK-2*MXCI*NVECS)/(MXCI+NASHT**2+2)))
+NTG3WRK = NTG3WRK-(NVXBUF-NLEV)*(MXCI+NASHT**2+2)
 NTG3WRK = NTG3WRK/2
 NTG3WRK = min(MXCI*NVECS,NTG3WRK)
 NVECS = NTG3WRK/MXCI
@@ -205,10 +209,10 @@ if (NTUBUF <= (NASHT**2)/5) then
   write(u6,*) ' small memory.'
 end if
 call mma_allocate(TG3WRK,NTG3WRK,Label='TG3WRK')
-call mma_allocate(BUFX,MXCI,NLEV,Label='BUFX')
-call mma_allocate(CG,NLEV,NTUBUF,Label='CG')
-call mma_allocate(IP2_tmp,NLEV,Label='IP2_tmp')
-call mma_allocate(ISTAU_tmp,NLEV,Label='ISTAU_tmp')
+call mma_allocate(BUFX,MXCI,NVXBUF,Label='BUFX')
+call mma_allocate(CG,NVXBUF,NTUBUF,Label='CG')
+call mma_allocate(IP2_tmp,NVXBUF,Label='IP2_tmp')
+call mma_allocate(ISTAU_tmp,NVXBUF,Label='ISTAU_tmp')
 
 call mma_allocate(DTU,MXCI,NTUBUF,Label='DTU')
 call mma_allocate(DYZ,MXCI,NYZBUF,Label='DYZ')
@@ -240,7 +244,7 @@ do IP3STA=1,NASHT**2,NYZBUF
     end if
     TG3WRK(LTO:LTO+MXCI-1) = Zero
     ! LTO is first element of Sigma2 = E(YZ) Psi2
-    call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
+    call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
     TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
     !! It is possible to calculate the contribution using
     !! DGEMV, but DAXPY seems to be faster than DGEMV
@@ -265,7 +269,7 @@ do IP3STA=1,NASHT**2,NYZBUF
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
       TG3WRK(LTO:LTO+MXCI-1) = Zero
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
       if ((mod(IP1-1,nProcs) == MyRank) .and. (ISSG1 == LSYM1) .and. (DTG1(IU,IT) /= Zero) .and. (IP3STA == 1)) &
         CLAG2(1:NCI1) = CLAG2(1:NCI1)+DTG1(IU,IT)*TG3WRK(LTO:LTO+NCI1-1)
       LTO = LTO+MXCI
@@ -289,25 +293,23 @@ do IP3STA=1,NASHT**2,NYZBUF
       ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
       IM = P2LEV(1,IP3)
       JM = P2LEV(2,IP3)
-      ! Batch the IP2 of the same x level so that the sums over IP1 become DGEMM.
-      do IXLEV0=1,NLEV
-        IX = CI_Lib_Space(istate)%L2Act(IXLEV0)
-        IXS = IASYM(IX)
+      ! Batch NVXBUF consecutive IP2 so that the sums over IP1 become DGEMM.
+      do IP2STA=IP3,IP1END,NVXBUF
         NVEC = 0
-        do IP2=IP3,IP1END
-          if (P2LEV(2,IP2) /= IXLEV0) cycle
+        do IP2=IP2STA,min(IP2STA+NVXBUF-1,IP1END)
           NVEC = NVEC+1
           IL = P2LEV(1,IP2)
+          JL = P2LEV(2,IP2)
           IV = CI_Lib_Space(istate)%L2Act(IL)
+          IX = CI_Lib_Space(istate)%L2Act(JL)
           IP2_tmp(NVEC) = IP2
-          ISTAU_tmp(NVEC) = Mul(Mul(IASYM(IV),IXS),ISSG2)
+          ISTAU_tmp(NVEC) = Mul(Mul(IASYM(IV),IASYM(IX)),ISSG2)
           BUFX(:,NVEC) = Zero
           ! BUFX(:,NVEC) = E(VX) Sigma2 = E(VX) E(YZ) Psi2
-          call CI_Epq_Psi(istate,IL,IXLEV0,One,ISSG2,TG3WRK(LFROM),BUFX(1,NVEC),TAG_S2(IP3-IP3STA+1))
+          call CI_Lib_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),BUFX(1,NVEC),TAG_S2(IP3-IP3STA+1))
         end do
-        if (NVEC == 0) cycle
         ibmx = IP1END-IP1STA+1
-        ibmn = max(IP2_tmp(1),IP1STA)-IP1STA+1
+        ibmn = max(IP2STA,IP1STA)-IP1STA+1
         NB = ibmx-ibmn+1
         CG(1:NVEC,ibmn:ibmx) = Zero
         do IVEC=1,NVEC
@@ -315,8 +317,9 @@ do IP3STA=1,NASHT**2,NYZBUF
           ISTAU = ISTAU_tmp(IVEC)
           NTAU = CI_Lib_Space(istate)%nCSF(ISTAU)
           IL = P2LEV(1,IP2)
-          JL = IXLEV0
+          JL = P2LEV(2,IP2)
           IV = CI_Lib_Space(istate)%L2Act(IL)
+          IX = CI_Lib_Space(istate)%L2Act(JL)
           if ((ISTAU == LSYM1) .and. (DTG2(IV,IX,IY,IZ) /= Zero)) then
             !! For left derivative: <I|Evx Eyz|Psi2>
             CLAG1(1:NTAU) = CLAG1(1:NTAU)+DTG2(IV,IX,IY,IZ)*BUFX(1:NTAU,IVEC)
@@ -325,7 +328,7 @@ do IP3STA=1,NASHT**2,NYZBUF
               ibuf = lsgm1+mxci*(ip2-ip1sta)
               DYZ(1:MXCI,LFROMD) = DYZ(1:MXCI,LFROMD)+DTG2(IV,IX,IY,IZ)*TG3WRK(IBUF:IBUF+MXCI-1)
             else if (abs(DTG2(IV,IX,IY,IZ)) < 1.0e-12_wp) then
-              call CI_Epq_Psi(istate,JL,IL,DTG2(IV,IX,IY,IZ),ISSG2,CI1,DYZ(1,LFROMD),TAG1)
+              call CI_Lib_Epq_Psi(istate,JL,IL,DTG2(IV,IX,IY,IZ),ISSG2,CI1,DYZ(1,LFROMD),TAG1)
             end if
             DTG2(IV,IX,IY,IZ) = Zero
           end if
@@ -341,13 +344,14 @@ do IP3STA=1,NASHT**2,NYZBUF
           end do
         end do
         ! For left derivative: <I|Evx Eyz|Psi2> * Dtuvxyz
-        call DGEMM_('N','N',MXCI,NB,NVEC,One,BUFX,MXCI,CG(1,ibmn),NLEV,One,DTU(1,ibmn),MXCI)
+        call DGEMM_('N','N',MXCI,NB,NVEC,One,BUFX,MXCI,CG(1,ibmn),NVXBUF,One,DTU(1,ibmn),MXCI)
         ! For right derivative: <Psi1|Etu|I> * Dtuvxyz
-        call DGEMM_('N','T',MXCI,NVEC,NB,One,TG3WRK(LSGM1+MXCI*(ibmn-1)),MXCI,CG(1,ibmn),NLEV,Zero,BUFX,MXCI)
+        call DGEMM_('N','T',MXCI,NVEC,NB,One,TG3WRK(LSGM1+MXCI*(ibmn-1)),MXCI,CG(1,ibmn),NVXBUF,Zero,BUFX,MXCI)
         ! Second operator for the right derivative: <Psi1|Etu Evx|I> * Dtuvxyz
         do IVEC=1,NVEC
           IL = P2LEV(1,IP2_tmp(IVEC))
-          call CI_Epq_Psi(istate,IXLEV0,IL,One,ISTAU_tmp(IVEC),BUFX(1,IVEC),DYZ(1,LFROMD))
+          JL = P2LEV(2,IP2_tmp(IVEC))
+          call CI_Lib_Epq_Psi(istate,JL,IL,One,ISTAU_tmp(IVEC),BUFX(1,IVEC),DYZ(1,LFROMD))
         end do
       end do
       LFROM = LFROM+MXCI
@@ -366,7 +370,7 @@ do IP3STA=1,NASHT**2,NYZBUF
       ITS = IASYM(IT)
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
-      call CI_Epq_Psi(istate,IL,JL,One,LSYM1,DTU(1,LTO),CLAG1)
+      call CI_Lib_Epq_Psi(istate,IL,JL,One,LSYM1,DTU(1,LTO),CLAG1)
       LTO = LTO+1
     end do
     ! End of IP1STA sectioning loop
@@ -387,7 +391,7 @@ do IP3STA=1,NASHT**2,NYZBUF
     IM = P2LEV(1,IP3)
     JM = P2LEV(2,IP3)
     ! LTO is first element of Sigma2 = E(YZ) Psi2
-    call CI_Epq_Psi(istate,JM,IM,One,LSYM2,DYZ(1,LTO),CLAG2)
+    call CI_Lib_Epq_Psi(istate,JM,IM,One,LSYM2,DYZ(1,LTO),CLAG2)
     LTO = LTO+1
   end do
   ! End of IP3STA sectioning loop

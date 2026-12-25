@@ -202,9 +202,8 @@ Files in the system
 The following is a list of the most common files in |molcas| that are used
 to exchange information between program modules. The names given in
 this list are the FORTRAN file names, defined in the source code.
-Actual file names are constructed from so called prgm tables, specific
-for each individual module. (More information about PRGM files can be found
-in the Molcas Programming Guide).
+Actual file names are constructed from the file tables built into each
+module (see :numref:`MT:sec:prgm`).
 
 .. class:: filelist
 

@@ -1,0 +1,28 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!***********************************************************************
+
+! Arguments of TMOMInt (tmomint.F90). TMInt is allocatable, so the
+! callers declare TMOMInt in an interface block with this file.
+
+#ifdef _CALLING_
+
+wavevector,iOpt,TMInt,ipTM,nTM,lOpTM &
+
+#else
+
+real(kind=wp), intent(in) :: wavevector(3)
+integer(kind=iwp), intent(in) :: iOpt
+real(kind=wp), allocatable, intent(out) :: TMInt(:)
+integer(kind=iwp), intent(out) :: ipTM(14), nTM(14), lOpTM(14)
+
+#endif
+
+#undef _CALLING_

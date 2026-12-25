@@ -21,16 +21,16 @@ subroutine DEPSATrf(NBSQT,nAshT,DEPSA,FPT2,WRK1,WRK2)
 
 use caspt2_global, only: CMOPT2
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: IfChol, NBAS, NBAST, NFRO, NISH, NSYM
+use caspt2_module, only: IfChol, NAES, NBAS, NBAST, NFRO, NISH, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nAshT
 real(kind=wp), intent(in) :: DEPSA(nAshT,nAshT)
 real(kind=wp), intent(out) :: FPT2(NBSQT), WRK1(NBSQT), WRK2(NBSQT)
-integer(kind=iwp) :: iAshI, iOrb, iSym, iSymA, iSymB, iSymI, iSymJ, jAsh, jAshI, jOrb, nBasI, nCorI, nOcc
+integer(kind=iwp) :: iAshI, iOrb, iSym, iSymA, iSymB, iSymI, iSymJ, jAshI, jOrb, nBasI, nCorI, nOcc
 real(kind=wp), allocatable :: DAO(:), DMO(:)
 
 FPT2(1:nBasT**2) = Zero
@@ -52,9 +52,8 @@ if (IfChol) then
     DMO(:) = Zero
     nCorI = nFro(iSym)+nIsh(iSym)
     nBasI = nBas(iSym)
-    do jAsh=1,nAsh(iSym)
-      DMO(nCorI+nBasI*(nCorI+jAsh-1)+1:nCorI+nBasI*(nCorI+jAsh-1)+nAsh(iSym)) = DEPSA(1:nAsh(iSym),jAsh)
-    end do
+    if (nAsh(iSym) > 0) call dgeAcc(One,DEPSA(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N', &
+                                    DMO(nCorI*(nBasI+1)+1),nBasI,nAsh(iSym),nAsh(iSym))
     call OLagTrf(1,iSym,NBSQT,CMOPT2,DMO,DAO,WRK1)
   end do
   !! Compute G(D) in MO, only the occupied columns are needed

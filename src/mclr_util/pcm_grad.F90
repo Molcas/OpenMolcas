@@ -379,8 +379,8 @@ subroutine PrepPCM2(mode,DMO,DAO,PCMAO,PCMMO)
 
   ip1 = 1
   do iSym=1,nSym
-    call square(Htmp(ip1),PCMAO(1,2),1,nBas(iSym),nBas(iSym))
-    call square(Gtmp(ip1),PCMAO(1,3),1,nBas(iSym),nBas(iSym))
+    call square(Htmp(ip1),PCMAO(ipCM(iSym),2),1,nBas(iSym),nBas(iSym))
+    call square(Gtmp(ip1),PCMAO(ipCM(iSym),3),1,nBas(iSym),nBas(iSym))
     ip1 = ip1+nTri_Elem(nBas(iSym))
   end do
   PCMAO(:,1) = PCMAO(:,2)

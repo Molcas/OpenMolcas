@@ -262,6 +262,10 @@ Input files
   You can set up such links yourself, or else you can specify file names
   to use by the keyword :kword:`IPHNames`.
 
+:file:`AUXRFIL1`, :file:`AUXRFIL2`
+  Copies of the runfiles of the first and second dimer calculation. Only needed for Frenkel exciton
+  calculations, see :numref:`UG:sec:rassi_exciton`.
+
   .. :file:`MCKINTn`
        A number of :file:`MCKINT` files from different Single state calculations.
        The numbering of the MCKINTn files should be the same as the
@@ -296,6 +300,11 @@ Output files
 :file:`NTORB` and :file:`MD_NTO`
   This output is only created if :kword:`NTOCalc` is given in the input. The files
   will contain natural transition orbitals in INPORB (:file:`NTORB`) and Molden (:file:`MD_NTO`) formats.
+
+:file:`EXCMON1`, :file:`EXCMON2`
+  Data of monomer A and B (orbitals, state energies, transition densities and Coulomb intermediates) for
+  Frenkel exciton calculations. They are written if :kword:`MONA` or :kword:`MONB` is given in the input,
+  and read when :kword:`EXCItonics` is given.
 
   .. :file:`UNSYM`
        The derivative of the transition dipole moment desymmetrized.
@@ -458,6 +467,29 @@ Keywords
               <HELP>
               Demand for printing matrix elements of all selected one-electron
               properties, over the spin-orbit states.
+              </HELP>
+              </KEYWORD>
+
+:kword:`PRPR`
+  Write the matrix elements of the spin components over the spin--orbit states to
+  the parsable text files :file:`spin-1.txt`, :file:`spin-2.txt` and :file:`spin-3.txt`.
+  With :kword:`SPINORBIT`, the matrix elements over the spin--orbit states of the
+  selected multipole, velocity and angular momentum properties are also written to
+  text files (:file:`dipole-1.txt`, :file:`angmom-1.txt`, etc.). Without
+  :kword:`SPINORBIT` the spin--orbit states are the spin components of the
+  spin-free states. In hyperfine calculations, the hyperfine matrices over the
+  spin--orbit states are also written to text files (:file:`h_FC_<atom>_x.txt`, etc.).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="PRPR" APPEAR="Write SO matrix elements" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: PRPR <advanced>
+              <HELP>
+              Write the matrix elements of the spin components over the spin-orbit states to
+              the text files spin-1.txt, spin-2.txt and spin-3.txt. With SpinOrbit, the
+              selected multipole, velocity and angular momentum properties over the spin-orbit
+              states are also written to text files (dipole-1.txt, angmom-1.txt, etc.).
+              Without SpinOrbit the spin-orbit states are the spin components of the spin-free states.
+              In hyperfine calculations, the hyperfine matrices over the spin-orbit states are also
+              written to text files (h_FC_atom_x.txt, etc.).
               </HELP>
               </KEYWORD>
 
@@ -920,6 +952,11 @@ Keywords
 
 :kword:`CD`
   Compute rotatory strengths (for circular dichroism) from the multipole expansion of transition moments.
+  The rotatory strengths follow the Rosenfeld convention, :math:`R = \mathrm{Im}(\langle 0|\hat{\mu}|n\rangle\cdot\langle n|\hat{m}|0\rangle)`,
+  so that a positive value corresponds to a positive :math:`\Delta\varepsilon = \varepsilon_L-\varepsilon_R`. The same convention is
+  used for the rotatory strengths computed with :kword:`TINTensities`.
+  When the electric quadrupole integrals are available, the full rotatory strength tensor is computed (see :kword:`DIREction`);
+  its quadrupole part is evaluated about the origin of the angular momentum integrals, whatever the origins used in |seward|.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CD" APPEAR="Circular dichroism" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: CD <basic>
@@ -1099,6 +1136,24 @@ Keywords
               The spin-free effective Hamiltonian's diagonal is filled with energies
               read from a JOBIPH or JOBMIX file. Off-diagonal elements are approximated
               from overlaps and diagonal.
+              </HELP>
+              </KEYWORD>
+
+:kword:`PT2D`
+  Adds the first-order CASPT2 corrections of the spin-free transition densities, computed by
+  :program:`CASPT2` with the keyword :kword:`TRDM`, to the transition densities of the states of a JobMix file,
+  so that all spin-free properties (oscillator and rotatory strengths, etc.) are those of the CASPT2 states to
+  first order. Use with :kword:`EJOB` and the JobMix file of the same :program:`CASPT2` run. For job :math:`j`,
+  the corrections are read from the file :file:`PT2TDnnn` (:math:`nnn = j`, as :file:`JOBnnn`); with a single job and
+  no :file:`PT2TD001`, from :file:`$Project.PT2TDM`. Spin densities, and so the spin--orbit coupling, stay at
+  the CASSCF level. A job without a file stays at the zeroth order; at least one file must exist. No symmetry
+  (C1), checked at input.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="PT2D" APPEAR="CASPT2 transition densities" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: PT2D <advanced>
+              <HELP>
+              Add the first-order CASPT2 corrections of the spin-free transition densities
+              (CASPT2 keyword TRDM; files PT2TDnnn or $Project.PT2TDM) to those of the JobMix states.
               </HELP>
               </KEYWORD>
 
@@ -1684,10 +1739,12 @@ Keywords
 
 
 :kword:`MONA`
-  This keyword indicates that the properties of monomer A were calculated in the respective :program:`RASSI` section of the Frenkel exciton protocol.
-  This is important for the creation of the TDMs in the common basis of the two monomers. The geometry of monomer A must always be in the first place in the BSSE section.
+  This keyword indicates that the current :program:`RASSI` section belongs to monomer A of a Frenkel exciton calculation
+  (see :numref:`UG:sec:rassi_exciton`). Monomer A is the one whose geometry is given first in the two dimer calculations.
+  The dimer calculation that precedes this section must have monomer A as ghost (``BSSE=1``).
+  The keyword activates :kword:`TRD1`.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="MONA" APPEAR="Monomer A" KIND="SINGLE" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="MONA" APPEAR="Monomer A" KIND="SINGLE" EXCLUSIVE="MONB" LEVEL="BASIC">
               %%Keyword: MONA <basic>
               <HELP>
               Indicates that monomer A was calculated in the respective RASSI section.
@@ -1695,10 +1752,12 @@ Keywords
               </KEYWORD>
 
 :kword:`MONB`
-  This keyword indicates that the properties of monomer B were calculated in the respective :program:`RASSI` section of the Frenkel exciton protocol.
-  This is important for the creation of the TDMs in the common basis of the two monomers. The geometry of monomer B must always be in the second place in the BSSE section.
+  This keyword indicates that the current :program:`RASSI` section belongs to monomer B of a Frenkel exciton calculation
+  (see :numref:`UG:sec:rassi_exciton`). Monomer B is the one whose geometry is given second in the two dimer calculations.
+  The dimer calculation that precedes this section must have monomer B as ghost (``BSSE=2``).
+  The keyword activates :kword:`TRD1`.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="MONB" APPEAR="Monomer B" KIND="SINGLE" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="MONB" APPEAR="Monomer B" KIND="SINGLE" EXCLUSIVE="MONA" LEVEL="BASIC">
               %%Keyword: MONB <basic>
               <HELP>
               Indicates that monomer B was calculated in the respective RASSI section.
@@ -1707,7 +1766,8 @@ Keywords
 
 :kword:`EXCItonics`
   This keyword initiates the calculation of the Frenkel exciton coupling elements between two monomers, the excitonic eigenvectors, eigenenergies and the absorption spectrum.
-  Has to be put in the second :program:`RASSI` section of the Frenkel exciton protocol.
+  Has to be put in the second :program:`RASSI` section of the Frenkel exciton protocol, together with :kword:`MONA` or :kword:`MONB`.
+  Without :kword:`P1EX` and :kword:`KCOUl` only the Coulomb interaction between the monomers is included.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="EXCITONICS" APPEAR="Exciton calculation" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: EXCI <basic>
@@ -1716,26 +1776,105 @@ Keywords
               </HELP>
               </KEYWORD>
 
-:kword:`EXAList`
-  Number of initial states of monomer A in the Frenkel exciton calculation, followed by the list of these states in the next line.
-  This keyword requires a proper use of the Frenkel exciton protocol and should be called in the second of the two :program:`RASSI` sections.
+:kword:`P1EX`
+  Includes all exchange and overlap terms with a single exchange of electrons between the monomers in the Frenkel Hamiltonian, which is
+  transformed to an orthogonal basis up to second order in the intermolecular overlap.
+  Must be given in the :program:`RASSI` sections of both monomers, and requires the keyword :kword:`EXOE` in :program:`SEWARD` for the dimer.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="EXALIST" APPEAR="Initial states of monomer A in Frenkel exciton calculation" KIND="INTS_COMPUTED" SIZE="1" LEVEL="BASIC">
-              %%Keyword: EXAL <basic>
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="P1EX" APPEAR="Exciton exchange and overlap" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: P1EX <basic>
               <HELP>
-              Number of initial states of Monomer A, followed by the list of these states in the next line.
+              Includes all single-exchange and overlap terms in the Frenkel Hamiltonian. To be given for both monomers.
+              Requires the keyword EXOE in SEWARD for the dimer.
               </HELP>
               </KEYWORD>
 
+:kword:`KCOUl`
+  Adds only the exchange integral contribution to the Coulomb interaction in the Frenkel Hamiltonian; the product states are treated as orthogonal.
+  Must be given in the :program:`RASSI` sections of both monomers, and requires the keyword :kword:`EXOE` in :program:`SEWARD` for the dimer.
+  If both :kword:`P1EX` and :kword:`KCOUl` are given, the two Hamiltonians are computed and diagonalized one after the other.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="KCOUL" APPEAR="Exciton exchange only" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: KCOU <basic>
+              <HELP>
+              Adds only the exchange integral contribution to the Coulomb interaction in the Frenkel Hamiltonian.
+              To be given for both monomers. Requires the keyword EXOE in SEWARD for the dimer.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SIZE`
+  Enforces size consistency of the Frenkel Hamiltonian: the matrix elements between the product of the two monomer
+  ground states and the excited product states are set to zero.
+  It only has an effect in the :program:`RASSI` section with :kword:`EXCItonics`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SIZE" APPEAR="Size-consistent excitons" KIND="SINGLE" REQUIRE="EXCITONICS" LEVEL="ADVANCED">
+              %%Keyword: SIZE <advanced>
+              <HELP>
+              Removes the coupling between the ground state and the excited product states in the Frenkel Hamiltonian.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SAPT`
+  Prints, for each coupling element, the first-order exchange energy of symmetry-adapted perturbation theory (SAPT)
+  in the :math:`S^2` approximation, :math:`E^{(10)}_\text{exch}(S^2)`.
+  It is only printed for comparison, it is not used in the Frenkel Hamiltonian.
+  Requires :kword:`P1EX` and only has an effect in the :program:`RASSI` section with :kword:`EXCItonics`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SAPT" APPEAR="Exciton SAPT exchange terms" KIND="SINGLE" REQUIRE="P1EX" LEVEL="ADVANCED">
+              %%Keyword: SAPT <advanced>
+              <HELP>
+              Prints the first-order SAPT exchange energy in the S^2 approximation for each coupling (not used in the couplings).
+              Requires P1EX.
+              </HELP>
+              </KEYWORD>
+
+:kword:`S4OVerlap`
+  Computes, for each coupling element, the fourth-order term :math:`S^4` of the intermolecular overlap and prints it next to
+  the second-order term :math:`S^2`. :math:`S^4` is only printed for comparison, it is not used in the Frenkel Hamiltonian.
+  The cost grows with the fourth power of the number of occupied orbitals of each monomer.
+  Requires :kword:`P1EX` and only has an effect in the :program:`RASSI` section with :kword:`EXCItonics`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="S4OVERLAP" APPEAR="Exciton S4 overlap term" KIND="SINGLE" REQUIRE="P1EX" LEVEL="ADVANCED">
+              %%Keyword: S4OV <advanced>
+              <HELP>
+              Computes the fourth-order overlap term S4 of each coupling and prints it next to S2 (not used in the couplings).
+              Requires P1EX.
+              </HELP>
+              </KEYWORD>
+
+:kword:`EXAList`
+  Number of states of monomer A in the Frenkel exciton calculation, followed by the list of these states in the next line.
+  The Frenkel Hamiltonian is set up for all products of the states in :kword:`EXAList` and :kword:`EXBList`, and the product of the two ground states.
+  Both keywords must be given together, in the second of the two :program:`RASSI` sections.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="EXALIST" APPEAR="States of monomer A in Frenkel exciton calculation" KIND="INTS_COMPUTED" SIZE="1" REQUIRE="EXBLIST" LEVEL="BASIC">
+              %%Keyword: EXAL <basic>
+              <HELP>
+              Number of states of monomer A, followed by the list of these states in the next line.
+              </HELP>
+              </KEYWORD>
 
 :kword:`EXBList`
-  Number of initial states of monomer B in the Frenkel exciton calculation, followed by the list of these states in the next line.
-  This keyword requires a proper use of the Frenkel exciton protocol and should be called in the second of the two :program:`RASSI` sections.
+  Number of states of monomer B in the Frenkel exciton calculation, followed by the list of these states in the next line.
+  See :kword:`EXAList`.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="EXBLIST" APPEAR="Initial states of monomer B in Frenkel exciton calculation" KIND="INTS_COMPUTED" SIZE="1" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="EXBLIST" APPEAR="States of monomer B in Frenkel exciton calculation" KIND="INTS_COMPUTED" SIZE="1" REQUIRE="EXALIST" LEVEL="BASIC">
               %%Keyword: EXBL <basic>
               <HELP>
-              Number of initial states of Monomer B, followed by the list of these states in the next line.
+              Number of states of monomer B, followed by the list of these states in the next line.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RIXS`
+  Selects the product states of a Frenkel exciton calculation by the number of valence states. Followed by two integers: the number of valence states
+  of each monomer (including the ground state) and the number of core-excited states. The second number is read but currently not used.
+  Besides the product of the two ground states, only those products are kept in which exactly one monomer is in a state above the valence states.
+  The default is one valence state, i.e. all products with one excited monomer. The keyword is ignored if :kword:`EXAList` and :kword:`EXBList` are given.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="RIXS" APPEAR="Valence and core states in Frenkel exciton calculation" KIND="INTS" SIZE="2" LEVEL="ADVANCED">
+              %%Keyword: RIXS <advanced>
+              <HELP>
+              Number of valence states (including the ground state) and number of core-excited states of each monomer in a Frenkel exciton calculation.
               </HELP>
               </KEYWORD>
 
@@ -1847,6 +1986,138 @@ A minimal input for pNMR by using :kword:`NMRAt` and :kword:`NMRTemp`::
   13 14 15
   NMRT
     100.0 300.0 10
+
+.. index::
+   pair: Frenkel exciton; RASSI
+
+.. _UG\:sec\:rassi_exciton:
+
+Frenkel exciton calculations
+............................
+
+:program:`RASSI` can set up and diagonalize a Frenkel exciton Hamiltonian for a dimer of two molecules A and B. The basis consists of products
+:math:`\ket{I}=\ket{A_iB_k}` of the spin-free states of the two monomers, which are calculated separately. By default, the product of the two
+ground states (state 1 of each monomer) and all products with one excited monomer are used; other selections are possible with :kword:`EXAList` and :kword:`EXBList`.
+
+With :math:`E_I` the sum of the monomer energies, :math:`V_{IJ}` the Coulomb interaction of the electrons and nuclei of A with those of B,
+:math:`K_{IJ}` the exchange integral contribution, and :math:`X_{IJ}` the sum of all terms with a single electron exchange (including :math:`K_{IJ}`),
+the Hamiltonian is
+
+* without further keywords: :math:`H_{IJ} = \delta_{IJ} E_I + V_{IJ}`
+
+* with :kword:`KCOUl`: :math:`H_{IJ} = \delta_{IJ} E_I + V_{IJ} + K_{IJ}`
+
+* with :kword:`P1EX`: :math:`H_{IJ} = \delta_{IJ} E_I + V_{IJ} + X_{IJ} - (P_{II}+P_{JJ}) V_{IJ} - \left[\boldsymbol{\Sigma}(\boldsymbol{V}+\boldsymbol{K}) + (\boldsymbol{V}+\boldsymbol{K})\boldsymbol{\Sigma}\right]_{IJ}`
+
+In the last expression :math:`P_{IJ}` are the matrix elements of the operator that exchanges one electron between A and B. The term with
+:math:`P_{II}+P_{JJ}` normalizes the product states, and the last term, with :math:`\Sigma_{IJ}=P_{IJ}` for :math:`I \neq J` and :math:`\Sigma_{II}=0`,
+results from the Löwdin orthogonalization up to second order in the intermolecular overlap.
+The energies are printed relative to the diagonal element of the product of the two ground states.
+
+A calculation consists of the following steps:
+
+#. Dimer calculation (:program:`GATEWAY` and :program:`SEWARD`) with one monomer as ghost and with :kword:`RICD`. The two geometries are given as two
+   separate :kword:`COORD` entries, A first, and the ghost monomer is selected with :kword:`BSSE`. The runfile is copied to :file:`AUXRFIL1`.
+
+#. :program:`GATEWAY`, :program:`SEWARD`, :program:`RASSCF` and :program:`RASSI` for the monomer that was the ghost in step 1, with :kword:`MONA` or :kword:`MONB`.
+
+#. Dimer calculation with the other monomer as ghost and with ``fake ricd`` in :program:`SEWARD`, so that the Cholesky vectors of step 1 are kept.
+   The runfile is copied to :file:`AUXRFIL2`.
+
+#. The same as step 2 for the other monomer, with :kword:`EXCItonics` in the :program:`RASSI` input. This last :program:`RASSI` calculation can be repeated with
+   other options (e.g. :kword:`SIZE`).
+
+Either monomer can be calculated first. The following rules apply:
+
+* ``BSSE=1`` (A is the ghost) belongs to :kword:`MONA`, and ``BSSE=2`` (B is the ghost) to :kword:`MONB`.
+
+* The dimer calculations are done without symmetry (``Group=Nosym``) and with :kword:`NOMOve`.
+
+* For :kword:`P1EX` and :kword:`KCOUl`, the keyword :kword:`EXOE` must be given in :program:`SEWARD` for the dimer.
+
+* The atoms of each monomer must be in the same order, and have the same coordinates up to a common translation, in the monomer and in the dimer calculations.
+  A rotation is not allowed.
+
+* The monomers can be calculated with symmetry, using spherical basis functions. The atom order in all geometries must then be the one used by
+  :program:`SEWARD` in the monomer calculation with symmetry, as printed in its list of Cartesian coordinates.
+
+* The states of a monomer can come from several :file:`JOBIPH` files, e.g. for states of different symmetry. The first state of the first file must be the
+  ground state. The orbitals of these files can be different; :kword:`P1EX` and :kword:`KCOUl` then need more time and memory.
+
+* For :kword:`P1EX` and :kword:`KCOUl`, the two monomers must be calculated either both with or both without symmetry.
+
+* No Frenkel Hamiltonian is built if spin--orbit coupling is requested in the same :program:`RASSI` calculation.
+
+* The implementation is not parallelized, the calculations must be run with a single process.
+
+:program:`RASSI` stops if the ghost monomer, the atom order or the coordinates do not fit.
+
+An example for a dimer with the geometries in the files :file:`A.xyz` and :file:`B.xyz`, with three singlet states for each monomer: ::
+
+  * Dimer basis, A is the ghost
+  &GATEWAY
+    Coord= A.xyz
+    Coord= B.xyz
+    BSSE= 1
+    Basis= 6-31G
+    NoMove
+    Group= Nosym
+    RICD
+  &SEWARD
+    EXOE
+  >>COPY $Project.RunFile AUXRFIL1
+
+  * Monomer A
+  &GATEWAY
+    Coord= A.xyz
+    Basis= 6-31G
+    NoMove
+    Group= Nosym
+  &SEWARD
+  &RASSCF
+    Spin= 1
+    Inactive= 7
+    NActEl= 10 0 0
+    Ras2= 8
+    CIRoot= 3 3 1
+  &RASSI
+    EJob
+    Nr of JobIphs= 1 all
+    MONA
+    P1EX
+
+  * Dimer basis, B is the ghost
+  &GATEWAY
+    Coord= A.xyz
+    Coord= B.xyz
+    BSSE= 2
+    Basis= 6-31G
+    NoMove
+    Group= Nosym
+  &SEWARD
+    Fake RICD
+    EXOE
+  >>COPY $Project.RunFile AUXRFIL2
+
+  * Monomer B and Frenkel Hamiltonian
+  &GATEWAY
+    Coord= B.xyz
+    Basis= 6-31G
+    NoMove
+    Group= Nosym
+  &SEWARD
+  &RASSCF
+    Spin= 1
+    Inactive= 7
+    NActEl= 10 0 0
+    Ras2= 8
+    CIRoot= 3 3 1
+  &RASSI
+    EJob
+    Nr of JobIphs= 1 all
+    MONB
+    P1EX
+    EXCItonics
 
 .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SODIAG" KIND="INTS_COMPUTED" SIZE="1" LEVEL="UNDOCUMENTED" />
 

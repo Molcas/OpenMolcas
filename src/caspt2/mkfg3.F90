@@ -61,8 +61,8 @@ subroutine MKFG3(mkF,CI,nCI,G1,F1,G2,F2,G3,F3,idxG3,NLEV,nG1,nG2,nG3)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use PrintLevel, only: DEBUG, VERBOSE
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_global, only: do_grad, iPrGlb, iTasks_grad, nbuf1_grad, nStpGrd, nTasks_grad
 use caspt2_module, only: EPSA, MxCI, nAshT, nBasT, nSym
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
@@ -101,7 +101,7 @@ integer(kind=iwp), parameter :: istate = 1
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return
 
-! tags of the CI vectors for CI_Epq_Psi (CI is fixed, BUF2 changes per ip3)
+! tags of the CI vectors for CI_Lib_Epq_Psi (CI is fixed, BUF2 changes per ip3)
 TAG_CI = CI_New_Tag()
 
 G1(:,:) = Zero
@@ -311,7 +311,7 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
           ip1_buf(ibuf1) = ip1i
           ! form E_ut |0>
           BUF1(1:nSgm1,iBuf1) = Zero
-          call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
+          call CI_Lib_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
         end if
       end do
 
@@ -375,7 +375,7 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     nsgm2 = CI_Lib_Space(istate)%nCSF(issg2)
     BUF2(1:nSgm2) = Zero
     ! form <0| E_zy|
-    call CI_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
+    call CI_Lib_Epq_Psi(istate,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
     TAG_BUF2 = CI_New_Tag()
 
     if (issg2 == issg1) then
@@ -442,7 +442,7 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
       j = NCOL*(nbat-1)+1
       BUFT(1:nSgm1,j) = Zero
       ! form <0| E_zy E_xv
-      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,ISSG2,BUF2,BUFT(:,j),TAG_BUF2)
+      call CI_Lib_Epq_Psi(istate,IVLEV,IXLEV,One,ISSG2,BUF2,BUFT(:,j),TAG_BUF2)
       ! Elementwise multiplication of Tau with H0 diagonal - EPSA(IV):
       ! form <0| E_zy E_xv (H0 -e_v)
       if (mkF) BUFT(1:nSgm1,j+1) = (BufD(1:nSgm1)-EpsA(bat_idx(3,nbat)))*BufT(1:nSgm1,j)

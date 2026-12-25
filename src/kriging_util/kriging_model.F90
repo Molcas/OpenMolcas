@@ -18,8 +18,8 @@ subroutine kriging_model()
 ! DGESV is an alternative backup if there for some reasons is a problem. It is the general solver for a
 ! general matrix, and is slower than the DPOSV option.
 
-use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, full_R_Fac, Index_PGEK, Kv, lh, m_t, mblAI, Model_Type, nD, &
-                       nInter_Eff, nPoints, nSet, ordinary, R_Chol, Rones, sb, sbmev, sbO, variance, y
+use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, Fit_Failed, Fit_NoAbort, full_R, full_R_Fac, Index_PGEK, Kv, lh, m_t, &
+                       mblAI, Model_Type, nD, nInter_Eff, nPoints, nSet, ordinary, R_Chol, Rones, sb, sbmev, sbO, variance, y
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -64,6 +64,14 @@ call DPOSV_('U',m_t,1,A,m_t,B,m_t,INFO)
 call DGESV_(m_t,1,A,m_t,IPIV,B,m_t,INFO)
 #endif
 
+if ((INFO /= 0) .and. Fit_NoAbort) then
+  ! the caller of GEK_Optimizer asked for a failure flag instead of the abort
+  Fit_Failed = .true.
+  call mma_Deallocate(B)
+  call mma_Deallocate(A)
+  call mma_Deallocate(IPIV)
+  return
+end if
 if (INFO /= 0) then
   write(u6,*) 'kriging_model: INFO /= 0'
   write(u6,*) 'kriging_model: INFO=',INFO

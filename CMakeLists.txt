@@ -12,6 +12,7 @@
 #               2014-2023,2026, Ignacio Fdez. Galván                   *
 #               2015, Stefan Knecht                                    *
 #               2020, Gerardo Raggi                                    *
+#               2026, Susi Lehtola                                     *
 #***********************************************************************
 # Global CMakeLists.txt file for building OpenMolcas with CMake.
 #
@@ -1223,8 +1224,18 @@ else ()
   set (EP_PATH ${PROJECT_BINARY_DIR}/External/${EP_PROJECT})
   set (EP_INSTALL ${PROJECT_BINARY_DIR}/External/${EP_PROJECT}_install)
 
+  # Fetch a shallow single-branch clone of the release tag, rather than the
+  # tips of every branch that ExternalProject's built-in git method downloads
+  # (it hardcodes --no-single-branch). That turns ~550 MB of transfer into
+  # 71 MB at 7.2.1. The figure grows with each release -- 16 MB at 7.1.2 --
+  # because Libxc's regression references do, so measure rather than trust it.
+  # The pinned commit serves as the integrity check; when updating the version,
+  # obtain it without downloading anything:
+  #   git ls-remote https://gitlab.com/libxc/libxc.git "refs/tags/<tag>*"
+  # (the "*" also lists <tag>^{}, the pin to use if the tag is annotated)
   set (Libxc_REPO https://gitlab.com/libxc/libxc.git)
-  set (Libxc_HASH 7bd5bb41) # Release 7.0.0
+  set (Libxc_TAG 7.2.1)
+  set (Libxc_COMMIT f5607cc42224b6bfcba61c04d938f4fbee918cc9)
 
   if (";Debug;Release;RelWithDebInfo;" MATCHES ";${CMAKE_BUILD_TYPE};")
     set (LIBXC_BUILD_TYPE ${CMAKE_BUILD_TYPE})
@@ -1257,9 +1268,12 @@ else ()
         -D CMAKE_INSTALL_LIBDIR=lib
         -D ENABLE_FORTRAN=ON
         -D ENABLE_PYTHON=OFF
-        -D DISABLE_FXC=ON
-        -D DISABLE_KXC=ON
-        -D DISABLE_LXC=ON
+        # OpenMolcas evaluates the energy and the first derivatives of the
+        # functionals -- that is all the SCF and the gradients need -- so
+        # Libxc is built to first order. The DISABLE_FXC/KXC/LXC switches
+        # that used to request this are deprecated as of Libxc 7.1, which
+        # translates them into MAXORDER and says so at configure time.
+        -D MAXORDER=1
         -D BUILD_TESTING=NO
   )
   # Workaround for newer CMake
@@ -1269,35 +1283,14 @@ else ()
   # "Hidden" option to pass extra arguments to Libxc CMake
   list (APPEND LibxcCMakeArgs ${Libxc_EXTRA_CMakeArgs})
 
-  # Workaround for ExternalProject's shortcoming
-  # (see https://gitlab.kitware.com/cmake/cmake/-/issues/16419)
-  # UPDATE_DISCONNECTED is ON if the current commit has already
-  # been built, and OFF when the commit changes, but it requires
-  # to run cmake for detection
-  set (last_hash "None")
-  set (hash_file ${EP_PATH}/${EP_PROJECT}.hash)
-  if (EXISTS ${hash_file})
-    file (READ ${hash_file} last_hash)
-    string (REGEX REPLACE "\n$" "" last_hash "${last_hash}")
-  endif ()
-  if (last_hash STREQUAL ${Libxc_HASH})
-    set (LibxcSkipUpdate ON)
-  else ()
-    set (LibxcSkipUpdate OFF)
-  endif ()
-
+  # The final checkout of the pinned commit doubles as the integrity check:
+  # it can only succeed if the tag still points to the expected commit.
   ExternalProject_Add (${EP_PROJECT}
                        PREFIX ${EP_PATH}
-                       GIT_REPOSITORY ${Libxc_REPO}
-                       GIT_TAG ${Libxc_HASH}
-                       GIT_PROGRESS 1
+                       DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>
+                               COMMAND git clone --depth 1 --branch ${Libxc_TAG} -c advice.detachedHead=false ${Libxc_REPO} <SOURCE_DIR>
+                               COMMAND git -C <SOURCE_DIR> checkout --detach ${Libxc_COMMIT}
                        CMAKE_ARGS ${LibxcCMakeArgs}
-                       UPDATE_DISCONNECTED ${LibxcSkipUpdate}
-  )
-
-  ExternalProject_Add_Step (${EP_PROJECT} update_hash
-                            COMMAND echo ${Libxc_HASH} > ${hash_file}
-                            DEPENDEES build
   )
 
   link_directories(${EP_INSTALL}/lib)
@@ -1343,6 +1336,7 @@ else ()
   configure_file (${custom_dir}/wignernj.cmake ${proj_bin}/CMakeLists.txt COPYONLY)
   add_subdirectory (${proj_bin} ${proj_bin})
 
+  file (MAKE_DIRECTORY ${WIGNERNJ_INCLUDE})
   include_directories (${WIGNERNJ_INCLUDE})
   list (APPEND EXTERNAL_LIBRARIES ${WIGNERNJ_LIBRARIES})
   list (APPEND EXTERNAL_PROJECTS wignernj)
@@ -2228,6 +2222,7 @@ list (REMOVE_ITEM utils
 )
 list (REMOVE_ITEM progs
   parnell
+  molcas_filemap
   symmetrize
   wfa
   nevpt2
@@ -2651,12 +2646,27 @@ foreach (util ${utils})
   list (APPEND public_incs ${inc})
 endforeach (util)
 
+# Program-owned file mappings are part of the common file registry.
+# Compile them independently of whether the corresponding program is enabled.
+foreach (BASE_DIR ${basedirs})
+  file (GLOB file_maps "${BASE_DIR}/src/*/*_file_map.F90")
+  target_sources (mods_obj PRIVATE ${file_maps})
+endforeach ()
+
 # build an actual libmolcas library
 add_library (libmolcas "")
 set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# Libxc is called from libmolcas's own sources (dft_util, nq_util), so link it
+# into libmolcas rather than leaving those symbols undefined for the executables
+# to resolve out of the static libxc.a one by one. In a shared build that is the
+# difference between one copy in libmolcas.so and a copy inside each of the ten
+# executables that reference it: 8.2 MB apiece in a Release build, 39.5 MB with
+# debug information. In a static build (the default) it only records the
+# dependency, since an archive does not absorb another archive.
+target_link_libraries (libmolcas ${Libxc_LIBRARIES})
 # The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
 # libmolcas, so QCMaquis must come after it on the link line
 if (DMRG)
@@ -2670,6 +2680,7 @@ if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   list (APPEND MOLCAS_LIBRARIES "libmolcas_static")
   target_link_libraries (libmolcas_static ${utils_obj})
   target_link_libraries (libmolcas_static mods_obj)
+  target_link_libraries (libmolcas_static ${Libxc_LIBRARIES})
 endif ()
 # make sure these are installed
 if (LINALG STREQUAL "Internal")
@@ -2738,6 +2749,20 @@ if (MPI)
   list (APPEND ${prog}_deplibs ${MPI_C_LIBRARIES})
 endif ()
 add_subdirectory (src/${prog} ${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${prog})
+list (APPEND progs_exe ${prog}.exe)
+list (APPEND ALL_SOURCES ${${prog}_sources})
+list (APPEND PROGRAM_EXECUTABLES ${prog}.exe)
+
+# build molcas_filemap as a stand-alone executable
+set (prog molcas_filemap)
+add_subdirectory (src/${prog} ${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${prog})
+if (TARGET ${prog}_obj)
+  target_link_libraries (${prog}_obj ${utils_obj})
+  add_dependencies (only_objs ${prog}_obj)
+endif ()
+if (EXTERNAL_PROJECTS)
+  add_dependencies (${prog}.exe ${EXTERNAL_PROJECTS})
+endif ()
 list (APPEND progs_exe ${prog}.exe)
 list (APPEND ALL_SOURCES ${${prog}_sources})
 list (APPEND PROGRAM_EXECUTABLES ${prog}.exe)
@@ -2954,42 +2979,6 @@ foreach (f ${exe})
     file (REMOVE "${EXECUTABLE_OUTPUT_PATH}/${f}")
   endif ()
 endforeach ()
-
-# generate .prgm files from source
-foreach (BASE_DIR ${basedirs})
-  list (APPEND prgmincs "-I${BASE_DIR}/src/Driver")
-  file (GLOB incs ${BASE_DIR}/src/Driver/*.inc)
-  list (APPEND prgmincfiles ${incs})
-endforeach (BASE_DIR)
-string (REGEX REPLACE "([^;]+)" "-D\\1" defargs "${defs}")
-message ("Definitions: ${defargs}")
-foreach (BASE_DIR ${basedirs})
-  file (GLOB source RELATIVE ${BASE_DIR}/src/Driver ${BASE_DIR}/src/Driver/*.prgm.src)
-  if (DEFINED external_prgm)
-    list (REVERSE external_prgm)
-  endif ()
-  foreach (prgmsrc ${external_prgm})
-    file (GLOB ext_source RELATIVE ${BASE_DIR}/src/Driver ${prgmsrc})
-    list (INSERT source 0 ${ext_source})
-  endforeach ()
-  foreach (prgmsrc ${source})
-    string (REPLACE ".prgm.src" ".prgm" prgm ${prgmsrc})
-    get_filename_component (prgm ${prgm} NAME)
-    if (NOT ";${prgmtargets};" MATCHES ";data/${prgm};")
-      add_custom_command (
-        OUTPUT data/${prgm}
-        DEPENDS ${BASE_DIR}/src/Driver/${prgmsrc} ${prgmincfiles}
-        COMMAND cpp -P ${defargs} ${prgmincs} ${BASE_DIR}/src/Driver/${prgmsrc} data/${prgm}
-        WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
-      )
-      list (APPEND prgmtargets data/${prgm})
-    endif ()
-  endforeach (prgmsrc)
-endforeach (BASE_DIR)
-add_custom_target (prgms ALL
-  DEPENDS ${prgmtargets}
-)
-add_dependencies (mods_obj prgms)
 
 # generate help databases from doc
 if (Python_FOUND)

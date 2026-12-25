@@ -418,7 +418,7 @@ A list of these keywords is given below:
 :kword:`CGS`
   Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
   This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
-  CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with conductor-like PCM),
+  CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
   where the conventional PCG cannot be used.
   Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
 
@@ -429,7 +429,7 @@ A list of these keywords is given below:
               %%Keyword: CGS <advanced>
               Use the (preconditioned) conjugate gradient squared (CGS) method instead of the conventional PCG method.
               This option is currently applicable to the computation of molecular gradients and NACs for SA-CASSCF.
-              CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with conductor-like PCM),
+              CGS is automatically activated when the electronic Hessian is non-symmetric (e.g., when combined with PCM),
               where the conventional PCG cannot be used.
               Note that CGS increases the computational cost by a factor of two per iteration and doubles the memory requirement.
               </KEYWORD>
@@ -453,16 +453,16 @@ A list of these keywords is given below:
 :kword:`CILIbrary`
   Select the CI library that computes the CI operations of :program:`MCLR` (sigma vectors, densities, the
   CI diagonal and the explicit Hamiltonian of the preconditioner). The keyword is followed by one of
-  ``LUCIA`` (the copy of Lucia in :program:`MCLR`, default), ``SGUGA`` (the split-graph GUGA library) or
+  ``SGUGA`` (the split-graph GUGA library, default), ``LUCIA`` (the copy of Lucia in :program:`MCLR`) or
   ``FAROALD``. All three give the same results within the convergence threshold; ``SGUGA`` and ``FAROALD``
-  are usually faster for larger active spaces. Since :program:`MCLR` is usually called implicitly, the
-  default can also be set with the environment variable :variable:`MCLR_CILIB` (``LUCIA``, ``SGUGA`` or
+  are usually faster than ``LUCIA`` for larger active spaces. Since :program:`MCLR` is usually called
+  implicitly, the default can also be set with the environment variable :variable:`MCLR_CILIB` (``SGUGA``, ``LUCIA`` or
   ``FAROALD``); the keyword takes precedence.
 
-  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CILI" APPEAR="CI library" KIND="CHOICE" LIST="LUCIA,SGUGA,FAROALD" DEFAULT_VALUE="LUCIA" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CILI" APPEAR="CI library" KIND="CHOICE" LIST="SGUGA,LUCIA,FAROALD" DEFAULT_VALUE="SGUGA" LEVEL="ADVANCED">
               %%Keyword: CILIbrary <advanced>
               <HELP>
-              Select the CI library of MCLR: LUCIA (MCLR's copy of Lucia, default), SGUGA or FAROALD.
+              Select the CI library of MCLR: SGUGA (default), LUCIA (MCLR's copy of Lucia) or FAROALD.
               The default can also be set with the environment variable MCLR_CILIB.
               </HELP>
               </KEYWORD>

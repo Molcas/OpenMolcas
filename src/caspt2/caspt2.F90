@@ -74,13 +74,14 @@ use OFembed, only: Do_OFemb
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
+use PT2_TrDM, only: Do_TrDM, TrDM_Final, TrDM_Pair
 use Schur_Solver, only: Schur_DirectH_End
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
                               qcmaquis_interface_compute_and_store_trans_123rdm_full
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, auTocm, auToeV, auTokJmol
+use Constants, only: Zero, One, auTocm, auToeV, auTokJmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -346,6 +347,9 @@ STATELOOP: do IGROUP=1,NGROUP
         if (F12_On()) call CASPT2_F12_MS(HEFF,JSTATE)
       end if
 
+      ! Transition moments from the first-order wave functions (TRDM)
+      if (Do_TrDM) call TrDM_Pair(JSTATE)
+
     end if
 
     call Iter_Timing()
@@ -449,6 +453,9 @@ subroutine Post_Process()
       end if
     end if
 
+    ! Transition moments from the first-order wave functions (TRDM)
+    if (Do_TrDM) call TrDM_Post()
+
     ! Beginning of second step, in case gradient of (X)MS
 
     if (nStpGrd == 2) then
@@ -501,6 +508,25 @@ subroutine Post_Process()
   end if
 
 end subroutine Post_Process
+
+subroutine TrDM_Post()
+
+  integer(kind=iwp) :: I
+  real(kind=wp), allocatable :: U(:,:)
+
+  call mma_allocate(U,nState,nState,Label='TrDM_U')
+  if (IFMSCOUP) then
+    U(:,:) = UEFF(:,:)
+  else
+    U(:,:) = Zero
+    do I=1,nState
+      U(I,I) = One
+    end do
+  end if
+  call TrDM_Final(nState,U,ENERGY)
+  call mma_deallocate(U)
+
+end subroutine TrDM_Post
 
 subroutine CASPT2_TERM()
 
