@@ -1,0 +1,763 @@
+/***********************************************************************
+* This file is part of OpenMolcas.                                     *
+*                                                                      *
+* OpenMolcas is free software; you can redistribute it and/or modify   *
+* it under the terms of the GNU Lesser General Public License, v. 2.1. *
+* OpenMolcas is distributed in the hope that it will be useful, but it *
+* is provided "as is" and without any express or implied warranties.   *
+* For more details see the full text of the license in the file        *
+* LICENSE or in <http://www.gnu.org/licenses/>.                        *
+*                                                                      *
+* Copyright (C) 2026, Roland Lindh                                     *
+***********************************************************************/
+
+/* SGUGA on the GPU: executor of the plans recorded from SG_Epq_Psi (see sguga_gpu_rec.F90) and the
+ * sigma vector H|Psi> of a split graph (sg_h_psi, sguga_sigma_gpu.F90) with the vectors on the device.
+ *
+ * A plan is the list of block operations of a set of E_pq applications, each labelled with an item
+ * (the orbital pair). Its coupling blocks are stored once on the device as compressed rows by target
+ * walk (stable: the couplings of one target keep the order of the CPU code). Operations whose outputs
+ * may overlap are executed in successive waves (no atomics: the result does not depend on the
+ * scheduling).
+ *
+ * Every entry point returns 1 on success and 0 if the GPU cannot do the work (no device, not enough
+ * memory, a CUDA error): the caller then does the work on the CPU. Nothing in the host vectors is
+ * changed before a complete success. */
+
+#include <cuda_runtime.h>
+#include <cublas_v2.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <chrono>
+#include <map>
+#include <tuple>
+#include <vector>
+
+namespace {
+
+/* record layout (see sguga_gpu_rec.F90) */
+constexpr int kNI = 14;
+enum Kind { kCol = 1, kRow = 2, kCross = 3, kDiagU = 4, kDiagL = 5 };
+
+/* a coupling block as compressed rows by target */
+struct BlockDesc {
+  std::int64_t seg;   /* offset of its ntgt+1 segment pointers in seg_ */
+  std::int32_t ntgt;  /* number of targets */
+};
+
+/* one operation of a plan (host) */
+struct Op {
+  int kind, item;
+  std::int64_t in_off, out_off;
+  int nri, nci, nro, nco;
+  int blk1, blk2;  /* row stage (Row, Cross), column stage (Col, Cross) */
+  std::int64_t fac;
+  double cpq;
+};
+
+/* one operation as executed (device) */
+struct OpDev {
+  const double *in;
+  double *out;
+  const double *fac;
+  std::int32_t ldi, ldo, nrows, blk;
+  double scale;
+  std::int32_t assign, diag_rows;
+};
+
+struct Plan {
+  std::vector<Op> ops;
+  std::vector<std::int64_t> item_start; /* ops of item i: [item_start[i], item_start[i+1]) */
+  int nitems = 0;
+  std::vector<BlockDesc> blocks;
+  std::int32_t *seg = nullptr, *src = nullptr;
+  double *val = nullptr, *fac = nullptr;
+  std::size_t bytes = 0;
+};
+
+struct Device {
+  bool tried = false, ok = false, warned = false;
+  cublasHandle_t blas = nullptr;
+  cudaStream_t stream = nullptr;
+};
+
+Device dev;
+std::map<std::tuple<std::int64_t, std::int64_t, std::int64_t>, Plan *> plans;
+
+/* device buffers, grown on demand */
+struct Buf {
+  void *p = nullptr;
+  std::size_t n = 0;
+  bool reserve(std::size_t bytes) {
+    if (bytes <= n && p) return true;
+    if (p) cudaFree(p);
+    p = nullptr;
+    n = 0;
+    if (cudaMalloc(&p, std::max<std::size_t>(bytes, 256)) != cudaSuccess) {
+      cudaGetLastError();
+      return false;
+    }
+    n = std::max<std::size_t>(bytes, 256);
+    return true;
+  }
+  void release() {
+    if (p) cudaFree(p);
+    p = nullptr;
+    n = 0;
+  }
+};
+
+Buf b_psi, b_sig, b_D, b_W, b_tmp, b_G, b_h1, b_ops, b_lops, b_pref;
+std::int64_t n_psi = 0;
+bool session = false;
+bool debug = false;
+std::size_t mem_cap = 0; /* MOLCAS_SGUGA_GPU_MEM (MiB): the most device memory to use, 0 = no limit */
+
+/* Device memory (bytes) that the large buffers D, W and the temporaries may take, counting the memory these
+ * buffers hold now: the free memory less a reserve (cuBLAS workspace, other users), within mem_cap. */
+std::size_t mem_for_work() {
+  std::size_t free_b = 0, total_b = 0;
+  if (cudaMemGetInfo(&free_b, &total_b) != cudaSuccess) return 0;
+  const std::size_t held = b_D.n + b_W.n + b_tmp.n;
+  const std::size_t keep = total_b / 20 + (std::size_t(256) << 20);
+  std::size_t have = free_b + held > keep ? free_b + held - keep : 0;
+  if (mem_cap > 0) {
+    std::size_t other = b_psi.n + b_sig.n + b_G.n + b_h1.n + b_ops.n + b_lops.n + b_pref.n;
+    for (const auto &kv : plans) other += kv.second->bytes;
+    const std::size_t cap = mem_cap > other ? mem_cap - other : 0;
+    have = std::min(have, cap);
+  }
+  return have;
+}
+
+void warn(const char *what) {
+  if (!dev.warned) {
+    std::printf(" SGUGA GPU: %s; the work is done on the CPU\n", what);
+    std::fflush(stdout);
+    dev.warned = true;
+  }
+}
+
+bool init_device() {
+  if (dev.tried) return dev.ok;
+  dev.tried = true;
+  int n = 0;
+  if (cudaGetDeviceCount(&n) != cudaSuccess || n < 1) {
+    cudaGetLastError();
+    return false;
+  }
+  if (cudaStreamCreate(&dev.stream) != cudaSuccess) return false;
+  if (cublasCreate(&dev.blas) != CUBLAS_STATUS_SUCCESS) return false;
+  cublasSetStream(dev.blas, dev.stream);
+  /* development settings of the executor (documented in environment.rst, not for users; the
+   * use of the GPU itself is decided by the program, see CI_Lib_Set_GPU) */
+  debug = std::getenv("MOLCAS_SGUGA_GPU_DEBUG") != nullptr;
+  const char *cap = std::getenv("MOLCAS_SGUGA_GPU_MEM");
+  if (cap) mem_cap = static_cast<std::size_t>(std::max(0LL, std::atoll(cap))) << 20;
+  dev.ok = true;
+  return true;
+}
+
+void free_plan(Plan *p) {
+  if (!p) return;
+  cudaFree(p->seg);
+  cudaFree(p->src);
+  cudaFree(p->val);
+  cudaFree(p->fac);
+  delete p;
+}
+
+/* ---------------------------------------------------------------------------------------------- kernels */
+
+__device__ __forceinline__ int find_op(const std::int64_t *pref, int n, std::int64_t task) {
+  int lo = 0, hi = n - 1;
+  while (lo < hi) {
+    int mid = (lo + hi + 1) >> 1;
+    if (pref[mid] <= task)
+      lo = mid;
+    else
+      hi = mid - 1;
+  }
+  return lo;
+}
+
+/* Out(t,j) (+)= scale sum_{c in seg(t)} val(c) In(src(c),j): one task per column j */
+__global__ void k_row(const OpDev *ops, const std::int32_t *lops, const std::int64_t *pref, int nl, std::int64_t ntask,
+                      const BlockDesc *blks, const std::int32_t *seg, const std::int32_t *src, const double *val) {
+  for (std::int64_t task = blockIdx.x; task < ntask; task += gridDim.x) {
+    const int k = find_op(pref, nl, task);
+    const OpDev op = ops[lops[k]];
+    const std::int64_t j = task - pref[k];
+    const BlockDesc b = blks[op.blk];
+    const double *in = op.in + j * op.ldi;
+    double *out = op.out + j * op.ldo;
+    const std::int32_t *sg = seg + b.seg;
+    for (int t = threadIdx.x; t < b.ntgt; t += blockDim.x) {
+      const int c0 = sg[t], c1 = sg[t + 1];
+      double s = 0.0;
+      for (int c = c0; c < c1; ++c) s += val[c] * in[src[c]];
+      if (op.assign)
+        out[t] = op.scale * s;
+      else if (c1 > c0)
+        out[t] += op.scale * s;
+    }
+  }
+}
+
+/* Out(:,t) += scale sum_{c in seg(t)} val(c) In(:,src(c)): one task per target column t */
+__global__ void k_col(const OpDev *ops, const std::int32_t *lops, const std::int64_t *pref, int nl, std::int64_t ntask,
+                      const BlockDesc *blks, const std::int32_t *seg, const std::int32_t *src, const double *val) {
+  for (std::int64_t task = blockIdx.x; task < ntask; task += gridDim.x) {
+    const int k = find_op(pref, nl, task);
+    const OpDev op = ops[lops[k]];
+    const std::int64_t t = task - pref[k];
+    const BlockDesc b = blks[op.blk];
+    const int c0 = seg[b.seg + t], c1 = seg[b.seg + t + 1];
+    if (c1 == c0) continue;
+    double *out = op.out + t * op.ldo;
+    for (int r = threadIdx.x; r < op.nrows; r += blockDim.x) {
+      double s = 0.0;
+      for (int c = c0; c < c1; ++c) s += val[c] * op.in[r + static_cast<std::int64_t>(src[c]) * op.ldi];
+      out[r] += op.scale * s;
+    }
+  }
+}
+
+/* Out(:,j) += scale F In(:,j), F per row (diag_rows) or per column: one task per column j */
+__global__ void k_diag(const OpDev *ops, const std::int32_t *lops, const std::int64_t *pref, int nl, std::int64_t ntask) {
+  for (std::int64_t task = blockIdx.x; task < ntask; task += gridDim.x) {
+    const int k = find_op(pref, nl, task);
+    const OpDev op = ops[lops[k]];
+    const std::int64_t j = task - pref[k];
+    const double *in = op.in + j * op.ldi;
+    double *out = op.out + j * op.ldo;
+    if (op.diag_rows) {
+      for (int r = threadIdx.x; r < op.nrows; r += blockDim.x) out[r] += op.scale * op.fac[r] * in[r];
+    } else {
+      const double f = op.scale * op.fac[j];
+      if (f == 0.0) continue;
+      for (int r = threadIdx.x; r < op.nrows; r += blockDim.x) out[r] += f * in[r];
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------- plans */
+
+bool build_plan(Plan *p, std::int64_t nrec, const std::int64_t *ri, const double *rr, std::int64_t nfac, const double *fac,
+                const std::int64_t *icoup, std::int64_t nicoup, const double *vtab, std::int64_t nvtab, std::int64_t nitems) {
+  /* unique (couplings, role, targets) -> block */
+  std::map<std::tuple<std::int64_t, std::int64_t, int, int, int>, int> bmap;
+  std::vector<std::int32_t> h_seg, h_src;
+  std::vector<double> h_val;
+  auto get_block = [&](std::int64_t licp, std::int64_t ncp, int swap, int role, int ntgt, int nsrc) -> int {
+    /* role 0: targets are rows (Row, first stage of Cross), 1: targets are columns (Col, second stage) */
+    auto key = std::make_tuple(licp, ncp, swap, role, ntgt);
+    auto it = bmap.find(key);
+    if (it != bmap.end()) return it->second;
+    if (licp < 0 || ncp < 0 || licp + ncp > nicoup || ntgt < 0) return -1;
+    BlockDesc b;
+    b.seg = static_cast<std::int64_t>(h_seg.size());
+    b.ntgt = ntgt;
+    const std::int64_t base = static_cast<std::int64_t>(h_src.size());
+    std::vector<std::int32_t> cnt(ntgt + 1, 0);
+    for (std::int64_t c = 0; c < ncp; ++c) {
+      const std::int64_t *cp = icoup + 3 * (licp + c);
+      const std::int64_t s = (swap ? cp[1] : cp[0]) - 1, t = (swap ? cp[0] : cp[1]) - 1;
+      if (s < 0 || s >= nsrc || t < 0 || t >= ntgt || cp[2] < 1 || cp[2] > nvtab) return -1;
+      cnt[t + 1]++;
+    }
+    for (int t = 0; t < ntgt; ++t) cnt[t + 1] += cnt[t];
+    for (int t = 0; t <= ntgt; ++t) h_seg.push_back(static_cast<std::int32_t>(base + cnt[t]));
+    h_src.resize(base + ncp);
+    h_val.resize(base + ncp);
+    std::vector<std::int32_t> pos(cnt.begin(), cnt.end() - 1);
+    for (std::int64_t c = 0; c < ncp; ++c) {
+      const std::int64_t *cp = icoup + 3 * (licp + c);
+      const std::int64_t s = (swap ? cp[1] : cp[0]) - 1, t = (swap ? cp[0] : cp[1]) - 1;
+      const std::int64_t at = base + pos[t]++;
+      h_src[at] = static_cast<std::int32_t>(s);
+      h_val[at] = vtab[cp[2] - 1];
+    }
+    if (h_src.size() > 0x7fffffff) return -1;
+    p->blocks.push_back(b);
+    const int id = static_cast<int>(p->blocks.size()) - 1;
+    bmap[key] = id;
+    return id;
+  };
+
+  p->nitems = static_cast<int>(nitems);
+  p->item_start.assign(nitems + 1, 0);
+  p->ops.reserve(nrec);
+  for (std::int64_t k = 0; k < nrec; ++k) {
+    const std::int64_t *r = ri + kNI * k;
+    Op op;
+    op.kind = static_cast<int>(r[0]);
+    op.item = static_cast<int>(r[1]) - 1;
+    op.in_off = r[2];
+    op.out_off = r[3];
+    op.nri = static_cast<int>(r[4]);
+    op.nci = static_cast<int>(r[5]);
+    op.nro = static_cast<int>(r[6]);
+    op.nco = static_cast<int>(r[7]);
+    op.blk1 = op.blk2 = -1;
+    op.fac = r[13];
+    op.cpq = rr[k];
+    if (op.item < 0 || op.item >= nitems) return false;
+    if (!p->ops.empty() && op.item < p->ops.back().item) return false; /* items in order */
+    switch (op.kind) {
+      case kCol:
+        op.blk2 = get_block(r[8], r[9], static_cast<int>(r[10]), 1, op.nco, op.nci);
+        if (op.blk2 < 0) return false;
+        break;
+      case kRow:
+        op.blk1 = get_block(r[8], r[9], static_cast<int>(r[10]), 0, op.nro, op.nri);
+        if (op.blk1 < 0) return false;
+        break;
+      case kCross:
+        op.blk1 = get_block(r[8], r[9], static_cast<int>(r[10]), 0, op.nro, op.nri);
+        op.blk2 = get_block(r[11], r[12], static_cast<int>(r[10]), 1, op.nco, op.nci);
+        if (op.blk1 < 0 || op.blk2 < 0) return false;
+        break;
+      case kDiagU:
+        if (op.fac < 0 || op.fac + op.nro > nfac) return false;
+        break;
+      case kDiagL:
+        if (op.fac < 0 || op.fac + op.nco > nfac) return false;
+        break;
+      default:
+        return false;
+    }
+    p->ops.push_back(op);
+  }
+  /* item ranges */
+  {
+    std::size_t k = 0;
+    for (int i = 0; i <= p->nitems; ++i) {
+      while (k < p->ops.size() && p->ops[k].item < i) ++k;
+      p->item_start[i] = static_cast<std::int64_t>(k);
+    }
+  }
+  /* upload */
+  auto up = [&](auto **d, const auto &h) -> bool {
+    using T = typename std::remove_reference<decltype(h)>::type::value_type;
+    const std::size_t bytes = std::max<std::size_t>(1, h.size()) * sizeof(T);
+    if (cudaMalloc(reinterpret_cast<void **>(d), bytes) != cudaSuccess) {
+      cudaGetLastError();
+      *d = nullptr;
+      return false;
+    }
+    p->bytes += bytes;
+    if (!h.empty() && cudaMemcpy(*d, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice) != cudaSuccess) return false;
+    return true;
+  };
+  std::vector<double> h_fac(fac, fac + nfac);
+  return up(&p->seg, h_seg) && up(&p->src, h_src) && up(&p->val, h_val) && up(&p->fac, h_fac);
+}
+
+/* ---------------------------------------------------------------------------------------------- execution */
+
+/* The doubles of crossing temporaries that run_plan needs for the items [lo,hi) (the same waves: by output
+ * block, and by item if the items write separate columns). */
+std::int64_t tmp_need(const Plan *p, int lo, int hi, bool by_item) {
+  if (lo >= hi) return 0;
+  std::map<std::pair<int, std::int64_t>, int> seen;
+  std::vector<std::int64_t> wave_tmp;
+  for (std::int64_t k = p->item_start[lo]; k < p->item_start[hi]; ++k) {
+    const Op &op = p->ops[k];
+    int &w = seen[{by_item ? op.item : -1, op.out_off}];
+    const int wv = w++;
+    if (op.kind != kCross) continue;
+    if (static_cast<int>(wave_tmp.size()) <= wv) wave_tmp.resize(wv + 1, 0);
+    wave_tmp[wv] += static_cast<std::int64_t>(op.nro) * op.nci;
+  }
+  return wave_tmp.empty() ? 0 : *std::max_element(wave_tmp.begin(), wave_tmp.end());
+}
+
+/* Execute the operations of the items [lo,hi) of a plan.
+ * in_base/out_base: the input/output vectors; with in_col (out_col) > 0 item i reads (writes) the column
+ * i-col0 of a matrix with that leading dimension instead. Operations that may write the same block (the
+ * same output block of the same output vector) go to successive waves. */
+bool run_plan(const Plan *p, int lo, int hi, const double *in_base, std::int64_t in_col, double *out_base,
+              std::int64_t out_col, int col0) {
+  if (lo >= hi) return true;
+  const std::int64_t k0 = p->item_start[lo], k1 = p->item_start[hi];
+  const std::int64_t nop = k1 - k0;
+  if (nop == 0) return true;
+
+  /* waves */
+  std::vector<int> wave(nop);
+  int nwave = 0;
+  {
+    std::map<std::pair<int, std::int64_t>, int> seen;
+    for (std::int64_t k = 0; k < nop; ++k) {
+      const Op &op = p->ops[k0 + k];
+      const int okey = out_col > 0 ? op.item : -1;
+      int &w = seen[{okey, op.out_off}];
+      wave[k] = w++;
+      nwave = std::max(nwave, w);
+    }
+  }
+
+  /* device descriptors; the temporaries of the crossing operations, per wave */
+  std::vector<OpDev> h_ops(nop);
+  std::vector<std::int64_t> tmp_off(nop, -1);
+  std::vector<std::int64_t> wave_tmp(nwave, 0);
+  for (std::int64_t k = 0; k < nop; ++k) {
+    const Op &op = p->ops[k0 + k];
+    if (op.kind == kCross) {
+      tmp_off[k] = wave_tmp[wave[k]];
+      wave_tmp[wave[k]] += static_cast<std::int64_t>(op.nro) * op.nci;
+    }
+  }
+  const std::int64_t tmp_max = nwave ? *std::max_element(wave_tmp.begin(), wave_tmp.end()) : 0;
+  if (!b_tmp.reserve(static_cast<std::size_t>(tmp_max) * sizeof(double))) return false;
+  double *tmp = static_cast<double *>(b_tmp.p);
+
+  /* per operation two descriptors: [2k] the (first) stage, [2k+1] the second stage of a crossing */
+  h_ops.assign(2 * nop, OpDev{});
+  for (std::int64_t k = 0; k < nop; ++k) {
+    const Op &op = p->ops[k0 + k];
+    const double *in = in_base + (in_col > 0 ? (op.item - col0) * in_col : 0) + op.in_off;
+    double *out = out_base + (out_col > 0 ? (op.item - col0) * out_col : 0) + op.out_off;
+    OpDev &a = h_ops[2 * k], &b = h_ops[2 * k + 1];
+    switch (op.kind) {
+      case kRow:
+        a = OpDev{in, out, nullptr, op.nri, op.nro, op.nro, op.blk1, op.cpq, 0, 0};
+        break;
+      case kCol:
+        a = OpDev{in, out, nullptr, op.nri, op.nro, op.nro, op.blk2, op.cpq, 0, 0};
+        break;
+      case kCross:
+        a = OpDev{in, tmp + tmp_off[k], nullptr, op.nri, op.nro, op.nro, op.blk1, 1.0, 1, 0};
+        b = OpDev{tmp + tmp_off[k], out, nullptr, op.nro, op.nro, op.nro, op.blk2, op.cpq, 0, 0};
+        break;
+      case kDiagU:
+        a = OpDev{in, out, p->fac + op.fac, op.nro, op.nro, op.nro, -1, op.cpq, 0, 1};
+        break;
+      case kDiagL:
+        a = OpDev{in, out, p->fac + op.fac, op.nro, op.nro, op.nro, -1, op.cpq, 0, 0};
+        break;
+    }
+  }
+  if (!b_ops.reserve(h_ops.size() * sizeof(OpDev))) return false;
+  OpDev *d_ops = static_cast<OpDev *>(b_ops.p);
+  if (cudaMemcpyAsync(d_ops, h_ops.data(), h_ops.size() * sizeof(OpDev), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess)
+    return false;
+
+  /* launch lists: per wave, three launches (row stage + diagonal, column stage) */
+  std::vector<std::int32_t> h_l;
+  std::vector<std::int64_t> h_pref;
+  struct Launch {
+    int kernel; /* 0 row, 1 col, 2 diag */
+    std::int64_t l0, nl, p0, ntask;
+  };
+  std::vector<Launch> launches;
+  std::vector<std::vector<std::int64_t>> by_wave(nwave);
+  for (std::int64_t k = 0; k < nop; ++k) by_wave[wave[k]].push_back(k);
+  for (int w = 0; w < nwave; ++w) {
+    for (int kern = 0; kern < 3; ++kern) {
+      Launch L{kern, static_cast<std::int64_t>(h_l.size()), 0, static_cast<std::int64_t>(h_pref.size()), 0};
+      for (std::int64_t k : by_wave[w]) {
+        const Op &op = p->ops[k0 + k];
+        std::int64_t nt = 0;
+        int desc = -1;
+        if (kern == 0 && (op.kind == kRow || op.kind == kCross)) {
+          desc = static_cast<int>(2 * k);
+          nt = op.kind == kRow ? op.nco : op.nci;
+        } else if (kern == 1 && (op.kind == kCol || op.kind == kCross)) {
+          desc = static_cast<int>(op.kind == kCol ? 2 * k : 2 * k + 1);
+          nt = op.nco;
+        } else if (kern == 2 && (op.kind == kDiagU || op.kind == kDiagL)) {
+          desc = static_cast<int>(2 * k);
+          nt = op.nco;
+        }
+        if (desc < 0 || nt <= 0) continue;
+        h_l.push_back(desc);
+        h_pref.push_back(L.ntask);
+        L.ntask += nt;
+        L.nl++;
+      }
+      if (L.nl > 0) launches.push_back(L);
+    }
+  }
+  if (!b_lops.reserve(std::max<std::size_t>(1, h_l.size()) * sizeof(std::int32_t)) ||
+      !b_pref.reserve(std::max<std::size_t>(1, h_pref.size()) * sizeof(std::int64_t)))
+    return false;
+  std::int32_t *d_l = static_cast<std::int32_t *>(b_lops.p);
+  std::int64_t *d_pref = static_cast<std::int64_t *>(b_pref.p);
+  if (!h_l.empty()) {
+    if (cudaMemcpyAsync(d_l, h_l.data(), h_l.size() * sizeof(std::int32_t), cudaMemcpyHostToDevice, dev.stream) !=
+            cudaSuccess ||
+        cudaMemcpyAsync(d_pref, h_pref.data(), h_pref.size() * sizeof(std::int64_t), cudaMemcpyHostToDevice, dev.stream) !=
+            cudaSuccess)
+      return false;
+  }
+  /* the block table of the plan */
+  static Buf b_blk;
+  if (!b_blk.reserve(std::max<std::size_t>(1, p->blocks.size()) * sizeof(BlockDesc))) return false;
+  BlockDesc *d_blk = static_cast<BlockDesc *>(b_blk.p);
+  if (!p->blocks.empty() && cudaMemcpyAsync(d_blk, p->blocks.data(), p->blocks.size() * sizeof(BlockDesc),
+                                            cudaMemcpyHostToDevice, dev.stream) != cudaSuccess)
+    return false;
+
+  for (const Launch &L : launches) {
+    const unsigned grid = static_cast<unsigned>(std::min<std::int64_t>(L.ntask, 1 << 20));
+    const int nl = static_cast<int>(L.nl);
+    if (L.kernel == 0)
+      k_row<<<grid, 128, 0, dev.stream>>>(d_ops, d_l + L.l0, d_pref + L.p0, nl, L.ntask, d_blk, p->seg, p->src, p->val);
+    else if (L.kernel == 1)
+      k_col<<<grid, 128, 0, dev.stream>>>(d_ops, d_l + L.l0, d_pref + L.p0, nl, L.ntask, d_blk, p->seg, p->src, p->val);
+    else
+      k_diag<<<grid, 128, 0, dev.stream>>>(d_ops, d_l + L.l0, d_pref + L.p0, nl, L.ntask);
+  }
+  /* the host arrays of this call are reused by the next one: wait */
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess && cudaGetLastError() == cudaSuccess;
+}
+
+} // namespace
+
+/* ---------------------------------------------------------------------------------------------- interface */
+
+extern "C" {
+
+/* Find a plan: 1 if it exists, 0 otherwise (also if the GPU is not usable: then plans are not built). */
+std::int64_t sguga_cuda_plan_find(std::int64_t id, std::int64_t sym, std::int64_t phase) {
+  if (!init_device()) return 0;
+  return plans.count(std::make_tuple(id, sym, phase)) ? 1 : 0;
+}
+
+/* Store a recorded plan under (id, sym, phase). rec_i(14,nrec), rec_r(nrec), fac(nfac), icoup(3,nicoup), vtab(nvtab). */
+std::int64_t sguga_cuda_plan_store(std::int64_t id, std::int64_t sym, std::int64_t phase, std::int64_t nrec,
+                                   const std::int64_t *rec_i, const double *rec_r, std::int64_t nfac, const double *fac,
+                                   const std::int64_t *icoup, std::int64_t nicoup, const double *vtab, std::int64_t nvtab,
+                                   std::int64_t nitems) {
+  if (!init_device()) return 0;
+  const auto key = std::make_tuple(id, sym, phase);
+  auto it = plans.find(key);
+  if (it != plans.end()) {
+    free_plan(it->second);
+    plans.erase(it);
+  }
+  Plan *p = new Plan;
+  if (!build_plan(p, nrec, rec_i, rec_r, nfac, fac, icoup, nicoup, vtab, nvtab, nitems)) {
+    free_plan(p);
+    warn("a plan could not be built or stored");
+    return 0;
+  }
+  plans[key] = p;
+  return 1;
+}
+
+/* Release the plans of a graph (id), or all of them (id < 0). */
+void sguga_cuda_release(std::int64_t id) {
+  for (auto it = plans.begin(); it != plans.end();) {
+    if (id < 0 || std::get<0>(it->first) == id) {
+      free_plan(it->second);
+      it = plans.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+/* Start H|Psi>: Psi (n) to the device, Sigma (n) = 0 on the device. */
+std::int64_t sguga_cuda_hpsi_begin(const double *psi, std::int64_t n) {
+  session = false;
+  if (!init_device() || n <= 0) return 0;
+  if (!b_psi.reserve(n * sizeof(double)) || !b_sig.reserve(n * sizeof(double))) {
+    warn("not enough device memory for the CI vectors");
+    return 0;
+  }
+  if (cudaMemcpyAsync(b_psi.p, psi, n * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess ||
+      cudaMemsetAsync(b_sig.p, 0, n * sizeof(double), dev.stream) != cudaSuccess)
+    return 0;
+  n_psi = n;
+  session = true;
+  return 1;
+}
+
+/* One symmetry block of pairs (sg_h_psi): D(:,p) = S_p|Psi> (plan D: items p, Psi -> columns of D, mCSF rows),
+ * Sigma += D h1 (if do1e), W = D G^T, Sigma += S_q W(:,q) (plan S: items q, columns of W -> Sigma).
+ * G(np,np) column-major, h1(np). D and W are chunked over the pairs if they do not fit. */
+std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int64_t sym_s, std::int64_t mcsf,
+                                   std::int64_t np, const double *G, const double *h1, std::int64_t do1e) {
+  if (!session) return 0;
+  auto itd = plans.find(std::make_tuple(id, sym_d, std::int64_t(1)));
+  auto its = plans.find(std::make_tuple(id, sym_s, std::int64_t(1)));
+  if (itd == plans.end() || its == plans.end()) return 0;
+  const Plan *pd = itd->second, *ps = its->second;
+  if (pd->nitems != np || ps->nitems != np || mcsf <= 0) return 0;
+
+  if (!b_G.reserve(np * np * sizeof(double)) || !b_h1.reserve(np * sizeof(double))) return 0;
+  if (cudaMemcpyAsync(b_G.p, G, np * np * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
+  if (do1e && cudaMemcpyAsync(b_h1.p, h1, np * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
+
+  /* the columns of D and W (nc each) that fit with the crossing temporaries of the chunks (exactly as
+   * run_plan needs them): all, or the most found by shrinking */
+  const std::size_t have = mem_for_work();
+  auto need = [&](std::int64_t n) -> std::size_t {
+    std::int64_t t = 0;
+    for (std::int64_t i = 0; i < np; i += n) {
+      const int lo = static_cast<int>(i), hi = static_cast<int>(std::min(np, i + n));
+      t = std::max({t, tmp_need(pd, lo, hi, true), tmp_need(ps, lo, hi, false)});
+    }
+    return (2 * static_cast<std::size_t>(n) * mcsf + static_cast<std::size_t>(t)) * sizeof(double);
+  };
+  std::int64_t nc = std::min<std::int64_t>(np, static_cast<std::int64_t>(have / (2 * sizeof(double) * mcsf)));
+  while (nc > 0 && need(nc) > have) nc = nc > 8 ? (nc * 9) / 10 : nc - 1;
+  const std::int64_t nb = nc, tmax = nc > 0 ? static_cast<std::int64_t>(need(nc) / sizeof(double)) - 2 * nc * mcsf : 0;
+  std::size_t plan_b = 0;
+  for (const auto &kv : plans) plan_b += kv.second->bytes;
+  if (debug)
+    std::fprintf(stderr, "SGUGA GPU: sym %lld %lld np %lld mcsf %lld tmp %lld have %zu MiB: nc %lld nb %lld plans %zu MiB\n",
+                 static_cast<long long>(sym_d), static_cast<long long>(sym_s), static_cast<long long>(np),
+                 static_cast<long long>(mcsf), static_cast<long long>(tmax), have >> 20, static_cast<long long>(nc),
+                 static_cast<long long>(nb), plan_b >> 20);
+  if (nc < 1) {
+    warn("not enough device memory for D and W");
+    return 0;
+  }
+  b_tmp.release();
+  if (b_D.n > nc * mcsf * sizeof(double)) b_D.release();
+  if (b_W.n > nb * mcsf * sizeof(double)) b_W.release();
+  if (!b_D.reserve(nc * mcsf * sizeof(double)) || !b_W.reserve(nb * mcsf * sizeof(double))) {
+    warn("not enough device memory for D and W");
+    return 0;
+  }
+  double *D = static_cast<double *>(b_D.p), *W = static_cast<double *>(b_W.p);
+  const double *Gd = static_cast<const double *>(b_G.p), *h1d = static_cast<const double *>(b_h1.p);
+  double *sig = static_cast<double *>(b_sig.p);
+  const double *psi = static_cast<const double *>(b_psi.p);
+  const double one = 1.0, zero = 0.0;
+
+  for (std::int64_t q0 = 0; q0 < np; q0 += nb) {
+    const std::int64_t nq = std::min(nb, np - q0);
+    for (std::int64_t p0 = 0; p0 < np; p0 += nc) {
+      const std::int64_t npc = std::min(nc, np - p0);
+      const bool have_d = (nc == np) && (q0 > 0);
+      if (!have_d) {
+        if (cudaMemsetAsync(D, 0, npc * mcsf * sizeof(double), dev.stream) != cudaSuccess) return 0;
+        if (!run_plan(pd, static_cast<int>(p0), static_cast<int>(p0 + npc), psi, 0, D, mcsf, static_cast<int>(p0))) return 0;
+        if (do1e && q0 == 0) {
+          if (cublasDgemv(dev.blas, CUBLAS_OP_N, static_cast<int>(mcsf), static_cast<int>(npc), &one, D,
+                          static_cast<int>(mcsf), h1d + p0, 1, &one, sig, 1) != CUBLAS_STATUS_SUCCESS)
+            return 0;
+        }
+      }
+      const double beta = p0 == 0 ? zero : one;
+      if (cublasDgemm(dev.blas, CUBLAS_OP_N, CUBLAS_OP_T, static_cast<int>(mcsf), static_cast<int>(nq), static_cast<int>(npc),
+                      &one, D, static_cast<int>(mcsf), Gd + q0 + p0 * np, static_cast<int>(np), &beta, W,
+                      static_cast<int>(mcsf)) != CUBLAS_STATUS_SUCCESS)
+        return 0;
+    }
+    if (!run_plan(ps, static_cast<int>(q0), static_cast<int>(q0 + nq), W, mcsf, sig, 0, static_cast<int>(q0))) return 0;
+  }
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
+}
+
+/* End H|Psi>: Sigma to the host if ok (and the previous steps succeeded). */
+std::int64_t sguga_cuda_hpsi_end(double *sigma, std::int64_t ok) {
+  if (!session) return 0;
+  session = false;
+  std::int64_t ret = 0;
+  if (ok && cudaMemcpyAsync(sigma, b_sig.p, n_psi * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) == cudaSuccess &&
+      cudaStreamSynchronize(dev.stream) == cudaSuccess)
+    ret = 1;
+  /* hold no large device memory between the calls: other GPU code (cuBLAS, Lucia) may need it */
+  cudaStreamSynchronize(dev.stream);
+  b_D.release();
+  b_W.release();
+  b_tmp.release();
+  return ret;
+}
+
+/* Densities of Psi (session vector): C(:,i) = the items i < nbuild of the plan (id, sym, 2) applied to Psi
+ * (mcsf rows), then (if want_s; nbuild = 2n, C = [A B]) the parts of S = C^T C the caller completes from the
+ * commutators (SG_GPU_Gram): the upper triangles of A^T A in S(0:n-1,0:n-1) and of A^T B in S(0:n-1,n:2n-1)
+ * (by blocks: some elements below the diagonals too, the rest of S is not set), and d = C(:,1:nd)^T Psi (if
+ * nd > 0, only for C in the space of Psi). */
+std::int64_t sguga_cuda_gram(std::int64_t id, std::int64_t sym, std::int64_t mcsf, std::int64_t nbuild, std::int64_t want_s,
+                             double *S, std::int64_t nd, double *d) {
+  if (!session || nbuild <= 0 || mcsf <= 0 || nd > nbuild || (want_s && nbuild % 2 != 0)) return 0;
+  auto it = plans.find(std::make_tuple(id, sym, std::int64_t(2)));
+  if (it == plans.end()) return 0;
+  const Plan *p = it->second;
+  if (p->nitems < nbuild) return 0;
+  if (nd > 0 && mcsf != n_psi) return 0;
+  const std::size_t need =
+      (static_cast<std::size_t>(nbuild) * mcsf + static_cast<std::size_t>(tmp_need(p, 0, static_cast<int>(nbuild), true))) *
+      sizeof(double);
+  if (debug)
+    std::fprintf(stderr, "SGUGA GPU gram: sym %lld nbuild %lld mcsf %lld need %zu MiB have %zu MiB\n", static_cast<long long>(sym),
+                 static_cast<long long>(nbuild), static_cast<long long>(mcsf), need >> 20, mem_for_work() >> 20);
+  if (need > mem_for_work()) {
+    warn("not enough device memory for the density intermediates");
+    return 0;
+  }
+  /* C (nbuild columns) in b_D; run_plan takes the crossing temporaries in b_tmp */
+  const std::size_t c_bytes = static_cast<std::size_t>(nbuild) * mcsf * sizeof(double);
+  b_W.release();
+  b_tmp.release();
+  if (b_D.n > c_bytes) b_D.release();
+  if (!b_D.reserve(c_bytes)) {
+    warn("the density intermediates could not be allocated");
+    return 0;
+  }
+  double *C = static_cast<double *>(b_D.p);
+  const double *psi = static_cast<const double *>(b_psi.p);
+  const double one = 1.0, zero = 0.0;
+  if (cudaMemsetAsync(C, 0, c_bytes, dev.stream) != cudaSuccess) return 0;
+  const auto t0 = std::chrono::steady_clock::now();
+  if (!run_plan(p, 0, static_cast<int>(nbuild), psi, 0, C, mcsf, 0)) {
+    warn("the density intermediates could not be built");
+    return 0;
+  }
+  if (debug) cudaStreamSynchronize(dev.stream);
+  const auto t1 = std::chrono::steady_clock::now();
+  if (want_s) {
+    if (!b_G.reserve(static_cast<std::size_t>(nbuild) * nbuild * sizeof(double))) return 0;
+    double *Sd = static_cast<double *>(b_G.p);
+    /* the upper triangles of A^T A and A^T B by DGEMMs on blocks of 64 columns (half the flops of C^T C;
+     * cuBLAS's DSYRK is slow for C this tall, H14 210 x 2.8M: 3.0 s, the blocks 1.1 s; bench/gram_bench.cu) */
+    const std::int64_t nb = 64, n = nbuild / 2;
+    for (std::int64_t ob = 0; ob <= n; ob += n)
+      for (std::int64_t j = 0; j < n; j += nb)
+        for (std::int64_t i = 0; i <= j; i += nb) {
+          const int mi = static_cast<int>(std::min(nb, n - i)), mj = static_cast<int>(std::min(nb, n - j));
+          if (cublasDgemm(dev.blas, CUBLAS_OP_T, CUBLAS_OP_N, mi, mj, static_cast<int>(mcsf), &one, C + i * mcsf,
+                          static_cast<int>(mcsf), C + (ob + j) * mcsf, static_cast<int>(mcsf), &zero,
+                          Sd + i + (ob + j) * nbuild, static_cast<int>(nbuild)) != CUBLAS_STATUS_SUCCESS)
+            return 0;
+        }
+    if (cudaMemcpyAsync(S, Sd, static_cast<std::size_t>(nbuild) * nbuild * sizeof(double), cudaMemcpyDeviceToHost,
+                        dev.stream) != cudaSuccess)
+      return 0;
+  }
+  if (nd > 0) {
+    if (!b_h1.reserve(nd * sizeof(double))) return 0;
+    double *dd = static_cast<double *>(b_h1.p);
+    if (cublasDgemv(dev.blas, CUBLAS_OP_T, static_cast<int>(mcsf), static_cast<int>(nd), &one, C, static_cast<int>(mcsf), psi, 1,
+                    &zero, dd, 1) != CUBLAS_STATUS_SUCCESS)
+      return 0;
+    if (cudaMemcpyAsync(d, dd, nd * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) != cudaSuccess) return 0;
+  }
+  const bool ok = cudaStreamSynchronize(dev.stream) == cudaSuccess;
+  if (debug)
+    std::fprintf(stderr, "SGUGA GPU gram: build %.3f s, syrk/gemv %.3f s\n",
+                 std::chrono::duration<double>(t1 - t0).count(),
+                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count());
+  return ok ? 1 : 0;
+}
+
+/* Release the large device buffers (end of a CI). */
+void sguga_cuda_free_buffers() {
+  b_D.release();
+  b_W.release();
+  b_tmp.release();
+}
+
+} // extern "C"

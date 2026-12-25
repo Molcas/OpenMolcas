@@ -62,7 +62,7 @@ use BLAS_wrappers, only: ddot_, dgemm_
 use cands, only: ICSM, ISSM
 use CI_Input, only: DoSGEx, Faro_Timed, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, &
                     nRs3, STSym
-use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
+use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_GPU, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
                        CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid, CI_SG_VB_Space
 use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_No_Reuse, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, &
@@ -88,6 +88,7 @@ use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Dia
                  SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
+use SGUGA_Sigma_GPU, only: SG_Check_Rec_Replay, SG_GPU_Config
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
                        SG_Sigma_Free
 use Symmetry_Info, only: Mul
@@ -231,8 +232,14 @@ contains
 !> input (CI_Lib_Setup_Input: space, graph, Lucia, self-tests, library,
 !> HEXS/DEXS masks).
 subroutine CI_Lib_Initialize(iState)
+  use Faroald_RAS, only: Faro_RAS_GPU_Config
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: nDet(MxSym)
+  ! the GPU for SGUGA and Faroald (builds with CUDA): allowed by the program;
+  ! the smallest CI spaces for it, development settings MOLCAS_SGUGA_GPU_MIN
+  ! and MOLCAS_FARO_GPU_MIN (default 20000 CSFs / determinants)
+  call SG_GPU_Config(CI_Lib_GPU,GPU_Min('MOLCAS_SGUGA_GPU_MIN'))
+  call Faro_RAS_GPU_Config(CI_Lib_GPU,GPU_Min('MOLCAS_FARO_GPU_MIN'))
   if (.not. CI_Lib_Space(iState)%Active) then
     ! no state set up by the program: the state from the CI input
     call CI_Lib_Setup_Input(iState)
@@ -252,6 +259,20 @@ subroutine CI_Lib_Initialize(iState)
   end if
   call CI_Lib_Report()
 end subroutine CI_Lib_Initialize
+
+!> The integer value of the environment variable Name, or 20000 (the
+!> smallest CI space for the GPU paths; a development setting).
+function GPU_Min(Name) result(n)
+  character(len=*), intent(in) :: Name
+  integer(kind=iwp) :: n
+  integer(kind=iwp) :: iErr
+  character(len=32) :: Val
+  n = 20000
+  call get_environment_variable(Name,Val)
+  if (Val == '') return
+  read(Val,*,iostat=iErr) n
+  if (iErr /= 0) n = 20000
+end function GPU_Min
 
 !> One line, once the CI library is initialized: which library does the CI.
 subroutine CI_Lib_Report()
@@ -328,7 +349,8 @@ end function CI_Lucia_Active
 !> SGUGA on request, the selected library and the HEXS/DEXS masks.
 subroutine CI_Lib_Setup_Input(iState)
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: nCSF_Lucia, nFail_TT
+  integer(kind=iwp) :: nCSF_Lucia, nFail_TT, nPlan
+  real(kind=wp) :: dMax
 
   iState_Input = iState
   nCSF_Lucia = 0
@@ -391,6 +413,19 @@ subroutine CI_Lib_Setup_Input(iState)
     end if
   else if (CI_Verify('YES') .or. CI_Verify('EPQ')) then
     call SG_Test_EpqErs_Ref(iState,STSym,sg_h_psi,sg_h_psi_ras,Epq_Only=.true.)
+  end if
+  ! The plans of the SGUGA GPU paths (the recorded operations of SG_Epq_Psi),
+  ! executed on the CPU against SG_Epq_Psi; also in builds without CUDA.
+  if (CI_Verify('SIGMA') .and. (.not. iDoGAS)) then
+    call SG_Check_Rec_Replay(SGS(iState),CIS(iState),EXS(iState),dMax,nPlan)
+    if (nPlan > 0) then
+      write(u6,'(1X,A,I0,A,ES10.3)') 'CI_Lib_Initialize: SGUGA GPU plans replayed on the CPU vs SG_Epq_Psi, ',nPlan, &
+                                     ' plans, max. abs. difference ',dMax
+      if (dMax > 1.0e-10_wp) call SysAbendMsg('CI_Lib_Initialize','the SGUGA GPU plans differ from SG_Epq_Psi:', &
+                                              ' the recording of SG_Epq_Psi (SGUGA_GPU_Rec) is wrong')
+    else
+      write(u6,'(1X,A)') 'CI_Lib_Initialize: SGUGA GPU plans replay check skipped (CI space too large)'
+    end if
   end if
 
   if (CI_Lib_Selected == CI_Lib_Faroald) then

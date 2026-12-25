@@ -40,8 +40,13 @@ integer(kind=iwp), parameter :: CI_To_File = 0, CI_To_Basis = 1
 !> selection.
 integer(kind=iwp), protected :: CI_Lib_Selected = CI_Lib_None
 
-public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, CI_Lib_Select, &
-          CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
+!> The CI libraries may use the GPU (builds with CUDA): set by the program
+!> (RASSCF: one process and no NOGPu keyword) before CI_Lib_Initialize,
+!> which hands it to the libraries. The default is off (MCLR, CASPT2, ...).
+logical(kind=iwp), protected :: CI_Lib_GPU = .false.
+
+public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_GPU, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
+          CI_Lib_Select, CI_Lib_Selected, CI_Lib_Set_GPU, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 
 contains
 
@@ -59,6 +64,15 @@ subroutine CI_Lib_Select(iLib)
       call Abend()
   end select
 end subroutine CI_Lib_Select
+
+!> May the CI libraries use the GPU (see CI_Lib_GPU)? Called by RASSCF only
+!> (proc_inp: one process and no NOGPu keyword, the same on every rank); the
+!> other users of the CI libraries (MCLR, CASPT2, RASSI, ...) do not call it
+!> and keep the default, off: their paths are unaffected.
+subroutine CI_Lib_Set_GPU(On)
+  logical(kind=iwp), intent(in) :: On
+  CI_Lib_GPU = On
+end subroutine CI_Lib_Set_GPU
 
 !> Is iLib the selected CI library?
 function CI_Lib_Is(iLib) result(Is)

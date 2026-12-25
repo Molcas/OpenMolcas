@@ -54,7 +54,7 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
                          MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, &
                          NROOTS, NSEC, NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, &
                          SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
-use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_Set_GPU, CI_Lib_SGUGA
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
@@ -63,6 +63,7 @@ use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Sol
                       Solver_Setup
 use EnergyExp, only: Calculate_Exp_Hamil
 use Rank0_Sync, only: Rank0_Bcast
+use Para_Info, only: nProcs
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
@@ -4028,6 +4029,9 @@ if (.not. SkipGUGA) then
   else
     call CI_Lib_Select(CI_Lib_Lucia)
   end if
+  ! SGUGA and Faroald may use the GPU (builds with CUDA): one process and no
+  ! NOGPu keyword
+  call CI_Lib_Set_GPU((nProcs == 1) .and. (.not. Key('NOGP')))
   ! the CI state from the CI input (space, graph, library, HEXS/DEXS masks)
   call CI_Lib_Initialize(iState_CI)
   ! RASSCF's quantities of the CI space: the super-CI indices, the CSFs of

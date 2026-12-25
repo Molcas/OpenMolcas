@@ -1928,6 +1928,28 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
+:kword:`NOGPu`
+  In builds with CUDA (``CUBLAS=ON``) the CI with SGUGA (the default) and with
+  :kword:`FAROALD` uses the GPU for the largest steps of a CASSCF (SGUGA: the
+  sigma vectors and the one- and two-particle densities; Faroald: the
+  alpha-beta part of the sigma vectors and the two-particle densities), in
+  serial runs and for CI spaces of at least 20000 CSFs or determinants. This
+  is the default in such builds. Faroald gives the results of the CPU bit for
+  bit; SGUGA sums in another order and agrees with the CPU to round-off (about
+  1e-13), not in the last digits. The CPU does the work whenever the GPU
+  cannot (no GPU, not enough device memory). With
+  :kword:`NOGPu` the CI is done on the CPU only. In builds without CUDA the
+  keyword has no effect.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: NOGPu <advanced>
+              <HELP>
+              Do the CI with SGUGA or Faroald on the CPU only, also in builds
+              with CUDA (where by default the GPU does the largest steps of
+              serial runs with at least 20000 CSFs or determinants).
+              </HELP>
+              </KEYWORD>
+
 
 :kword:`SGCI`
   Do the whole CI with the split-graph unitary group approach (Split-Graph

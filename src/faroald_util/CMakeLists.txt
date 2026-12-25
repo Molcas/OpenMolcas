@@ -13,6 +13,8 @@ set (sources
      faroald_citrans.F90
      faroald.F90
      faroald_core.F90
+     faroald_cuda.cu
+     faroald_cuda_interface.F90
      faroald_ras.F90
      faroald_secquant.F90
 )
@@ -22,6 +24,7 @@ set (modfile_list
      faroald.F90
      faroald_citrans.F90 # dependency from faroald.F90
      faroald_core.F90 # dependency from faroald.F90
+     faroald_cuda_interface.F90 # dependency from faroald_ras.F90
      faroald_ras.F90 # dependency from faroald.F90
      faroald_secquant.F90 # dependency from faroald.F90
 )

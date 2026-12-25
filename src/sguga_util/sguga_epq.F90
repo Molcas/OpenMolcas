@@ -37,6 +37,8 @@ contains
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
 
   use BLAS_wrappers, only: daxpy_
+  use SGUGA_GPU_Rec, only: SG_Rec_Add, SG_Rec_Add_Fac, SG_Rec_Col, SG_Rec_Cross, SG_Rec_DiagL, SG_Rec_DiagU, SG_Rec_On, SG_Rec_Row
+  use stdalloc, only: mma_allocate, mma_deallocate
 
 # include "intent.fh"
 
@@ -55,6 +57,7 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
                        ISYSGM, ISYUC, ISYUSG, iTag, J, JC, jOff, JP, JQ, JSTA, LICP, LICP1, LICP2, LLW, LUW, MV, MVSGM, MVX, NCP, &
                        NCP1, NCP2, nCSFs, NDWNC, NDWNSG, NS1, NUPC, NUPSG
   real(kind=wp) :: CI_ID(2), X
+  real(kind=wp), allocatable :: Fac(:)
   logical(kind=iwp) :: Moved, Reuse_Sigma, Same_Key, Swap, Tagged, Test1, Test2
   ! declarations to facilitate the reuse of sigma vectors if possible (the key
   ! is kept in EXS, next to SGTMP)
@@ -109,7 +112,11 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
           call sort_icoup_block(EXS%ICOUP(1,LICP+1),NCP,Swap,Moved)
           ! the walk index (EXS%IOrd) of a reordered block must follow
           if (Moved .and. allocated(EXS%IOrd)) call Index_Coup_Block(EXS,LICP,NCP)
-          call Apply_col(CPQ,NUPSG,NDWNC,CI(IOC+1),NDWNSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          if (SG_Rec_On) then
+            call SG_Rec_Add(SG_Rec_Col,IOC,ISGSTA,NUPSG,NDWNC,NUPSG,NDWNSG,LICP,NCP,Swap,0,0,CPQ)
+          else
+            call Apply_col(CPQ,NUPSG,NDWNC,CI(IOC+1),NDWNSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          end if
 
         end do
       end do
@@ -132,7 +139,11 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
           if (NCP == 0) cycle
           LICP = merge(EXS%IOCP(INDEO,ISYUSG,MVSGM),EXS%IOCP(INDEO,ISYUC,MVSGM),Swap)
           ! CASE IS: UPPER HALF, EXCITE:
-          call apply_row(CPQ,NDWNSG,NUPC,CI(IOC+1),NUPSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          if (SG_Rec_On) then
+            call SG_Rec_Add(SG_Rec_Row,IOC,ISGSTA,NUPC,NDWNSG,NUPSG,NDWNSG,LICP,NCP,Swap,0,0,CPQ)
+          else
+            call apply_row(CPQ,NDWNSG,NUPC,CI(IOC+1),NUPSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          end if
         end do
       end do
     else
@@ -215,9 +226,8 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             ! IN CASE OF REUSE COMPUTE THE TEMPORARY SIGMA VECTOR REGARDLESS OF THE NCP2 VALUE.
             ! Put it at the offset jOff
             jOff = iOff
-            if (EXS%Reuse_SGTMP .and. (.not. Reuse_Sigma)) call Build_Crossing_Temporary(NDWNC,NUPC,CI(IOC+1),NUPSG, &
-                                                                                         EXS%SGTMP(jOff),NCP1, &
-                                                                                         EXS%ICOUP(1,LICP1+1),Swap)
+            if (EXS%Reuse_SGTMP .and. (.not. Reuse_Sigma) .and. (.not. SG_Rec_On)) &
+              call Build_Crossing_Temporary(NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),Swap)
 
             ! Update the pointer in SGTMP to the next slot.
             if (EXS%Reuse_SGTMP) then
@@ -235,7 +245,7 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             if (NCP2 == 0) cycle
 
             ! In case of no reuse compute the sigma vector here.
-            if (.not. EXS%Reuse_SGTMP) then
+            if ((.not. EXS%Reuse_SGTMP) .and. (.not. SG_Rec_On)) then
               jOff = 1
               call Build_Crossing_Temporary(NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),Swap)
             end if
@@ -243,7 +253,12 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             ! CASE IS: LOWER HALF, EXCITE:
             NDWNSG = CIS%NOW(2,ISYDSG,MVSGM)
             LICP2 = merge(EXS%IOCP(INDEO,ISYDSG,MVSGM),EXS%IOCP(INDEO,ISYDC,MVX),Swap)
-            call Contract_Crossing_Temporary(CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG,SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1),Swap)
+            if (SG_Rec_On) then
+              call SG_Rec_Add(SG_Rec_Cross,IOC,ISGSTA,NUPC,NDWNC,NUPSG,NDWNSG,LICP1,NCP1,Swap,LICP2,NCP2,CPQ)
+            else
+              call Contract_Crossing_Temporary(CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG,SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1), &
+                                               Swap)
+            end if
 
           end do
         end do
@@ -290,6 +305,18 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
           LUW = 1+IOUW-CIS%nIpWlk+IPSHFT/(2*CSFG_nPack)
           IPSHFT = mod(IPSHFT,2*CSFG_nPack)
           IPPOW = 2**IPSHFT
+          if (SG_Rec_On) then
+            ! factors (1+ICS)/2 of the upper walks: 0, 1, 1, 2 for the steps 0 to 3
+            call SG_Rec_Add(SG_Rec_DiagU,ISGSTA,ISGSTA,NUPSG,NDWNSG,NUPSG,NDWNSG,0,0,.false.,0,0,CPQ)
+            call mma_allocate(Fac,NUPSG,Label='SG_Rec_Fac')
+            do I=1,NUPSG
+              IC = CIS%ICase(LUW+I*CIS%nIpWlk)
+              Fac(I) = real((1+mod(IC/IPPOW,4))/2,kind=wp)
+            end do
+            call SG_Rec_Add_Fac(NUPSG,Fac)
+            call mma_deallocate(Fac)
+            cycle
+          end if
           do I=1,NUPSG
             IC = CIS%ICase(LUW+I*CIS%nIpWlk)
             ICS = mod(IC/IPPOW,4)
@@ -318,6 +345,18 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
           LLW = 1+IOLW-CIS%nIpWlk+IPSHFT/(2*CSFG_nPack)
           IPSHFT = mod(IPSHFT,2*CSFG_nPack)
           IPPOW = 2**IPSHFT
+          if (SG_Rec_On) then
+            ! factors (1+ICS)/2 of the lower walks
+            call SG_Rec_Add(SG_Rec_DiagL,ISGSTA,ISGSTA,NUPSG,NDWNSG,NUPSG,NDWNSG,0,0,.false.,0,0,CPQ)
+            call mma_allocate(Fac,NDWNSG,Label='SG_Rec_Fac')
+            do J=1,NDWNSG
+              JC = CIS%ICase(LLW+J*CIS%nIpWlk)
+              Fac(J) = real((1+mod(JC/IPPOW,4))/2,kind=wp)
+            end do
+            call SG_Rec_Add_Fac(NDWNSG,Fac)
+            call mma_deallocate(Fac)
+            cycle
+          end if
           do J=1,NDWNSG
             JC = CIS%ICase(LLW+J*CIS%nIpWlk)
             ICS = mod(JC/IPPOW,4)

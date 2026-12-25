@@ -21,7 +21,16 @@ use Index_functions, only: iTri, nTri_Elem
 use sguga, only: CIS, CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGS, &
                  SGStruct
 use symmetry_info, only: MUL
+use SGUGA_Sigma_GPU, only: SG_GPU_H_Psi
+! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
+! which returns without C when its allocation fails); SGUGA has its own GPU
+! path (sguga_sigma_gpu) and its CPU work stays on the CPU. Interim: to go
+! when blas_wrappers is fixed.
+#ifdef _CUDA_BLAS_
+use BLAS_wrappers, only: dgemm_ => dgemm_cpu_, dgemv_
+#else
 use BLAS_wrappers, only: dgemm_, dgemv_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -548,11 +557,15 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   real(kind=wp), intent(out) :: Sigma(nCSFs)
   integer(kind=iwp) :: ijSym, iOrb, jOrb, kOrb, MaxMem, mCSFs, nB, nC, nOrb, nP, p, q, q0, SigmaSym, tPsi
   real(kind=wp) :: TwoInt
+  logical(kind=iwp) :: Done
   logical(kind=iwp), save :: Warned = .false.
   integer(kind=iwp), allocatable :: PI(:), PJ(:)
   real(kind=wp), allocatable :: G(:,:)
   real(kind=wp), pointer :: D(:,:), W(:,:)
 
+  ! on the GPU if there is one (and the space is large enough)
+  call SG_GPU_H_Psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri,Done)
+  if (Done) return
   Sigma(:) = Zero
   ! all E_pq|Psi> share the tag of Psi (intermediates reused by SG_Epq_Psi)
   tPsi = SG_New_Tag()

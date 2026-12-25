@@ -341,6 +341,56 @@ The complete list of |molcas|-related environment variables:
               </HELP>
               </KEYWORD>
 
+:variable:`MOLCAS_SGUGA_GPU_MIN`
+  Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF; default 20000.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_MIN" APPEAR="MOLCAS_SGUGA_GPU_MIN" KIND="INT" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_SGUGA_GPU_MIN <advanced>
+              <HELP>
+              Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF; default 20000.
+              </HELP>
+              </KEYWORD>
+
+:variable:`MOLCAS_FARO_GPU_MIN`
+  Development setting (builds with CUDA): the smallest RAS determinant space for which Faroald uses the GPU in RASSCF; default 20000.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_FARO_GPU_MIN" APPEAR="MOLCAS_FARO_GPU_MIN" KIND="INT" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_FARO_GPU_MIN <advanced>
+              <HELP>
+              Development setting (builds with CUDA): the smallest RAS determinant space for which Faroald uses the GPU in RASSCF; default 20000.
+              </HELP>
+              </KEYWORD>
+
+:variable:`MOLCAS_SGUGA_GPU_MEM`
+  Development setting (builds with CUDA): the most device memory, in MiB, that the SGUGA GPU path may use (default: the free memory less a reserve); smaller values test the chunked and CPU fallback paths.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_MEM" APPEAR="MOLCAS_SGUGA_GPU_MEM" KIND="INT" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_SGUGA_GPU_MEM <advanced>
+              <HELP>
+              Development setting (builds with CUDA): the most device memory, in MiB, that the SGUGA GPU path may use (default: the free memory less a reserve); smaller values test the chunked and CPU fallback paths.
+              </HELP>
+              </KEYWORD>
+
+:variable:`MOLCAS_SGUGA_GPU_DEBUG`
+  Development setting (builds with CUDA): if set, the SGUGA GPU path writes its chunking and memory use to the standard error.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_DEBUG" APPEAR="MOLCAS_SGUGA_GPU_DEBUG" KIND="STRING" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_SGUGA_GPU_DEBUG <advanced>
+              <HELP>
+              Development setting (builds with CUDA): if set, the SGUGA GPU path writes its chunking and memory use to the standard error.
+              </HELP>
+              </KEYWORD>
+
+:variable:`MOLCAS_FARO_GPU_DEBUG`
+  Development setting (builds with CUDA): if set, the Faroald GPU path writes its timings to the standard error.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_FARO_GPU_DEBUG" APPEAR="MOLCAS_FARO_GPU_DEBUG" KIND="STRING" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_FARO_GPU_DEBUG <advanced>
+              <HELP>
+              Development setting (builds with CUDA): if set, the Faroald GPU path writes its timings to the standard error.
+              </HELP>
+              </KEYWORD>
+
 :variable:`MOLCAS_COLOR`
   By default molcas uses markup characters in the output. To overwrite, set the key to NO.
 
