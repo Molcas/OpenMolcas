@@ -48,9 +48,13 @@
 !>
 !> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
 !> and the label SXSGEK_PASS in the verification data): what the second-order
-!> energy model does not cover (SO_Supported: RAS/GAS, reaction field, ESPF,
-!> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), too little
-!> memory, no active orbitals, ATOM/LINEar, SUPSym.
+!> energy model does not cover (SO_Model_Reason: RAS/GAS, reaction field,
+!> ESPF, CAS-DFT, embedding, CASVB), a CI solver without deterministic RDMs
+!> (Solver_Deterministic_RDMs: NECI, CC-CI), too little memory, no active
+!> orbitals, ATOM/LINEar, SUPSym. The step works at fixed CI and uses only the
+!> orbitals and the state-averaged D and P that SXCTL receives, as the
+!> solver returned them; it needs no CI vectors, so the external solvers
+!> (QCMaquis, Block, CheMPS2, Dice) are covered.
 !>
 !> Parallel runs: every process evaluates every micro point (SO_Point_Ints,
 !> SO_FI_AO and SO_Orbitals contain the collective operations), and every decision is taken
@@ -72,7 +76,8 @@
 module SX_SGEK
 
 use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Exp_Rotate, SO_FI_AO, SO_Gradient, &
-                    SO_Memory_Need, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints, SO_Supported
+                    SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints
+use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
 use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
@@ -137,7 +142,9 @@ function SX_SGEK_Covered() result(Covered)
   logical(kind=iwp) :: Covered
   integer(kind=iwp) :: MaxDbl, nA, nB
   character(len=40) :: Why
-  if (SO_Supported(Why)) then
+  Why = SO_Model_Reason()
+  if ((Why == '') .and. (.not. Solver_Deterministic_RDMs())) Why = 'CI solver without deterministic RDMs'
+  if (Why == '') then
     if (sum(nAsh(1:nSym)) == 0) then
       Why = 'no active orbitals'
     else if (PURIFY(1:2) /= 'NO') then

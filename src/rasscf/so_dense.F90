@@ -96,9 +96,9 @@ real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
           SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
           SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_HessVec_T, &
-          SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Orbitals_Point, SO_Pack_H2, SO_Point_Avail, SO_Point_Ints, &
-          SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, &
-          Typ, Typ_Act, Typ_Inact
+          SO_Is_Rotation, SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Pack_H2, SO_Point_Avail, &
+          SO_Point_Ints, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, SO_Supported, SO_SymGemm, &
+          SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
 
@@ -1989,25 +1989,35 @@ end subroutine SO_Rotate_Integrals
 !> Can the dense second-order code handle this calculation? (CASSCF only;
 !> Cholesky with symmetry stops in the transformation of transform_util)
 function SO_Supported(Why) result(Res)
-  ! The second-order energy model is E(h, (pq|rs), D, P): anything that
-  ! adds orbital-dependent terms to the Hamiltonian of SGFCIN (reaction
-  ! field, ESPF, CAS-DFT, orbital-free or potential embedding), a CASVB
-  ! wave function or RAS/GAS spaces is not covered; super-CI is used then.
-  ! Nor is a CI solver whose states are not RASSCF's own CI vectors (DMRG,
-  ! Dice, NECI, ...): not tested with the second-order steps, whose cost per
-  ! macro iteration (WMK: one full solve per micro-iteration) is not known.
+  ! The energy model (SO_Model_Reason) and a CI solver whose states are
+  ! RASSCF's own CI vectors: other solvers (DMRG, Dice, NECI, ...) are not
+  ! tested with the second-order steps, whose cost per macro iteration
+  ! (WMK: one full solve per micro-iteration) is not known.
   ! Why (optional out): the reason, blank if supported (printed with the
   ! optimization specifications, WMK_Print_Settings)
+  use RAS_Solver, only: Solver_Has_CI_Vectors
+  character(len=*), intent(out), optional :: Why
+  logical(kind=iwp) :: Res
+  character(len=40) :: Reason
+  Reason = SO_Model_Reason()
+  if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
+  Res = (Reason == '')
+  if (present(Why)) Why = Reason
+end function SO_Supported
+
+!> Why the second-order energy model E(h, (pq|rs), D, P) does not describe
+!> this calculation (blank if it does), for SO_Supported and the S-GEK step:
+!> anything that adds orbital-dependent terms to the Hamiltonian of SGFCIN
+!> (reaction field, ESPF, CAS-DFT, orbital-free or potential embedding), a
+!> CASVB wave function or RAS/GAS spaces (no active-active rotations)
+function SO_Model_Reason() result(Reason)
   use CI_Input, only: iDoGas, NRS1, NRS3
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
-  use RAS_Solver, only: Solver_Has_CI_Vectors
-  character(len=*), intent(out), optional :: Why
-  logical(kind=iwp) :: Res
+  character(len=40) :: Reason
   integer(kind=iwp) :: iEmb
   logical(kind=iwp) :: Do_ESPF, Found
-  character(len=40) :: Reason
   call DecideOnESPF(Do_ESPF)
   ! embedding potential (FDE builds): the runfile flag read by RASSCF
   iEmb = 0
@@ -2020,10 +2030,7 @@ function SO_Supported(Why) result(Res)
   if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
   if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
   if (ifvb /= 0) Reason = 'CASVB'
-  if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
-  Res = (Reason == '')
-  if (present(Why)) Why = Reason
-end function SO_Supported
+end function SO_Model_Reason
 
 !> C = alpha op(A) op(B) + beta C for matrices over the global orbital
 !> index with irrep blocks: Mode 'BB' both block diagonal (C too), 'FB'
