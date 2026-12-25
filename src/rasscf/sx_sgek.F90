@@ -40,6 +40,10 @@
 !>   * pairs that are exactly redundant at fixed D (an active orbital with
 !>     D_tt = 2 against inactive ones, D_tt = 0 against secondary ones) are
 !>     not optimized;
+!>   * with SUPSym, pairs of orbitals with different supersymmetry labels
+!>     (IXSYM) are not optimized either (forbidden as in the super-CI path:
+!>     FOCK, SXHAM, ROTORB), so the points and the step stay in the allowed
+!>     space;
 !>   * a singular GEK fit ends the loop (the best point so far is the result,
 !>     one line in the output).
 !> The result kappa* overwrites the super-CI vector X in ROTORB's layout, so
@@ -51,7 +55,7 @@
 !> energy model does not cover (SO_Model_Reason: RAS/GAS, reaction field,
 !> ESPF, CAS-DFT, embedding, CASVB), a CI solver without deterministic RDMs
 !> (Solver_Deterministic_RDMs: NECI, CC-CI), too little memory, no active
-!> orbitals, ATOM/LINEar, SUPSym. The step works at fixed CI and uses only the
+!> orbitals, ATOM/LINEar. The step works at fixed CI and uses only the
 !> orbitals and the state-averaged D and P that SXCTL receives, as the
 !> solver returned them; it needs no CI vectors, so the external solvers
 !> (QCMaquis, Block, CheMPS2, Dice) are covered.
@@ -80,7 +84,7 @@ use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energ
 use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
-use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
+use rasscf_global, only: ITER, IXSYM, NACPAR, NACPR2, PURIFY, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Rank0_Sync, only: Rank0_Bcast
@@ -149,8 +153,6 @@ function SX_SGEK_Covered() result(Covered)
       Why = 'no active orbitals'
     else if (PURIFY(1:2) /= 'NO') then
       Why = 'ATOM/LINEar'
-    else if (ISUPSM /= 0) then
-      Why = 'SUPSym'
     else
       ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
       ! (rotation map, kappa, gradient and series work matrices, the point and
@@ -200,7 +202,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   real(kind=wp), intent(in) :: C0(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp), intent(in) :: nX
   real(kind=wp), intent(inout) :: X(nX)
-  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
+  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nFb, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
   real(kind=wp) :: Cap, E1, EpsE, g1, gn
   logical(kind=iwp) :: Noise, Use_Pt
   integer(kind=iwp), allocatable :: KMap(:), KPos(:,:), Pp(:), Pq(:)
@@ -216,6 +218,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   call SO_Dense_Setup(Dp,Pcur)
   call Rotation_List(nPar,Pp,Pq,IsA)
   call Remove_Redundant(Dp,size(Pp,kind=iwp),Pp,Pq,nPar,nRem)
+  call Remove_Forbidden(nPar,Pp,Pq,nFb)
   ! map the rotations (Pp > Pq, global index over frozen + orbitals per irrep) -> position in X
   call mma_allocate(KPos,nOrbT,nOrbT,Label='SG_KPos')
   KPos(:,:) = 0
@@ -331,9 +334,9 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
       end do
     end if
   end if
-  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,A,I5,A,I3)') 'S-GEK result: iteration',ITER, &
+  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,2(A,I5),A,I3)') 'S-GEK result: iteration',ITER, &
     '  points',nPt,'  best',iBest,'  E_best-E1',Ep(iBest)-E1,'  |g| first/best',g1,sqrt(sum(Gp(:,iBest)**2)), &
-    '  redundant pairs',nRem,'  BFGS steps',nNoise
+    '  redundant pairs',nRem,'  forbidden pairs',nFb,'  BFGS steps',nNoise
   ! the exact fixed-CI energy lowering of the step taken decides SX_SGEK_Defer
   ! (only above the round-off of the energy)
   ELower = E1-Ep(iBest)
@@ -468,6 +471,39 @@ subroutine Remove_Redundant(Dp,n0,Pp,Pq,nPar,nRem)
   call mma_deallocate(Cls)
   call mma_deallocate(Docc)
 end subroutine Remove_Redundant
+
+!> SUPSym: drop the rotations between orbitals with different supersymmetry
+!> labels (IXSYM), which the super-CI path forbids (FOCK, SXHAM, ROTORB).
+!> IXSYM runs over the basis functions per irrep (as in ROTORB), the global
+!> orbital index of Pp, Pq over frozen + orbitals per irrep. On entry the
+!> first nPar rotations are the candidates, on exit the first nPar are kept;
+!> nFb = number dropped (0 without SUPSym: all labels are 0).
+subroutine Remove_Forbidden(nPar,Pp,Pq,nFb)
+  integer(kind=iwp), intent(inout) :: nPar, Pp(nPar), Pq(nPar)
+  integer(kind=iwp), intent(out) :: nFb
+  integer(kind=iwp) :: bOff, gOff, iSym, k, m, n
+  integer(kind=iwp), allocatable :: Lab(:)
+  call mma_allocate(Lab,nOrbT,Label='SG_Lab')
+  bOff = 0
+  gOff = 0
+  do iSym=1,nSym
+    do k=1,nFro(iSym)+nOrb(iSym)
+      Lab(gOff+k) = IXSYM(bOff+k)
+    end do
+    bOff = bOff+nBas(iSym)
+    gOff = gOff+nFro(iSym)+nOrb(iSym)
+  end do
+  n = 0
+  do m=1,nPar
+    if (Lab(Pp(m)) /= Lab(Pq(m))) cycle
+    n = n+1
+    Pp(n) = Pp(m)
+    Pq(n) = Pq(m)
+  end do
+  nFb = nPar-n
+  nPar = n
+  call mma_deallocate(Lab)
+end subroutine Remove_Forbidden
 
 !> Orthonormal basis eb(:,1:mD) of the step subspace of the points 1..nPt:
 !> the gradient and coordinate differences of consecutive points, the last
