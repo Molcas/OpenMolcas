@@ -40,6 +40,10 @@
 !>   * pairs that are exactly redundant at fixed D (an active orbital with
 !>     D_tt = 2 against inactive ones, D_tt = 0 against secondary ones) are
 !>     not optimized;
+!>   * with RAS/GAS spaces, the rotations between active orbitals of the same
+!>     irrep in different spaces (IZROT = 0, as in the super-CI path) are
+!>     optimized with the others (Add_Active_Pairs; the prior diagonal is the
+!>     exact one, Orb_Precond); active pairs in the same space are redundant;
 !>   * with SUPSym, pairs of orbitals with different supersymmetry labels
 !>     (IXSYM) are not optimized either (forbidden as in the super-CI path:
 !>     FOCK, SXHAM, ROTORB), so the points and the step stay in the allowed
@@ -48,12 +52,12 @@
 !>     one line in the output).
 !> The result kappa* overwrites the super-CI vector X in ROTORB's layout, so
 !> that QUNE and ROTORB work on it as on the super-CI step. Rotations that
-!> are not orbital rotations of the energy model (active-active) are zero.
+!> are not optimized (redundant or forbidden) are zero.
 !>
 !> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
 !> and the label SXSGEK_PASS in the verification data): what the second-order
-!> energy model does not cover (SO_Model_Reason: RAS/GAS, reaction field,
-!> ESPF, CAS-DFT, embedding, CASVB), a CI solver without deterministic RDMs
+!> energy model does not cover (SO_Model_Reason: reaction field, ESPF,
+!> CAS-DFT, embedding, CASVB), a CI solver without deterministic RDMs
 !> (Solver_Deterministic_RDMs: NECI, CC-CI), too little memory, no active
 !> orbitals, ATOM/LINEar. The step works at fixed CI and uses only the
 !> orbitals and the state-averaged D and P that SXCTL receives, as the
@@ -84,7 +88,7 @@ use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energ
 use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
-use rasscf_global, only: ITER, IXSYM, NACPAR, NACPR2, PURIFY, THRE
+use rasscf_global, only: ITER, IXSYM, IZROT, NACPAR, NACPR2, PURIFY, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Rank0_Sync, only: Rank0_Bcast
@@ -202,7 +206,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   real(kind=wp), intent(in) :: C0(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp), intent(in) :: nX
   real(kind=wp), intent(inout) :: X(nX)
-  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nFb, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
+  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nAdd, nFb, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
   real(kind=wp) :: Cap, E1, EpsE, g1, gn
   logical(kind=iwp) :: Noise, Use_Pt
   integer(kind=iwp), allocatable :: KMap(:), KPos(:,:), Pp(:), Pq(:)
@@ -217,6 +221,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   Pcur(:) = P(:)
   call SO_Dense_Setup(Dp,Pcur)
   call Rotation_List(nPar,Pp,Pq,IsA)
+  call Add_Active_Pairs(nPar,Pp,Pq,IsA,nAdd)
   call Remove_Redundant(Dp,size(Pp,kind=iwp),Pp,Pq,nPar,nRem)
   call Remove_Forbidden(nPar,Pp,Pq,nFb)
   ! map the rotations (Pp > Pq, global index over frozen + orbitals per irrep) -> position in X
@@ -334,9 +339,9 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
       end do
     end if
   end if
-  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,2(A,I5),A,I3)') 'S-GEK result: iteration',ITER, &
+  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,3(A,I5),A,I3)') 'S-GEK result: iteration',ITER, &
     '  points',nPt,'  best',iBest,'  E_best-E1',Ep(iBest)-E1,'  |g| first/best',g1,sqrt(sum(Gp(:,iBest)**2)), &
-    '  redundant pairs',nRem,'  forbidden pairs',nFb,'  BFGS steps',nNoise
+    '  active pairs',nAdd,'  redundant pairs',nRem,'  forbidden pairs',nFb,'  BFGS steps',nNoise
   ! the exact fixed-CI energy lowering of the step taken decides SX_SGEK_Defer
   ! (only above the round-off of the energy)
   ELower = E1-Ep(iBest)
@@ -417,6 +422,64 @@ subroutine Point(C0,nPar,Pp,Pq,qq,Use_Pt,Km,Cx,FIx,FAx,Gm,E,g)
   call mma_deallocate(S)
   call mma_deallocate(U)
 end subroutine Point
+
+!> RAS/GAS: append the rotations between active orbitals t > u of the same
+!> irrep in different RAS/GAS spaces (IZROT = 0; the super-CI path optimizes
+!> them too: FOCK, SXHAM, ROTORB) to the list of Rotation_List (which has no
+!> active-active pairs), marked as pairs with an active orbital (IsA: exact
+!> prior diagonal). nAdd = number appended (0 for CASSCF: IZROT = 1 for all).
+!> IZROT is indexed per irrep by ISTZ + (t-1)(t-2)/2 + u (as in FOCK).
+subroutine Add_Active_Pairs(nPar,Pp,Pq,IsA,nAdd)
+  integer(kind=iwp), intent(inout) :: nPar
+  integer(kind=iwp), allocatable, intent(inout) :: Pp(:), Pq(:)
+  logical(kind=iwp), intent(inout) :: IsA(nOrbT,nOrbT)
+  integer(kind=iwp), intent(out) :: nAdd
+  integer(kind=iwp) :: a0, gOff, iStZ, iSym, n, t, u
+  integer(kind=iwp), allocatable :: NewP(:), NewQ(:)
+  nAdd = 0
+  iStZ = 0
+  do iSym=1,nSym
+    do t=2,nAsh(iSym)
+      do u=1,t-1
+        if (IZROT(iStZ+nTri_Elem(t-2)+u) == 0) nAdd = nAdd+1
+      end do
+    end do
+    iStZ = iStZ+nTri_Elem(nAsh(iSym)-1)
+  end do
+  if (nAdd == 0) return
+  n = nPar+nAdd
+  call mma_allocate(NewP,n,Label='SG_NewP')
+  call mma_allocate(NewQ,n,Label='SG_NewQ')
+  NewP(1:nPar) = Pp(1:nPar)
+  NewQ(1:nPar) = Pq(1:nPar)
+  n = nPar
+  iStZ = 0
+  gOff = 0
+  do iSym=1,nSym
+    a0 = gOff+nFro(iSym)+nIsh(iSym)
+    do t=2,nAsh(iSym)
+      do u=1,t-1
+        if (IZROT(iStZ+nTri_Elem(t-2)+u) /= 0) cycle
+        n = n+1
+        NewP(n) = a0+t
+        NewQ(n) = a0+u
+        IsA(a0+t,a0+u) = .true.
+        IsA(a0+u,a0+t) = .true.
+      end do
+    end do
+    iStZ = iStZ+nTri_Elem(nAsh(iSym)-1)
+    gOff = gOff+nFro(iSym)+nOrb(iSym)
+  end do
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_allocate(Pp,n,Label='SO_Pp')
+  call mma_allocate(Pq,n,Label='SO_Pq')
+  Pp(:) = NewP(:)
+  Pq(:) = NewQ(:)
+  nPar = n
+  call mma_deallocate(NewP)
+  call mma_deallocate(NewQ)
+end subroutine Add_Active_Pairs
 
 !> Drop the rotations that are exactly redundant at fixed D: an active orbital
 !> t with D_tt > 2 - 1e-10 against an inactive one, or with D_tt < 1e-10

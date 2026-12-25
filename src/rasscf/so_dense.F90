@@ -1989,8 +1989,9 @@ end subroutine SO_Rotate_Integrals
 !> Can the dense second-order code handle this calculation? (CASSCF only;
 !> Cholesky with symmetry stops in the transformation of transform_util)
 function SO_Supported(Why) result(Res)
-  ! The energy model (SO_Model_Reason) and a CI solver whose states are
-  ! RASSCF's own CI vectors: other solvers (DMRG, Dice, NECI, ...) are not
+  ! CASSCF (SO_Space_Reason), the energy model (SO_Model_Reason) and a CI
+  ! solver whose states are RASSCF's own CI vectors: other solvers (DMRG,
+  ! Dice, NECI, ...) are not
   ! tested with the second-order steps, whose cost per macro iteration
   ! (WMK: one full solve per micro-iteration) is not known.
   ! Why (optional out): the reason, blank if supported (printed with the
@@ -1998,8 +1999,11 @@ function SO_Supported(Why) result(Res)
   use RAS_Solver, only: Solver_Has_CI_Vectors
   character(len=*), intent(out), optional :: Why
   logical(kind=iwp) :: Res
-  character(len=40) :: Reason
-  Reason = SO_Model_Reason()
+  character(len=40) :: Model, Reason
+  ! RAS/GAS spaces first; a reason of the energy model takes precedence
+  Reason = SO_Space_Reason()
+  Model = SO_Model_Reason()
+  if (Model /= '') Reason = Model
   if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
   Res = (Reason == '')
   if (present(Why)) Why = Reason
@@ -2008,10 +2012,10 @@ end function SO_Supported
 !> Why the second-order energy model E(h, (pq|rs), D, P) does not describe
 !> this calculation (blank if it does), for SO_Supported and the S-GEK step:
 !> anything that adds orbital-dependent terms to the Hamiltonian of SGFCIN
-!> (reaction field, ESPF, CAS-DFT, orbital-free or potential embedding), a
-!> CASVB wave function or RAS/GAS spaces (no active-active rotations)
+!> (reaction field, ESPF, CAS-DFT, orbital-free or potential embedding) or a
+!> CASVB wave function. RAS/GAS spaces are not a limit of the model (the
+!> S-GEK step covers them); SO_Space_Reason reports them for SO_Supported
 function SO_Model_Reason() result(Reason)
-  use CI_Input, only: iDoGas, NRS1, NRS3
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
@@ -2024,13 +2028,22 @@ function SO_Model_Reason() result(Reason)
   call Qpg_iScalar('embpot',Found)
   if (Found) call Get_iScalar('embpot',iEmb)
   Reason = ''
-  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Reason = 'RAS/GAS spaces'
   if (lRF .or. RFpert) Reason = 'reaction field'
   if (Do_ESPF) Reason = 'ESPF'
   if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
   if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
   if (ifvb /= 0) Reason = 'CASVB'
 end function SO_Model_Reason
+
+!> 'RAS/GAS spaces' for a RAS or GAS calculation (blank for CASSCF): the
+!> second-order steps (SO_Supported) have no rotations between active
+!> orbitals of different spaces
+function SO_Space_Reason() result(Reason)
+  use CI_Input, only: iDoGas, NRS1, NRS3
+  character(len=40) :: Reason
+  Reason = ''
+  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Reason = 'RAS/GAS spaces'
+end function SO_Space_Reason
 
 !> C = alpha op(A) op(B) + beta C for matrices over the global orbital
 !> index with irrep blocks: Mode 'BB' both block diagonal (C too), 'FB'
