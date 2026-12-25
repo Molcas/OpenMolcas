@@ -17,6 +17,7 @@ use Surfacehop_globals, only: DECO, decoherence, Ethreshold, firststep, FixedRan
 use Surfacehop_globals, only: lH5Restart
 #endif
 use BLAS_wrappers, only: zgemm_
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6
@@ -561,6 +562,9 @@ else
     call date_and_time(date,time,zone,values)
     ! Just milliseconds multiplied by seconds
     iseed = ((values(7)+1)*values(8)+1)
+    ! In a parallel run all processes follow the same trajectory: they must use
+    ! the seed of the master, or they could take different hopping decisions
+    call Rank0_Bcast(iseed)
   end if
   LO = max(RandThreshold,Random_Molcas(iseed))
   call put_iscalar('Seed',iseed)
