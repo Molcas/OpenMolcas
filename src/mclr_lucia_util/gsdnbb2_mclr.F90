@@ -13,7 +13,7 @@
 
 subroutine GSDNBB2_MCLR(I12,RHO1,RHO2,IASM,IATP,IBSM,IBTP,JASM,JATP,JBSM,JBTP,NGAS,IAOC,IBOC,JAOC,JBOC,NAEL,NBEL,IJAGRP,IJBGRP,SB, &
                         CB,C2,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,X,NSM,NIA,NIB,NJA,NJB, &
-                        NACOB,RHO1S,ieaw,n1,n2)
+                        NACOB,RHO1S,n1,n2)
 ! Contributions to density matrix from sigma block (iasm iatp, ibsm ibtp) and
 ! C block (jasm jatp, jbsm, jbtp)
 !
@@ -41,9 +41,6 @@ subroutine GSDNBB2_MCLR(I12,RHO1,RHO2,IASM,IATP,IBSM,IBTP,JASM,JATP,JBSM,JBTP,NG
 ! MAXI      : Largest Number of "spectator strings" treated simultaneously
 ! MAXK      : Largest number of inner resolution strings treated at simult.
 !
-! ieaw=0 Singlet
-! ieaw=1 Triplet
-
 ! ======
 ! Output
 ! ======
@@ -70,33 +67,29 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: I12, IASM, IATP, IBSM, IBTP, JASM, JATP, JBSM, JBTP, IAOC(*), IBOC(*), JAOC(*), JBOC(*), NAEL, &
                                  NBEL, IJAGRP, IJBGRP, MXPNGAS, NOBPTS(*), IOBPTS(*), MAXI, MAXK, NSM, NIA, NIB, NJA, NJB, NACOB, &
-                                 ieaw, n1, n2
+                                 n1, n2
 real(kind=wp), intent(inout) :: RHO1(n1,*), RHO2(n2,*), SB(*), CB(*)
 integer(kind=iwp), intent(inout) :: NGAS
 real(kind=wp), intent(_OUT_) :: C2(*), SSCR(*), CSCR(*), XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), RHO1S(*)
 integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
-integer(kind=iwp) :: ii, iUseab
+integer(kind=iwp) :: iUseab
 
 iUseab = 0
-ii = 1
-if (ieaw == 1) ii = 2
 if ((NBEL >= 1) .and. (IATP == JATP) .and. (JASM == IASM)) then
 
   ! ===========================
   !  beta contribution to RHO1
   ! ===========================
 
-  call GSBBD1_MCLR(RHO1(:,ii),NACOB,IBSM,IBTP,JBSM,JBTP,IJBGRP,NIA,NGAS,IBOC,JBOC,SB,CB,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S, &
+  call GSBBD1_MCLR(RHO1(:,1),NACOB,IBSM,IBTP,JBSM,JBTP,IJBGRP,NIA,NGAS,IBOC,JBOC,SB,CB,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S, &
                    I2,XI2S,NSM,RHO1S)
 
   ! ================================
   !  beta-beta contribution to RHO2
   ! ================================
 
-  ii = 1
-  if (ieaw == 1) ii = 2
   if ((I12 == 2) .and. (NBEL >= 2)) &
-    call GSBBD2A_MCLR(RHO2(:,ii),NACOB,IBSM,IBTP,JBSM,JBTP,IJBGRP,NIA,NGAS,IBOC,JBOC,SB,CB,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR, &
+    call GSBBD2A_MCLR(RHO2(:,1),NACOB,IBSM,IBTP,JBSM,JBTP,IJBGRP,NIA,NGAS,IBOC,JBOC,SB,CB,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR, &
                       CSCR,I1,XI1S,X,NSM)
 
 end if
@@ -107,21 +100,19 @@ if ((NAEL >= 1) .and. (IBTP == JBTP) .and. (IBSM == JBSM)) then
   !  alpha contribution to RHO1
   ! ============================
 
-  ii = 1
   call TRPMT3(CB,NJA,NJB,C2)
   CB(1:NJA*NJB) = C2(1:NJA*NJB)
   call TRPMT3(SB,NIA,NIB,C2)
   SB(1:NIA*NIB) = C2(1:NIA*NIB)
-  call GSBBD1_MCLR(RHO1(:,ii),NACOB,IASM,IATP,JASM,JATP,IJAGRP,NIB,NGAS,IAOC,JAOC,SB,CB,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S, &
+  call GSBBD1_MCLR(RHO1(:,1),NACOB,IASM,IATP,JASM,JATP,IJAGRP,NIB,NGAS,IAOC,JAOC,SB,CB,NOBPTS,IOBPTS,MAXI,MAXK,SSCR,CSCR,I1,XI1S, &
                    I2,XI2S,NSM,RHO1S)
 
   ! ==================================
   !  alpha-alpha contribution to RHO2
   ! ==================================
 
-  ii = 1
   if ((I12 == 2) .and. (NAEL >= 2)) &
-    call GSBBD2A_MCLR(RHO2(:,ii),NACOB,IASM,IATP,JASM,JATP,IJAGRP,NIB,NGAS,IAOC,JAOC,SB,CB,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR, &
+    call GSBBD2A_MCLR(RHO2(:,1),NACOB,IASM,IATP,JASM,JATP,IJAGRP,NIB,NGAS,IAOC,JAOC,SB,CB,MXPNGAS,NOBPTS,IOBPTS,MAXI,MAXK,SSCR, &
                       CSCR,I1,XI1S,X,NSM)
   call TRPMT3(CB,NJB,NJA,C2)
   CB(1:NJA*NJB) = C2(1:NJA*NJB)
@@ -133,16 +124,14 @@ end if
 !  alpha-beta contribution to RHO2
 ! =================================
 
-ii = 1
-if (ieaw == 1) ii = 3
 if ((I12 == 2) .and. (NAEL >= 1) .and. (NBEL >= 1)) then
   ! Routine uses transposed blocks
   call TRPMT3(CB,NJA,NJB,C2)
   CB(1:NJA*NJB) = C2(1:NJA*NJB)
   call TRPMT3(SB,NIA,NIB,C2)
   SB(1:NIA*NIB) = C2(1:NIA*NIB)
-  call GSBBD2B_MCLR(RHO2(:,ii),IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,JBTP,NJA,NJB,IJAGRP,IJBGRP,NGAS,IAOC,IBOC,JAOC,JBOC,SB, &
-                    CB,NOBPTS,IOBPTS,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,X,NSM,IUSEAB,SSCR,CSCR,NACOB,ieaw)
+  call GSBBD2B_MCLR(RHO2(:,1),IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,JBTP,NJA,NJB,IJAGRP,IJBGRP,NGAS,IAOC,IBOC,JAOC,JBOC,SB, &
+                    CB,NOBPTS,IOBPTS,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,X,NSM,IUSEAB,SSCR,CSCR,NACOB)
   call TRPMT3(CB,NJB,NJA,C2)
   CB(1:NJA*NJB) = C2(1:NJA*NJB)
   call TRNSPS(NIB,NIA,SB,C2)

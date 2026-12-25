@@ -80,6 +80,9 @@ if (MCKINLEY) then
     call Abend()
   end if
   nDisp = sum(lDisp(1:nSym))
+  ! bit 0 of nTPert (a spin-dependent, triplet perturbation) is no longer supported
+  if (any(btest(nTPert(1:nDisp),0))) &
+    call SysAbendMsg('RdAB','MCKINT asks for spin-dependent (triplet) perturbations,','which MCLR does not support')
   if (ndisp /= 0) then
     Label = 'Chdisp'
     iRc = -1

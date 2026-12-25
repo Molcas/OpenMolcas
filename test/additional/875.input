@@ -29,8 +29,11 @@ NoCD
 
 &SEWARD
 
-* RASSCF and the implicit MCLR multipoles at the MECP differ by ~1e-5
-* between the CI libraries
+* Near the MECP the two states are almost degenerate (gap ~1e-8 Eh), so
+* rounding differences mix them: the multipoles of each state (RASSCF, and
+* MCLR called by SLAPAF) differ by up to ~1e-5 between platforms and CI
+* libraries, while their sum over the two states agrees to ~1e-9; hence the
+* looser tolerances (MOLCAS_THR=1)
 >>export MOLCAS_THR=1
 &RASSCF
   Spin = 1

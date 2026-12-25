@@ -13,8 +13,7 @@
 !> interface (CI_Lib_Core, backend MCLR_Lucia_CI). Only the Lucia
 !> routines of mclr_util use it; MCLR itself (src/mclr) does not.
 !>
-!> Operator in action: I12 (2: one- and two-electron integrals), IST
-!>  (1: singlet, 2: triplet operator), Square (integrals square, i.e. a
+!> Operator in action: I12 (2: one- and two-electron integrals), Square (integrals square, i.e. a
 !>  non-symmetric operator; also selects the sigma kernel for
 !>  non-symmetric operators, RSSBCBN_td), KAIN1/KINT2 (the integrals), pINT1 (offsets of
 !>  the one-electron symmetry blocks), IREFSM (reference symmetry).
@@ -43,9 +42,9 @@ private
 integer(kind=iwp), parameter :: MXINKA = 200, MXPCSM = 8, MXPCTP = 30, MXPICI = 30, MXPNGAS = 3, MXPOBS = 20, MXPORB = 500, &
                                 MXPR4T = 10
 integer(kind=iwp) :: i1, I12, IACTI(MXPICI), iAllo = 0, iAnders, IASTFI(MXPICI), IBSO(MXPOBS), IBSTFI(MXPICI), IBTSOB(3,MXPOBS), &
-                     ICISTR, IDC, IDIAG, IREFSM, IREOTS(MXPORB), ISMFTO(MXPORB), IST, ITSOB(MXPORB), lconf, lldet, LUCSF2SD = 20, &
-                     MAXI, MAXK, MAXOP, MINOP, MNR1IC(MXPICI), MNR3IC(MXPICI), MS2, MS2P, MULTSP, MXR1IC(MXPICI), MXR3IC(MXPICI), &
-                     MXSB, MXSOOB, NACOB, NAELCI(MXPICI), NBELCI(MXPICI), NCNASM(MXPCSM), NCNFTP(MXPCTP,MXPCSM), NCPCNT(MXPCTP), &
+                     ICISTR, IDC, IDIAG, IREFSM, IREOTS(MXPORB), ISMFTO(MXPORB), ITSOB(MXPORB), lconf, lldet, LUCSF2SD = 20, MAXI, &
+                     MAXK, MAXOP, MINOP, MNR1IC(MXPICI), MNR3IC(MXPICI), MS2, MS2P, MULTSP, MXR1IC(MXPICI), MXR3IC(MXPICI), MXSB, &
+                     MXSOOB, NACOB, NAELCI(MXPICI), NBELCI(MXPICI), NCNASM(MXPCSM), NCNFTP(MXPCTP,MXPCSM), NCPCNT(MXPCTP), &
                      NCSASM(MXPCSM), NCSFTP(MXPCTP), NDPCNT(MXPCTP), NDTASM(MXPCSM), NELCI(MXPICI), NICISP, NOBPT(MXPR4T+6), &
                      NOBPTS(MXPR4T+6,MXPOBS), NOCOB, NOCSF, NOPART, NORB1, NORB2, NORB3, NTOOB, NTSOB(3,MXPOBS), NTYP
 ! The CI space, the copies of the arguments of MCLR_Lucia_Init (the copy
@@ -59,13 +58,13 @@ real(kind=wp) :: PSSIGN, XISPSM(MXPCSM,MXPICI) = Zero
 logical(kind=iwp) :: square = .false.
 character(len=8) :: FNCSF2SD = 'REORD'
 integer(kind=iwp), allocatable :: pINT1(:)
-real(kind=wp), pointer :: KAIN1(:), KINT2(:), KINT2A(:)
+real(kind=wp), pointer :: KAIN1(:), KINT2(:)
 
-public :: FNCSF2SD, i1, I12, IACTI, iAllo, iAnders, IASTFI, IBSO, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, IREFSM, IREOTS, ISMFTO, IST, &
-          ITSOB, KAIN1, KINT2, KINT2A, lconf, lldet, LUCSF2SD, MAXI, MAXK, MAXOP, MINOP, MNR1IC, MNR3IC, MS2, MS2P, MULTSP, &
-          MXINKA, MXPCSM, MXPNGAS, MXR1IC, MXR3IC, MXSB, MXSOOB, NACOB, NAELCI, NBELCI, NCNASM, NCNFTP, NCPCNT, NCSASM, NCSFTP, &
-          NDPCNT, NDTASM, NELCI, NICISP, NOBPT, NOBPTS, NOCOB, NOCSF, NOPART, NORB1, NORB2, NORB3, NTOOB, NTSOB, NTYP, pINT1, &
-          PSSIGN, square, XISPSM
+public :: FNCSF2SD, i1, I12, IACTI, iAllo, iAnders, IASTFI, IBSO, IBSTFI, IBTSOB, ICISTR, IDC, IDIAG, IREFSM, IREOTS, ISMFTO, &
+          ITSOB, KAIN1, KINT2, lconf, lldet, LUCSF2SD, MAXI, MAXK, MAXOP, MINOP, MNR1IC, MNR3IC, MS2, MS2P, MULTSP, MXINKA, &
+          MXPCSM, MXPNGAS, MXR1IC, MXR3IC, MXSB, MXSOOB, NACOB, NAELCI, NBELCI, NCNASM, NCNFTP, NCPCNT, NCSASM, NCSFTP, NDPCNT, &
+          NDTASM, NELCI, NICISP, NOBPT, NOBPTS, NOCOB, NOCSF, NOPART, NORB1, NORB2, NORB3, NTOOB, NTSOB, NTYP, pINT1, PSSIGN, &
+          square, XISPSM
 public :: L_iSpin, L_nActEl, L_nAsh, L_nCSF, L_nElec3, L_nHole1, L_nIsh, L_nOrb, L_nRs1, L_nRs2, L_nRs3, L_nSym, L_STSym
 
 end module MCLR_Lucia_Data

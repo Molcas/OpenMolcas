@@ -62,7 +62,7 @@ do I=1,nRoots
     end if
   end do
   !call ipin(ipCI)
-  call CISigma_SA(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t(:,I),NACPR2,rdum,1,ipci,iptmp,.true.)
+  call CISigma_SA(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t(:,I),NACPR2,rdum,1,ipci,iptmp,.true.)
   CSFOK(:,I) = CSFOK(:,I)+real(nRoots,kind=wp)*W(iptmp)%A((I-1)*nConf1+1:I*nConf1)
 
   do L=1,nRoots

@@ -62,7 +62,7 @@ integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iType, l_T1, lthCMO, lthEOr
                      nOccT, ReferenceNSym
 real(kind=wp) :: Dum(2), E0, E2BJAI, EF12, ESingF12, ESSMP2, Etot, FockDevF12, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, &
                  TIOE(4), TIOT
-logical(kind=iwp) :: Conventional, Exists, IsDirect, Ready
+logical(kind=iwp) :: Conventional, Do_ESPF, Exists, IsDirect, Ready
 character(len=256) :: Message
 character(len=8) :: Method, Method1
 logical(kind=iwp), parameter :: Debug = .false.
@@ -152,6 +152,8 @@ EVir(:) = Zero
 
 call RdInp(.false.,irc,Message)
 if (irc /= 0) call SysAbendMsg('MP2_Driver',Message,' ')
+
+call DecideOnESPF(Do_ESPF)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -464,6 +466,11 @@ if (Ready) then
   Method = 'MBPT2'
   call Put_cArray('Relax Method',Method,8)
   if (DoDens) call Prpt()
+
+  ! ESPF analysis, based on the MP2 density (D1aoVar, written by Mp2Dens_drv).
+  ! Only when the density is requested, i.e. PRPT or GRDT keyword (DoDens)
+
+  if (Do_ESPF .and. DoDens) call espf_analysis(.true.,.true.)
   if (iPL >= 2) write(u6,*)
 else
   write(u6,*) ' Energy evaluation not completed.'
@@ -507,6 +514,10 @@ call Add_Info('HF ref weight',[WREF],1,iTol)
 
 ! Close up calculation
 call finalize()
+
+! espf_analysis reaches DrvPot, which initializes SEWARD (IniSewM);
+! release it again, as done by the other module drivers (scf, alaska, ...)
+if (Do_ESPF .and. DoDens) call ClsSew()
 
 contains
 

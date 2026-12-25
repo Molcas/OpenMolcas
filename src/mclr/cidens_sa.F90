@@ -128,7 +128,7 @@ do i=1,nroots
     do j=1,i
       scal = ISR%p(i,j)
       if (ScalWeight .and. (abs(Weight(i)-Weight(j)) > 1.0e-9_wp)) scal = scal*(Weight(i)-Weight(j))
-      if (abs(scal) <= 1.0e-10_wp) cycle
+      if (scal == Zero) cycle
       jR = j
       if ((iStpPCM /= 2) .and. (iStpPCM /= 3)) jR = i
       call ipin(ipVL)

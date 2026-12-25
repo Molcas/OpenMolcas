@@ -25,7 +25,7 @@
 #  define _SAVE_TARGET_
 #endif
 
-subroutine CISigma_td(iispin,iCsym,iSSym,Int1,nInt1,Int2s,nInt2s,Int2a,nInt2a,ipCI1,ipCI2,NT,Have_2_el)
+subroutine CISigma_td(iCsym,iSSym,Int1,nInt1,Int2s,nInt2s,Int2a,nInt2a,ipCI1,ipCI2,NT,Have_2_el)
 ! sigma = H C through the CI interface (MCLR_CI_Sigma -> CI_Lib_Sigma), see
 ! CISigma. For time-dependent perturbations the vectors have two halves of length
 ! nConf1: NT = 'N': only the first half; NT = 'S': symmetric operator,
@@ -43,7 +43,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: iiSpin, iCSym, iSSym, nInt1, nInt2s, nInt2a, ipCI1, ipCI2
+integer(kind=iwp), intent(in) :: iCSym, iSSym, nInt1, nInt2s, nInt2a, ipCI1, ipCI2
 real(kind=wp), target, intent(in) :: Int1(nInt1), Int2s(nInt2s), Int2a(nInt2a)
 character, intent(in) :: NT
 logical(kind=iwp), intent(in) :: Have_2_el
@@ -66,14 +66,14 @@ if (TIMEDEP) then
   end if
   call ipin(ipCI1)
   call ipin(ipci2)
-  call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,Square,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(1:nC),nS,W(ipci2)%A(1:nS))
+  call MCLR_CI_Sigma(iCSym,iSSym,Square,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(1:nC),nS,W(ipci2)%A(1:nS))
 
   if (NT == 'N') return
 
   if (NT == 'S') then
 
     ! Symmetric operator, no transpose of integrals needed!
-    call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(nConf1+1:nConf1+nC),nS, &
+    call MCLR_CI_Sigma(iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(nConf1+1:nConf1+nC),nS, &
                        W(ipci2)%A(nConf1+1:nConf1+nS))
 
   else
@@ -104,7 +104,7 @@ if (TIMEDEP) then
     end do
     call ipin(ipCI1)
     call ipin(ipci2)
-    call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,Square,Have_2_el,size(TI1,kind=iwp),TI1,size(TI2,kind=iwp),TI2,nC,W(ipCI1)%A(1:nC),nS, &
+    call MCLR_CI_Sigma(iCSym,iSSym,Square,Have_2_el,size(TI1,kind=iwp),TI1,size(TI2,kind=iwp),TI2,nC,W(ipCI1)%A(1:nC),nS, &
                        W(ipci2)%A(nConf1+1:nConf1+nS))
     call mma_deallocate(TI1)
     call mma_deallocate(TI2)
@@ -116,7 +116,7 @@ else   ! If not timedep
   if (page) call ipnout(ipci2)
   call ipin(ipCI1)
   call ipin(ipci2)
-  call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(1:nC),nS,W(ipci2)%A(1:nS))
+  call MCLR_CI_Sigma(iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nC,W(ipCI1)%A(1:nC),nS,W(ipci2)%A(1:nS))
   if (page) call opout(ipci1)
 
 end if

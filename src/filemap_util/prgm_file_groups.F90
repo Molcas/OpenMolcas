@@ -105,15 +105,13 @@ type(FileEntry), parameter :: Grp_DkhFiles(3) = &
 type(FileEntry), parameter :: Grp_GradFiles(1) = &
                               [FileEntry('GRADS','$Project.Grads',BASE_WORKDIR)]
 
-type(FileEntry), parameter :: Grp_EspfFiles(8) = &
+type(FileEntry), parameter :: Grp_EspfFiles(6) = &
                               [FileEntry('ESPF.DATA','$Project.Espf.Data',BASE_WORKDIR), &
                                FileEntry('ESPF.EXTPOT','$Project.Espf.ExtPot',BASE_WORKDIR), &
                                FileEntry('QMMM','$Project.qmmm',BASE_WORKDIR), &
                                FileEntry('TINKER.XYZ','$Project.xyz',BASE_WORKDIR), &
                                FileEntry('TINKER.KEY','$Project.key',BASE_WORKDIR), &
-                               FileEntry('TINKER.LOG','$Project.Tinker.log',BASE_WORKDIR), &
-                               FileEntry('GMX.XYZ','$Project.gmx.xyz',BASE_WORKDIR), &
-                               FileEntry('GMX.LOG','$Project.gmx.log',BASE_WORKDIR)]
+                               FileEntry('TINKER.LOG','$Project.Tinker.log',BASE_WORKDIR)]
 
 type(FileEntry), parameter :: Grp_MoldenFiles(16) = &
                               [FileEntry('MD_GSS','$Project$SubProject.guessorb.molden',BASE_WORKDIR,Copy=.true.), &

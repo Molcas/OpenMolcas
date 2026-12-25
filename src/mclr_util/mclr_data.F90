@@ -126,7 +126,6 @@ module MCLR_Data
 !  PINT1 : Offsets to symmetry blocks
 !  KAIN1
 !  KINT2
-!  KINT2A
 
 ! Stuff from Exp
 !  H0F, H0S, NewPre, nexp, nexp_max, SBIDT

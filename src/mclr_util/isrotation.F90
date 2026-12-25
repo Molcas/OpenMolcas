@@ -51,6 +51,7 @@ module ISRotation
 
 use CI_Lib_Info, only: CI_Lib_Space
 use cgs_mod, only: CGS
+use gcr_mod, only: GCR, nGCR
 use input_mclr, only: ERASSCF, ncsf, nRoots, PT2, Weight
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -162,7 +163,7 @@ subroutine ISR_init(iPL,do_RF_,def_solv)
 
   !! The rest is for CGS
   !! actually, if InvSCF = .false., it is usually better to use CGS
-  CGS = CGS .or. do_RF ! .or. DWSCF%do_DW
+  CGS = (CGS .or. do_RF) .and. (.not. GCR) ! .or. DWSCF%do_DW
   if (CGS) then
 
     call mma_allocate(ISR%Pvec,nRoots,nRoots,Label='ISR%Pvec')
@@ -181,7 +182,8 @@ subroutine ISR_init(iPL,do_RF_,def_solv)
     if (.not. InvSCF) write(u6,'(1X,A)') 'Internal rotations are iteratively determined'
     if (.not. InvSol) write(u6,'(1X,A)') 'Solvent ESP is non-invariant with respect to internal state rotations'
     if (CGS) write(u6,'(1X,A)') 'Preconditioned conjugate gradient squared (CGS) method is used'
-    if (.not. InvEne .or. (.not. InvSCF) .or. (.not. InvSol) .or. CGS) write(u6,*)
+    if (GCR) write(u6,'(1X,A,I0,A)') 'Preconditioned generalized conjugate residual (GCR) method with nGCR = ',nGCR,' is used'
+    if (.not. InvEne .or. (.not. InvSCF) .or. (.not. InvSol) .or. CGS .or. GCR) write(u6,*)
   end if
 
 end subroutine ISR_init

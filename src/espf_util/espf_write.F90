@@ -9,16 +9,19 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,Show_espf,Forces,DoDirect)
+subroutine espf_write(Mltp,nMult,IsMM,natom)
+! The run settings and flags (MltOrd, iRMax, DeltaR, iGrdTyp, nLebPt,
+! nGrdPt, DoTinker, lMorok, DoCEFld, DoQCon, Show_espf, Forces) are
+! taken from the espf_global module variables
 
+use espf_global, only: MltOrd, iRMax, DeltaR, iGrdTyp, nLebPt, nGrdPt, DoTinker, lMorok, DoCEFld, DoQCon, Show_espf, Forces
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: MltOrd, iRMax, iGrdTyp, nGrdPt, nMult, natom, IsMM(natom)
-real(kind=wp), intent(in) :: DeltaR, Mltp(nMult)
-logical(kind=iwp), intent(in) :: DoTinker, DoGromacs, lMorok, Show_espf, Forces, DoDirect
+integer(kind=iwp), intent(in) :: nMult, natom, IsMM(natom)
+real(kind=wp), intent(in) :: Mltp(nMult)
 integer(kind=iwp) :: iAt, iMlt, iPL, IPotFl, ITkQMMM
 real(kind=wp) :: EQMMM
 logical(kind=iwp) :: Exists
@@ -37,11 +40,16 @@ write(IPotFl,'(A10,I10)') 'MLTORD    ',MltOrd/4
 write(IPotFl,'(A10,I10)') 'IRMAX     ',iRMax
 write(IPotFl,'(A10,ES27.20)') 'DELTAR    ',DeltaR
 write(IPotFl,'(A10,I10)') 'GRIDTYPE  ',iGrdTyp
+write(IPotFl,'(A10,I10)') 'LEBORD    ',nLebPt
 write(IPotFl,'(A10,I10)') 'GRID      ',nGrdPt
 if (DoTinker) write(IPotFl,'(A)') 'TINKER'
-if (DoGromacs) write(IPotFl,'(A)') 'GROMACS'
 if (lMorok) write(IPotFl,'(A)') 'LA_MOROK'
-if (DoDirect) write(IPotFl,'(A)') 'DIRECT'
+if (DoCEFld) write(IPotFl,'(A)') 'CEFLD'
+if (DoQCon) then
+  write(IPotFl,'(A)') 'QCON'
+else
+  write(IPotFl,'(A)') 'NOQCON'
+end if
 if (nMult > 0) then
   write(IPotFl,'(A10,I10)') 'MULTIPOLE ',nMult
   iMlt = 1
@@ -65,11 +73,16 @@ if (Show_espf .or. (iPL >= 4)) then
   write(u6,'(A10,I10)') ' IRMAX    ',iRMax
   write(u6,'(A10,F12.9)') ' DELTAR   ',DeltaR
   write(u6,'(A10,I10)') ' GRIDTYPE ',iGrdTyp
+  write(u6,'(A10,I10)') ' LEBORD   ',nLebPt
   write(u6,'(A10,I10)') ' GRID     ',nGrdPt
   if (DoTinker) write(u6,'(A)') ' TINKER'
-  if (DoGromacs) write(u6,'(A)') ' GROMACS'
   if (lMorok) write(u6,'(A)') ' LA_MOROK'
-  if (DoDirect) write(u6,'(A)') ' DIRECT'
+  if (DoCEFld) write(u6,'(A)') ' CEFLD'
+  if (DoQCon) then
+    write(u6,'(A)') ' QCON'
+  else
+    write(u6,'(A)') ' NOQCON'
+  end if
   if (nMult > 0) then
     write(u6,'(A10,I10)') ' MULTIPOLE ',nMult
     iMlt = 1

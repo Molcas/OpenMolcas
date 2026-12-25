@@ -74,7 +74,7 @@ integer(kind=iwp) :: BasisTypes(4), BasisTypes_Save(4), F12N_Val = 0, i, i1, i2,
                      nDone, nFragment, nIsotopes, nMass, nOper, nReadEle, nRP_prev, nTemp, nTtl, nxbas, RC
 real(kind=wp) :: CholeskyThr, dm, dMass, F12G_Val = Zero, Fact, gradLim, HypParam(3), Lambda, OAMt(3), OMQt(3), RandVect(3), &
                  ScaleFactor, sDel, spanCD, stepFac1, SymThr, tDel, Temp
-logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, CoordSet, CSPF = .false., CutInt_UsrDef, DoGromacs, &
+logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, CoordSet, CSPF = .false., CutInt_UsrDef, &
                      DoneCoord, DoRys, DoTinker, EFgiven, Exists, F12_Requested = .false., F12E_Set = .false., F12G_Set = .false., &
                      FinishBasis, ForceZMAT, FOUND, FragSet, GroupSet, GWInput, HyperParSet, Invert, isnumber, lDMS = .false., &
                      lECP, lFAIEMP = .false., lMltpl, lOAM = .false., lOMQ = .false., lPP, lSkip, lTtl, lXF = .false., &
@@ -82,7 +82,7 @@ logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, Coo
                      ThrInt_UsrDef, Vlct_, Write_BasLib, WriteZMat
 character(len=LenIn) :: CtrLDK(10), dbas
 character(len=512) :: Align_Weights = 'MASS'
-character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Message, Project, temp1, temp2
+character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Project, temp1, temp2
 character(len=180) :: filename, KeepGroup, Key, KWord, Ref(2)
 character(len=80) :: ABS_Name, BSLbl, ChSkip, Title(10) = ''
 character(len=72) :: Header(2) = ''
@@ -98,11 +98,6 @@ character(len=128), allocatable :: xb_bas(:)
 character(len=12), allocatable :: xb_label(:)
 #ifdef _HAVE_EXTRA_
 logical(kind=iwp) :: geoInput, oldZmat, zConstraints
-#endif
-#ifdef _GROMACS_
-integer(kind=iwp) :: iCastMM, iLA, LuXYZ, nCastMM, nLA
-integer(kind=iwp), allocatable :: CastMM(:), DefLA(:,:)
-real(kind=wp), allocatable :: FactLA(:)
 #endif
 #ifdef _DEBUGPRINT_
 #define _TEST_ .true.
@@ -212,7 +207,6 @@ KeepGroup = 'FULL'
 NoZMAT = .false.
 ForceZMAT = .false.
 DoTinker = .false.
-DoGromacs = .false.
 OrigInput = .false.
 #ifdef _HAVE_EXTRA_
 origin_input = .false.
@@ -2758,141 +2752,14 @@ do
 
       case (KeyW(182))
         !                                                              *
-        !****** GROM ***************************************************
+        !****** (REMOVED) GROM *****************************************
         !                                                              *
-        ! Import definition of QMMM system from Gromacs
-
-#       ifdef _GROMACS_
-        if (SymmSet) then
-          Message = 'SYMMETRY keyword is not compatible with GROMACS'
-          call WarningMessage(2,Message)
-          call Quit_OnUserError()
-        end if
-        DoGromacs = .true.
-        GWInput = .true.
-        VarT = .true.
-        VarR = .true.
-
-        ! Check for options
-        KWord = Get_Ln(LuRd)
-        call UpCase(KWord)
-        select case (KWord(1:4))
-          case ('SIMP')
-            nCastMM = 0
-            call mma_allocate(CastMM,nCastMM)
-          case ('CAST')
-            KWord = Get_Ln(LuRd)
-            call Get_I1(1,nCastMM)
-            if (nCastMM <= 0) then
-              Message = 'nCastMM is zero or negative'
-              call WarningMessage(2,Message)
-              call Quit_OnUserError()
-            end if
-            call mma_allocate(CastMM,nCastMM)
-            KWord = Get_Ln(LuRd)
-            call Get_I(1,CastMM,nCastMM)
-            do iCastMM=1,nCastMM
-              if (CastMM(iCastMM) <= 0) then
-                Message = 'Impossible, MM index < 1'
-                call WarningMessage(2,Message)
-                call Quit_OnUserError()
-              end if
-            end do
-          case default
-            Message = 'GROMACS keyword found, but no valid option'
-            call WarningMessage(2,Message)
-            call Quit_OnUserError()
-        end select
-
-        ! After the call to Fetch_QMMM, the inner subsystem is in a temporary
-        ! xyz file and the outer subsystem is on the runfile
-        call Fetch_QMMM(CastMM,nCastMM)
-
-        call mma_deallocate(CastMM)
-
-        ! Let Molcas read the xyz file
-        iCoord = iCoord+1
-        CoordSet = .true.
-        LuXYZ = 1
-        LuXYZ = isFreeUnit(LuXYZ)
-        call molcas_open(LuXYZ,'GMX.XYZ')
-#       ifdef _HAVE_EXTRA_
-        if (Expert) then
-          if (iCoord > 1) call WarningMessage(1,'GROMACS and COORD keywords cannot be combined with molcas_extra')
-        end if
-        call XYZread(LuXYZ,ForceZMAT,nCoord,iErr)
-        if (iErr /= 0) then
-          Message = 'RdCtl_Seward: XYZread returned non-zero error code'
-          call WarningMessage(2,Message)
-          call Abend()
-        end if
-        call XYZcollect(iCoord,nCoord,OrigTrans,OrigRot,nFragment)
-#       else
-        if (Expert) then
-          if (iCoord > 1) call WarningMessage(1,'TINKER coordinates replacing COORD')
-          call Read_XYZ(LuXYZ,OrigRot,OrigTrans,Replace=(iCoord > 1))
-        else
-          call Read_XYZ(LuXYZ,OrigRot,OrigTrans)
-        end if
-#       endif
-        close(LuXYZ)
-#       else
-        Message = 'Interface to Gromacs not installed'
-        call WarningMessage(2,Message)
-        call Quit_OnUserError()
-#       endif
 
       case (KeyW(183))
         !                                                              *
-        !****** LINK ***************************************************
+        !****** (REMOVED) LINK *****************************************
         !                                                              *
-        ! Define link atoms for a Molcas/Gromacs run
-
-#       ifdef _GROMACS_
-        GWInput = .true.
-        KWord = Get_Ln(LuRd)
-        call Get_I1(1,nLA)
-        if (nLA <= 0) then
-          Message = 'LA definition: nLA is zero or negative'
-          call WarningMessage(2,Message)
-          call Quit_OnUserError()
-        end if
-#       ifdef _DEBUGPRINT_
-        write(u6,'(/,a)') ' Link atoms (Gromacs numbering):'
-        write(u6,'(/,a)') '      LA     QM     MM     Scaling factor'
-#       endif
-        call mma_allocate(DefLA,3,nLA)
-        call mma_allocate(FactLA,nLA)
-        do iLA=1,nLA
-          KWord = Get_Ln(LuRd)
-          call Get_I(1,DefLA(1,iLA),3)
-          call Get_F(4,FactLA(iLA),1)
-#         ifdef _DEBUGPRINT_
-          write(u6,'(i8,2i7,F19.8)') (DefLA(i,iLA),i=1,3),FactLA(iLA)
-#         endif
-          if (DefLA(1,iLA) <= 0) then
-            call WarningMessage(2,'LA definition: index of LA atom < 1')
-            call Quit_OnUserError()
-          else if (DefLA(2,iLA) <= 0) then
-            call WarningMessage(2,'LA definition: index of QM atom < 1')
-            call Quit_OnUserError()
-          else if (DefLA(3,iLA) <= 0) then
-            call WarningMessage(2,'LA definition: index of MM atom < 1')
-            call Quit_OnUserError()
-          else if ((FactLA(iLA) <= Zero) .or. (FactLA(iLA) >= One)) then
-            call WarningMessage(2,'LA definition: bad scaling factor')
-            call Quit_OnUserError()
-          end if
-        end do
-        call Put_iArray('LA Def',DefLA,3*nLA)
-        call Put_dArray('LA Fact',FactLA,nLA)
-        call mma_deallocate(DefLA)
-        call mma_deallocate(FactLA)
-#       else
-        Message = 'Interface to Gromacs not installed'
-        call WarningMessage(2,Message)
-        call Quit_OnUserError()
-#       endif
+        ! (Removed) Define link atoms for a Molcas/Gromacs run
 
       case (KeyW(184))
         !                                                              *
@@ -3204,19 +3071,9 @@ if (S%iAngMx > iTabMx) then
   call WarningMessage(2,' Too High angular momentum !!!')
   call Quit_OnUserError()
 end if
-if (DoTinker .and. DoGromacs) then
-  call WarningMessage(2,'TINKER and GROMACS keywords cannot be used together')
-  call Quit_OnUserError()
-end if
 if (DoTinker .and. (iCoord > 1)) then
   if (.not. Expert) then
     call WarningMessage(2,'TINKER and COORD keywords cannot be used together')
-    call Quit_OnUserError()
-  end if
-end if
-if (DoGromacs .and. (iCoord > 1)) then
-  if (.not. Expert) then
-    call WarningMessage(2,'GROMACS and COORD keywords cannot be used together')
     call Quit_OnUserError()
   end if
 end if

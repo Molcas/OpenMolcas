@@ -470,6 +470,29 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`PRPR`
+  Write the matrix elements of the spin components over the spin--orbit states to
+  the parsable text files :file:`spin-1.txt`, :file:`spin-2.txt` and :file:`spin-3.txt`.
+  With :kword:`SPINORBIT`, the matrix elements over the spin--orbit states of the
+  selected multipole, velocity and angular momentum properties are also written to
+  text files (:file:`dipole-1.txt`, :file:`angmom-1.txt`, etc.). Without
+  :kword:`SPINORBIT` the spin--orbit states are the spin components of the
+  spin-free states. In hyperfine calculations, the hyperfine matrices over the
+  spin--orbit states are also written to text files (:file:`h_FC_<atom>_x.txt`, etc.).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="PRPR" APPEAR="Write SO matrix elements" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: PRPR <advanced>
+              <HELP>
+              Write the matrix elements of the spin components over the spin-orbit states to
+              the text files spin-1.txt, spin-2.txt and spin-3.txt. With SpinOrbit, the
+              selected multipole, velocity and angular momentum properties over the spin-orbit
+              states are also written to text files (dipole-1.txt, angmom-1.txt, etc.).
+              Without SpinOrbit the spin-orbit states are the spin components of the spin-free states.
+              In hyperfine calculations, the hyperfine matrices over the spin-orbit states are also
+              written to text files (h_FC_atom_x.txt, etc.).
+              </HELP>
+              </KEYWORD>
+
   .. :kword:`PRINT`
      Set individual print levels for various subroutines of the code, mainly
      for debugging purposes.

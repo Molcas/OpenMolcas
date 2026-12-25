@@ -9,9 +9,10 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_analysis(lSave)
+subroutine espf_analysis(lSave,UseD1aoVar)
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, lMorok, &
+                       DoCEFld, DoQCon, lESPFDataRead, LebW, LebDW
 use Index_Functions, only: nTri_Elem1
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -19,10 +20,9 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-logical(kind=iwp), intent(in) :: lSave
-integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iPL, IPotFl, iRMax, jAt, MltOrd, nAtMM, natom, nAtQM, nChg, nGrdPt, nMult
-real(kind=wp) :: DeltaR
-logical(kind=iwp) :: DoDirect, DoGromacs, DoTinker, Exists, lMorok
+logical(kind=iwp), intent(in) :: lSave, UseD1aoVar
+integer(kind=iwp) :: iAt, ibla, ii, iPL, IPotFl, jAt, MltOrdRaw, nChg, natom
+logical(kind=iwp) :: Exists, UseVar
 character(len=180) :: ESPFLine
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -34,23 +34,20 @@ character(len=180), external :: Get_Ln
 
 iPL = iPL_espf()
 
+! UseD1aoVar=.true.: take the AO density from D1aoVar (generalized/variational
+! density, e.g. the MP2 density in mbpt2) instead of the state-specific D1ao
+UseVar = UseD1aoVar
+
 if (iPL >= 2) then
   write(u6,*)
   call CollapseOutput(1,'   ESPF analysis')
   write(u6,'(3X,A)') '   -------------'
 end if
 
-! Recover some ESPF data
+! Recover some ESPF data. The run settings are read from ESPF.DATA only
+! once per process and then cached in the espf_global module variables
+! (lESPFDataRead)
 
-MltOrd = 0
-iRMax = 0
-DeltaR = Zero
-iGrdTyp = 0
-nGrdPt = 0
-DoTinker = .false.
-DoGromacs = .false.
-lMorok = .false.
-DoDirect = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -59,33 +56,40 @@ if (Exists) then
     ESPFLine = Get_Ln(IPotFl)
     ESPFKey = ESPFLine(1:10)
     if (ESPFKey == 'MLTORD') then
-      call Get_I1(2,MltOrd)
-      ibla = 0
-      do ii=0,MltOrd
-        ibla = ibla+nTri_Elem1(ii)
-      end do
-      MltOrd = ibla
+      if (.not. lESPFDataRead) then
+        call Get_I1(2,MltOrdRaw)
+        ibla = 0
+        do ii=0,MltOrdRaw
+          ibla = ibla+nTri_Elem1(ii)
+        end do
+        MltOrd = ibla
+      end if
     else if (ESPFKey == 'IRMAX') then
-      call Get_I1(2,iRMax)
+      if (.not. lESPFDataRead) call Get_I1(2,iRMax)
     else if (ESPFKey == 'DELTAR') then
-      call Get_F1(2,DeltaR)
+      if (.not. lESPFDataRead) call Get_F1(2,DeltaR)
     else if (ESPFKey == 'GRIDTYPE') then
-      call Get_I1(2,iGrdTyp)
+      if (.not. lESPFDataRead) call Get_I1(2,iGrdTyp)
+    else if (ESPFKey == 'LEBORD') then
+      if (.not. lESPFDataRead) call Get_I1(2,nLebPt)
     else if (ESPFKey == 'GRID') then
-      call Get_I1(2,nGrdPt)
+      if (.not. lESPFDataRead) call Get_I1(2,nGrdPt)
     else if (ESPFKey == 'TINKER') then
-      DoTinker = .true.
-    else if (ESPFKey == 'GROMACS') then
-      DoGromacs = .true.
+      if (.not. lESPFDataRead) DoTinker = .true.
     else if (ESPFKey == 'LA_MOROK') then
-      lMorok = .true.
-    else if (ESPFKey == 'DIRECT') then
-      DoDirect = .true.
+      if (.not. lESPFDataRead) lMorok = .true.
+    else if (ESPFKey == 'CEFLD') then
+      if (.not. lESPFDataRead) DoCEFld = .true.
+    else if (ESPFKey == 'QCON') then
+      if (.not. lESPFDataRead) DoQCon = .true.
+    else if (ESPFKey == 'NOQCON') then
+      if (.not. lESPFDataRead) DoQCon = .false.
     else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do
   close(IPotFl)
+  lESPFDataRead = .true.
 else
   write(u6,*) 'No ESPF.DATA file. Abort'
   call Quit_OnUserError()
@@ -137,13 +141,12 @@ call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
 ! Now the analysis
 
 call mma_allocate(Mltp,nMult,label='ESPFMltp')
-call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL+1,Cord)
+call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL+1,Cord,UseVar)
 call Add_Info('ESPF multipoles',Mltp,nMult,6)
 
 ! Save some data
 
-if (lSave) &
-  call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoDirect)
+if (lSave) call espf_write(Mltp,nMult,IsMM,natom)
 
 ! The end
 
@@ -161,7 +164,15 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp)
 call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
+if (allocated(LebW)) call mma_deallocate(LebW)
+if (allocated(LebDW)) call mma_deallocate(LebDW)
 
-call ClsSew()
+! Note: no ClsSew here. espf_analysis is called once per CI root (rasscf/outctl,
+! caspt2/prpctl) or from scf/prfin, i.e. possibly several times per process, and
+! the module drivers (rasscf, scf, caspt2) call ClsSew themselves at the end of
+! the module. Calling ClsSew here would free the SEWARD globals (Basis_Info,
+! runfile) while the module is still running, crashing on the next root.
+
+return
 
 end subroutine espf_analysis

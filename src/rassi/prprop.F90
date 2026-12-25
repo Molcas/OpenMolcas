@@ -249,8 +249,9 @@ if (IPGLOB > 0) then
   ! printout of properties over the spin-orbit states
   !******************************************************
   ! If PRPR requested, print the spin matrices
+  ! (the HDF5 datasets for them exist only with spin-orbit coupling)
 # ifdef _HDF5_
-  if (LPRPR .or. PRMES) then
+  if (LPRPR .or. (PRMES .and. IFSO)) then
 # else
   if (LPRPR) then
 # endif
@@ -266,8 +267,10 @@ if (IPGLOB > 0) then
       end if
       call ZTRNSF(NSS,USOR,USOI,SOPRR,SOPRI)
 #     ifdef _HDF5_
-      call mh5_put_dset(wfn_sos_spinr,SOPRR,[NSS,NSS,1],[0,0,ICMP-1])
-      call mh5_put_dset(wfn_sos_spini,SOPRI,[NSS,NSS,1],[0,0,ICMP-1])
+      if (IFSO) then
+        call mh5_put_dset(wfn_sos_spinr,SOPRR,[NSS,NSS,1],[0,0,ICMP-1])
+        call mh5_put_dset(wfn_sos_spini,SOPRI,[NSS,NSS,1],[0,0,ICMP-1])
+      end if
 #     endif
       if (LPRPR) call PRCMAT3(NSS,SOPRR,SOPRI,ICMP)
     end do

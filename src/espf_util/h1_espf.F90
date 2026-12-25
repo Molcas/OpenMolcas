@@ -13,7 +13,8 @@ subroutine h1_espf(h1,RepNuc,nh1,First,Do_DFT)
 ! Driver for computing the ESPF one-electron modification
 ! of the core hamiltonian
 
-use espf_global, only: MxExtPotComp
+use espf_global, only: MxExtPotComp, nLebPt, MltOrd, nMult, iGrdTyp, iRMax, DeltaR, nGrdPt, nAtMM, nAtQM, DoTinker, DynExtPot, &
+                       lMorok, DoCEFld, DoQCon, lESPFDataRead, LebW, LebDW
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: nBas
 use Data_Structures, only: Alloc2DArray_Type, Alloc4DArray_Type
@@ -25,10 +26,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nh1
 real(kind=wp), intent(inout) :: h1(nh1), RepNuc
 logical(kind=iwp), intent(in) :: First, Do_DFT
-integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iMlt, iMode, iPL, IPotFl, iQMchg, iRMax, ITkQMMM, jAt, MltOrd, nAtMM, natom, nAtQM, &
-                     nChg, nGrdPt, nMult, nSym
-real(kind=wp) :: DeltaR, RealDummy, rms2, rms3, rms4, sum1, sum2, sum3, sum4
-logical(kind=iwp) :: DoDirect, DoGromacs, DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM
+integer(kind=iwp) :: iAt, ibla, ii, iMlt, iMode, iPL, IPotFl, iQMchg, ITkQMMM, jAt, MltOrdRaw, nChg, natom, nSym
+real(kind=wp) :: rms2, rms3, rms4, sum1, sum2, sum3, sum4
+logical(kind=iwp) :: Exists, StandAlone, UpdateVMM
 character(len=180) :: Line
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -43,15 +43,12 @@ character(len=180), external :: Get_Ln
 !                                                                      *
 iPL = iPrintLevel(-1)
 
-RealDummy = Zero
-
-! Recover some ESPF data
+! Recover some ESPF data. The run settings are read from ESPF.DATA only
+! once per process and then cached in the espf_global module variables
+! (lESPFDataRead); the MULTIPOLE values change at every SCF iteration
+! and are always re-read
 
 StandAlone = .false.
-DoTinker = .false.
-DoGromacs = .false.
-lMorok = .false.
-DoDirect = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -60,26 +57,32 @@ if (Exists) then
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
     if (ESPFKey == 'MLTORD') then
-      call Get_I1(2,MltOrd)
-      ibla = 0
-      do ii=0,MltOrd
-        ibla = ibla+nTri_Elem1(ii)
-      end do
-      MltOrd = ibla
+      if (.not. lESPFDataRead) then
+        call Get_I1(2,MltOrdRaw)
+        ibla = 0
+        do ii=0,MltOrdRaw
+          ibla = ibla+nTri_Elem1(ii)
+        end do
+        MltOrd = ibla
+      end if
     else if (ESPFKey == 'IRMAX') then
-      call Get_I1(2,iRMax)
+      if (.not. lESPFDataRead) call Get_I1(2,iRMax)
     else if (ESPFKey == 'DELTAR') then
-      call Get_F1(2,DeltaR)
+      if (.not. lESPFDataRead) call Get_F1(2,DeltaR)
     else if (ESPFKey == 'GRIDTYPE') then
-      call Get_I1(2,iGrdTyp)
+      if (.not. lESPFDataRead) call Get_I1(2,iGrdTyp)
+    else if (ESPFKey == 'LEBORD') then
+      if (.not. lESPFDataRead) call Get_I1(2,nLebPt)
     else if (ESPFKey == 'TINKER') then
-      DoTinker = .true.
-    else if (ESPFKey == 'GROMACS') then
-      DoGromacs = .true.
+      if (.not. lESPFDataRead) DoTinker = .true.
     else if (ESPFKey == 'LA_MOROK') then
-      lMorok = .true.
-    else if (ESPFKey == 'DIRECT') then
-      DoDirect = .true.
+      if (.not. lESPFDataRead) lMorok = .true.
+    else if (ESPFKey == 'CEFLD') then
+      if (.not. lESPFDataRead) DoCEFld = .true.
+    else if (ESPFKey == 'QCON') then
+      if (.not. lESPFDataRead) DoQCon = .true.
+    else if (ESPFKey == 'NOQCON') then
+      if (.not. lESPFDataRead) DoQCon = .false.
     else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
@@ -93,6 +96,7 @@ if (Exists) then
     end if
   end do
   close(IPotFl)
+  lESPFDataRead = .true.
 else
   write(u6,*) 'No ESPF.DATA file. Abort'
   call Quit_OnUserError()
@@ -172,7 +176,7 @@ close(IPotFl)
 ! Compute the quantum atomic multipoles
 
 call mma_allocate(Mltp,nMult,label='ESPFMltp')
-call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL-1,Cord)
+call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp,Grid%A,IsMM,Ext,iPL-1,Cord,.false.)
 
 ! Run Tinker
 
@@ -205,7 +209,7 @@ else
 end if
 iQMchg = 1
 if (First .and. Do_DFT) UpdateVMM = .true.
-if (UpdateVMM) call RunTinker(natom,Cord,Mltp,.false.,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone,DoDirect)
+if (UpdateVMM) call RunTinker(natom,Cord,Mltp,.false.,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone)
 
 ! Read the MM electrostatic potential (and derivatives) from PotFile
 
@@ -233,7 +237,7 @@ call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
 call Get_iScalar('nSym',nSym)
 call Get_iArray('nBas',nBas,nSym)
 call StatusLine('espf: ','Computing energy components')
-call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,RealDummy,DoTinker,DoGromacs,DynExtPot)
+call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,DoTinker,DynExtPot)
 
 ! Save the modified h1 matrix
 
@@ -246,7 +250,7 @@ end if
 
 ! Save data in the ESPF.DATA file
 
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoDirect)
+call espf_write(Mltp,nMult,IsMM,natom)
 
 ! The end
 
@@ -260,5 +264,7 @@ call mma_deallocate(Ext)
 call mma_deallocate(Mltp)
 call mma_deallocate(Grid%A)
 call mma_deallocate(DGrid%A,safe='*')
+if (allocated(LebW)) call mma_deallocate(LebW)
+if (allocated(LebDW)) call mma_deallocate(LebDW)
 
 end subroutine h1_espf

@@ -11,7 +11,7 @@
 ! Copyright (C) Anders Bernhardsson                                    *
 !***********************************************************************
 
-subroutine Read2_2(rMO1,rMO2,FockI,FockA,Temp1,Temp2,Temp3,Temp4,nDens22,DI,DA,rkappa,idsym,Signa,Fact,jSpin,lfat,lfit,lMOt)
+subroutine Read2_2(rMO1,rMO2,FockI,FockA,Temp1,Temp2,Temp3,Temp4,nDens22,DI,DA,rkappa,idsym,Signa,Fact,lfat,lfit,lMOt)
 !*******************************************************************
 !                                        ~     ~                   *
 !   Monster routine for construction of Fock, MO                   *
@@ -39,12 +39,6 @@ subroutine Read2_2(rMO1,rMO2,FockI,FockA,Temp1,Temp2,Temp3,Temp4,nDens22,DI,DA,r
 !                                                                  *
 !   Sgn  = -1  {I,K}=KI+signIK                                     *
 !                                                                  *
-!   jspin =  0  Fock matrixes and MO's needed for singlet          *
-!               perturbations                                      *
-!                                                                  *
-!   jspin =  1  Fock matrixes and MO's needed for triplet          *
-!               perturbations                                      *
-!                                                                  *
 !*******************************************************************
 
 use Symmetry_Info, only: Mul
@@ -54,17 +48,16 @@ use input_mclr, only: iMethod, nOrb
 use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
-use Definitions, only: wp, iwp, u6
+use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: rmo1(nMba), rmo2(nmba), FockI(nDens), FockA(nDens)
-integer(kind=iwp), intent(in) :: nDens22, iDSym, jSpin
+integer(kind=iwp), intent(in) :: nDens22, iDSym
 real(kind=wp), intent(out) :: Temp1(nDens22), Temp2(nDens22), Temp3(nDens22), Temp4(nDens22)
 real(kind=wp), intent(in) :: DI(nCMO), DA(nCMO), rkappa(nDens), Signa, Fact
 logical(kind=iwp), intent(in) :: lFAt, lFIT, lmot
 integer(kind=iwp) :: iB, iiB, ijA, ijS, ilA, ip1, ip2, ip3, ip4, ipA, ipD, ipF, ipi, ipS, iS, jB, jjB, jS, kS, lB, lS, n, nNB
 real(kind=wp) :: Sgn
-logical(kind=iwp) :: singlet
 real(kind=wp), allocatable :: DA13(:), DA24(:), DI13(:), DI24(:)
 
 !                                                                      *
@@ -80,15 +73,6 @@ real(kind=wp), allocatable :: DA13(:), DA24(:), DI13(:), DI24(:)
 !   DR  = sum(qo) D  T  C     (24)
 !     ib           ij jp bp
 
-if (jspin == 1) then
-  Singlet = .false.
-else if (jspin == 0) then
-  Singlet = .true.
-else
-  Singlet = .false.
-  write(u6,*) 'Error jspin=/=1,0'
-  call Abend()
-end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -403,23 +387,21 @@ do iS=1,nSym
                     ! F =   I   DR
                     !  pi    pr   r
 
-                    if (singlet) then
-                      if (Mul(ks,ls) == idsym) then
-                        ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
-                        ipF = ipMat(iS,jS)+norb(iS)*(jB-1)
-                        call dGeMV_('N',nOrb(iS),nOrb(kS),Fact,Temp1,nOrb(iS),DI13(ipD),1,One,FockI(ipF),1)
+                    if (Mul(ks,ls) == idsym) then
+                      ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
+                      ipF = ipMat(iS,jS)+norb(iS)*(jB-1)
+                      call dGeMV_('N',nOrb(iS),nOrb(kS),Fact,Temp1,nOrb(iS),DI13(ipD),1,One,FockI(ipF),1)
 
-                        !           ~
-                        ! Fpi=Dkl(pi|kl)=Dkl Klr (pi|lr)=(Dkl Klr (pi|rl)
-                        !
-                        !        il   l
-                        ! F =   I   DL
-                        !  pi    pr   r
+                      !           ~
+                      ! Fpi=Dkl(pi|kl)=Dkl Klr (pi|lr)=(Dkl Klr (pi|rl)
+                      !
+                      !        il   l
+                      ! F =   I   DL
+                      !  pi    pr   r
 
-                        ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
-                        ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
-                        call dGeMV_('N',nOrb(iS),nOrb(kS),Fact*Sgn,Temp1,nOrb(iS),DI24(ipD),1,One,FockI(ipF),1)
-                      end if
+                      ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
+                      ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
+                      call dGeMV_('N',nOrb(iS),nOrb(kS),Fact*Sgn,Temp1,nOrb(iS),DI24(ipD),1,One,FockI(ipF),1)
                     end if
                     !   ~
                     ! Fpl=Dkj(pj|kl)=Dkj Kkr (pj|rl)
@@ -440,30 +422,28 @@ do iS=1,nSym
                   !                                                    *
                   !*****************************************************
                   if (lFAT) then
-                    if (singlet) then
+                    !           ~
+                    ! Fpi=Dkl(pi|kl)=Dkl Kkr (pi|rl)=
+                    !
+                    !        il   l
+                    ! F =   I   DR
+                    !  pi    pr   r
+
+                    if (Mul(ks,ls) == idsym) then
+                      ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
+                      ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
+                      call dGeMV_('N',nOrb(iS),nOrb(kS),Fact,Temp1,nOrb(iS),DA13(ipD),1,One,FockA(ipF),1)
+
                       !           ~
-                      ! Fpi=Dkl(pi|kl)=Dkl Kkr (pi|rl)=
+                      ! Fpi=Dkl(pi|kl)=Dkl Krl (pi|rl)=
                       !
                       !        il   l
-                      ! F =   I   DR
+                      ! F =   I   DL
                       !  pi    pr   r
 
-                      if (Mul(ks,ls) == idsym) then
-                        ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
-                        ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
-                        call dGeMV_('N',nOrb(iS),nOrb(kS),Fact,Temp1,nOrb(iS),DA13(ipD),1,One,FockA(ipF),1)
-
-                        !           ~
-                        ! Fpi=Dkl(pi|kl)=Dkl Krl (pi|rl)=
-                        !
-                        !        il   l
-                        ! F =   I   DL
-                        !  pi    pr   r
-
-                        ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
-                        ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
-                        call dGeMV_('N',nOrb(iS),nOrb(kS),Fact*Sgn,Temp1,nOrb(iS),DA24(ipD),1,One,FockA(ipF),1)
-                      end if
+                      ipD = ipMat(kS,lS)+nOrb(kS)*(lb-1)
+                      ipF = ipMat(iS,jS)+nOrb(iS)*(jB-1)
+                      call dGeMV_('N',nOrb(iS),nOrb(kS),Fact*Sgn,Temp1,nOrb(iS),DA24(ipD),1,One,FockA(ipF),1)
                     end if
                     !           ~
                     ! Fpl=Dkj(pj|kl)=Dkj Kkr (pj|rl)

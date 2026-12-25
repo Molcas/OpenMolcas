@@ -21,6 +21,7 @@ set (sources
      exphinvv_sa.F90
      explh_sa.F90
      explh_sa_free.F90
+     gcr_mod.F90
      get_cmo_mclr.F90
      h0.F90
      input_mclr.F90

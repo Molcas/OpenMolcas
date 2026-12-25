@@ -138,7 +138,7 @@ if (btest(ntpert(idisp),3)) then
 
     ! IFG: this was outside "if (imethod == 2)",
     !      probably a bug? ipmot & ipmot2 would be uninitialized
-    call r2ElInt(Temp1,MOT,MOT2,Temp3,Temp4,iDSym,One,-Half,0)
+    call r2ElInt(Temp1,MOT,MOT2,Temp3,Temp4,iDSym,One,-Half)
     MOT(:) = MOT(:)+MOT2(:)
     call mma_deallocate(MOT2)
   end if
@@ -191,10 +191,10 @@ if ((iMethod == 2) .and. btest(ntpert(idisp),2)) call ABXpY(MOT,MOX,idsym)
 
 if (CI) then
   if (btest(ntPert(idisp),3)) then
-    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX,kind=iwp),rdum,1, &
+    call CiSigma_td(CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX,kind=iwp),rdum,1, &
                     ipCI,ipst,'N',.true.)
   else
-    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,rdum,1,rdum,1,ipCI,ipst,'N', &
+    call CiSigma_td(CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,rdum,1,rdum,1,ipCI,ipst,'N', &
                     .false.)
   end if
 

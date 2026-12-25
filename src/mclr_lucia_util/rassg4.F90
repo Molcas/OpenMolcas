@@ -14,7 +14,7 @@
 
 subroutine RASSG4(C,S,CB,SB,C2,ICOCOC,ISOCOC,ICSM,ISSM,ICBLTP,ISBLTP,NSSOA,NSSOB,NAEL,IAGRP,NBEL,IBGRP,NOCTPA,NOCTPB,NSM,NTSOB, &
                   IBTSOB,ITSOB,MAXK,MAXI,LC,LS,XINT,CSCR,SSCR,IAEL1,IAEL3,IBEL1,IBEL3,IDC,ISOOSC,NSOOSC,ISOOSE,NSOOSE,ICOOSC, &
-                  NCOOSC,ICOOSE,NCOOSE,IASOOS,IACOOS,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,IDOH2,ISTRFL,PS,LUC,LUHC,IST,CJRES,SIRES, &
+                  NCOOSC,ICOOSE,NCOOSE,IASOOS,IACOOS,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,IDOH2,ISTRFL,PS,LUC,LUHC,CJRES,SIRES, &
                   NOPART,TimeDep)
 ! LOOP OVER SIGMA AND C VECTOR
 !
@@ -56,9 +56,6 @@ subroutine RASSG4(C,S,CB,SB,C2,ICOCOC,ISOCOC,ICSM,ISSM,ICBLTP,ISBLTP,NSSOA,NSSOB
 ! either fetches/disposes symmetry blocks or
 ! Symmetry-occupation-occupation blocks
 !
-! IST :  = 1 => Singlet operator
-!        = 2 => Triplet operator\
-!
 ! IDOH2 : = 1 => both one and two particle parts
 !         = 0 => only one-electron operator
 ! A triplet one electron operator is defined as E(aa)-E(bb)
@@ -77,7 +74,7 @@ real(kind=wp), intent(inout) :: S(*)
 integer(kind=iwp), intent(in) :: NOCTPA, NOCTPB, ICOCOC(NOCTPA,NOCTPB), ISOCOC(NOCTPA,NOCTPB), ICSM, ISSM, NSM, ICBLTP(NSM), &
                                  ISBLTP(NSM), NSSOA(NOCTPA,NSM), NSSOB(NOCTPB,NSM), NAEL, IAGRP, NBEL, IBGRP, NTSOB(3,NSM), &
                                  IBTSOB(3,NSM), ITSOB(*), MAXK, MAXI, LC, LS, IAEL1(*), IAEL3(*), IBEL1(*), IBEL3(*), IDC, IDOH2, &
-                                 ISTRFL(*), LUC, LUHC, IST, NOPART
+                                 ISTRFL(*), LUC, LUHC, NOPART
 real(kind=wp), intent(_OUT_) :: CB(*), SB(*), C2(*), XINT(*), CSCR(*), SSCR(*), XI1S(MAXK,*), XI2S(MAXK,*), XI3S(MAXK,*), &
                                 XI4S(MAXK,*), CJRES(*), SIRES(*)
 integer(kind=iwp), intent(out) :: ISOOSC(NOCTPA,NOCTPB,NSM), NSOOSC(NOCTPA,NOCTPB,NSM), ISOOSE(NOCTPA,NOCTPB,NSM), &
@@ -224,7 +221,7 @@ outer: do
                 call RSSBCBN_td(IASM,IATP,IBSM,IBTP,LLASM,LLATP,LLBSM,LLBTP,IAEL1(IATP),IAEL3(IATP),IBEL1(IBTP),IBEL3(IBTP), &
                                 IAEL1(LLATP),IAEL3(LLATP),IBEL1(LLBTP),IBEL3(LLBTP),NAEL,NBEL,IAGRP,IBGRP,SB(ISOFF),CB(ICOFF), &
                                 IDOH2,NTSOB,IBTSOB,ITSOB,MAXI,MAXK,SSCR,CSCR,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,XINT,C2,NSM,NIA,NIB, &
-                                NLLA,NLLB,IST,CJRES,SIRES,NOPART,TimeDep)
+                                NLLA,NLLB,CJRES,SIRES,NOPART,TimeDep)
 
                 !call RECPRT('SSCR in rassg4',' ',SSCR,5,1) !yma
                 !call xflush(u6)
@@ -232,7 +229,7 @@ outer: do
                 call RSSBCBN_MCLR(IASM,IATP,IBSM,IBTP,LLASM,LLATP,LLBSM,LLBTP,IAEL1(IATP),IAEL3(IATP),IBEL1(IBTP),IBEL3(IBTP), &
                                   IAEL1(LLATP),IAEL3(LLATP),IBEL1(LLBTP),IBEL3(LLBTP),NAEL,NBEL,IAGRP,IBGRP,SB(ISOFF),CB(ICOFF), &
                                   IDOH2,NTSOB,IBTSOB,ITSOB,MAXI,MAXK,SSCR,CSCR,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,XINT,C2,NSM,NIA, &
-                                  NIB,NLLA,NLLB,IST,CJRES,SIRES,NOPART,TimeDep)
+                                  NIB,NLLA,NLLB,CJRES,SIRES,NOPART,TimeDep)
               end if
 
             end do

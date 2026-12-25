@@ -679,7 +679,7 @@ do KROOT=1,LROOTS
     !nf
     ! ESPF analysis
     call DecideOnESPF(Do_ESPF)
-    if (Do_ESPF) call espf_analysis(lSave)
+    if (Do_ESPF) call espf_analysis(lSave,.false.)
     !nf
 
     !PAM2008: End of restriction KROOT <= MAXORBOUT, see above.

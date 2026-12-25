@@ -11,7 +11,7 @@
 ! Copyright (C) Anders Bernhardsson                                    *
 !***********************************************************************
 
-subroutine r2elint(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact,jspin)
+subroutine r2elint(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact)
 !***********************************************************************
 !
 ! Constructs the one index transformed Fock-matrixes
@@ -19,7 +19,6 @@ subroutine r2elint(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact,jspin)
 ! rKappa : the transformation matrix
 ! iDSym  : Symmetry of transformation
 ! Sgn    : 1:real -1:complex
-! jspin  : 0:singlet 1:triplet
 !
 !***********************************************************************
 
@@ -37,7 +36,7 @@ implicit none
 real(kind=wp), intent(in) :: rKappa(nDens), Sgn, Fact
 real(kind=wp), intent(inout) :: rMO1(nMba), rmo2(*)
 real(kind=wp), intent(out) :: FockI(nDens), FockA(nDens)
-integer(kind=iwp), intent(in) :: iDSym, jSpin
+integer(kind=iwp), intent(in) :: iDSym
 integer(kind=iwp) :: i, iA, iB, ip, ip2, iS, jA, jB, jS, nDens22
 real(kind=wp) :: FacR
 logical(kind=iwp) :: lFA, lFI, lMo
@@ -98,7 +97,7 @@ end if
 ! from one index tranformation of contracted indexes
 
 FacR = Fact
-call Read2_2(rmo1,rmo2,FockI,FockA,T1,Tmp2,T3,T4,nDens22,DI,DA,rkappa,idsym,Sgn,Facr,jSpin,lFA,lfi,lMo)
+call Read2_2(rmo1,rmo2,FockI,FockA,T1,Tmp2,T3,T4,nDens22,DI,DA,rkappa,idsym,Sgn,Facr,lFA,lfi,lMo)
 
 !call recprt('1 FockI','',FockI,nDens,1)
 !call recprt('1 FockA','',FockA,nDens,1)

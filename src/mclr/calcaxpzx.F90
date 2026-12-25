@@ -165,7 +165,7 @@ do M=1,nRoots
     Coeff = Two*zx(IKM2)
     if (K > M) Coeff = -Coeff
     call CalcWop(Wop,Ddiff,PUVX,NPUVX,IndTUVX,Coeff,off_Ash)
-    call CISigma_SA(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,Wop,nDens,tempda,1,tempda,1,ipci,ipwslam,.false.)
+    call CISigma_SA(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,Wop,nDens,tempda,1,tempda,1,ipci,ipwslam,.false.)
     !call ipin(ipwslam)
     AXPzx(:,M) = AXPzx(:,M)+dRoots*W(ipwslam)%A((K-1)*nConf1+1:K*nConf1)
   end do
@@ -173,7 +173,7 @@ do M=1,nRoots
   D_acc(:) = Zero
   call CalcDacc(D_acc,GDMat,M,nnA,nRoots,zx)
   call CalcWop(Wop,D_acc,PUVX,NPUVX,IndTUVX,One,off_Ash)
-  call CISigma_SA(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,Wop,nDens,tempda,1,tempda,1,ipci,ipwslam,.false.)
+  call CISigma_SA(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,Wop,nDens,tempda,1,tempda,1,ipci,ipwslam,.false.)
   AXPzx(:,M) = AXPzx(:,M)+dRoots*W(ipwslam)%A((M-1)*nConf1+1:M*nConf1)
   ! Computing (3)
   do K=2,nRoots

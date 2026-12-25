@@ -68,7 +68,7 @@ call mma_allocate(Scr,n2,Label='Scr')
 ! orbitals (Precaaa is called for every such symmetry iS)
 if (Has_RAS_Rotations()) then
   call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
-  call Precaaa_Pre(ActInt,JA,Scr)
+  call Precaaa_Pre(ActInt)
 end if
 
 ip = 1
@@ -193,12 +193,12 @@ do iS=1,nSym
         if (nOrb(js) > 0) &
           call Precabb_2(ib,is,js,nd,nOrb(js),Temp3,Temp1(:,1),ntemp,Temp1(:,2),Temp2,F0SQMO(1+ipCM(is)+ibb),FiMo(ipCM(js)),Sgn)
 
-        ! Eq. (C.12e), also for iS /= jS (see Precaaa)
-        if ((nRs1(iS) /= 0) .or. (nRs3(iS) /= 0)) &
-          call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn, &
-                       Scr,n2,ActInt) ! OK
-
       end if
+
+      ! Eq. (C.12e), also for iS /= jS (see Precaaa)
+      if ((nRs1(iS) /= 0) .or. (nRs3(iS) /= 0)) &
+        call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn, &
+                     Scr,n2,ActInt) ! OK
       !                                                                *
       !*****************************************************************
       !                                                                *

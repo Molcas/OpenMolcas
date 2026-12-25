@@ -14,11 +14,10 @@
 #error "This file must be compiled inside a module"
 #endif
 
-subroutine CISigma(iispin,iCsym,iSSym,Int1,nInt1,Int2s,nInt2s,Int2a,nInt2a,ipCI1,ipCI2,Have_2_el)
+subroutine CISigma(iCsym,iSSym,Int1,nInt1,Int2s,nInt2s,Int2a,nInt2a,ipCI1,ipCI2,Have_2_el)
 ! sigma = H C through the CI interface (MCLR_CI_Sigma -> CI_Lib_Sigma),
-! for the vectors ipCI1 (symmetry iCSym) and ipCI2 (symmetry iSSym); iiSpin: 0 singlet,
-! 1 triplet operator. Int2a is not used (it was for the retired spin
-! polarization).
+! for the vectors ipCI1 (symmetry iCSym) and ipCI2 (symmetry iSSym), spin-free
+! operator. Int2a is not used (it was for the retired spin polarization).
 
 use ipPage, only: ipin, ipnout, opout, W
 use MCLR_Data, only: nConf1
@@ -26,7 +25,7 @@ use input_mclr, only: nCSF, Page
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: iiSpin, iCSym, iSSym, nInt1, nInt2s, nInt2a, ipCI1, ipCI2
+integer(kind=iwp), intent(in) :: iCSym, iSSym, nInt1, nInt2s, nInt2a, ipCI1, ipCI2
 real(kind=wp), target, intent(in) :: Int1(nInt1), Int2s(nInt2s), Int2a(nInt2a)
 logical(kind=iwp), intent(in) :: Have_2_el
 
@@ -38,7 +37,7 @@ if (nconf1 == 0) return
 if (page) call ipnout(ipci2)
 call ipin(ipCI1)
 call ipin(ipci2)
-call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nCSF(iCSym),W(ipCI1)%A(1:nCSF(iCSym)),nCSF(iSSym), &
+call MCLR_CI_Sigma(iCSym,iSSym,.false.,Have_2_el,nInt1,Int1,nInt2s,Int2s,nCSF(iCSym),W(ipCI1)%A(1:nCSF(iCSym)),nCSF(iSSym), &
                    W(ipci2)%A(1:nCSF(iSSym)))
 if (page) call opout(ipci1)
 

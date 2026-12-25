@@ -56,7 +56,7 @@ module Input_MCLR
 !
 ! MCKINT or rdinp
 !
-! Bit 1 Singlet(0)/Triplet(1) operator
+! Bit 1 Triplet operator (spin-dependent perturbation; no longer supported, must be 0)
 ! Bit 2 One electron contribution to perturbation (1=true)
 ! Bit 3 Two electron contribution to perturbation (1=true)
 ! Bit 4 Connection contribution to perturbation (1=true)

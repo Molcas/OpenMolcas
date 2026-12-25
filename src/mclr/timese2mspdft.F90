@@ -11,7 +11,7 @@
 ! Copyright (C) 2021, Jie J. Bao                                       *
 !***********************************************************************
 
-subroutine TimesE2MSPDFT(Kap,ipCId,isym,reco,jspin,ipS2,KapOut,ipCiOut)
+subroutine TimesE2MSPDFT(Kap,ipCId,isym,reco,ipS2,KapOut,ipCiOut)
 
 use ipPage, only: ipin, opout, W
 use MCLR_Data, only: n2Dens, nConf1, nDens, nDensC
@@ -22,7 +22,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: Kap(nDensC), ReCo
-integer(kind=iwp), intent(in) :: ipCId, isym, jspin, ipS2, ipCiOut
+integer(kind=iwp), intent(in) :: ipCId, isym, ipS2, ipCiOut
 real(kind=wp), intent(out) :: KapOut(nDensC)
 integer(kind=iwp) :: kRoot, lRoot
 real(kind=wp) :: ECoff
@@ -38,7 +38,7 @@ call mma_allocate(Temp4,nDens,Label='Temp4')
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
-call RInt_generic(SC1,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)

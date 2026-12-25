@@ -11,7 +11,7 @@
 ! Copyright (C) Anders Bernhardsson                                    *
 !***********************************************************************
 
-subroutine RInt_ns(rkappa,rmo,Fock,Focki,idsym,reco,jspin)
+subroutine RInt_ns(rkappa,rmo,Fock,Focki,idsym,reco)
 !                              ~
 !     Constructs  F  = <0|[E  ,H]|0>
 ! added in rinttd ( + <0|[[E  , Kappa],H]|0> )
@@ -42,7 +42,7 @@ implicit none
 real(kind=wp), intent(in) :: rkappa(nDens), reco
 real(kind=wp), intent(_OUT_) :: rMO(*)
 real(kind=wp), intent(out) :: Fock(nDens), FockI(nDens)
-integer(kind=iwp), intent(in) :: iDSym, jSpin
+integer(kind=iwp), intent(in) :: iDSym
 integer(kind=iwp) :: iAsh, ipF, ipFI, iS, jAsh, jS
 real(kind=wp) :: Dij, Fact
 real(kind=wp), allocatable :: FA(:), MT1(:), MT2(:), QA(:), QB(:)
@@ -55,7 +55,7 @@ call mma_allocate(MT2,nmba,Label='MT2')
 MT1(:) = Zero
 MT2(:) = Zero
 
-call R2ElInt_ns(rkappa,MT1,MT2,focki,FA,idSym,ReCo,Fact,jspin)
+call R2ElInt_ns(rkappa,MT1,MT2,focki,FA,idSym,ReCo,Fact)
 
 !if (idsym == 2) then
 !  jpCMO = 1

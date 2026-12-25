@@ -53,7 +53,10 @@ end do
 ! density matrix in AO/SO basis
 
 call mma_allocate(D_Var,nDens,Label='D_Var')
+! Use the variational density (D1aoVar), like the rest of the one-electron
+! gradient in alaska; Get_D1ao_Var falls back to D1ao if D1aoVar is undefined
 call Get_D1ao_Var(D_Var,nDens)
+
 #ifdef _DEBUGPRINT_
 write(u6,*) 'variational 1st order density matrix'
 ii = 1
@@ -71,7 +74,7 @@ end do
 
 nPrint(112) = 5
 iPL = iPL_espf()
-if (iPL >= 3) nPrint(112) = 15
+if (iPL >= 4) nPrint(112) = 15
 nOrdOp = 0
 nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(lOper,nComp,Label='lOper')
