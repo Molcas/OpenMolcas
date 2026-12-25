@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,INTLST,ICOUL,ieaw)
+subroutine GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,INTLST,ICOUL)
 ! Obtain integrals
 ! ICOUL = 0 :      XINT(IK,JL) = (IJ!KL) for IXCHNG = 0
 !                              = (IJ!KL)-(IL!KJ) for IXCHNG = 1
@@ -21,17 +21,15 @@ subroutine GETINC_ABT(XINT,ITP,ISM,JTP,JSM,KTP,KSM,LTP,LSM,IXCHNG,IKSM,JLSM,INTL
 
 use Index_Functions, only: iTri
 use MCLR_Lucia_Data, only: IBTSOB, IREOTS, NTSOB
-use Constants, only: One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
 
 implicit none
 real(kind=wp), intent(_OUT_) :: XINT(*)
-integer(kind=iwp), intent(in) :: ITP, ISM, JTP, JSM, KTP, KSM, LTP, LSM, IXCHNG, IKSM, JLSM, ICOUL, ieaw
+integer(kind=iwp), intent(in) :: ITP, ISM, JTP, JSM, KTP, KSM, LTP, LSM, IXCHNG, IKSM, JLSM, ICOUL
 real(kind=wp), intent(in) :: Intlst(*)
 integer(kind=iwp) :: iBas, iInt, IJ, IJKL, IL, IMIN, iOff, iOrb, jBas, JK, JMIN, jOff, jOrb, kBas, KL, kOff, kOrb, lBas, lOff, lOrb
-real(kind=wp) :: SGN
 
 iOrb = NTSOB(ITP,ISM)
 jOrb = NTSOB(JTP,JSM)
@@ -57,10 +55,8 @@ if (ICOUL == 0) then
         do iBas=iMin,iOff+iOrb-1
           ij = iTri(IREOTS(iBas),IREOTS(jBas))
           kl = iTri(IREOTS(kBas),IREOTS(lBas))
-          SGN = One
-          if ((ij < kl) .and. (ieaw /= 0)) SGN = -One
           ijkl = iTri(ij,kl)
-          Xint(iInt) = SGN*Intlst(ijkl)
+          Xint(iInt) = Intlst(ijkl)
           iInt = iInt+1
         end do
       end do

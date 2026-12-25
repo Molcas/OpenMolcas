@@ -25,8 +25,8 @@ use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens
 use MCLR_procedures, only: CISigma_td
 use MCLR_RAS, only: Has_RAS_Rotations, TD_RAS_Act_Kappa, TD_RAS_Metric_Kappa
 use Orbital_Spaces, only: nSym
-use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nTPert, Omega, PotNuc, &
-                      PT2, rIn_Ene
+use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, Omega, PotNuc, PT2, &
+                      rIn_Ene
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
@@ -36,8 +36,8 @@ implicit none
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
-integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, ipSX, iSym, Iter, jDisp, jSpin, kkkSym, &
-                     kkSym, Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
+integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, ipSX, iSym, Iter, jDisp, kkkSym, kkSym, &
+                     Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
 real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), ReCo, Res, &
                  rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, RAS
@@ -165,13 +165,7 @@ do iSym=kksym,kkksym
 
   do jDisp=1,iDEnd
     iDisp = iDisp+1
-    jspin = 0
-    if (btest(nTPert(idisp),0)) jSpin = 1
-    if (jspin == 0) then
-      nconf1 = ncsf(PState_Sym)
-    else
-      nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
-    end if
+    nconf1 = ncsf(PState_Sym)
     if (.not. lCalc(iDisp)) then
       converged(isym) = .false.
       cycle
@@ -318,7 +312,7 @@ do iSym=kksym,kkksym
         ! j2>0 --> CI-K and K-CI, These parts are antisym between eachother
 
         call ipnout(-1)
-        call RInt_ns(dKappa,rmoaa,Sc2,Temp4,isym,reco,jspin)
+        call RInt_ns(dKappa,rmoaa,Sc2,Temp4,isym,reco)
 
         call RInt_td(Sc2,dKappa,isym)
 
@@ -339,7 +333,7 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,'T', &
+          call CISigma_td(CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,'T', &
                           .true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
@@ -369,7 +363,7 @@ do iSym=kksym,kkksym
           ! for the two halves, kappa_aa the active-active rotations
           if (RAS) then
             call TD_RAS_Act_Kappa(dKappa,KapAA,iSym)
-            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipSX, &
+            call CISigma_td(CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipSX, &
                             'T',.false.)
             call ipin(ipSX)
             call ipin(ipS1)
@@ -400,7 +394,7 @@ do iSym=kksym,kkksym
         !***************************************************************
 
         call ipnout(-1)
-        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,'S', &
+        if (CI) call CISigma_td(PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,'S', &
                                 .true.)
 
         ! I want the RASSCF energy of the ACTIVE electrons !!!!

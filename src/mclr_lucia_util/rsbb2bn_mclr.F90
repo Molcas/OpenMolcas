@@ -12,7 +12,7 @@
 !***********************************************************************
 
 subroutine RSBB2BN_MCLR(IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,JBTP,NJA,NJB,IAGRP,IBGRP,IAEL1,IAEL3,JAEL1,JAEL3,IBEL1,IBEL3, &
-                        JBEL1,JBEL3,SB,CB,NTSOB,IBTSOB,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,XINT,NSM,CJRES,SIRES,ISGN,ieaw,TimeDep)
+                        JBEL1,JBEL3,SB,CB,NTSOB,IBTSOB,MAXK,I1,XI1S,I2,XI2S,I3,XI3S,I4,XI4S,XINT,NSM,CJRES,SIRES,ISGN,TimeDep)
 ! Combined alpha-beta double excitation
 ! contribution from given C block to given S block
 ! If IUSAB only half the terms are constructed
@@ -68,7 +68,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, NIA, NIB, JASM, JATP, JBSM, JBTP, NJA, NJB, IAGRP, IBGRP, IAEL1, IAEL3, &
-                                 JAEL1, JAEL3, IBEL1, IBEL3, JBEL1, JBEL3, NTSOB(3,*), IBTSOB(3,*), MAXK, NSM, ISGN, ieaw
+                                 JAEL1, JAEL3, IBEL1, IBEL3, JBEL1, JBEL3, NTSOB(3,*), IBTSOB(3,*), MAXK, NSM, ISGN
 real(kind=wp), intent(inout) :: SB(*)
 real(kind=wp), intent(in) :: CB(*)
 integer(kind=iwp), intent(_OUT_) :: I1(MAXK,*), I2(MAXK,*), I3(MAXK,*), I4(MAXK,*)
@@ -219,23 +219,23 @@ do IJTYP=1,NIJTYP
                 ! Integrals stored as (j l i k)
                 !write(u6,*) 'Timedep in rsbb2bn_mclr;',TimeDep
                 if (TimeDep) then
-                  call GETINT_td(XINT,JTYP,JSM,ITYP,ISM,LTYP,LSM,KTYP,KSM,0,0,iroute,ieaw)
+                  call GETINT_td(XINT,JTYP,JSM,ITYP,ISM,LTYP,LSM,KTYP,KSM,0,0,iroute)
                 else
-                  call GETINT_MCLR(XINT,JTYP,JSM,ITYP,ISM,LTYP,LSM,KTYP,KSM,IXCHNG,0,0,0,ieaw)
+                  call GETINT_MCLR(XINT,JTYP,JSM,ITYP,ISM,LTYP,LSM,KTYP,KSM,IXCHNG,0,0,0)
                 end if
               else if (IROUTE == 2) then
                 ! Integrals stored as (i j k l)
                 if (TimeDep) then
-                  call GETINT_td(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,0,0,iroute,ieaw)
+                  call GETINT_td(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,0,0,iroute)
                 else
-                  call GETINT_MCLR(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IXCHNG,0,0,1,ieaw)
+                  call GETINT_MCLR(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IXCHNG,0,0,1)
                 end if
               else if (IROUTE == 3) then
                 ! Integrals stored as (j i k l)
                 if (TimeDep) then
-                  call GETINT_td(XINT,JTYP,JSM,ITYP,ISM,KTYP,KSM,LTYP,LSM,0,0,iroute,ieaw)
+                  call GETINT_td(XINT,JTYP,JSM,ITYP,ISM,KTYP,KSM,LTYP,LSM,0,0,iroute)
                 else
-                  call GETINT_MCLR(XINT,JTYP,JSM,ITYP,ISM,KTYP,KSM,LTYP,LSM,IXCHNG,0,0,1,ieaw)
+                  call GETINT_MCLR(XINT,JTYP,JSM,ITYP,ISM,KTYP,KSM,LTYP,LSM,IXCHNG,0,0,1)
                 end if
               end if
               if (ISGN == -1) XINT(1:NI*NJ*NK*NL) = -XINT(1:NI*NJ*NK*NL)

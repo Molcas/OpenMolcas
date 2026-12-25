@@ -11,7 +11,7 @@
 ! Copyright (C) Anders Bernhardsson                                    *
 !***********************************************************************
 
-subroutine r2elint_ns(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact,jspin)
+subroutine r2elint_ns(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact)
 !***********************************************************************
 !
 ! Constructs the one index transformed Fock-matrixes
@@ -19,7 +19,6 @@ subroutine r2elint_ns(rKappa,rMO1,rmo2,FockI,FockA,iDSym,Sgn,Fact,jspin)
 ! rKappa : the transformation matrix
 ! iDSym  : Symmetry of transformation
 ! Sgn    : 1:real -1:complex
-! jspin  : 0:singlet 1:triplet
 !
 !***********************************************************************
 
@@ -37,7 +36,7 @@ implicit none
 real(kind=wp), intent(in) :: rKappa(nDens), Sgn, Fact
 real(kind=wp), intent(inout) :: rMO1(nMBA), rMO2(nMBA)
 real(kind=wp), intent(out) :: FockI(nDens), FockA(nDens)
-integer(kind=iwp), intent(in) :: iDSym, jSpin
+integer(kind=iwp), intent(in) :: iDSym
 integer(kind=iwp) :: i, iA, iB, ip, ip2, iS, jA, jB, jS, nDens22
 real(kind=wp) :: FacR, rdum(1)
 logical(kind=iwp) :: lFA, lFI, lMo
@@ -123,7 +122,7 @@ end if
 !  stop 10
 !end if
 FacR = Fact
-call Read2_ns(rmo1,rmo2,FockI,FockA,T1,nDens22,Tmp2,T3,T4,DIR,DIL,DI,DAR,DAL,DA,rkappa,idsym,Sgn,Facr,jSpin,lFA,lfi,lMo)
+call Read2_ns(rmo1,rmo2,FockI,FockA,T1,nDens22,Tmp2,T3,T4,DIR,DIL,DI,DAR,DAL,DA,rkappa,idsym,Sgn,Facr,lFA,lfi,lMo)
 !if (iDsym == 2) then
 !  call RecPrt('FI',' ',FI,nDens,1)
 !  call RecPrt('DI',' ',DI,nDens,1)
@@ -140,7 +139,7 @@ if (imethod == 2) then
   DAR(:) = Zero
   DAL(:) = Zero
 end if
-call Read2_ns(rdum,rdum,FI1,FA1,T1,nDens22,Tmp2,T3,T4,DIR,DIL,DI,DAR,DAL,DA,K1,idsym,Sgn,Facr,jSpin,lFA,lfi,.false.)
+call Read2_ns(rdum,rdum,FI1,FA1,T1,nDens22,Tmp2,T3,T4,DIR,DIL,DI,DAR,DAL,DA,K1,idsym,Sgn,Facr,lFA,lfi,.false.)
 !if (iDsym == 2) call RecPrt('FI1',' ',FI1,nDens,1)
 
 ! Calculate contribution from uncontracted indexes.

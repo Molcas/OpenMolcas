@@ -36,7 +36,7 @@ use Spool, only: LuWr
 use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma
 use Orbital_Spaces, only: nSym
-use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nTPert, PotNuc, PT2, rIn_Ene, TimeDep
+use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, PotNuc, PT2, rIn_Ene, TimeDep
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -50,7 +50,7 @@ integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDis
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iD, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iRank, istatus, iSym, iSym_Old, Iter, jDisp, &
-                     jSpin, kkkSym, kkSym, Left, lLine, lPaper, LuWR_Save, nConf3, nPre2, pstate_sym
+                     kkkSym, kkSym, Left, lLine, lPaper, LuWR_Save, nConf3, nPre2, pstate_sym
 real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, Res, &
                  rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, Response
@@ -264,13 +264,7 @@ do
 
   !do jDisp=1,iDEnd
   !  iDisp = iDisp+1
-  jspin = 0
-  if (btest(nTPert(idisp),0)) jSpin = 1
-  if (jspin == 0) then
-    nconf1 = ncsf(PState_Sym)
-  else
-    nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
-  end if
+  nconf1 = ncsf(PState_Sym)
 
   ! Allocate areas for scratch and state variables
 
@@ -439,7 +433,7 @@ do
       !                                                                *
 
       call ipnout(-1)
-      call RInt_generic(dKappa,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+      call RInt_generic(dKappa,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco)
       Clock(iTimeKK) = Clock(iTimeKK)+Tim2
 
       !                                                                *
@@ -455,7 +449,7 @@ do
       !*****************************************************************
       !                                                                *
       if (CI) then
-        call CISigma(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,.true.)
+        call CISigma(CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,.true.)
         Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 #       ifdef _DEBUGPRINT_
         call ipin(ipCI)
@@ -504,7 +498,7 @@ do
       !*****************************************************************
       !                                                                *
       call ipnout(-1)
-      call CISigma(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,.true.)
+      call CISigma(PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,.true.)
       EC = rin_ene+potnuc-ERASSCF(1)
 
       call ipin(ipCId)

@@ -12,7 +12,7 @@
 !***********************************************************************
 
 subroutine RSBB2A_MCLR(ISCSM,ISCTP,ICCSM,ICCTP,IGRP,NROW,ISEL1,ISEL3,ICEL1,ICEL3,SB,CB,NTSOB,IBTSOB,MAXI,MAXK,SSCR,CSCR,I1, &
-                       XI1S,XINT,NSM,SGN,NOPART,TimeDep,ieaw)
+                       XI1S,XINT,NSM,SGN,NOPART,TimeDep)
 ! two electron excitations on column strings
 !
 ! =====
@@ -60,7 +60,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: ISCSM, ISCTP, ICCSM, ICCTP, IGRP, NROW, ISEL1, ISEL3, ICEL1, ICEL3, NTSOB(3,*), IBTSOB(3,*), &
-                                 MAXI, MAXK, NSM, NOPART, ieaw
+                                 MAXI, MAXK, NSM, NOPART
 real(kind=wp), intent(inout) :: SB(*)
 real(kind=wp), intent(in) :: CB(*), SGN
 real(kind=wp), intent(_OUT_) :: SSCR(*), CSCR(*), XI1S(*), XINT(*)
@@ -74,7 +74,6 @@ real(kind=wp) :: FACTORAB, FACTORC
 
 ! Types of DX that connects the two strings
 
-!write(u6,*) 'ieaw in rsbb2a_mclr',ieaw
 IDXSM = Mul(ISCSM,ICCSM)
 if (IDXSM == 0) return
 call DXTYP(NDXTYP,ITP,JTP,KTP,LTP,ISEL1,ISEL3,ICEL1,ICEL3)
@@ -191,10 +190,10 @@ do IDXTYP=1,NDXTYP
               IXCHNG = 1
               !write(u6,*) 'TimeDep in rsbb2a_mclr is:',TimeDep
               if (TimeDep) then
-                call GETINT_td(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IKPSM,JLPSM,4,ieaw)
+                call GETINT_td(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IKPSM,JLPSM,4)
               else
                 !write(u6,*) 'I call getint not getint_td'
-                call GETINT_MCLR(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IXCHNG,IKPSM,JLPSM,0,0)
+                call GETINT_MCLR(XINT,ITYP,ISM,JTYP,JSM,KTYP,KSM,LTYP,LSM,IXCHNG,IKPSM,JLPSM,0)
               end if
             end if
             IFIRST = 0
