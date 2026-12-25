@@ -18,7 +18,6 @@ use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky
-use Cholesky, only: ChFracMem
 use write_orbital_files, only: OrbFiles, write_orb_per_iter
 use fcidump, only: DmpMode, DumpOnly
 use fcidump_reorder, only: ReOrFlag, ReOrInp
@@ -3842,9 +3841,10 @@ else
 end if
 !PAM Jump here in case of CASVB (IFVB == 2)
 
-! Initialize Cholesky information if requested (also for CASVB: its integral transformation needs it)
+! Initialize Cholesky information if requested (also for CASVB: its integral transformation needs it);
+! the vector buffer is set up after the CI memory check (Cho_RASSCF_Buf, called after InpPri)
 if (DoCholesky) then
-  call Cho_X_init(irc,ChFracMem)
+  call Cho_X_init(irc,Zero)
   if (irc /= 0) then
     call Error(4)
     return

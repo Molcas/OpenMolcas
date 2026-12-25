@@ -1593,15 +1593,26 @@ A list of these keywords is given below:
                 </HELP>
                 </KEYWORD>
 
-    .. xmldoc:: </GROUP>
-
   :kword:`TIME`
     Activates printing of the timings of each task of the Fock matrix build.
     Default is to not show these timings.
 
   :kword:`MEMFraction`
     Set the fraction of memory to use as global Cholesky vector buffer.
-    Default: for serial runs 0.0d0; for parallel runs 0.3d0.
+    The buffer is set up after the memory check of the CI step and takes this fraction of the memory that is left
+    when the CI vectors and the fixed RASSCF arrays are accounted for; with a large CI it can be smaller or absent.
+    0.0d0 switches the buffer off.
+    Default: 0.3d0.
+
+    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MEMFRACTION" APPEAR="Cholesky vector buffer fraction" LEVEL="ADVANCED" KIND="REAL">
+                %%Keyword: MemFraction <advanced>
+                <HELP>
+                Fraction of the memory left after the CI vectors and the fixed RASSCF arrays
+                used as global Cholesky vector buffer (0.3). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+    .. xmldoc:: </GROUP>
 
 :kword:`OFEMbedding`
   Performs an orbital-free embedding (OFE) RASSCF calculation in the framework of frozen-density embedding theory

@@ -90,11 +90,7 @@ dmpk = 1.0e-1_wp
 Update = .true.
 Estimate = .false.
 
-#ifdef _MOLCAS_MPP_
 ChFracMem = 0.3_wp
-#else
-ChFracMem = Zero
-#endif
 
 OutFmt1 = 'DEFAULT'
 OutFmt2 = 'DEFAULT'
