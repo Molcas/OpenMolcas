@@ -380,7 +380,7 @@ else
         !! end of CGS
       else if (GCR) then
         !! Generalized Conjugate Residual (GCR) method, instead of the conventional PCG
-        call gcr_x(nDensC,nConf1,nRoots,nipre2,jspin,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,iPre,iSym,reco,Fancy,Kappa, &
+        call gcr_x(nDensC,nConf1,nRoots,nipre2,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,iPre,iSym,reco,Fancy,Kappa, &
                    dKappa,Sigma,Temp4,Sc1,delta,resk,resci,deltak,deltac)
       else
         !! standard PCG starts here

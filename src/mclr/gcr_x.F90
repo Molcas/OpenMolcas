@@ -13,7 +13,7 @@
 !
 ! See gcr_mod.F90 for details
 
-subroutine GCR_x(nDensC,nConf1,nRoots,niPre2,jspin,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,iPre,iSym,reco,Fancy,Kappa, &
+subroutine GCR_x(nDensC,nConf1,nRoots,niPre2,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,ipCId,ipPre2,iPre,iSym,reco,Fancy,Kappa, &
                  dKappa,Sigma,Temp4,Sc1,delta,resk,resci,deltak,deltac)
 
 #ifdef _MOLCAS_MPP_
@@ -29,7 +29,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, niPre2, jspin, iter, ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2, &
+integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, niPre2, iter, ipCI, ipDia, ipS1, ipS2, ipST, ipCIT, ipCId, ipPre2, &
                                  iPre(niPre2)
 integer(kind=iwp), intent(inout) :: iSym
 real(kind=wp), intent(in) :: reco, Fancy(nRoots**3)
@@ -40,7 +40,7 @@ real(kind=wp) :: APnorm, rAlpha, rBeta(nGCR)
 real(kind=wp), allocatable :: APvec(:), Pvec(:)
 
 ! A*K-1*r
-call TimesE2(dKappa,ipCId,1,reco,jspin,ipS2,Temp4,ipS1)
+call TimesE2(dKappa,ipCId,1,reco,ipS2,Temp4,ipS1)
 
 nCI = nConf1*nRoots
 nVec = nDensC+nCI
