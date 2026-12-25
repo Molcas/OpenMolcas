@@ -2002,7 +2002,7 @@ function SO_Supported(Why) result(Res)
   character(len=40) :: Model, Reason
   ! RAS/GAS spaces first; a reason of the energy model takes precedence
   Reason = SO_Space_Reason()
-  Model = SO_Model_Reason()
+  Model = SO_Model_Reason(Embpot=.true.)
   if (Model /= '') Reason = Model
   if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
   Res = (Reason == '')
@@ -2012,21 +2012,31 @@ end function SO_Supported
 !> Why the second-order energy model E(h, (pq|rs), D, P) does not describe
 !> this calculation (blank if it does), for SO_Supported and the S-GEK step:
 !> anything that adds orbital-dependent terms to the Hamiltonian of SGFCIN
-!> (reaction field, ESPF, CAS-DFT, orbital-free or potential embedding) or a
-!> CASVB wave function. RAS/GAS spaces are not a limit of the model (the
-!> S-GEK step covers them); SO_Space_Reason reports them for SO_Supported
-function SO_Model_Reason() result(Reason)
+!> (reaction field, ESPF, CAS-DFT, orbital-free embedding) or a CASVB wave
+!> function. RAS/GAS spaces are not a limit of the model (the S-GEK step
+!> covers them); SO_Space_Reason reports them for SO_Supported. A potential
+!> embedding (EMBEdding of SEWARD, FDE builds) is a fixed one-electron
+!> operator that SEWARD adds to the one-electron Hamiltonian, so h contains
+!> it and the model covers it; with Embpot = .true. (SO_Supported: the
+!> second-order optimizers are not tested with it) it is reported as
+!> 'embedding' too, in the same order as before
+function SO_Model_Reason(Embpot) result(Reason)
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
+  logical(kind=iwp), intent(in), optional :: Embpot
   character(len=40) :: Reason
   integer(kind=iwp) :: iEmb
   logical(kind=iwp) :: Do_ESPF, Found
   call DecideOnESPF(Do_ESPF)
   ! embedding potential (FDE builds): the runfile flag read by RASSCF
   iEmb = 0
-  call Qpg_iScalar('embpot',Found)
-  if (Found) call Get_iScalar('embpot',iEmb)
+  if (present(Embpot)) then
+    if (Embpot) then
+      call Qpg_iScalar('embpot',Found)
+      if (Found) call Get_iScalar('embpot',iEmb)
+    end if
+  end if
   Reason = ''
   if (lRF .or. RFpert) Reason = 'reaction field'
   if (Do_ESPF) Reason = 'ESPF'
