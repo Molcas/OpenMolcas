@@ -659,11 +659,19 @@ The complete list of |molcas|-related environment variables:
 
 :variable:`MOLCAS_RANDOM_SEED`
   Set to an integer to provide a fixed seed for operations that use a random number.
+  Every module call starts again from this seed, so a fixed value gives the same
+  random displacement at every point of a MEP or IRC, and the same random initial velocities
+  in :program:`DYNAMIX` runs of the same molecule at the same temperature. It should not be the
+  same in trajectories meant to be independent.
 
   .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_RANDOM_SEED" APPEAR="Random number seed" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: MOLCAS_RANDOM_SEED <advanced>
               <HELP>
               Set to an integer to provide a fixed seed for operations that use a random number.
+              Every module call starts again from this seed, so a fixed value gives the same
+              random displacement at every point of a MEP or IRC, and the same random initial
+              velocities in DYNAMIX runs of the same molecule at the same temperature. It should
+              not be the same in trajectories meant to be independent.
               </HELP>
               </KEYWORD>
 
