@@ -236,7 +236,7 @@ while [ -n "$1" ]; do
 
     "fde")
       Echo "Processing feature: $FEATURE"
-      if ! find_symbol embpotinit gateway ; then
+      if ! find_symbol embpotinit seward ; then
         Echo "Not compiled!"
         RC=1
       fi
