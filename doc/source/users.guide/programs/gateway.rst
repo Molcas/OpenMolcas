@@ -2551,7 +2551,7 @@ more details on these optimization see the manual entry for the module
 :kword:`TINKER`
   This keyword requires Tinker to pass atom types and coordinates.
 
-.. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="TINKER" KIND="SINGLE" LEVEL="BASIC" />
+.. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="TINKER" KIND="SINGLE" LEVEL="BASIC">
             <HELP>
             Ask Tinker for atom types and positions
             </HELP>
