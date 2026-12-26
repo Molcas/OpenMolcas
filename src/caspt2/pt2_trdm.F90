@@ -429,7 +429,8 @@ subroutine TrDM_Final(nSt,Ueff,Energy)
   write(u6,*)
   write(u6,'(1x,a)') 'Transition moments between the CASPT2 states (keyword TRDM)'
   write(u6,'(1x,a)') '  PROP(J,I) = <J|O|I> = sum_pq O_pq <J|E_pq|I>, as in RASSI'
-  write(u6,'(1x,a)') '  f in a.u., R in 10^-40 esu^2 cm^2 (RASSI conventions)'
+  write(u6,'(1x,a)') '  f in a.u., R as reduced rotatory strength [R] = 100 R/(D muB) (RASSI conventions);'
+  write(u6,'(1x,a)') '  R in 10^-40 esu^2 cm^2 = 0.9274*[R]'
   do iSet=1,2
     write(u6,*)
     write(u6,'(1x,a)') trim(Title(iSet))
