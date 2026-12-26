@@ -19,7 +19,7 @@ use, intrinsic :: iso_c_binding, only: c_double, c_int64_t
 implicit none
 private
 
-public :: faro_cuda_ab_pdm2, faro_cuda_ab_sigma, faro_cuda_release, faro_cuda_setup, faro_cuda_ss_pdm2
+public :: faro_cuda_ab_pdm2, faro_cuda_ab_sigma, faro_cuda_release, faro_cuda_setup, faro_cuda_ss_pdm2, faro_cuda_ss_sigma
 
 interface
 
@@ -59,6 +59,16 @@ interface
     real(kind=c_double), intent(in) :: bra(*), ket(*)
     real(kind=c_double), intent(inout) :: val(*)
   end function faro_cuda_ss_pdm2
+
+  function faro_cuda_ss_sigma(nstr,ptr,ej,ev,str_cls,str_idx,r_ncls,r_nstr,c_ncls,offI,offJ,nvec,vec,nsgm,sgm) &
+           bind(C,name='faro_cuda_ss_sigma')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: faro_cuda_ss_sigma
+    integer(kind=c_int64_t), value :: nstr, r_ncls, c_ncls, nvec, nsgm
+    integer(kind=c_int64_t), intent(in) :: ptr(*), ej(*), str_cls(*), str_idx(*), r_nstr(*), offI(*), offJ(*)
+    real(kind=c_double), intent(in) :: ev(*), vec(*)
+    real(kind=c_double), intent(inout) :: sgm(*)
+  end function faro_cuda_ss_sigma
 
   subroutine faro_cuda_release() bind(C,name='faro_cuda_release')
   end subroutine faro_cuda_release

@@ -1932,10 +1932,10 @@ A list of these keywords is given below:
   In builds with CUDA (``CUBLAS=ON``) the CI with SGUGA (the default) and with
   :kword:`FAROALD` uses the GPU for the largest steps of a CASSCF (SGUGA: the
   sigma vectors and the one- and two-particle densities; Faroald: the
-  alpha-beta part of the sigma vectors and the two-particle densities), in
-  serial runs and for CI spaces of at least 20000 CSFs or determinants. This
-  is the default in such builds. Faroald gives the results of the CPU bit for
-  bit; SGUGA sums in another order and agrees with the CPU to round-off (about
+  sigma vectors and the two-particle densities), in serial runs and for CI
+  spaces of at least 20000 CSFs or determinants. This is the default in such
+  builds. The GPU sums in another order than the CPU (for Faroald in the
+  same-spin part of the sigma vectors) and agrees with it to round-off (about
   1e-13), not in the last digits. The CPU does the work whenever the GPU
   cannot (no GPU, not enough device memory). With
   :kword:`NOGPu` the CI is done on the CPU only. In builds without CUDA the

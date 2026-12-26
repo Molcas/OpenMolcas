@@ -59,7 +59,8 @@ module Faroald_RAS
 
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
-use Faroald_CUDA_Interface, only: faro_cuda_ab_pdm2, faro_cuda_ab_sigma, faro_cuda_release, faro_cuda_setup, faro_cuda_ss_pdm2
+use Faroald_CUDA_Interface, only: faro_cuda_ab_pdm2, faro_cuda_ab_sigma, faro_cuda_release, faro_cuda_setup, faro_cuda_ss_pdm2, &
+                                  faro_cuda_ss_sigma
 #endif
 use Faroald_SecQuant, only: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, &
                             Faro_lex_next, Faro_lexrank
@@ -193,7 +194,7 @@ integer(kind=iwp) :: gpu_state = 0
 ! the GPU may be used, for at least gpu_min determinants (Faro_RAS_GPU_Config)
 integer(kind=iwp) :: gpu_min = 20000
 logical(kind=iwp) :: gpu_on = .false.
-logical(kind=iwp) :: gpu_told = .false., gpu_told_d = .false., gpu_told_f = .false.
+logical(kind=iwp) :: gpu_told = .false., gpu_told_d = .false., gpu_told_f = .false., gpu_told_s = .false.
 #endif
 real(kind=wp), parameter :: Cost_Call = 78.0_wp, Cost_Flop = 0.35_wp, Cost_GS = 6.0_wp, Cost_Op = 56.0_wp
 
@@ -1657,10 +1658,14 @@ subroutine same_spin(r,c,offI,offJ,op,dl,h,g,vec,sgm)
   real(kind=wp), intent(inout) :: sgm(:)
   integer(kind=iwp) :: ci, cj, cr, d, dd, e, gi, gj, i0, ii, ij, mxmem, n_i, n_j, nch, nmax, nr, ntl, o0, oi, oj, t, u, v, x
   real(kind=wp) :: fv
+  logical(kind=iwp) :: done
   integer(kind=iwp), allocatable :: cnt(:), tl(:), tp(:)
   real(kind=wp), allocatable :: F(:,:)
   logical(kind=iwp), allocatable :: comp(:,:), dense(:), mark(:)
 
+  ! on the GPU if there is one
+  call same_spin_gpu(r,c,offI,offJ,op,dl,h,g,vec,sgm,done)
+  if (done) return
   call col_pairs(r,c,offI,offJ,comp)
   ! F(J,I) = <I|H_c|J> for the strings I of a chunk of a column group (all
   ! J). The chunk is a fixed number of strings (ss_chunk), so that the
@@ -1779,6 +1784,83 @@ subroutine same_spin(r,c,offI,offJ,op,dl,h,g,vec,sgm)
   call mma_deallocate(comp)
 
 end subroutine same_spin
+
+!> same_spin on the GPU (faro_cuda_ss_sigma): the elements F(J,I) of every
+!> column string I as a list (the one-electron and the same-spin two-electron
+!> terms of same_spin), and sgm(:,I) += sum_J F(J,I) vec(:,J) over the row
+!> groups allowed with both, on the device (not in the order of the CPU sums:
+!> the same to round-off). Only with the doubles listed (dl%has). done =
+!> .false.: nothing was done (sgm is not changed).
+subroutine same_spin_gpu(r,c,offI,offJ,op,dl,h,g,vec,sgm,done)
+  type(ras_spin), intent(in) :: r, c
+  integer(kind=iwp), intent(in) :: offI(:,:), offJ(:,:), op
+  type(dex_list), intent(in) :: dl
+  real(kind=wp), intent(in) :: h(ras_norb,ras_norb), g(ras_norb,ras_norb,ras_norb,ras_norb), vec(:)
+  real(kind=wp), intent(inout) :: sgm(:)
+  logical(kind=iwp), intent(out) :: done
+# ifdef _CUDA_BLAS_
+  integer(kind=iwp) :: e, gi, n, t, u, v, x
+  integer(kind=c_int64_t), allocatable :: ej(:), ptr(:)
+  real(kind=wp), allocatable :: ev(:)
+# endif
+
+  done = .false.
+# ifdef _CUDA_BLAS_
+  if (.not. dl%has) return
+  call gpu_setup()
+  if (gpu_state /= 1) return
+  n = 0
+  do gi=1,c%nstr
+    n = n+(c%exs_off(op+1,gi)-c%exs_off(op,gi))+(dl%off(gi+1)-dl%off(gi))
+  end do
+  call mma_allocate(ptr,c%nstr+1,label='ras_g_ptr')
+  call mma_allocate(ej,max(1,n),label='ras_g_ej')
+  call mma_allocate(ev,max(1,n),label='ras_g_ev')
+  n = 0
+  ptr(1) = 0
+  do gi=1,c%nstr
+    ! one-electron: J = a+_p a_q I (the pairs of the operator symmetry)
+    do e=c%exs_off(op,gi)+1,c%exs_off(op+1,gi)
+      n = n+1
+      ej(n) = c%ex_j(e)
+      ev(n) = c%ex_sgn(e)*h(c%ex_p(e),c%ex_q(e))
+    end do
+    ! two-electron, same spin: J = a+_t a+_v a_x a_u I, t > v, u > x
+    do e=dl%off(gi)+1,dl%off(gi+1)
+      call unpack4(dl%tuvx(e),t,u,v,x)
+      n = n+1
+      ej(n) = dl%j(e)
+      ev(n) = dl%sgn(e)*(g(t,u,v,x)-g(t,x,v,u))
+    end do
+    ptr(gi+1) = n
+  end do
+  done = faro_cuda_ss_sigma(int(c%nstr,kind=c_int64_t),ptr,ej,ev,int(c%str_cls(1:c%nstr),kind=c_int64_t), &
+                            int(c%str_idx(1:c%nstr),kind=c_int64_t),int(r%ncls,kind=c_int64_t), &
+                            int(r%cls_nstr(1:r%ncls),kind=c_int64_t),int(c%ncls,kind=c_int64_t), &
+                            int(offI(1:r%ncls,1:c%ncls),kind=c_int64_t),int(offJ(1:r%ncls,1:c%ncls),kind=c_int64_t), &
+                            int(size(vec,kind=iwp),kind=c_int64_t),vec,int(size(sgm,kind=iwp),kind=c_int64_t),sgm) == 1
+  call mma_deallocate(ev)
+  call mma_deallocate(ej)
+  call mma_deallocate(ptr)
+  if (.not. done) call gpu_fallback('same-spin sigma')
+  if (done .and. (.not. gpu_told_s)) then
+    write(u6,'(A)') ' Faroald: the same-spin sigma is computed on the GPU'
+    gpu_told_s = .true.
+  end if
+# else
+# include "macros.fh"
+  unused_var(r)
+  unused_var(c)
+  unused_var(offI)
+  unused_var(offJ)
+  unused_var(op)
+  unused_var(dl)
+  unused_var(h)
+  unused_var(g)
+  unused_var(vec)
+  unused_var(sgm)
+# endif
+end subroutine same_spin_gpu
 
 !> same_spin: Fc(k) += val for the string k of group cj; the first touch of
 !> k (mark) counts it in cnt(cj) and appends it to tl(1:ntl).

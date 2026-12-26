@@ -9,7 +9,8 @@
  * LICENSE or in <http://www.gnu.org/licenses/>.                        *
  ***********************************************************************/
 
-/* The alpha-beta part of the Faroald RAS sigma (opposite_spin_dir of faroald_ras.F90) on the GPU.
+/* The alpha-beta part of the Faroald RAS sigma (opposite_spin_dir of faroald_ras.F90) on the GPU, and its
+ * same-spin part (same_spin, faro_cuda_ss_sigma; not in the order of the CPU sums) and 2-RDM overlaps.
  *
  * For every beta excitation batch b (beta groups cbj -> cbi, orbitals v,x; entries Jb_k -> Ib_k with sign),
  * as on the CPU, first Cp(k,Ja) = sgn_k vec(Ja,Jb_k), then for every alpha string Ia of a group allowed with
@@ -238,6 +239,56 @@ __global__ void k_ss_pdm(std::int64_t ndl, const int *ci, const int *cj, const i
     v = __dadd_rn(v, d);
   }
   val[e] = v;
+}
+
+/* The same-spin sigma (same_spin): for the column string Ic = blockIdx.x and the row group cr = blockIdx.y,
+ * sgm(:,Ic) += sum over the entries e of Ic (target string Jc = ej[e], value ev[e]) of ev(e) vec(:,Jc) in the
+ * block (cr, group): the rows k of the block in tiles of SS_RPT x blockDim.x, the entries through shared
+ * memory (their offsets in vec, -1 if vec has no block (cr, group of Jc)). Each block owns its segment of sgm
+ * and sums in a fixed order: the same result on every run. ej, str_cls and str_idx are 0-based here (upload
+ * subtracts 1). */
+constexpr int SS_RPT = 8, SS_NT = 128;
+__global__ void __launch_bounds__(SS_NT) k_ss_sigma(const std::int64_t *ptr, const int *ej, const double *ev,
+                                                     const int *str_cls, const int *str_idx, int r_ncls,
+                                                     const int *r_nstr, const std::int64_t *offI,
+                                                     const std::int64_t *offJ, const double *vec, double *sgm) {
+  __shared__ std::int64_t s_off[SS_NT];
+  __shared__ double s_val[SS_NT];
+  const int gi = blockIdx.x, cr = blockIdx.y;
+  const std::int64_t oi = offI[cr + static_cast<std::int64_t>(str_cls[gi]) * r_ncls];
+  const int nr = r_nstr[cr];
+  if (oi < 0 || nr == 0) return;
+  double *s = sgm + oi + static_cast<std::int64_t>(str_idx[gi]) * nr;
+  const std::int64_t e0 = ptr[gi], e1 = ptr[gi + 1];
+  for (int k0 = 0; k0 < nr; k0 += SS_RPT * SS_NT) {
+    double acc[SS_RPT];
+    for (int q = 0; q < SS_RPT; ++q) acc[q] = 0.0;
+    for (std::int64_t c0 = e0; c0 < e1; c0 += SS_NT) {
+      const int nc = static_cast<int>(min(static_cast<std::int64_t>(SS_NT), e1 - c0));
+      __syncthreads();
+      if (threadIdx.x < nc) {
+        const int gj = ej[c0 + threadIdx.x];
+        const std::int64_t oj = offJ[cr + static_cast<std::int64_t>(str_cls[gj]) * r_ncls];
+        s_off[threadIdx.x] = oj < 0 ? -1 : oj + static_cast<std::int64_t>(str_idx[gj]) * nr;
+        s_val[threadIdx.x] = ev[c0 + threadIdx.x];
+      }
+      __syncthreads();
+      for (int c = 0; c < nc; ++c) {
+        const std::int64_t o = s_off[c];
+        if (o < 0) continue;
+        const double w = s_val[c];
+        const double *v = vec + o;
+        for (int q = 0; q < SS_RPT; ++q) {
+          const int k = k0 + q * SS_NT + static_cast<int>(threadIdx.x);
+          if (k < nr) acc[q] += w * v[k];
+        }
+      }
+    }
+    for (int q = 0; q < SS_RPT; ++q) {
+      const int k = k0 + q * SS_NT + static_cast<int>(threadIdx.x);
+      if (k < nr) s[k] += acc[q];
+    }
+  }
 }
 
 } // namespace
@@ -603,6 +654,75 @@ std::int64_t faro_cuda_ss_pdm2(std::int64_t nstr, const std::int64_t *off, const
     warn("a CUDA call failed");
   }
   release();
+  return ok ? 1 : 0;
+}
+
+/* sgm += the same-spin part of sigma of one spin (same_spin of faroald_ras.F90), with the column strings of
+ * that spin: the entries of string Ic are ptr[Ic-1]..ptr[Ic]-1 (0-based), with target string ej (1-based) and
+ * value ev; str_cls, str_idx the group and index in the group (1-based) of the column strings, r_nstr the
+ * strings of the row groups, offI and offJ the block offsets of sgm and vec (r_ncls x c_ncls, -1: no block).
+ * The sums are in another order than on the CPU (the same to round-off). Returns 1 on success (else sgm is
+ * not changed). */
+std::int64_t faro_cuda_ss_sigma(std::int64_t nstr, const std::int64_t *ptr, const std::int64_t *ej, const double *ev,
+                                const std::int64_t *str_cls, const std::int64_t *str_idx, std::int64_t r_ncls,
+                                const std::int64_t *r_nstr, std::int64_t c_ncls, const std::int64_t *offI,
+                                const std::int64_t *offJ, std::int64_t nvec, const double *vec, std::int64_t nsgm,
+                                double *sgm) {
+  if (!init_device()) return 0;
+  const std::int64_t ne = ptr[nstr], nblk = r_ncls * c_ncls;
+  /* (the grid: nstr x r_ncls blocks) */
+  if (ne >= (std::int64_t(1) << 31) || nstr >= (std::int64_t(1) << 31) || r_ncls > 65535) return 0;
+  const auto t0 = std::chrono::steady_clock::now();
+  int *d_ej = nullptr, *d_cls = nullptr, *d_idx = nullptr, *d_rn = nullptr;
+  std::int64_t *d_ptr = nullptr, *d_blk = nullptr;
+  double *d_ev = nullptr, *d_vec = nullptr, *d_sgm = nullptr;
+  auto release = [&]() {
+    cudaFree(d_ej);
+    cudaFree(d_cls);
+    cudaFree(d_idx);
+    cudaFree(d_rn);
+    cudaFree(d_ptr);
+    cudaFree(d_blk);
+    cudaFree(d_ev);
+    cudaFree(d_vec);
+    cudaFree(d_sgm);
+  };
+  bool ok = upload(&d_ej, ej, std::max<std::int64_t>(ne, 1), 1) && upload(&d_cls, str_cls, nstr, 1) &&
+            upload(&d_idx, str_idx, nstr, 1) && upload(&d_rn, r_nstr, r_ncls, 0) && upload(&d_ptr, ptr, nstr + 1, 0);
+  ok = ok && cudaMalloc(&d_blk, 2 * nblk * sizeof(std::int64_t)) == cudaSuccess &&
+       cudaMalloc(&d_ev, std::max<std::int64_t>(ne, 1) * sizeof(double)) == cudaSuccess &&
+       cudaMalloc(&d_vec, nvec * sizeof(double)) == cudaSuccess && cudaMalloc(&d_sgm, nsgm * sizeof(double)) == cudaSuccess;
+  if (!ok) {
+    cudaGetLastError();
+    release();
+    warn("not enough device memory for the same-spin sigma");
+    return 0;
+  }
+  ok = cudaMemcpyAsync(d_blk, offI, nblk * sizeof(std::int64_t), cudaMemcpyHostToDevice, stream) == cudaSuccess &&
+       cudaMemcpyAsync(d_blk + nblk, offJ, nblk * sizeof(std::int64_t), cudaMemcpyHostToDevice, stream) == cudaSuccess &&
+       (ne == 0 || cudaMemcpyAsync(d_ev, ev, ne * sizeof(double), cudaMemcpyHostToDevice, stream) == cudaSuccess) &&
+       cudaMemcpyAsync(d_vec, vec, nvec * sizeof(double), cudaMemcpyHostToDevice, stream) == cudaSuccess &&
+       cudaMemcpyAsync(d_sgm, sgm, nsgm * sizeof(double), cudaMemcpyHostToDevice, stream) == cudaSuccess;
+  std::vector<double> h_sgm;
+  if (ok && nstr > 0 && r_ncls > 0) {
+    k_ss_sigma<<<dim3(static_cast<unsigned>(nstr), static_cast<unsigned>(r_ncls)), SS_NT, 0, stream>>>(
+        d_ptr, d_ej, d_ev, d_cls, d_idx, static_cast<int>(r_ncls), d_rn, d_blk, d_blk + nblk, d_vec, d_sgm);
+    ok = cudaGetLastError() == cudaSuccess;
+  }
+  if (ok) h_sgm.resize(static_cast<std::size_t>(nsgm));
+  ok = ok && cudaMemcpyAsync(h_sgm.data(), d_sgm, nsgm * sizeof(double), cudaMemcpyDeviceToHost, stream) == cudaSuccess &&
+       cudaStreamSynchronize(stream) == cudaSuccess;
+  if (ok) {
+    std::copy(h_sgm.begin(), h_sgm.end(), sgm);
+  } else {
+    cudaGetLastError();
+    cudaStreamSynchronize(stream);
+    warn("a CUDA call failed");
+  }
+  release();
+  if (debug)
+    std::fprintf(stderr, "Faroald GPU: same-spin sigma %.3f s, %lld entries\n",
+                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), static_cast<long long>(ne));
   return ok ? 1 : 0;
 }
 
