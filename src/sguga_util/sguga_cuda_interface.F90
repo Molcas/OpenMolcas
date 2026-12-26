@@ -23,21 +23,21 @@ implicit none
 private
 
 public :: sguga_cuda_free_buffers, sguga_cuda_gram, sguga_cuda_hpsi_begin, sguga_cuda_hpsi_block, sguga_cuda_hpsi_end, &
-          sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_release
+          sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_release, sguga_cuda_trans_begin, sguga_cuda_trans_block
 
 interface
 
-  function sguga_cuda_plan_find(id,sym,phase) bind(C,name='sguga_cuda_plan_find')
+  function sguga_cuda_plan_find(id,sym,phase,fp) bind(C,name='sguga_cuda_plan_find')
     import :: c_int64_t
     integer(kind=c_int64_t) :: sguga_cuda_plan_find
-    integer(kind=c_int64_t), value :: id, sym, phase
+    integer(kind=c_int64_t), value :: id, sym, phase, fp
   end function sguga_cuda_plan_find
 
-  function sguga_cuda_plan_store(id,sym,phase,nrec,rec_i,rec_r,nfac,fac,icoup,nicoup,vtab,nvtab,nitems) &
+  function sguga_cuda_plan_store(id,sym,phase,nrec,rec_i,rec_r,nfac,fac,icoup,nicoup,vtab,nvtab,nitems,fp) &
            bind(C,name='sguga_cuda_plan_store')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: sguga_cuda_plan_store
-    integer(kind=c_int64_t), value :: id, sym, phase, nrec, nfac, nicoup, nvtab, nitems
+    integer(kind=c_int64_t), value :: id, sym, phase, nrec, nfac, nicoup, nvtab, nitems, fp
     integer(kind=c_int64_t), intent(in) :: rec_i(*), icoup(*)
     real(kind=c_double), intent(in) :: rec_r(*), fac(*), vtab(*)
   end function sguga_cuda_plan_store
@@ -60,6 +60,20 @@ interface
     integer(kind=c_int64_t), value :: id, sym_d, sym_s, phase, mcsf, np, nq, do1e
     real(kind=c_double), intent(in) :: G(*), h1(*)
   end function sguga_cuda_hpsi_block
+
+  function sguga_cuda_trans_begin(bra,nbra,ket,nket) bind(C,name='sguga_cuda_trans_begin')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_trans_begin
+    real(kind=c_double), intent(in) :: bra(*), ket(*)
+    integer(kind=c_int64_t), value :: nbra, nket
+  end function sguga_cuda_trans_begin
+
+  function sguga_cuda_trans_block(id,sym_x,sym_y,mcsf,nx,ny,M,do1,r1) bind(C,name='sguga_cuda_trans_block')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_trans_block
+    integer(kind=c_int64_t), value :: id, sym_x, sym_y, mcsf, nx, ny, do1
+    real(kind=c_double), intent(inout) :: M(*), r1(*)
+  end function sguga_cuda_trans_block
 
   function sguga_cuda_hpsi_end(sigma,ok) bind(C,name='sguga_cuda_hpsi_end')
     import :: c_double, c_int64_t

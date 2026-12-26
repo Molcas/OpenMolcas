@@ -25,7 +25,7 @@ module SGUGA_Sigma_GPU
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
 use SGUGA_CUDA_Interface, only: sguga_cuda_gram, sguga_cuda_hpsi_begin, sguga_cuda_hpsi_block, sguga_cuda_hpsi_end, &
-                                sguga_cuda_plan_find, sguga_cuda_plan_store
+                                sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_trans_begin, sguga_cuda_trans_block
 use SGUGA_GPU_Rec, only: SG_Rec_F, SG_Rec_I, SG_Rec_n, SG_Rec_nF, SG_Rec_nI, SG_Rec_R
 #endif
 use SGUGA_GPU_Rec, only: SG_Rec_Begin, SG_Rec_End, SG_Rec_Item, SG_Rec_Replay
@@ -54,7 +54,7 @@ implicit none
 private
 
 public :: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram, SG_GPU_H_Op, SG_GPU_H_Psi, &
-          SG_GPU_H_Psi_RAS
+          SG_GPU_H_Psi_RAS, SG_GPU_Trans_Two_PDM
 
 #ifdef _CUDA_BLAS_
 ! the GPU may be used, for CI spaces of at least Min_CSF CSFs (SG_GPU_Config)
@@ -63,7 +63,7 @@ logical(kind=iwp) :: GPU_On = .false.
 ! the last graph label given out (EXS%GPU_Id)
 integer(kind=iwp) :: Last_Id = 0
 ! the use of the GPU was reported
-logical(kind=iwp) :: Told = .false., Told_D = .false., Told_Op = .false.
+logical(kind=iwp) :: Told = .false., Told_D = .false., Told_Op = .false., Told_T = .false.
 ! a fallback to the CPU (the GPU was chosen, but could not do the work) was reported
 logical(kind=iwp) :: Told_F = .false.
 #endif
@@ -452,6 +452,144 @@ subroutine SG_GPU_H_Op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,F,n2,G2,Don
 
 end subroutine SG_GPU_H_Op
 
+!> The intermediates of sg_trans_two_pdm on the GPU: Rho1(i,l) = Bra.(E_il
+!> Ket) and M(ij,kl) = (E_ji Bra).(E_kl Ket) (square pair indices ij =
+!> (j-1)*nL+i, in level order) for the pairs ij of every symmetry iS and kl of
+!> iS x OpSym, as there (all other elements zero). Per symmetry iS: the split
+!> plans of the level pairs of symmetry iS on Bra (X, items E_ab: column ij =
+!> (a-1)*nL+b) and of OpSym x iS on Ket (Y, items E_kl), M = X^T Y. Rho1 and
+!> M must be zero on entry (only the elements above are set). X and Y are not
+!> chunked: larger cases (X and Y beyond the device memory) run on the CPU.
+!> Done = .false.: nothing was computed (Rho1 and M may be partly set).
+subroutine SG_GPU_Trans_Two_PDM(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,M,Done)
+
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nBra, BraSym, nKet, KetSym, nL
+  real(kind=wp), intent(in) :: Bra(nBra), Ket(nKet)
+  real(kind=wp), intent(inout) :: Rho1(nL,nL), M(nL*nL,nL*nL)
+  logical(kind=iwp), intent(out) :: Done
+# ifdef _CUDA_BLAS_
+  integer(kind=iwp) :: iLev, iS, iT, jLev, MidSym, nIX, nIY, nX, nY, OpSym, p, q
+  integer(kind=c_int64_t) :: iOK
+  integer(kind=iwp), allocatable :: IX(:), IY(:), JX(:), JY(:), PI(:), PJ(:), QI(:), QJ(:)
+  real(kind=wp), allocatable :: G(:,:), R1(:)
+# endif
+
+  Done = .false.
+# ifdef _CUDA_BLAS_
+  if ((.not. GPU_On) .or. (max(CIS%nCSF(BraSym),CIS%nCSF(KetSym)) < Min_CSF)) return
+  if ((CIS%nCSF(BraSym) == 0) .or. (CIS%nCSF(KetSym) == 0)) return
+  if ((nBra < CIS%nCSF(BraSym)) .or. (nKet < CIS%nCSF(KetSym))) return
+  if (EXS%GPU_Id == 0) then
+    Last_Id = Last_Id+1
+    EXS%GPU_Id = Last_Id
+  end if
+  OpSym = MUL(BraSym,KetSym)
+
+  call mma_allocate(PI,max(1,nTri_Elem(nL)),Label='PI_GPU')
+  call mma_allocate(PJ,max(1,nTri_Elem(nL)),Label='PJ_GPU')
+  call mma_allocate(QI,max(1,nTri_Elem(nL)),Label='QI_GPU')
+  call mma_allocate(QJ,max(1,nTri_Elem(nL)),Label='QJ_GPU')
+  call mma_allocate(IX,max(1,2*nTri_Elem(nL)),Label='IX_GPU')
+  call mma_allocate(JX,max(1,2*nTri_Elem(nL)),Label='JX_GPU')
+  call mma_allocate(IY,max(1,2*nTri_Elem(nL)),Label='IY_GPU')
+  call mma_allocate(JY,max(1,2*nTri_Elem(nL)),Label='JY_GPU')
+
+  iOK = sguga_cuda_trans_begin(Bra,int(CIS%nCSF(BraSym),kind=c_int64_t),Ket,int(CIS%nCSF(KetSym),kind=c_int64_t))
+  do iS=1,SGS%nSym
+    if (iOK /= 1) exit
+    iT = MUL(iS,OpSym)
+    MidSym = MUL(BraSym,iS)
+    if (CIS%nCSF(MidSym) == 0) cycle
+    nX = 0
+    nY = 0
+    do iLev=1,nL
+      do jLev=1,iLev
+        if (MUL(SGS%ISM(iLev),SGS%ISM(jLev)) == iS) then
+          nX = nX+1
+          PI(nX) = iLev
+          PJ(nX) = jLev
+        end if
+        if (MUL(SGS%ISM(iLev),SGS%ISM(jLev)) == iT) then
+          nY = nY+1
+          QI(nY) = iLev
+          QJ(nY) = jLev
+        end if
+      end do
+    end do
+    if ((nX == 0) .or. (nY == 0)) cycle
+    call Get_Plan(SGS,CIS,EXS,BraSym,iS,nX,PI,PJ,.true.,iOK)
+    if (iOK == 1) call Get_Plan(SGS,CIS,EXS,KetSym,iT,nY,QI,QJ,.true.,iOK)
+    if (iOK /= 1) exit
+    ! the ordered pair (a,b) of every item: E_ab (0: the empty items)
+    nIX = 2*nX
+    nIY = 2*nY
+    do p=1,nX
+      IX(p) = PI(p)
+      JX(p) = PJ(p)
+      IX(nX+p) = PJ(p)
+      JX(nX+p) = PI(p)
+      if (PI(p) == PJ(p)) IX(nX+p) = 0
+    end do
+    do q=1,nY
+      IY(q) = QI(q)
+      JY(q) = QJ(q)
+      IY(nY+q) = QJ(q)
+      JY(nY+q) = QI(q)
+      if (QI(q) == QJ(q)) IY(nY+q) = 0
+    end do
+    call mma_allocate(G,nIX,nIY,Label='G_GPU')
+    call mma_allocate(R1,nIY,Label='R1_GPU')
+    iOK = sguga_cuda_trans_block(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(BraSym,iS),Plan_Sym(KetSym,iT), &
+                                 int(CIS%nCSF(MidSym),kind=c_int64_t),int(nIX,kind=c_int64_t),int(nIY,kind=c_int64_t),G, &
+                                 merge(1_c_int64_t,0_c_int64_t,iS == 1),R1)
+    if (iOK == 1) then
+      ! X(:,p) = E_ab Bra is the column ij = (a-1)*nL+b (E_ji Bra, i = b, j = a)
+      do q=1,nIY
+        if (IY(q) == 0) cycle
+        do p=1,nIX
+          if (IX(p) == 0) cycle
+          M((IX(p)-1)*nL+JX(p),(JY(q)-1)*nL+IY(q)) = G(p,q)
+        end do
+        if (iS == 1) Rho1(IY(q),JY(q)) = R1(q)
+      end do
+    end if
+    call mma_deallocate(G)
+    call mma_deallocate(R1)
+  end do
+  Done = iOK == 1
+  call SG_GPU_Dens_End()
+  if (.not. Done) call Fallback('transition densities')
+  if (Done .and. (.not. Told_T)) then
+    write(u6,'(1X,A)') 'SGUGA: the transition densities are computed on the GPU'
+    Told_T = .true.
+  end if
+
+  call mma_deallocate(JY)
+  call mma_deallocate(IY)
+  call mma_deallocate(JX)
+  call mma_deallocate(IX)
+  call mma_deallocate(QJ)
+  call mma_deallocate(QI)
+  call mma_deallocate(PJ)
+  call mma_deallocate(PI)
+# else
+# include "macros.fh"
+  unused_var(SGS)
+  unused_var(CIS)
+  unused_var(EXS)
+  unused_var(Bra)
+  unused_var(BraSym)
+  unused_var(Ket)
+  unused_var(KetSym)
+  unused_var(Rho1)
+  unused_var(M)
+# endif
+
+end subroutine SG_GPU_Trans_Two_PDM
+
 !> The GPU may be used (On) for CI spaces of at least nMin CSFs: set by the
 !> CI library (CI_Lib_Initialize).
 subroutine SG_GPU_Config(On,nMin)
@@ -637,7 +775,11 @@ end subroutine Fallback
 !> Make sure the plan of S_p, p = (PI(k),PJ(k)), k = 1..nP, on vectors of
 !> symmetry iSym is on the device (phase 1, item k: S_p = E_ij + E_ji), or with
 !> Split the plan of E_ij (item k) and E_ji (item nP+k) separately (phase 2):
-!> record it from SG_Epq_Psi if it is not.
+!> record it from SG_Epq_Psi if it is not. The plans are kept by (graph,
+!> iSym, ijSym, phase), not by the pair list: every caller must list the
+!> pairs of symmetry ijSym in the same order, i >= j with i outer (as all
+!> callers do). A fingerprint of the pair list is kept with the plan: a
+!> caller with another list stops the run (it would get wrong items).
 subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
@@ -646,12 +788,19 @@ subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
   logical(kind=iwp), intent(in) :: Split
   integer(kind=c_int64_t), intent(out) :: iOK
   integer(kind=iwp) :: k, nItem
-  integer(kind=c_int64_t) :: iKey, iPhase
+  integer(kind=c_int64_t) :: iFP, iKey, iPhase
   integer(kind=c_int64_t), allocatable :: IC(:,:), RI(:,:)
+  integer(kind=c_int64_t), parameter :: FP_Mod = 2147483647_c_int64_t
 
   iKey = Plan_Sym(iSym,ijSym)
   iPhase = merge(2_c_int64_t,1_c_int64_t,Split)
-  iOK = sguga_cuda_plan_find(int(EXS%GPU_Id,kind=c_int64_t),iKey,iPhase)
+  ! the fingerprint of the pair list (below 2^31 at every step: no overflow)
+  iFP = int(nP,kind=c_int64_t)
+  do k=1,nP
+    iFP = mod(iFP*131_c_int64_t+int(PI(k),kind=c_int64_t)*1031_c_int64_t+int(PJ(k),kind=c_int64_t),FP_Mod)
+  end do
+  iOK = sguga_cuda_plan_find(int(EXS%GPU_Id,kind=c_int64_t),iKey,iPhase,iFP)
+  if (iOK == 2) call SysAbendMsg('Get_Plan','SGUGA GPU: a plan was asked for with another pair list','')
   if (iOK == 1) return
   call SG_Rec_Plan(SGS,CIS,EXS,iSym,nP,PI,PJ,Split,nItem)
   ! to the device (the coupling table as it is after the recording)
@@ -663,7 +812,7 @@ subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
   IC(:,1:EXS%nICoup) = int(EXS%ICoup(:,1:EXS%nICoup),kind=c_int64_t)
   iOK = sguga_cuda_plan_store(int(EXS%GPU_Id,kind=c_int64_t),iKey,iPhase,int(SG_Rec_n,kind=c_int64_t),RI,SG_Rec_R, &
                               int(SG_Rec_nF,kind=c_int64_t),SG_Rec_F,IC,int(EXS%nICoup,kind=c_int64_t),EXS%VTab, &
-                              int(size(EXS%VTab,kind=iwp),kind=c_int64_t),int(nItem,kind=c_int64_t))
+                              int(size(EXS%VTab,kind=iwp),kind=c_int64_t),int(nItem,kind=c_int64_t),iFP)
   call mma_deallocate(IC)
   call mma_deallocate(RI)
   call SG_Rec_End(.true.)

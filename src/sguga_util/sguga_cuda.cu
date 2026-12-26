@@ -77,6 +77,7 @@ struct Plan {
   std::int32_t *seg = nullptr, *src = nullptr;
   double *val = nullptr, *fac = nullptr;
   std::size_t bytes = 0;
+  std::int64_t fp = 0; /* fingerprint of the pair list it was recorded for (Get_Plan) */
 };
 
 struct Device {
@@ -524,17 +525,20 @@ bool run_plan(const Plan *p, int lo, int hi, const double *in_base, std::int64_t
 
 extern "C" {
 
-/* Find a plan: 1 if it exists, 0 otherwise (also if the GPU is not usable: then plans are not built). */
-std::int64_t sguga_cuda_plan_find(std::int64_t id, std::int64_t sym, std::int64_t phase) {
+/* Find a plan: 1 if it exists and was recorded for the pair list with fingerprint fp, 2 if it exists for another
+ * pair list, 0 otherwise (also if the GPU is not usable: then plans are not built). */
+std::int64_t sguga_cuda_plan_find(std::int64_t id, std::int64_t sym, std::int64_t phase, std::int64_t fp) {
   if (!init_device()) return 0;
-  return plans.count(std::make_tuple(id, sym, phase)) ? 1 : 0;
+  auto it = plans.find(std::make_tuple(id, sym, phase));
+  if (it == plans.end()) return 0;
+  return it->second->fp == fp ? 1 : 2;
 }
 
 /* Store a recorded plan under (id, sym, phase). rec_i(14,nrec), rec_r(nrec), fac(nfac), icoup(3,nicoup), vtab(nvtab). */
 std::int64_t sguga_cuda_plan_store(std::int64_t id, std::int64_t sym, std::int64_t phase, std::int64_t nrec,
                                    const std::int64_t *rec_i, const double *rec_r, std::int64_t nfac, const double *fac,
                                    const std::int64_t *icoup, std::int64_t nicoup, const double *vtab, std::int64_t nvtab,
-                                   std::int64_t nitems) {
+                                   std::int64_t nitems, std::int64_t fp) {
   if (!init_device()) return 0;
   const auto key = std::make_tuple(id, sym, phase);
   auto it = plans.find(key);
@@ -548,6 +552,7 @@ std::int64_t sguga_cuda_plan_store(std::int64_t id, std::int64_t sym, std::int64
     warn("a plan could not be built or stored");
     return 0;
   }
+  p->fp = fp;
   plans[key] = p;
   return 1;
 }
@@ -757,6 +762,73 @@ std::int64_t sguga_cuda_gram(std::int64_t id, std::int64_t sym, std::int64_t mcs
                  std::chrono::duration<double>(t1 - t0).count(),
                  std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count());
   return ok ? 1 : 0;
+}
+
+/* Start the transition densities of Bra and Ket (sg_trans_two_pdm): Ket as the session vector, Bra in the place
+ * of Sigma; end with sguga_cuda_hpsi_end(.., 0). */
+std::int64_t sguga_cuda_trans_begin(const double *bra, std::int64_t nbra, const double *ket, std::int64_t nket) {
+  session = false;
+  if (!init_device() || nbra <= 0 || nket <= 0) return 0;
+  if (!b_psi.reserve(nket * sizeof(double)) || !b_sig.reserve(nbra * sizeof(double))) {
+    warn("not enough device memory for the CI vectors");
+    return 0;
+  }
+  if (cudaMemcpyAsync(b_psi.p, ket, nket * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess ||
+      cudaMemcpyAsync(b_sig.p, bra, nbra * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess)
+    return 0;
+  n_psi = nket;
+  n_sig = nbra;
+  session = true;
+  return 1;
+}
+
+/* One symmetry block of the transition 2-RDM: X(:,p) = item p of the plan (id, sym_x, 2) on Bra, Y(:,q) = item q
+ * of the plan (id, sym_y, 2) on Ket (all items, mcsf rows each), M = X^T Y (nx x ny, column-major), and (if
+ * do1, then mcsf = the length of Bra) r1 = Y^T Bra. Returns 0 if X and Y do not fit (nothing is chunked). */
+std::int64_t sguga_cuda_trans_block(std::int64_t id, std::int64_t sym_x, std::int64_t sym_y, std::int64_t mcsf, std::int64_t nx,
+                                    std::int64_t ny, double *M, std::int64_t do1, double *r1) {
+  if (!session || mcsf <= 0 || nx <= 0 || ny <= 0) return 0;
+  auto itx = plans.find(std::make_tuple(id, sym_x, std::int64_t(2)));
+  auto ity = plans.find(std::make_tuple(id, sym_y, std::int64_t(2)));
+  if (itx == plans.end() || ity == plans.end()) return 0;
+  const Plan *px = itx->second, *py = ity->second;
+  if (px->nitems != nx || py->nitems != ny || (do1 && mcsf != n_sig)) return 0;
+  const std::int64_t tx = tmp_need(px, 0, static_cast<int>(nx), true), ty = tmp_need(py, 0, static_cast<int>(ny), true);
+  const std::size_t need = (static_cast<std::size_t>(nx + ny) * mcsf + static_cast<std::size_t>(std::max(tx, ty))) * sizeof(double);
+  if (need > mem_for_work()) {
+    warn("not enough device memory for the transition density intermediates");
+    return 0;
+  }
+  const std::size_t x_bytes = static_cast<std::size_t>(nx) * mcsf * sizeof(double),
+                    y_bytes = static_cast<std::size_t>(ny) * mcsf * sizeof(double);
+  b_tmp.release();
+  if (b_D.n > x_bytes) b_D.release();
+  if (b_W.n > y_bytes) b_W.release();
+  if (!b_D.reserve(x_bytes) || !b_W.reserve(y_bytes) || !b_G.reserve(static_cast<std::size_t>(nx) * ny * sizeof(double)) ||
+      !b_h1.reserve(ny * sizeof(double))) {
+    warn("the transition density intermediates could not be allocated");
+    return 0;
+  }
+  double *X = static_cast<double *>(b_D.p), *Y = static_cast<double *>(b_W.p), *Md = static_cast<double *>(b_G.p);
+  const double *bra = static_cast<const double *>(b_sig.p), *ket = static_cast<const double *>(b_psi.p);
+  const double one = 1.0, zero = 0.0;
+  if (cudaMemsetAsync(X, 0, x_bytes, dev.stream) != cudaSuccess || cudaMemsetAsync(Y, 0, y_bytes, dev.stream) != cudaSuccess)
+    return 0;
+  if (!run_plan(px, 0, static_cast<int>(nx), bra, 0, X, mcsf, 0) || !run_plan(py, 0, static_cast<int>(ny), ket, 0, Y, mcsf, 0))
+    return 0;
+  if (cublasDgemm(dev.blas, CUBLAS_OP_T, CUBLAS_OP_N, static_cast<int>(nx), static_cast<int>(ny), static_cast<int>(mcsf), &one, X,
+                  static_cast<int>(mcsf), Y, static_cast<int>(mcsf), &zero, Md, static_cast<int>(nx)) != CUBLAS_STATUS_SUCCESS)
+    return 0;
+  if (cudaMemcpyAsync(M, Md, static_cast<std::size_t>(nx) * ny * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) != cudaSuccess)
+    return 0;
+  if (do1) {
+    double *rd = static_cast<double *>(b_h1.p);
+    if (cublasDgemv(dev.blas, CUBLAS_OP_T, static_cast<int>(mcsf), static_cast<int>(ny), &one, Y, static_cast<int>(mcsf), bra, 1,
+                    &zero, rd, 1) != CUBLAS_STATUS_SUCCESS ||
+        cudaMemcpyAsync(r1, rd, ny * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) != cudaSuccess)
+      return 0;
+  }
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
 }
 
 /* Release the large device buffers (end of a CI). */

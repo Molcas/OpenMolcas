@@ -17,7 +17,7 @@ module SGUGA_Densities
 
 use Index_Functions, only: iTri, nTri_Elem
 use sguga, only: CIStruct, CSF_Det_Expand, EXStruct, SG_CSF_StepVec, sg_epq_psi, SG_New_Tag, SGStruct
-use SGUGA_Sigma_GPU, only: SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram
+use SGUGA_Sigma_GPU, only: SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram, SG_GPU_Trans_Two_PDM
 use Symmetry_Info, only: Mul
 ! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
 ! which returns without C when its allocation fails); SGUGA has its own GPU
@@ -375,6 +375,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   real(kind=wp), intent(out) :: Rho1(nL,nL), Rho2(n2)
   integer(kind=iwp) :: cX, cY, i, ij, ip, iq, iS, iT, iX0, iY0, j, k, kl, KSym, l, MaxMem, MidSym, nC, nK, nL2, nX, nY, OpSym, tB, &
                        tK
+  logical(kind=iwp) :: Done
   integer(kind=iwp), allocatable :: PX(:), PY(:)
   real(kind=wp), allocatable :: G(:,:), M(:,:), Sgm(:), X(:,:), Y(:,:)
 
@@ -393,84 +394,90 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   Rho1(:,:) = Zero
   Rho2(:) = Zero
 
-  ! Rho1(i,l) = Bra.(E_il Ket), E_il Ket in symmetry BraSym
-  call mma_allocate(Sgm,max(1,CIS%nCSF(BraSym)),Label='TT_Sgm')
-  do l=1,nL
-    do i=1,nL
-      if (Mul(SGS%ISm(i),SGS%ISm(l)) /= OpSym) cycle
-      Sgm(:) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,i,l,One,KetSym,Ket,Sgm,CI_Tag=tK)
-      Rho1(i,l) = dot_product(Bra(1:CIS%nCSF(BraSym)),Sgm(1:CIS%nCSF(BraSym)))
-    end do
-  end do
-  call mma_deallocate(Sgm)
-
   call mma_allocate(M,nL2,nL2,Label='TT_M')
   M(:,:) = Zero
-  call mma_allocate(PX,nL2,Label='TT_PX')
-  call mma_allocate(PY,nL2,Label='TT_PY')
-  do iS=1,SGS%nSym
-    ! X(:,ij) = E_ji Bra (pairs ij of symmetry iS), Y(:,kl) = E_kl Ket
-    ! (symmetry iT); both in the symmetry MidSym of the intermediate CSFs
-    iT = Mul(iS,OpSym)
-    MidSym = Mul(BraSym,iS)
-    KSym = MidSym
-    nK = CIS%nCSF(KSym)
-    if (nK == 0) cycle
-    nX = 0
-    nY = 0
-    do j=1,nL
+  ! on the GPU if there is one (Rho1 and M)
+  call SG_GPU_Trans_Two_PDM(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,M,Done)
+  if (.not. Done) then
+    Rho1(:,:) = Zero
+    M(:,:) = Zero
+    ! Rho1(i,l) = Bra.(E_il Ket), E_il Ket in symmetry BraSym
+    call mma_allocate(Sgm,max(1,CIS%nCSF(BraSym)),Label='TT_Sgm')
+    do l=1,nL
       do i=1,nL
-        if (Mul(SGS%ISm(i),SGS%ISm(j)) == iS) then
-          nX = nX+1
-          PX(nX) = (j-1)*nL+i
-        end if
-        if (Mul(SGS%ISm(i),SGS%ISm(j)) == iT) then
-          nY = nY+1
-          PY(nY) = (j-1)*nL+i
-        end if
+        if (Mul(SGS%ISm(i),SGS%ISm(l)) /= OpSym) cycle
+        Sgm(:) = Zero
+        call SG_Epq_Psi(SGS,CIS,EXS,i,l,One,KetSym,Ket,Sgm,CI_Tag=tK)
+        Rho1(i,l) = dot_product(Bra(1:CIS%nCSF(BraSym)),Sgm(1:CIS%nCSF(BraSym)))
       end do
     end do
-    if ((nX == 0) .or. (nY == 0)) cycle
-    ! chunks: X and Y of nC columns each in at most half of the memory
-    call mma_maxDBLE(MaxMem)
-    nC = int(Half*real(MaxMem,kind=wp)/real(2*nK+nL2,kind=wp),kind=iwp)
-    nC = max(1,min(nC,max(nX,nY)))
-    call mma_allocate(X,nK,min(nC,nX),Label='TT_X')
-    call mma_allocate(Y,nK,min(nC,nY),Label='TT_Y')
-    call mma_allocate(G,min(nC,nX),min(nC,nY),Label='TT_G')
-    do iX0=0,nX-1,nC
-      cX = min(nC,nX-iX0)
-      do ip=1,cX
-        ij = PX(iX0+ip)
-        i = mod(ij-1,nL)+1
-        j = (ij-1)/nL+1
-        X(:,ip) = Zero
-        call SG_Epq_Psi(SGS,CIS,EXS,j,i,One,BraSym,Bra,X(:,ip),CI_Tag=tB)
-      end do
-      do iY0=0,nY-1,nC
-        cY = min(nC,nY-iY0)
-        do iq=1,cY
-          kl = PY(iY0+iq)
-          k = mod(kl-1,nL)+1
-          l = (kl-1)/nL+1
-          Y(:,iq) = Zero
-          call SG_Epq_Psi(SGS,CIS,EXS,k,l,One,KetSym,Ket,Y(:,iq),CI_Tag=tK)
+    call mma_deallocate(Sgm)
+
+    call mma_allocate(PX,nL2,Label='TT_PX')
+    call mma_allocate(PY,nL2,Label='TT_PY')
+    do iS=1,SGS%nSym
+      ! X(:,ij) = E_ji Bra (pairs ij of symmetry iS), Y(:,kl) = E_kl Ket
+      ! (symmetry iT); both in the symmetry MidSym of the intermediate CSFs
+      iT = Mul(iS,OpSym)
+      MidSym = Mul(BraSym,iS)
+      KSym = MidSym
+      nK = CIS%nCSF(KSym)
+      if (nK == 0) cycle
+      nX = 0
+      nY = 0
+      do j=1,nL
+        do i=1,nL
+          if (Mul(SGS%ISm(i),SGS%ISm(j)) == iS) then
+            nX = nX+1
+            PX(nX) = (j-1)*nL+i
+          end if
+          if (Mul(SGS%ISm(i),SGS%ISm(j)) == iT) then
+            nY = nY+1
+            PY(nY) = (j-1)*nL+i
+          end if
         end do
-        call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
-        do iq=1,cY
-          do ip=1,cX
-            M(PX(iX0+ip),PY(iY0+iq)) = G(ip,iq)
+      end do
+      if ((nX == 0) .or. (nY == 0)) cycle
+      ! chunks: X and Y of nC columns each in at most half of the memory
+      call mma_maxDBLE(MaxMem)
+      nC = int(Half*real(MaxMem,kind=wp)/real(2*nK+nL2,kind=wp),kind=iwp)
+      nC = max(1,min(nC,max(nX,nY)))
+      call mma_allocate(X,nK,min(nC,nX),Label='TT_X')
+      call mma_allocate(Y,nK,min(nC,nY),Label='TT_Y')
+      call mma_allocate(G,min(nC,nX),min(nC,nY),Label='TT_G')
+      do iX0=0,nX-1,nC
+        cX = min(nC,nX-iX0)
+        do ip=1,cX
+          ij = PX(iX0+ip)
+          i = mod(ij-1,nL)+1
+          j = (ij-1)/nL+1
+          X(:,ip) = Zero
+          call SG_Epq_Psi(SGS,CIS,EXS,j,i,One,BraSym,Bra,X(:,ip),CI_Tag=tB)
+        end do
+        do iY0=0,nY-1,nC
+          cY = min(nC,nY-iY0)
+          do iq=1,cY
+            kl = PY(iY0+iq)
+            k = mod(kl-1,nL)+1
+            l = (kl-1)/nL+1
+            Y(:,iq) = Zero
+            call SG_Epq_Psi(SGS,CIS,EXS,k,l,One,KetSym,Ket,Y(:,iq),CI_Tag=tK)
+          end do
+          call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
+          do iq=1,cY
+            do ip=1,cX
+              M(PX(iX0+ip),PY(iY0+iq)) = G(ip,iq)
+            end do
           end do
         end do
       end do
+      call mma_deallocate(G)
+      call mma_deallocate(Y)
+      call mma_deallocate(X)
     end do
-    call mma_deallocate(G)
-    call mma_deallocate(Y)
-    call mma_deallocate(X)
-  end do
-  call mma_deallocate(PY)
-  call mma_deallocate(PX)
+    call mma_deallocate(PY)
+    call mma_deallocate(PX)
+  end if
 
   ! e_ijkl from the product order that is exact in the graph
   do ij=1,nL2
