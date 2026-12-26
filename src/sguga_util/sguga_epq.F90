@@ -893,7 +893,8 @@ end subroutine SG_Occ_Diag
 !> exactly to a zero vector from nonzero terms. The
 !> growth of the vector by H and its later return lose no digits and do not
 !> count; neither does a loss inside the application of E_pk (none in
-!> SGUGA, whose coupling coefficients are exact).
+!> SGUGA, whose coupling coefficients are exact), nor the loss from the
+!> rounding of T itself (about epsilon(1.0)/|t_kk|).
 subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,Cancel)
 
   use molcas, only: MxAct

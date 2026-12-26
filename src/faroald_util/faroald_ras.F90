@@ -2538,7 +2538,8 @@ end subroutine col_apply_1e
 !> exactly to a zero vector from nonzero terms. The
 !> growth of the vector by H and its later return lose no digits and do not
 !> count; neither does a cancellation inside the application of E_pk (alpha
-!> and beta excitations of the determinants of one CSF).
+!> and beta excitations of the determinants of one CSF), nor the loss from
+!> the rounding of T itself (about epsilon(1.0)/|t_kk|).
 subroutine Faro_RAS_traci(T,nT,vec,iSym,Cancel)
   integer(kind=iwp), intent(in) :: nT
   real(kind=wp), intent(in) :: T(nT)
