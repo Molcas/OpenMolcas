@@ -884,10 +884,17 @@ end subroutine SG_Occ_Diag
 !>   v0 = t_kk^n_k CI   (n_k the occupation of level k in each CSF),
 !>   CI = v0 + H v0 + 1/2 H^2 v0,   H = sum_{p /= k} (t_pk/t_kk) E_pk;
 !> the factor t_kk^n_k is applied exactly, not as a polynomial in t_kk-1.
-!> MaxNorm (optional): the largest norm of the vector after a single-orbital
-!> step, relative to the norm of the input vector (1 for a zero vector);
-!> log10(MaxNorm) estimates the digits lost in the sequence of steps.
-subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
+!> Cancel (optional): the largest cancellation in the sum of a step,
+!> max_k (||v0|| + ||CI_k - v0||)/||CI_k|| (CI_k the result of step k; for
+!> t_kk = 0, where the expanded step is used, v0 = the input of the step), at
+!> least 1. epsilon(1.0) * Cancel estimates the relative error of the result,
+!> log10(Cancel) the digits lost; Cancel >= 1/epsilon(1.0) means that all
+!> digits are lost (a caller should stop), huge(1.0) if a step cancels
+!> exactly to a zero vector from nonzero terms. The
+!> growth of the vector by H and its later return lose no digits and do not
+!> count; neither does a loss inside the application of E_pk (none in
+!> SGUGA, whose coupling coefficients are exact).
+subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,Cancel)
 
   use molcas, only: MxAct
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -895,10 +902,10 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
   integer(kind=iwp), intent(in) :: iState, LSM, nT, nCSF
   real(kind=wp), intent(in), target :: T(nT)
   real(kind=wp), intent(inout) :: CI(nCSF)
-  real(kind=wp), intent(out), optional :: MaxNorm
+  real(kind=wp), intent(out), optional :: Cancel
   integer(kind=iwp) :: I, iOff, iSym, k, kLocal, Level(MxAct), nAct, nLev, p, pLocal
-  real(kind=wp) :: fac(0:2), Growth, Norm0, tkk, X
-  real(kind=wp), allocatable :: Eta(:), nOcc(:), T2(:,:), TH(:,:), Tmp(:)
+  real(kind=wp) :: fac(0:2), tkk, X
+  real(kind=wp), allocatable :: Eta(:), nOcc(:), T2(:,:), TH(:,:), Tmp(:), V0(:)
 
   nLev = SGS(iState)%nLev
 
@@ -930,17 +937,19 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
   end do
 
   ! Work arrays: TH(:,k) = column k of H (t_pk/t_kk, and 1 on the diagonal,
-  ! so that SG_Apply_Ak_Psi skips p = k); nOcc = n_k of the CSFs
+  ! so that SG_Apply_Ak_Psi skips p = k); nOcc = n_k of the CSFs; V0 = v0
+  ! of the step (for Cancel only)
 
   call mma_allocate(Tmp,nCSF,Label='tmp')
   call mma_allocate(nOcc,nCSF,Label='nOcc')
   call mma_allocate(Eta,nLev,Label='Eta')
   call mma_allocate(TH,nLev,nLev,Label='TH')
+  if (present(Cancel)) then
+    call mma_allocate(V0,nCSF,Label='V0')
+    Cancel = One
+  end if
 
   TH(:,:) = Zero
-  Growth = One
-  Norm0 = Zero
-  if (present(MaxNorm)) Norm0 = dnrm2_(nCSF,CI,1)
 
   do iSym=1,SGS(iState)%nSym
     do k=1,nLev
@@ -954,6 +963,7 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
         ! the factorized step divides by t_kk; the expansion around t_kk = 1
         ! is exact here (t_kk^n_k = 0 for n_k > 0):
         ! CI = CI + (3-t_kk)/2 A CI + 1/2 A^2 CI, A = sum_p (t_pk-delta_pk) E_pk
+        if (present(Cancel)) V0(:) = CI(:)
         call SG_Apply_Ak_Psi(iState,LSM,T2,k,Half,CI,TMP)
         X = Three-tkk
         CI(:) = CI(:)+X*TMP(:)
@@ -976,17 +986,16 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
         TH(:,k) = T2(:,k)/tkk
         TH(k,k) = One
         TMP(:) = CI(:)
+        if (present(Cancel)) V0(:) = CI(:)
         call SG_Apply_Ak_Psi(iState,LSM,TH,k,Half,CI,TMP)
         call SG_Apply_Ak_Psi(iState,LSM,TH,k,One,TMP,CI)
 
       end if
 
-      if (Norm0 > Zero) Growth = max(Growth,dnrm2_(nCSF,CI,1)/Norm0)
+      if (present(Cancel)) Cancel = max(Cancel,SG_Step_Cancel(nCSF,V0,CI))
 
     end do
   end do
-
-  if (present(MaxNorm)) MaxNorm = Growth
 
   ! Cleanup
 
@@ -995,7 +1004,33 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
   call mma_deallocate(Eta)
   call mma_deallocate(TH)
   call mma_deallocate(T2)
+  if (present(Cancel)) call mma_deallocate(V0)
 
 end subroutine SG_TRACI
+
+!> The cancellation of one step of SG_TRACI, (||v0|| + ||Out - v0||)/||Out||:
+!> 1 for a zero step, huge(1.0) if nonzero terms cancel exactly to a zero
+!> vector. V0 is overwritten.
+function SG_Step_Cancel(n,V0,Out) result(Cancel)
+
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(inout) :: V0(n)
+  real(kind=wp), intent(in) :: Out(n)
+  real(kind=wp) :: Cancel
+  real(kind=wp) :: NormOut, Terms
+
+  Terms = dnrm2_(n,V0,1)
+  V0(:) = Out(:)-V0(:)
+  Terms = Terms+dnrm2_(n,V0,1)
+  NormOut = dnrm2_(n,Out,1)
+  if (NormOut > Zero) then
+    Cancel = Terms/NormOut
+  else if (Terms > Zero) then
+    Cancel = huge(Cancel)
+  else
+    Cancel = One
+  end if
+
+end function SG_Step_Cancel
 
 end module SGUGA_Epq

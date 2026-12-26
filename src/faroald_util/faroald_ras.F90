@@ -2530,17 +2530,23 @@ end subroutine col_apply_1e
 !> T(nT) (in): norb x norb, column-major, nT = norb**2.
 !> vec (inout): the RAS vector of symmetry iSym (in, optional, default the
 !> CI symmetry), at least Faro_RAS_ndet(iSym) elements.
-!> MaxNorm (out, optional): the largest norm of vec after a single-orbital
-!> step, relative to the norm of the input vector (1 for a zero vector);
-!> log10(MaxNorm) estimates the digits lost in the sequence of steps.
-subroutine Faro_RAS_traci(T,nT,vec,iSym,MaxNorm)
+!> Cancel (out, optional): the largest cancellation in the sum of a step,
+!> max_k (||v0|| + ||vec_k - v0||)/||vec_k|| (vec_k the result of step k), at
+!> least 1. epsilon(1.0) * Cancel estimates the relative error of the result,
+!> log10(Cancel) the digits lost; Cancel >= 1/epsilon(1.0) means that all
+!> digits are lost (a caller should stop), huge(1.0) if a step cancels
+!> exactly to a zero vector from nonzero terms. The
+!> growth of the vector by H and its later return lose no digits and do not
+!> count; neither does a cancellation inside the application of E_pk (alpha
+!> and beta excitations of the determinants of one CSF).
+subroutine Faro_RAS_traci(T,nT,vec,iSym,Cancel)
   integer(kind=iwp), intent(in) :: nT
   real(kind=wp), intent(in) :: T(nT)
   real(kind=wp), intent(inout) :: vec(:)
   integer(kind=iwp), intent(in), optional :: iSym
-  real(kind=wp), intent(out), optional :: MaxNorm
+  real(kind=wp), intent(out), optional :: Cancel
   integer(kind=iwp) :: ca, cb, ia, ib, k, ls, nk, nv, o, p, prt(30)
-  real(kind=wp) :: fac(0:2), Growth, Norm0, tkk
+  real(kind=wp) :: fac(0:2), NormOut, Terms, tkk
   character(len=40) :: Msg
   real(kind=wp), allocatable :: h1(:,:), Tc(:), v0(:), v1(:), v2(:)
   real(kind=wp), parameter :: ThrMix = 1.0e-10_wp
@@ -2569,9 +2575,7 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym,MaxNorm)
   call mma_allocate(v0,max(1,nv),label='ras_v0')
   call mma_allocate(v1,max(1,nv),label='ras_v1')
   call mma_allocate(v2,max(1,nv),label='ras_v2')
-  Growth = One
-  Norm0 = Zero
-  if (present(MaxNorm)) Norm0 = dnrm2_(nv,vec,1)
+  if (present(Cancel)) Cancel = One
   do k=1,ras_norb
     tkk = Tc((k-1)*ras_norb+k)
     if (tkk == Zero) then
@@ -2604,9 +2608,18 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym,MaxNorm)
     call ras_apply_1e(h1,v0,v1,ls)
     call ras_apply_1e(h1,v1,v2,ls)
     vec(1:nv) = v0(1:nv)+v1(1:nv)+Half*v2(1:nv)
-    if (Norm0 > Zero) Growth = max(Growth,dnrm2_(nv,vec,1)/Norm0)
+    if (present(Cancel)) then
+      ! (||v0|| + ||vec - v0||)/||vec||, v2 reused for vec - v0
+      v2(1:nv) = vec(1:nv)-v0(1:nv)
+      Terms = dnrm2_(nv,v0,1)+dnrm2_(nv,v2,1)
+      NormOut = dnrm2_(nv,vec,1)
+      if (NormOut > Zero) then
+        Cancel = max(Cancel,Terms/NormOut)
+      else if (Terms > Zero) then
+        Cancel = huge(Cancel)
+      end if
+    end if
   end do
-  if (present(MaxNorm)) MaxNorm = Growth
   call mma_deallocate(Tc)
   call mma_deallocate(h1)
   call mma_deallocate(v0)

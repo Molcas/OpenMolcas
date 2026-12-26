@@ -212,7 +212,7 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 ! Faroald: its string-driven sigma checked once against the full space
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
-public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_Det_Ready, CI_Faro_G, CI_Faro_H, &
+public :: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_Det_Ready, CI_Faro_G, CI_Faro_H, &
           CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, &
           CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, &
           CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
@@ -4116,6 +4116,21 @@ subroutine CI_Chk_Report_Dev(Text,Dev,Thr,Done)
   end if
 end subroutine CI_Chk_Report_Dev
 
+!> The threshold of a verification of a CI transformation (library against
+!> library, maximum absolute difference): 1e-10, or 1e3 epsilon(1.0) Cancel
+!> if larger (Cancel of CI_Lib_Transform: both results lose about epsilon
+!> Cancel independently), times max(1,Scale) (Scale = max|CI|). Cancel <= 0
+!> (not measured) counts as 1; a total loss (Cancel >= 1/epsilon) lets every
+!> difference pass. A real defect below 1e3 epsilon Cancel cannot be seen on
+!> strongly cancelling transformations.
+function CI_Chk_Tra_Thr(Cancel,Scale) result(Thr)
+  real(kind=wp) :: Thr
+  real(kind=wp), intent(in) :: Cancel, Scale
+  real(kind=wp) :: C
+  C = min(max(Cancel,One),One/epsilon(One))
+  Thr = max(1.0e-10_wp,1.0e3_wp*epsilon(One)*C)*max(One,Scale)
+end function CI_Chk_Tra_Thr
+
 !> Excitation level between two configurations given by their doubly (D)
 !> and singly (S) occupied orbitals as bit strings: the number of electrons
 !> to move, Sum_t max(0,n_t(L)-n_t(R)). H couples only configurations with
@@ -4137,27 +4152,31 @@ end function CI_Cnf_Exc
 !> Lib (optional): the library, instead of CI_Lib_Selected (RASSI uses
 !> Faroald only for the states it has set up, SGUGA for the others; CI must
 !> then be in the basis of Lib).
-!> MaxNorm (optional): the largest norm of the vector after a
-!> single-orbital step, relative to the input norm (SGUGA, Faroald; 1 for a
-!> zero vector); log10(MaxNorm) estimates the digits lost in the sequence
-!> of steps. It depends on the order of the steps (SGUGA symmetry by
-!> symmetry, Faroald in level order), the result does not. -1 (not
-!> measured) for the other libraries.
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,MaxNorm)
+!> Cancel (optional, SGUGA, Faroald): the largest cancellation in the sum of
+!> a single-orbital step, max_k (||v0|| + ||CI_k - v0||)/||CI_k|| (v0 =
+!> t_kk^n_k times the input of step k, CI_k its result), at least 1;
+!> epsilon(1.0) * Cancel estimates the relative error of the result,
+!> log10(Cancel) the digits lost; Cancel >= 1/epsilon(1.0) means that all
+!> digits are lost (the caller should stop; huge(1.0) for a step that
+!> cancels exactly to a zero vector). It depends on the order
+!> of the steps (SGUGA symmetry by symmetry, Faroald in level order), the
+!> result does not. -1 (not measured) for the other libraries: a reader must
+!> test Cancel > 0 first.
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,Cancel)
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
   integer(kind=iwp), intent(in), optional :: Lib
-  real(kind=wp), intent(out), optional :: MaxNorm
+  real(kind=wp), intent(out), optional :: Cancel
   integer(kind=iwp) :: L
   L = CI_Lib_Selected
   if (present(Lib)) L = Lib
-  if (present(MaxNorm)) MaxNorm = -One
+  if (present(Cancel)) Cancel = -One
   select case (L)
     case (CI_Lib_SGUGA)
-      call SG_TRACI(iState,iSym,TU,nTU,CI,n,MaxNorm)
+      call SG_TRACI(iState,iSym,TU,nTU,CI,n,Cancel)
     case (CI_Lib_Faroald)
-      call CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,MaxNorm)
+      call CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,Cancel)
     case (CI_Lib_Lucia)
       ! (the vector goes through Lucia's determinant basis inside)
       call Lucia_Util('TRACI',CI_Vector=CI,TU=TU,nTU=nTU)
@@ -4169,12 +4188,13 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,MaxNorm)
 end subroutine CI_Lib_Transform
 
 !> Faroald: the CI transformation (CI_Lib_Transform) through the
-!> determinants, with the transformation matrix over its orbitals (levels)
-subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,MaxNorm)
+!> determinants, with the transformation matrix over its orbitals (levels);
+!> Cancel as there.
+subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,Cancel)
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
-  real(kind=wp), intent(out), optional :: MaxNorm
+  real(kind=wp), intent(out), optional :: Cancel
   integer(kind=iwp) :: iLev, iO, iOffO(MxSym), iOffT(MxSym), iS, jLev, jO, nA, nAshS(MxSym)
   real(kind=wp), allocatable :: PsiR(:), TF(:)
   nA = CI_Faro_nAct
@@ -4205,13 +4225,13 @@ subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,MaxNorm)
     end do
   end do
   call CI_Faro_Set_Sym(iState,iSym)
-  if (present(MaxNorm)) MaxNorm = One
+  if (present(Cancel)) Cancel = One
   ! in the string classes of the symmetry iSym (Faroald_RAS; nothing to do
   ! without active orbitals)
   if (Faro_RAS_active) then
     call mma_allocate(PsiR,max(1,Faro_RAS_ndet(iSym)),Label='PsiR')
     call Faro_csf2ras(CI,PsiR)
-    call Faro_RAS_traci(TF,nA*nA,PsiR,iSym,MaxNorm)
+    call Faro_RAS_traci(TF,nA*nA,PsiR,iSym,Cancel)
     call Faro_ras2csf(PsiR,CI)
     call mma_deallocate(PsiR)
   end if
