@@ -11,8 +11,8 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-!> SGUGA: H|Psi> of a split graph (CAS) on the GPU, the algorithm of sg_h_psi
-!> with the vectors on the device: per symmetry block of orbital pairs
+!> SGUGA: H|Psi> of a split graph on the GPU, the algorithm of sg_h_psi (CAS;
+!> sg_h_psi_ras for RAS: SG_GPU_H_Psi_RAS) with the vectors on the device: per symmetry block of orbital pairs
 !> D(:,p) = S_p|Psi>, W = D G, H|Psi> += S_q W(:,q), with the block operations
 !> of S_p recorded once from SG_Epq_Psi (a plan, see SGUGA_GPU_Rec) and executed
 !> by sguga_cuda.cu. Only in builds with CUDA (CUBLAS); SG_GPU_H_Psi returns
@@ -30,7 +30,11 @@ use SGUGA_GPU_Rec, only: SG_Rec_F, SG_Rec_I, SG_Rec_n, SG_Rec_nF, SG_Rec_nI, SG_
 #endif
 use SGUGA_GPU_Rec, only: SG_Rec_Begin, SG_Rec_End, SG_Rec_Item, SG_Rec_Replay
 use SGUGA_Epq, only: SG_Epq_Psi
+#ifdef _CUDA_BLAS_
+use SGUGA_Core, only: CIStruct, EXStruct, SG_Level_Map, SG_No_Reuse, SGStruct
+#else
 use SGUGA_Core, only: CIStruct, EXStruct, SG_No_Reuse, SGStruct
+#endif
 #ifdef _CUDA_BLAS_
 use Index_functions, only: iTri, nTri_Elem
 #else
@@ -49,7 +53,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram, SG_GPU_H_Psi
+public :: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram, SG_GPU_H_Psi, SG_GPU_H_Psi_RAS
 
 #ifdef _CUDA_BLAS_
 ! the GPU may be used, for CI spaces of at least Min_CSF CSFs (SG_GPU_Config)
@@ -132,7 +136,8 @@ subroutine SG_GPU_H_Psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
       end if
     end do
     iOK = sguga_cuda_hpsi_block(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(PsiSym,ijSym),Plan_Sym(SigmaSym,ijSym), &
-                                int(mCSFs,kind=c_int64_t),int(nP,kind=c_int64_t),G,H1,merge(1_c_int64_t,0_c_int64_t,ijSym == 1))
+                                1_c_int64_t,int(mCSFs,kind=c_int64_t),int(nP,kind=c_int64_t),G,H1, &
+                                merge(1_c_int64_t,0_c_int64_t,ijSym == 1))
     call mma_deallocate(G)
     call mma_deallocate(H1)
   end do
@@ -159,6 +164,144 @@ subroutine SG_GPU_H_Psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
 # endif
 
 end subroutine SG_GPU_H_Psi
+
+!> H|Psi> of a RAS space on the GPU, the algorithm of sg_h_psi_ras (operator
+!> order of Olsen et al., so that the intermediate states E_ij|Psi> need no
+!> CSFs outside the space): per symmetry block of level pairs, D(:,p) =
+!> E_ij|Psi> for the ordered pairs (the items of the split plans: E_ij for
+!> i >= j, then E_ji, empty for i = j), W = D G^T with G(kl,ij) = f (kl|ij)
+!> for kl >= ij (ij = (i-1) nLev+j) and k >= i (f = 1/2 for kl = ij), zero
+!> otherwise, and H|Psi> += E_kl W(:,kl). The arguments are those of
+!> sg_h_psi_ras; Done as in SG_GPU_H_Psi.
+subroutine SG_GPU_H_Psi_RAS(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri,Done)
+
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nCSFs, PsiSym, nTUVX_Tri, nTU_Tri
+  real(kind=wp), intent(in) :: Psi(nCSFs), TUVX_Tri(nTUVX_Tri), TU_Tri(nTU_Tri)
+  real(kind=wp), intent(inout) :: Sigma(nCSFs)
+  logical(kind=iwp), intent(out) :: Done
+# ifdef _CUDA_BLAS_
+  integer(kind=iwp) :: iA, ijSym, iLev, iOrb, jLev, jOrb, kLev, lLev, mCSFs, mLev, nI, nLev, nP, p, q, SigmaSym
+  integer(kind=c_int64_t) :: iOK
+  real(kind=wp) :: Fact
+  integer(kind=iwp), allocatable :: IL(:), JL(:), L2Orb(:), PI(:), PJ(:)
+  real(kind=wp), allocatable :: G(:,:), H1(:)
+# endif
+
+  Done = .false.
+# ifdef _CUDA_BLAS_
+  if ((.not. GPU_On) .or. (nCSFs < Min_CSF)) return
+  if (EXS%GPU_Id == 0) then
+    Last_Id = Last_Id+1
+    EXS%GPU_Id = Last_Id
+  end if
+
+  nLev = SGS%nLev
+  ! level -> active orbital (symmetry-blocked order of TU/TUVX)
+  call mma_allocate(L2Orb,nLev,Label='L2Orb_GPU')
+  call SG_Level_Map(SGS,L2Orb)
+  call mma_allocate(PI,max(1,nTri_Elem(nLev)),Label='PI_GPU')
+  call mma_allocate(PJ,max(1,nTri_Elem(nLev)),Label='PJ_GPU')
+  call mma_allocate(IL,max(1,2*nTri_Elem(nLev)),Label='IL_GPU')
+  call mma_allocate(JL,max(1,2*nTri_Elem(nLev)),Label='JL_GPU')
+
+  iOK = sguga_cuda_hpsi_begin(Psi,int(nCSFs,kind=c_int64_t))
+  do ijSym=1,SGS%nSym
+    if (iOK /= 1) exit
+    ! the level pairs i >= j of symmetry ijSym (those of the split plans)
+    nP = 0
+    do iLev=1,nLev
+      do jLev=1,iLev
+        if (MUL(SGS%ISM(iLev),SGS%ISM(jLev)) /= ijSym) cycle
+        nP = nP+1
+        PI(nP) = iLev
+        PJ(nP) = jLev
+      end do
+    end do
+    SigmaSym = MUL(PsiSym,ijSym)
+    mCSFs = CIS%nCSF(SigmaSym)
+    if ((nP == 0) .or. (mCSFs == 0)) cycle
+    ! the plans of E_ij, E_ji on vectors of symmetry PsiSym (D) and SigmaSym (scatter)
+    call Get_Plan(SGS,CIS,EXS,PsiSym,ijSym,nP,PI,PJ,.true.,iOK)
+    if ((iOK == 1) .and. (SigmaSym /= PsiSym)) call Get_Plan(SGS,CIS,EXS,SigmaSym,ijSym,nP,PI,PJ,.true.,iOK)
+    if (iOK /= 1) exit
+    ! the ordered pair (IL,JL) of every item, IL = 0 for the empty items
+    nI = 2*nP
+    do p=1,nP
+      IL(p) = PI(p)
+      JL(p) = PJ(p)
+      IL(nP+p) = PJ(p)
+      JL(nP+p) = PI(p)
+      if (PI(p) == PJ(p)) IL(nP+p) = 0
+    end do
+    call mma_allocate(G,nI,nI,Label='G_GPU')
+    call mma_allocate(H1,nI,Label='H1_GPU')
+    G(:,:) = Zero
+    H1(:) = Zero
+    do p=1,nI
+      iLev = IL(p)
+      if (iLev == 0) cycle
+      jLev = JL(p)
+      iOrb = L2Orb(iLev)
+      jOrb = L2Orb(jLev)
+      do q=1,nI
+        kLev = IL(q)
+        if (kLev == 0) cycle
+        lLev = JL(q)
+        if ((kLev-1)*nLev+lLev < (iLev-1)*nLev+jLev) cycle
+        if (kLev < iLev) cycle
+        Fact = One
+        if (q == p) Fact = Half
+        G(q,p) = Fact*TUVX_Tri(iTri(iTri(L2Orb(kLev),L2Orb(lLev)),iTri(iOrb,jOrb)))
+      end do
+      ! the one-electron part h'_ij E_ij of sg_h_psi_ras
+      if (ijSym == 1) then
+        H1(p) = TU_Tri(iTri(iOrb,jOrb))
+        do mLev=1,iLev-1
+          iA = L2Orb(mLev)
+          H1(p) = H1(p)-TUVX_Tri(iTri(iTri(iOrb,iA),iTri(iA,jOrb)))
+        end do
+        if (iLev > jLev) then
+          H1(p) = H1(p)-TUVX_Tri(iTri(iTri(iOrb,iOrb),iTri(iOrb,jOrb)))
+        else if (iLev == jLev) then
+          H1(p) = H1(p)-Half*TUVX_Tri(iTri(iTri(iOrb,iOrb),iTri(iOrb,iOrb)))
+        end if
+      end if
+    end do
+    iOK = sguga_cuda_hpsi_block(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(PsiSym,ijSym),Plan_Sym(SigmaSym,ijSym), &
+                                2_c_int64_t,int(mCSFs,kind=c_int64_t),int(nI,kind=c_int64_t),G,H1, &
+                                merge(1_c_int64_t,0_c_int64_t,ijSym == 1))
+    call mma_deallocate(G)
+    call mma_deallocate(H1)
+  end do
+  iOK = sguga_cuda_hpsi_end(Sigma,iOK)
+  Done = iOK == 1
+  if (.not. Done) call Fallback('sigma')
+  if (Done .and. (.not. Told)) then
+    write(u6,'(1X,A)') 'SGUGA: the sigma vectors are computed on the GPU'
+    Told = .true.
+  end if
+
+  call mma_deallocate(JL)
+  call mma_deallocate(IL)
+  call mma_deallocate(PJ)
+  call mma_deallocate(PI)
+  call mma_deallocate(L2Orb)
+# else
+# include "macros.fh"
+  unused_var(SGS)
+  unused_var(CIS)
+  unused_var(EXS)
+  unused_var(Psi)
+  unused_var(PsiSym)
+  unused_var(Sigma)
+  unused_var(TUVX_Tri)
+  unused_var(TU_Tri)
+# endif
+
+end subroutine SG_GPU_H_Psi_RAS
 
 !> The GPU may be used (On) for CI spaces of at least nMin CSFs: set by the
 !> CI library (CI_Lib_Initialize).

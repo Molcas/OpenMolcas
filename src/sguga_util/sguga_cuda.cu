@@ -582,12 +582,13 @@ std::int64_t sguga_cuda_hpsi_begin(const double *psi, std::int64_t n) {
 
 /* One symmetry block of pairs (sg_h_psi): D(:,p) = S_p|Psi> (plan D: items p, Psi -> columns of D, mCSF rows),
  * Sigma += D h1 (if do1e), W = D G^T, Sigma += S_q W(:,q) (plan S: items q, columns of W -> Sigma).
- * G(np,np) column-major, h1(np). D and W are chunked over the pairs if they do not fit. */
-std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int64_t sym_s, std::int64_t mcsf,
-                                   std::int64_t np, const double *G, const double *h1, std::int64_t do1e) {
+ * G(np,np) column-major, h1(np). D and W are chunked over the pairs if they do not fit. The plans of the
+ * given phase: 1, items S_p (sg_h_psi); 2, items E_ij and E_ji (sg_h_psi_ras; np = 2 x the pairs). */
+std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int64_t sym_s, std::int64_t phase,
+                                   std::int64_t mcsf, std::int64_t np, const double *G, const double *h1, std::int64_t do1e) {
   if (!session) return 0;
-  auto itd = plans.find(std::make_tuple(id, sym_d, std::int64_t(1)));
-  auto its = plans.find(std::make_tuple(id, sym_s, std::int64_t(1)));
+  auto itd = plans.find(std::make_tuple(id, sym_d, phase));
+  auto its = plans.find(std::make_tuple(id, sym_s, phase));
   if (itd == plans.end() || its == plans.end()) return 0;
   const Plan *pd = itd->second, *ps = its->second;
   if (pd->nitems != np || ps->nitems != np || mcsf <= 0) return 0;

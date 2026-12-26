@@ -54,10 +54,10 @@ interface
     integer(kind=c_int64_t), value :: n
   end function sguga_cuda_hpsi_begin
 
-  function sguga_cuda_hpsi_block(id,sym_d,sym_s,mcsf,np,G,h1,do1e) bind(C,name='sguga_cuda_hpsi_block')
+  function sguga_cuda_hpsi_block(id,sym_d,sym_s,phase,mcsf,np,G,h1,do1e) bind(C,name='sguga_cuda_hpsi_block')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: sguga_cuda_hpsi_block
-    integer(kind=c_int64_t), value :: id, sym_d, sym_s, mcsf, np, do1e
+    integer(kind=c_int64_t), value :: id, sym_d, sym_s, phase, mcsf, np, do1e
     real(kind=c_double), intent(in) :: G(*), h1(*)
   end function sguga_cuda_hpsi_block
 

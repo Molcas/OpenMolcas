@@ -21,7 +21,7 @@ use Index_functions, only: iTri, nTri_Elem
 use sguga, only: CIS, CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGS, &
                  SGStruct
 use symmetry_info, only: MUL
-use SGUGA_Sigma_GPU, only: SG_GPU_H_Psi
+use SGUGA_Sigma_GPU, only: SG_GPU_H_Psi, SG_GPU_H_Psi_RAS
 ! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
 ! which returns without C when its allocation fails); SGUGA has its own GPU
 ! path (sguga_sigma_gpu) and its CPU work stays on the CPU. Interim: to go
@@ -798,11 +798,15 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
   integer(kind=iwp) :: iA, ijSym, iLev, iOrb, ip, iq, jLev, jOrb, kLev, lLev, MaxMem, MaxNeed, mCSFs, mLev, nB, nLev, nP, q0, &
                        SigmaSym, tPsi
   real(kind=wp) :: Fact, OneInt
+  logical(kind=iwp) :: Done
   integer(kind=iwp), allocatable :: L2Orb(:), PI(:), PJ(:)
   real(kind=wp), allocatable :: G(:,:)
   logical(kind=iwp), allocatable :: Used(:)
   real(kind=wp), pointer :: D(:,:), W(:,:)
 
+  ! on the GPU if there is one (and the space is large enough)
+  call SG_GPU_H_Psi_RAS(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri,Done)
+  if (Done) return
   nLev = SGS%nLev
   ! memory: the vectors of the largest block
   MaxNeed = 0
