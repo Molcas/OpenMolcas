@@ -2733,7 +2733,7 @@ subroutine col_two_pdm_gpu(r,c,offB,offK,dl,bra,ket,vals,done)
   unused_var(dl)
   unused_var(bra)
   unused_var(ket)
-  unused_var(vals)
+  unused_proc(mma_allocate(vals,[0,0]))
 # endif
 end subroutine col_two_pdm_gpu
 
