@@ -4032,6 +4032,8 @@ if (.not. SkipGUGA) then
   ! SGUGA and Faroald may use the GPU (builds with CUDA): one process and no
   ! NOGPu keyword
   call CI_Lib_Set_GPU((nProcs == 1) .and. (.not. Key('NOGP')))
+  ! the choice for MCLR (which follows RASSCF): 1 the GPU may be used, 0 not
+  call Put_iScalar('CI library GPU',merge(1,0,(nProcs == 1) .and. (.not. Key('NOGP'))))
   ! the CI state from the CI input (space, graph, library, HEXS/DEXS masks)
   call CI_Lib_Initialize(iState_CI)
   ! RASSCF's quantities of the CI space: the super-CI indices, the CSFs of

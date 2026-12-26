@@ -65,10 +65,11 @@ subroutine CI_Lib_Select(iLib)
   end select
 end subroutine CI_Lib_Select
 
-!> May the CI libraries use the GPU (see CI_Lib_GPU)? Called by RASSCF only
-!> (proc_inp: one process and no NOGPu keyword, the same on every rank); the
-!> other users of the CI libraries (MCLR, CASPT2, RASSI, ...) do not call it
-!> and keep the default, off: their paths are unaffected.
+!> May the CI libraries use the GPU (see CI_Lib_GPU)? Called by RASSCF
+!> (proc_inp: one process and no NOGPu keyword, the same on every rank) and
+!> MCLR (inpctl_mclr: one process); the other users of the CI libraries
+!> (CASPT2, RASSI, ...) do not call it and keep the default, off: their paths
+!> are unaffected.
 subroutine CI_Lib_Set_GPU(On)
   logical(kind=iwp), intent(in) :: On
   CI_Lib_GPU = On

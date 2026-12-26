@@ -112,7 +112,7 @@ struct Buf {
 };
 
 Buf b_psi, b_sig, b_D, b_W, b_tmp, b_G, b_h1, b_ops, b_lops, b_pref;
-std::int64_t n_psi = 0;
+std::int64_t n_psi = 0, n_sig = 0;
 bool session = false;
 bool debug = false;
 std::size_t mem_cap = 0; /* MOLCAS_SGUGA_GPU_MEM (MiB): the most device memory to use, 0 = no limit */
@@ -565,36 +565,39 @@ void sguga_cuda_release(std::int64_t id) {
 }
 
 /* Start H|Psi>: Psi (n) to the device, Sigma (n) = 0 on the device. */
-std::int64_t sguga_cuda_hpsi_begin(const double *psi, std::int64_t n) {
+std::int64_t sguga_cuda_hpsi_begin(const double *psi, std::int64_t n, std::int64_t nsig) {
   session = false;
-  if (!init_device() || n <= 0) return 0;
-  if (!b_psi.reserve(n * sizeof(double)) || !b_sig.reserve(n * sizeof(double))) {
+  if (!init_device() || n <= 0 || nsig <= 0) return 0;
+  if (!b_psi.reserve(n * sizeof(double)) || !b_sig.reserve(nsig * sizeof(double))) {
     warn("not enough device memory for the CI vectors");
     return 0;
   }
   if (cudaMemcpyAsync(b_psi.p, psi, n * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess ||
-      cudaMemsetAsync(b_sig.p, 0, n * sizeof(double), dev.stream) != cudaSuccess)
+      cudaMemsetAsync(b_sig.p, 0, nsig * sizeof(double), dev.stream) != cudaSuccess)
     return 0;
   n_psi = n;
+  n_sig = nsig;
   session = true;
   return 1;
 }
 
 /* One symmetry block of pairs (sg_h_psi): D(:,p) = S_p|Psi> (plan D: items p, Psi -> columns of D, mCSF rows),
- * Sigma += D h1 (if do1e), W = D G^T, Sigma += S_q W(:,q) (plan S: items q, columns of W -> Sigma).
- * G(np,np) column-major, h1(np). D and W are chunked over the pairs if they do not fit. The plans of the
- * given phase: 1, items S_p (sg_h_psi); 2, items E_ij and E_ji (sg_h_psi_ras; np = 2 x the pairs). */
+ * Sigma += D h1 (if do1e: D and Sigma of the same symmetry), W = D G^T, Sigma += S_q W(:,q) (plan S: items q,
+ * columns of W -> Sigma). G(nq,np) column-major, h1(np). D and W are chunked over the items if they do not fit.
+ * The plans of the given phase: 1, items S_p (sg_h_psi); 2, items E_ij and E_ji (sg_h_psi_ras, sg_h_op_core;
+ * np, nq = 2 x the pairs). np = nq but for an operator of another symmetry than the totally symmetric one. */
 std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int64_t sym_s, std::int64_t phase,
-                                   std::int64_t mcsf, std::int64_t np, const double *G, const double *h1, std::int64_t do1e) {
+                                   std::int64_t mcsf, std::int64_t np, std::int64_t nq, const double *G, const double *h1,
+                                   std::int64_t do1e) {
   if (!session) return 0;
   auto itd = plans.find(std::make_tuple(id, sym_d, phase));
   auto its = plans.find(std::make_tuple(id, sym_s, phase));
   if (itd == plans.end() || its == plans.end()) return 0;
   const Plan *pd = itd->second, *ps = its->second;
-  if (pd->nitems != np || ps->nitems != np || mcsf <= 0) return 0;
+  if (pd->nitems != np || ps->nitems != nq || mcsf <= 0) return 0;
 
-  if (!b_G.reserve(np * np * sizeof(double)) || !b_h1.reserve(np * sizeof(double))) return 0;
-  if (cudaMemcpyAsync(b_G.p, G, np * np * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
+  if (!b_G.reserve(nq * np * sizeof(double)) || !b_h1.reserve(np * sizeof(double))) return 0;
+  if (cudaMemcpyAsync(b_G.p, G, nq * np * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
   if (do1e && cudaMemcpyAsync(b_h1.p, h1, np * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
 
   /* the columns of D and W (nc each) that fit with the crossing temporaries of the chunks (exactly as
@@ -602,13 +605,13 @@ std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int
   const std::size_t have = mem_for_work();
   auto need = [&](std::int64_t n) -> std::size_t {
     std::int64_t t = 0;
-    for (std::int64_t i = 0; i < np; i += n) {
-      const int lo = static_cast<int>(i), hi = static_cast<int>(std::min(np, i + n));
-      t = std::max({t, tmp_need(pd, lo, hi, true), tmp_need(ps, lo, hi, false)});
-    }
+    for (std::int64_t i = 0; i < np; i += n)
+      t = std::max(t, tmp_need(pd, static_cast<int>(i), static_cast<int>(std::min(np, i + n)), true));
+    for (std::int64_t i = 0; i < nq; i += n)
+      t = std::max(t, tmp_need(ps, static_cast<int>(i), static_cast<int>(std::min(nq, i + n)), false));
     return (2 * static_cast<std::size_t>(n) * mcsf + static_cast<std::size_t>(t)) * sizeof(double);
   };
-  std::int64_t nc = std::min<std::int64_t>(np, static_cast<std::int64_t>(have / (2 * sizeof(double) * mcsf)));
+  std::int64_t nc = std::min<std::int64_t>(std::max(np, nq), static_cast<std::int64_t>(have / (2 * sizeof(double) * mcsf)));
   while (nc > 0 && need(nc) > have) nc = nc > 8 ? (nc * 9) / 10 : nc - 1;
   const std::int64_t nb = nc, tmax = nc > 0 ? static_cast<std::int64_t>(need(nc) / sizeof(double)) - 2 * nc * mcsf : 0;
   std::size_t plan_b = 0;
@@ -635,11 +638,11 @@ std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int
   const double *psi = static_cast<const double *>(b_psi.p);
   const double one = 1.0, zero = 0.0;
 
-  for (std::int64_t q0 = 0; q0 < np; q0 += nb) {
-    const std::int64_t nq = std::min(nb, np - q0);
+  for (std::int64_t q0 = 0; q0 < nq; q0 += nb) {
+    const std::int64_t nqc = std::min(nb, nq - q0);
     for (std::int64_t p0 = 0; p0 < np; p0 += nc) {
       const std::int64_t npc = std::min(nc, np - p0);
-      const bool have_d = (nc == np) && (q0 > 0);
+      const bool have_d = (nc >= np) && (q0 > 0);
       if (!have_d) {
         if (cudaMemsetAsync(D, 0, npc * mcsf * sizeof(double), dev.stream) != cudaSuccess) return 0;
         if (!run_plan(pd, static_cast<int>(p0), static_cast<int>(p0 + npc), psi, 0, D, mcsf, static_cast<int>(p0))) return 0;
@@ -650,12 +653,12 @@ std::int64_t sguga_cuda_hpsi_block(std::int64_t id, std::int64_t sym_d, std::int
         }
       }
       const double beta = p0 == 0 ? zero : one;
-      if (cublasDgemm(dev.blas, CUBLAS_OP_N, CUBLAS_OP_T, static_cast<int>(mcsf), static_cast<int>(nq), static_cast<int>(npc),
-                      &one, D, static_cast<int>(mcsf), Gd + q0 + p0 * np, static_cast<int>(np), &beta, W,
+      if (cublasDgemm(dev.blas, CUBLAS_OP_N, CUBLAS_OP_T, static_cast<int>(mcsf), static_cast<int>(nqc), static_cast<int>(npc),
+                      &one, D, static_cast<int>(mcsf), Gd + q0 + p0 * nq, static_cast<int>(nq), &beta, W,
                       static_cast<int>(mcsf)) != CUBLAS_STATUS_SUCCESS)
         return 0;
     }
-    if (!run_plan(ps, static_cast<int>(q0), static_cast<int>(q0 + nq), W, mcsf, sig, 0, static_cast<int>(q0))) return 0;
+    if (!run_plan(ps, static_cast<int>(q0), static_cast<int>(q0 + nqc), W, mcsf, sig, 0, static_cast<int>(q0))) return 0;
   }
   return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
 }
@@ -665,7 +668,7 @@ std::int64_t sguga_cuda_hpsi_end(double *sigma, std::int64_t ok) {
   if (!session) return 0;
   session = false;
   std::int64_t ret = 0;
-  if (ok && cudaMemcpyAsync(sigma, b_sig.p, n_psi * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) == cudaSuccess &&
+  if (ok && cudaMemcpyAsync(sigma, b_sig.p, n_sig * sizeof(double), cudaMemcpyDeviceToHost, dev.stream) == cudaSuccess &&
       cudaStreamSynchronize(dev.stream) == cudaSuccess)
     ret = 1;
   /* hold no large device memory between the calls: other GPU code (cuBLAS, Lucia) may need it */

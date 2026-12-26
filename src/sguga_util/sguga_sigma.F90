@@ -21,7 +21,7 @@ use Index_functions, only: iTri, nTri_Elem
 use sguga, only: CIS, CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGS, &
                  SGStruct
 use symmetry_info, only: MUL
-use SGUGA_Sigma_GPU, only: SG_GPU_H_Psi, SG_GPU_H_Psi_RAS
+use SGUGA_Sigma_GPU, only: SG_GPU_H_Op, SG_GPU_H_Psi, SG_GPU_H_Psi_RAS
 ! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
 ! which returns without C when its allocation fails); SGUGA has its own GPU
 ! path (sguga_sigma_gpu) and its CPU work stays on the CPU. Interim: to go
@@ -151,6 +151,7 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
   real(kind=wp), intent(out) :: Sigma(nSig)
   integer(kind=iwp) :: cP, cQ, i, ip, iP0, iq, iQ0, iS, iT, j, k, l, MaxMem, MidSym, nC, nK, nP, nQ, SigSym, tPsi
   real(kind=wp) :: V
+  logical(kind=iwp) :: Done
   integer(kind=iwp), allocatable :: PI(:), PJ(:), QI(:), QJ(:)
   real(kind=wp), allocatable :: D(:,:), F(:,:), G(:,:), W(:,:)
 
@@ -193,6 +194,12 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
       end do
     end do
   end do
+  ! all on the GPU if there is one
+  call SG_GPU_H_Op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,F,n2,G2,Done)
+  if (Done) then
+    call mma_deallocate(F)
+    return
+  end if
   do l=1,nL
     do i=1,nL
       if (MUL(SGS%ISm(i),SGS%ISm(l)) /= iOp) cycle

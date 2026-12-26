@@ -47,17 +47,17 @@ interface
     integer(kind=c_int64_t), value :: id
   end subroutine sguga_cuda_release
 
-  function sguga_cuda_hpsi_begin(psi,n) bind(C,name='sguga_cuda_hpsi_begin')
+  function sguga_cuda_hpsi_begin(psi,n,nsig) bind(C,name='sguga_cuda_hpsi_begin')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: sguga_cuda_hpsi_begin
     real(kind=c_double), intent(in) :: psi(*)
-    integer(kind=c_int64_t), value :: n
+    integer(kind=c_int64_t), value :: n, nsig
   end function sguga_cuda_hpsi_begin
 
-  function sguga_cuda_hpsi_block(id,sym_d,sym_s,phase,mcsf,np,G,h1,do1e) bind(C,name='sguga_cuda_hpsi_block')
+  function sguga_cuda_hpsi_block(id,sym_d,sym_s,phase,mcsf,np,nq,G,h1,do1e) bind(C,name='sguga_cuda_hpsi_block')
     import :: c_double, c_int64_t
     integer(kind=c_int64_t) :: sguga_cuda_hpsi_block
-    integer(kind=c_int64_t), value :: id, sym_d, sym_s, phase, mcsf, np, do1e
+    integer(kind=c_int64_t), value :: id, sym_d, sym_s, phase, mcsf, np, nq, do1e
     real(kind=c_double), intent(in) :: G(*), h1(*)
   end function sguga_cuda_hpsi_block
 

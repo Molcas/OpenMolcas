@@ -371,6 +371,7 @@ character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
 !> - '``nPtDisp``'                    Number of displaced geometries per degree of freedom in numerical gradients
 !> - '``Slapaf NumDiff``'             1 if the current geometry is a displacement of a numerical differentiation in Slapaf
 !> - '``nBsse``'                      number of the XYZ file treated as ghost (keyword BSSE)
+!> - '``CI library GPU``'             1 if the CI libraries may use the GPU (last RASSCF's choice, read by MCLR), else 0
 
 character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'Multiplicity    ','nMEP            ','No of Internal c','nSym            ', & !   1-  4
@@ -394,7 +395,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
                                 'Slapaf NumDiff  ','FDET SC flag    ','F12 NGauss      ','F12 Exact       ', & !  81- 84
-                                'nBsse           ','                ','                ','                ', & !  85- 88
+                                'nBsse           ','CI library GPU  ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96
                                 '                ','                ','                ','                ', & !  97-100
