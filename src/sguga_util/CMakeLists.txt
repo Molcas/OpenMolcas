@@ -14,7 +14,6 @@ set (sources
      sguga_checks.F90
      sguga_cnf.F90
      sguga_core.F90
-     sguga_cuda.cu
      sguga_cuda_interface.F90
      sguga_densities.F90
      sguga_dets.F90
@@ -30,6 +29,12 @@ set (sources
      sguga_transform.F90
      sguga_triplet.F90
 )
+
+# the CUDA executor only in builds with CUDA (without the CUDA language a .cu file
+# would be the only non-module source here, and Ninja cannot type the target)
+if (CUBLAS)
+  list (APPEND sources sguga_cuda.cu)
+endif ()
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list

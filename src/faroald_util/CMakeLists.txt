@@ -13,11 +13,16 @@ set (sources
      faroald_citrans.F90
      faroald.F90
      faroald_core.F90
-     faroald_cuda.cu
      faroald_cuda_interface.F90
      faroald_ras.F90
      faroald_secquant.F90
 )
+
+# the CUDA executor only in builds with CUDA (without the CUDA language a .cu file
+# would be the only non-module source here, and Ninja cannot type the target)
+if (CUBLAS)
+  list (APPEND sources faroald_cuda.cu)
+endif ()
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
