@@ -23,6 +23,7 @@ integer(kind=iwp) :: failed_count
 
 call init_fruit()
 call inimem()
+call Init_LinAlg()
 
 call run_test_case(test_cancel,'test_cancel')
 call run_test_case(test_low_rank,'test_low_rank')
