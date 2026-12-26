@@ -676,10 +676,12 @@ std::int64_t sguga_cuda_hpsi_end(double *sigma, std::int64_t ok) {
 }
 
 /* Densities of Psi (session vector): C(:,i) = the items i < nbuild of the plan (id, sym, 2) applied to Psi
- * (mcsf rows), then (if want_s; nbuild = 2n, C = [A B]) the parts of S = C^T C the caller completes from the
- * commutators (SG_GPU_Gram): the upper triangles of A^T A in S(0:n-1,0:n-1) and of A^T B in S(0:n-1,n:2n-1)
- * (by blocks: some elements below the diagonals too, the rest of S is not set), and d = C(:,1:nd)^T Psi (if
- * nd > 0, only for C in the space of Psi). */
+ * (mcsf rows), then (if want_s; nbuild = 2n, C = [A B]) want_s = 1: the parts of S = C^T C the caller
+ * completes from the commutators (SG_GPU_Gram; CAS only): the upper triangles of A^T A in S(0:n-1,0:n-1)
+ * and of A^T B in S(0:n-1,n:2n-1); want_s = 2: the upper triangle of all of S (RAS: the vectors E_ij|Psi>
+ * are restricted to the space, the commutators do not hold for them). By blocks: some elements below the
+ * diagonals too, the rest of S is not set. And d = C(:,1:nd)^T Psi (if nd > 0, only for C in the space of
+ * Psi). */
 std::int64_t sguga_cuda_gram(std::int64_t id, std::int64_t sym, std::int64_t mcsf, std::int64_t nbuild, std::int64_t want_s,
                              double *S, std::int64_t nd, double *d) {
   if (!session || nbuild <= 0 || mcsf <= 0 || nd > nbuild || (want_s && nbuild % 2 != 0)) return 0;
@@ -723,8 +725,8 @@ std::int64_t sguga_cuda_gram(std::int64_t id, std::int64_t sym, std::int64_t mcs
     double *Sd = static_cast<double *>(b_G.p);
     /* the upper triangles of A^T A and A^T B by DGEMMs on blocks of 64 columns (half the flops of C^T C;
      * cuBLAS's DSYRK is slow for C this tall, H14 210 x 2.8M: 3.0 s, the blocks 1.1 s; bench/gram_bench.cu) */
-    const std::int64_t nb = 64, n = nbuild / 2;
-    for (std::int64_t ob = 0; ob <= n; ob += n)
+    const std::int64_t nb = 64, n = want_s == 2 ? nbuild : nbuild / 2;
+    for (std::int64_t ob = 0; ob <= nbuild - n; ob += n)
       for (std::int64_t j = 0; j < n; j += nb)
         for (std::int64_t i = 0; i <= j; i += nb) {
           const int mi = static_cast<int>(std::min(nb, n - i)), mj = static_cast<int>(std::min(nb, n - j));

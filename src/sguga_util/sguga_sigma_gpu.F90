@@ -211,8 +211,11 @@ end subroutine SG_GPU_Dens_End
 !> C(:,k) = E_ij|Psi> and C(:,nP+k) = E_ji|Psi> (zero for i = j), k <= nBuild
 !> resp. nP+k <= nBuild (mCSFs rows), on the GPU with Psi of SG_GPU_Dens_Begin;
 !> returns S = C^T C (upper triangle, if WantS; then nBuild = 2 nP) and
-!> Dv(k) = Psi.C(:,k), k = 1..nD (ijSym = 1 only). D1(:,:): <E_ij>, by level,
-!> needed for WantS with ijSym /= 1 (with ijSym = 1 it is formed from Dv).
+!> Dv(k) = Psi.C(:,k), k = 1..nD (ijSym = 1 only). For a CAS the GPU forms
+!> half of S and the rest follows from the commutators of the E_ij; these do
+!> not hold for the vectors of a RAS space (restricted to the space), there
+!> the GPU forms all of S. D1(:,:): <E_ij>, by level, needed for WantS with
+!> ijSym /= 1 in a CAS (with ijSym = 1 it is formed from Dv).
 !> Done = .false.: nothing was computed.
 subroutine SG_GPU_Gram(SGS,CIS,EXS,PsiSym,ijSym,nP,PI,PJ,mCSFs,nBuild,WantS,S,nD,Dv,Done,D1)
   type(SGStruct), intent(in) :: SGS
@@ -229,24 +232,28 @@ subroutine SG_GPU_Gram(SGS,CIS,EXS,PsiSym,ijSym,nP,PI,PJ,mCSFs,nBuild,WantS,S,nD
   integer(kind=c_int64_t) :: iOK
   integer(kind=iwp) :: i, j, k, l, p, q
   real(kind=wp) :: Corr, Dum(1)
+  logical(kind=iwp) :: Full
   real(kind=wp), allocatable :: D(:,:)
 # endif
 
   Done = .false.
 # ifdef _CUDA_BLAS_
-  if (WantS .and. ((nBuild /= 2*nP) .or. (.not. present(S)) .or. ((ijSym /= 1) .and. (.not. present(D1))))) return
+  Full = SGS%nRsPrt > 1
+  if (WantS .and. ((nBuild /= 2*nP) .or. (.not. present(S)))) return
+  if (WantS .and. (ijSym /= 1) .and. (.not. Full) .and. (.not. present(D1))) return
   call Get_Plan(SGS,CIS,EXS,PsiSym,ijSym,nP,PI,PJ,.true.,iOK)
   if (iOK == 1) then
     if (WantS) then
+      ! RAS: all of the upper triangle of S (the fill-in below needs a complete space)
       iOK = sguga_cuda_gram(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(PsiSym,ijSym),int(mCSFs,kind=c_int64_t), &
-                            int(nBuild,kind=c_int64_t),1_c_int64_t,S,int(nD,kind=c_int64_t),Dv)
+                            int(nBuild,kind=c_int64_t),merge(2_c_int64_t,1_c_int64_t,Full),S,int(nD,kind=c_int64_t),Dv)
     else
       iOK = sguga_cuda_gram(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(PsiSym,ijSym),int(mCSFs,kind=c_int64_t), &
                             int(nBuild,kind=c_int64_t),0_c_int64_t,Dum,int(nD,kind=c_int64_t),Dv)
     end if
   end if
   Done = iOK == 1
-  if (Done .and. WantS) then
+  if (Done .and. WantS .and. (.not. Full)) then
     ! the GPU gave the upper triangles of A^T A (S(p,q), p <= q) and of A^T B
     ! (S(p,nP+q), p <= q), A(:,p) = E_ij|Psi>, B(:,p) = E_ji|Psi> (stored zero
     ! for i = j); the rest of S from the commutators, with q = (k,l):
