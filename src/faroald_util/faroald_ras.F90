@@ -2574,6 +2574,10 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym,MaxNorm)
   if (present(MaxNorm)) Norm0 = dnrm2_(nv,vec,1)
   do k=1,ras_norb
     tkk = Tc((k-1)*ras_norb+k)
+    if (tkk == Zero) then
+      write(Msg,'(A,I4)') 'T(k,k) = 0 for k =',k
+      call SysAbendMsg('Faro_RAS_traci','the factorized single-orbital step divides by T(k,k)',Msg)
+    end if
     h1(:,:) = Zero
     do p=1,ras_norb
       if (p /= k) h1(p,k) = Tc((k-1)*ras_norb+p)/tkk

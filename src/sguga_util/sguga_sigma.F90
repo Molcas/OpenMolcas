@@ -18,8 +18,7 @@
 module SGUGA_Sigma
 
 use Index_functions, only: iTri, nTri_Elem
-use sguga, only: CIS, CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGS, &
-                 SGStruct
+use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGStruct
 use symmetry_info, only: MUL
 use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -34,7 +33,7 @@ private
 real(kind=wp), allocatable, target :: Wrk_S1(:), Wrk_S2(:)
 
 public :: SG_Check_HPsi_Op, sg_ci_full, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
-          sg_hdiag_ref, SG_Occ_Diag, SG_Sigma_Free, SG_Work_Need
+          sg_hdiag_ref, SG_Sigma_Free, SG_Work_Need
 
 contains
 
@@ -1329,84 +1328,6 @@ subroutine sg_ci_full(SGS,CIS,EXS,nCSFs,CSFSym,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri
   call mma_deallocate(Psi)
 
 end subroutine sg_ci_full
-
-!> DIAG(I) = sum_lev n_lev(I) ETA(lev) for the CSFs I of symmetry ISYCI of
-!> state iState (n the occupation numbers of the levels); from H0DIAG and
-!> DIELMV of CASPT2: the upper and lower half walks of each (midvertex,
-!> upper symmetry) block separately.
-subroutine SG_Occ_Diag(iState,ISYCI,ETA,DIAG,nDiag)
-
-  use CSF_Graph, only: CSFG_nPack
-
-  integer(kind=iwp), intent(in) :: iState, ISYCI, nDiag
-  real(kind=wp), intent(in) :: ETA(*)
-  real(kind=wp), intent(out) :: DIAG(nDiag)
-  integer(kind=iwp) :: ICS, IEMU, ISYDWN, ISYUP, JCS, MV, NDWN, NUP
-
-  DIAG(:) = Zero
-  IEMU = 1
-  do MV=1,CIS(iState)%nMidV
-    do ISYUP=1,SGS(iState)%nSym
-      NUP = CIS(iState)%NOW(1,ISYUP,MV)
-      if (NUP == 0) cycle
-      ISYDWN = Mul(ISYUP,ISYCI)
-      NDWN = CIS(iState)%NOW(2,ISYDWN,MV)
-      if (NDWN == 0) cycle
-      ICS = 1+CIS(iState)%IOW(1,ISYUP,MV)
-      JCS = 1+CIS(iState)%IOW(2,ISYDWN,MV)
-      call Block_Diag(ICS,JCS,NUP,NDWN,DIAG(IEMU))
-      IEMU = IEMU+NUP*NDWN
-    end do
-  end do
-
-  contains
-
-  subroutine Block_Diag(ICS,JCS,NUP,NDWN,EMU)
-    integer(kind=iwp), intent(in) :: ICS, JCS, NUP, NDWN
-    real(kind=wp), intent(inout) :: EMU(NUP,NDWN)
-    integer(kind=iwp) :: I, IC, IC1, II, IOC, ISTEP, LEV, LV1, MidLev, nIpWlk, nLev
-    real(kind=wp) :: rSum
-
-    nIpWlk = CIS(iState)%nIpWlk
-    nLev = SGS(iState)%nLev
-    MidLev = SGS(iState)%MidLev
-    ! the upper half walks
-    do I=1,NUP
-      II = ICS-1+NIPWLK*(I-1)
-      rSum = Zero
-      do LV1=MidLev+1,nLev,CSFG_nPack
-        II = II+1
-        IC = CIS(iState)%ICase(II)
-        do LEV=LV1,min(LV1+(CSFG_nPack-1),nLev)
-          IC1 = IC/4
-          ISTEP = IC-4*IC1
-          IOC = (ISTEP+1)/2
-          rSum = rSum+real(IOC,kind=wp)*ETA(LEV)
-          IC = IC1
-        end do
-      end do
-      EMU(I,:) = EMU(I,:)+rSum
-    end do
-    ! the lower half walks
-    do I=1,NDWN
-      II = JCS-1+NIPWLK*(I-1)
-      rSum = Zero
-      do LV1=1,MidLev,CSFG_nPack
-        II = II+1
-        IC = CIS(iState)%ICase(II)
-        do LEV=LV1,min(LV1+(CSFG_nPack-1),MidLev)
-          IC1 = IC/4
-          ISTEP = IC-4*IC1
-          IOC = (ISTEP+1)/2
-          rSum = rSum+real(IOC,kind=wp)*ETA(LEV)
-          IC = IC1
-        end do
-      end do
-      EMU(:,I) = EMU(:,I)+rSum
-    end do
-  end subroutine Block_Diag
-
-end subroutine SG_Occ_Diag
 
 !> The memory (words) the sigma (sg_h_psi, or sg_h_psi_ras with Ordered)
 !> and the 2-RDM (sg_two_pdm) of CI vectors of symmetry PsiSym need for
