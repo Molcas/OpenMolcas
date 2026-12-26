@@ -206,6 +206,10 @@ set (sources
      oper_symmetry.F90
      ordexpd2c.F90
      pckint.F90
+     pcm_cache_fock.F90
+     pcm_cache_pot.F90
+     pcm_cache_setup.F90
+     pcm_cols.F90
      pcmint.F90
      pgamma.F90
      pget0.F90
