@@ -646,6 +646,11 @@ Optional optimization procedure keywords
 
 :kword:`MEP-search` or :kword:`MEP`
   Enable a minimum energy path (MEP) search.
+  For molecules without symmetry, the starting geometry of each new point of a MEP,
+  rMEP or IRC is displaced by a small random vector (1/20 of the step) to help break
+  symmetry and get around bifurcation points. Two otherwise identical runs can
+  therefore differ slightly; setting :variable:`MOLCAS_RANDOM_SEED` makes them
+  repeatable.
 
   .. xmldoc:: <GROUP MODULE="SLAPAF" KIND="BOX" NAME="ADVANCED" APPEAR="Advanced PES exploration options" LEVEL="BASIC">
 

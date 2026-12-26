@@ -351,7 +351,7 @@ call Prpt()
 !nf
 !------- ESPF analysis
 call DecideOnESPF(Do_ESPF)
-if (Do_ESPF) call espf_analysis(lSave)
+if (Do_ESPF) call espf_analysis(lSave,.false.)
 !nf
 
 ! On return from PrPt the 1-particle matrix is stored

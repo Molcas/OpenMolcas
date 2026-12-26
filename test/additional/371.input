@@ -12,6 +12,7 @@ NoCD
 NoGuess
 
 &Espf
+NOQCON
 MultipoleOrder = 1
 Grid = PNT 4 1.0 Angstrom
 External = 78  Angstrom

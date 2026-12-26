@@ -998,7 +998,6 @@ if (Last_Energy) iStop = 2
 ! procedure!
 
 if ((.not. Just_Frequencies) .and. (.not. Numerical)) then
-  call Write_QMMM(Cx,nAtom,iter)
   call Intergeo('MD_GEO',Energy,Cx,Gx,nAtom,iter+1)
 end if
 !                                                                      *

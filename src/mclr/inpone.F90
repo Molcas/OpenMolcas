@@ -60,10 +60,8 @@ if (iRC /= 0) then
   write(u6,'(A,A)') 'Label=',Label
   call Abend()
 end if
-!nf
 
-! Modify the one electron Hamiltonian for reaction
-! field and ESPF calculations
+! Modify the one electron Hamiltonian for reaction field calculations
 
 call mma_allocate(Nuc,nAtoms,Label='Nuc')
 call Get_dArray('Effective nuclear Charge',Nuc,nAtoms)
@@ -74,7 +72,7 @@ Tot_Charge = Tot_Nuc_Charge+Tot_El_Charge
 iCharge = int(Tot_Charge,kind=iwp)
 call DecideOnESPF(Do_ESPF)
 if (RF_On()) iCharge_PCM = iCharge
-if (Do_ESPF .or. (lRF .and. (iStpPCM == 1))) then
+if (lRF .and. (iStpPCM == 1)) then
   if (lRF .and. (.not. (SA .or. PT2))) then
     write(u6,*) 'Sorry, MCLR+RF NYI'
     call Quit_OnUserError()
@@ -133,7 +131,7 @@ if (Do_ESPF .or. (lRF .and. (iStpPCM == 1))) then
     call mma_deallocate(D1ao)
   end if
 end if
-!nf
+
 ip = 1
 ip2 = 1
 do iS=1,nSym

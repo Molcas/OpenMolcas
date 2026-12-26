@@ -171,7 +171,7 @@ if (DoTinker) then
     iQMChg = 0
     StandAlone = .false.
     DoFirst = .not. allocated(Mltp)
-    call RunTinker(nAtoms,Coor,Mltp,DoFirst,IsMM,MltOrd,DynExtPot,iQMchg,iBlabla,StandAlone,DoDirect)
+    call RunTinker(nAtoms,Coor,Mltp,DoFirst,IsMM,MltOrd,DynExtPot,iQMchg,iBlabla,StandAlone)
     call mma_allocate(MMGrd,3,nAtoms,Label='MMGrd')
     MMGrd(:,:) = Zero
     ITkQMMM = IsFreeUnit(15)
