@@ -189,8 +189,10 @@ end function RASSI_CI_Tra_Lib
 !> zero. The active part is the CI transformation of the library Lib
 !> (RASSI_CI_Tra_Lib): SGUGA in the order of the files, Faroald in its
 !> basis (converted there and back); under MOLCAS_CI_VERIFY=SIGMA the
-!> Faroald result is compared with SGUGA's, element by element (printed
-!> once per run). The Faroald setup is the one active for the state: for a
+!> Faroald result is compared with SGUGA's, element by element, and the
+!> growth of the vector in the sequence of steps (MaxNorm of
+!> CI_Lib_Transform) to within one order of magnitude (each printed once
+!> per run). The Faroald setup is the one active for the state: for a
 !> pair of one CI graph that of the first state (RASSI_CI_Pair_Setup), which
 !> serves both; for a spin pair (S, S+-1) first that of the first state and
 !> then that of the second (RASSI_CI_Det_Setup), each at its own S and the
@@ -203,9 +205,9 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
   real(kind=wp), intent(in) :: Tra(nTra)
   real(kind=wp), intent(inout) :: CI(nConf)
   integer(kind=iwp) :: i, iSta, iSym, iTU, k, nA, nI, nO, nTU
-  real(kind=wp) :: Fac
+  real(kind=wp) :: Fac, MaxNorm, MaxNorm_SG
   ! the check is reported once per run (CI_Chk_Report_Dev)
-  logical(kind=iwp), save :: Done = .false.
+  logical(kind=iwp), save :: Done = .false., Done_Norm = .false.
   real(kind=wp), allocatable :: CI_Ref(:), TU(:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
@@ -242,14 +244,18 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
     if (CI_Verify('SIGMA')) then
       call mma_allocate(CI_Ref,nConf,Label='CI_Ref')
       CI_Ref(:) = CI(:)
-      call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA)
+      call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA,MaxNorm_SG)
     end if
     call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
-    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald)
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald,MaxNorm)
     call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
     nFaro_Tra = nFaro_Tra+1
     if (CI_Verify('SIGMA')) then
       call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))),Thr,Done)
+      ! in digits (the libraries may interleave the steps of different
+      ! symmetries differently: other intermediate norms, the same result)
+      call CI_Chk_Report_Dev('RASSI: log10 of the growth of the vector in the CI transformation, Faroald vs SGUGA', &
+                             abs(log10(MaxNorm/MaxNorm_SG)),One,Done_Norm)
       call mma_deallocate(CI_Ref)
     end if
   else

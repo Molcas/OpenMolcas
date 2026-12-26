@@ -23,11 +23,11 @@ module CI_Lib
 ! checks module, and the verification options)
 use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_Chk_HPsi_Faro, CI_Chk_HPsi_RAS, CI_Chk_HPsi_SG, CI_Chk_IHI_Avg, &
                          CI_Chk_IHI_Faro_SG, CI_Chk_IHI_SG, CI_Chk_IHJ, CI_Chk_PDM_Faro, CI_Chk_PDM_SG, CI_Chk_Ref_Sigma, &
-                         CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Faro, CI_Faro_CI, &
-                         CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, &
-                         CI_SG_HDiag_G, CI_SG_HPsi, CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, &
-                         CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM, CI_Tim_TraPsi, &
-                         CI_Timer, CI_Work_Need
+                         CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Faro, CI_Chk_TraPsi_Norm, &
+                         CI_Faro_CI, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, &
+                         CI_SG_CI, CI_SG_HDiag_G, CI_SG_HPsi, CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, &
+                         CI_SG_Two_PDM_G, CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM, &
+                         CI_Tim_TraPsi, CI_Timer, CI_Work_Need
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_Selected, CI_Lib_SGUGA
 use CI_Verify_Options, only: CI_Verify
@@ -927,14 +927,17 @@ end function CheckSum
 !> CI_Lib_Core). Under MOLCAS_CI_VERIFY=SIGMA compared with Lucia (SGUGA,
 !> Faroald) and with SGUGA (the other libraries), for the state of the CI
 !> input only. Lib (optional): the library, as in the core; with it the
-!> caller checks the result itself (RASSI).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
+!> caller checks the result itself (RASSI). MaxNorm (optional): the growth
+!> of the vector in the sequence of single-orbital steps, as in the core
+!> (under SIGMA compared with SGUGA's to within one order of magnitude).
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,MaxNorm)
 
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
   integer(kind=iwp), intent(in), optional :: Lib
-  real(kind=wp) :: Dev, TimT(2)
+  real(kind=wp), intent(out), optional :: MaxNorm
+  real(kind=wp) :: Dev, MaxNorm_L, MaxNorm_SG, TimT(2)
   logical(kind=iwp) :: Ref_Lucia, Verify_SG
   real(kind=wp), allocatable :: CI_Ref(:), CI_SGUGA(:), ctemp(:)
 
@@ -952,10 +955,11 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
     ! the reference of SGUGA, in the order of the file
     call mma_allocate(CI_SGUGA,n,Label='CI_SGUGA')
     call CI_Basis_To_File(iState,iSym,n,CI,CI_SGUGA)
-    call SG_TRACI(iState,iSym,TU,nTU,CI_SGUGA,n)
+    call SG_TRACI(iState,iSym,TU,nTU,CI_SGUGA,n,MaxNorm_SG)
   end if
 
-  call Raw_Transform(iState,iSym,nTU,TU,n,CI,Lib)
+  call Raw_Transform(iState,iSym,nTU,TU,n,CI,Lib,MaxNorm_L)
+  if (present(MaxNorm)) MaxNorm = MaxNorm_L
 
   if (Ref_Lucia) then
     call mma_allocate(ctemp,n,Label='ctemp')
@@ -974,6 +978,11 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
     call CI_File_To_Basis(iState,iSym,n,CI_SGUGA,ctemp)
     call CI_Chk_Report_Dev('CI_Lib_Transform: SGUGA CI transformation vs the CI library',maxval(abs(CI(:)-ctemp(:))), &
                            1.0e-10_wp*max(One,maxval(abs(CI(:)))),CI_Chk_TraPsi)
+    ! the growth measured by the library (-1: not measured), in digits: the
+    ! libraries may interleave the steps of different symmetries differently,
+    ! which changes the intermediate norms but not the result
+    if (MaxNorm_L > Zero) call CI_Chk_Report_Dev('CI_Lib_Transform: log10 of the growth of the vector, the CI library vs SGUGA', &
+                                                 abs(log10(MaxNorm_L/MaxNorm_SG)),One,CI_Chk_TraPsi_Norm)
     call mma_deallocate(ctemp)
     call mma_deallocate(CI_SGUGA)
   end if

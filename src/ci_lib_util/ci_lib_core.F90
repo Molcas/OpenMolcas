@@ -4137,19 +4137,27 @@ end function CI_Cnf_Exc
 !> Lib (optional): the library, instead of CI_Lib_Selected (RASSI uses
 !> Faroald only for the states it has set up, SGUGA for the others; CI must
 !> then be in the basis of Lib).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
+!> MaxNorm (optional): the largest norm of the vector after a
+!> single-orbital step, relative to the input norm (SGUGA, Faroald; 1 for a
+!> zero vector); log10(MaxNorm) estimates the digits lost in the sequence
+!> of steps. It depends on the order of the steps (SGUGA symmetry by
+!> symmetry, Faroald in level order), the result does not. -1 (not
+!> measured) for the other libraries.
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,MaxNorm)
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
   integer(kind=iwp), intent(in), optional :: Lib
+  real(kind=wp), intent(out), optional :: MaxNorm
   integer(kind=iwp) :: L
   L = CI_Lib_Selected
   if (present(Lib)) L = Lib
+  if (present(MaxNorm)) MaxNorm = -One
   select case (L)
     case (CI_Lib_SGUGA)
-      call SG_TRACI(iState,iSym,TU,nTU,CI,n)
+      call SG_TRACI(iState,iSym,TU,nTU,CI,n,MaxNorm)
     case (CI_Lib_Faroald)
-      call CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
+      call CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,MaxNorm)
     case (CI_Lib_Lucia)
       ! (the vector goes through Lucia's determinant basis inside)
       call Lucia_Util('TRACI',CI_Vector=CI,TU=TU,nTU=nTU)
@@ -4162,10 +4170,11 @@ end subroutine CI_Lib_Transform
 
 !> Faroald: the CI transformation (CI_Lib_Transform) through the
 !> determinants, with the transformation matrix over its orbitals (levels)
-subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
+subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI,MaxNorm)
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
+  real(kind=wp), intent(out), optional :: MaxNorm
   integer(kind=iwp) :: iLev, iO, iOffO(MxSym), iOffT(MxSym), iS, jLev, jO, nA, nAshS(MxSym)
   real(kind=wp), allocatable :: PsiR(:), TF(:)
   nA = CI_Faro_nAct
@@ -4196,12 +4205,13 @@ subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
     end do
   end do
   call CI_Faro_Set_Sym(iState,iSym)
+  if (present(MaxNorm)) MaxNorm = One
   ! in the string classes of the symmetry iSym (Faroald_RAS; nothing to do
   ! without active orbitals)
   if (Faro_RAS_active) then
     call mma_allocate(PsiR,max(1,Faro_RAS_ndet(iSym)),Label='PsiR')
     call Faro_csf2ras(CI,PsiR)
-    call Faro_RAS_traci(TF,nA*nA,PsiR,iSym)
+    call Faro_RAS_traci(TF,nA*nA,PsiR,iSym,MaxNorm)
     call Faro_ras2csf(PsiR,CI)
     call mma_deallocate(PsiR)
   end if

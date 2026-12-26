@@ -22,6 +22,7 @@ use Index_Functions, only: iTri
 use SGUGA_Core, only: CIS, CIStruct, EXS, EXStruct, Index_Coup_Block, SG_Checks, SGS, SGStruct
 use CSF_Graph, only: CSFG_nPack
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: daxpy_, dnrm2_
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
 
@@ -35,8 +36,6 @@ public :: SG_Epq_Psi, SG_EpqEqp_Diag, SG_TRACI
 contains
 
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
-
-  use BLAS_wrappers, only: daxpy_
 
 # include "intent.fh"
 
@@ -802,7 +801,10 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
 
 end subroutine SG_EpqEqp_Diag
 
-subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
+!> MaxNorm (optional): the largest norm of the vector after a single-orbital
+!> step, relative to the norm of the input vector (1 for a zero vector);
+!> log10(MaxNorm) estimates the digits lost in the sequence of steps.
+subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,MaxNorm)
 
   use molcas, only: MxAct
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -810,8 +812,9 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
   integer(kind=iwp), intent(in) :: iState, LSM, nT, nCSF
   real(kind=wp), intent(in), target :: T(nT)
   real(kind=wp), intent(inout) :: CI(nCSF)
+  real(kind=wp), intent(out), optional :: MaxNorm
   integer(kind=iwp) :: iOff, iSym, k, kLocal, Level(MxAct), nAct, nLev, p, pLocal
-  real(kind=wp) :: tkk, X
+  real(kind=wp) :: Growth, Norm0, tkk, X
   real(kind=wp), allocatable :: T2(:,:), Tmp(:)
 
   nLev = SGS(iState)%nLev
@@ -847,6 +850,10 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
 
   call mma_allocate(Tmp,nCSF,Label='tmp')
 
+  Growth = One
+  Norm0 = Zero
+  if (present(MaxNorm)) Norm0 = dnrm2_(nCSF,CI,1)
+
   ! Apply row operators sequentially.
 
   ! the orbitals symmetry by symmetry, in level order within a symmetry
@@ -867,8 +874,12 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
 
       call SG_Apply_Ak_Psi(iState,LSM,T2,k,One,TMP,CI)
 
+      if (Norm0 > Zero) Growth = max(Growth,dnrm2_(nCSF,CI,1)/Norm0)
+
     end do
   end do
+
+  if (present(MaxNorm)) MaxNorm = Growth
 
   ! Cleanup
 
