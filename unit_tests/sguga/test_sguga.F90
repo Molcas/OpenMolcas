@@ -16,12 +16,13 @@
 ! doublet operator a~_p|Psi> (SG_ap_Psi) against the determinant expansions
 ! of the CSFs; the determinant expansions of the open-shell couplings at
 ! M_S < S (sg_csfdet) against those at M_S = S through S+; the middle level
-! of a large CAS graph (CSF_Graph), also from the walk counts in real numbers.
+! of a large CAS graph (CSF_Graph), also from the walk counts in real numbers;
+! the CI transformation (SG_TRACI) for diagonal orbital transformations.
 module test_sguga_mod
 
 use fruit, only: assert_equals, assert_true
 use SGUGA, only: CIS, EXS, generate_detspin, generate_twos, SG_Check_ap_Psi, SG_CSF_StepVec, sg_csfdet, SG_Epq_Psi, SG_Free, &
-                 SG_Free_Group, SG_Init_Group, SG_Init_Light, SG_Xpq_Psi, SGS
+                 SG_Free_Group, SG_Init, SG_Init_Group, SG_Init_Light, SG_TRACI, SG_Xpq_Psi, SGS
 use CSF_Graph, only: CSFG_Free, CSFG_Graph, CSFG_Make, CSFG_Mid_Real, CSFG_Walks
 use Symmetry_Info, only: Mul
 use Molcas, only: MxLev, MxSym
@@ -32,7 +33,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
+public :: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large, test_traci_diag
 
 ! the states (electrons, multiplicity): (4,1), (3,2), (4,3), (3,4)
 integer(kind=iwp), parameter :: nState = 4, StEl(nState) = [4,3,4,3], StSpin(nState) = [1,2,3,4]
@@ -357,6 +358,78 @@ subroutine Make_CAS(G,W,nEl,nOrb,Mult)
   call CSFG_Make(G,W)
 end subroutine Make_CAS
 
+!> SG_TRACI for diagonal orbital transformations of a CAS(4,4) singlet: the
+!> coefficient of CSF I is multiplied by the product of t_kk**n_k(I) over the
+!> levels k, exactly. Diagonal elements far from 1 (1e-5, 1e5) test the
+!> scaling of the single-orbital step (an expansion around t_kk = 1 cancels
+!> there and loses digits), t_kk = 0 the step for a vanishing diagonal.
+subroutine test_traci_diag()
+  integer(kind=iwp), parameter :: nLev = 4
+  integer(kind=iwp) :: iCase
+  real(kind=wp) :: TDiag(nLev)
+
+  do iCase=1,2
+    if (iCase == 1) then
+      TDiag(:) = [1.0e-5_wp,0.3_wp,1.0e5_wp,1.7_wp]
+    else
+      TDiag(:) = [0.6_wp,Zero,2.5_wp,1.0e-5_wp]
+    end if
+    call Check_TRACI_Diag(nLev,TDiag)
+  end do
+
+end subroutine test_traci_diag
+
+!> SG_TRACI of the diagonal transformation TD on a singlet of 4 electrons in nLev orbitals against
+!> the exact scaling of the CSF coefficients.
+subroutine Check_TRACI_Diag(nLev,TD)
+  integer(kind=iwp), intent(in) :: nLev
+  real(kind=wp), intent(in) :: TD(nLev)
+  integer(kind=iwp) :: I, k, nCSF, nRas(MxSym,1), nRasEl(1), NSM(MxLev), nT, Step(MxLev)
+  real(kind=wp) :: Dev, Fac
+  real(kind=wp), allocatable :: CI(:), Ref(:), T(:)
+  integer(kind=iwp), parameter :: nOcc(0:3) = [0,1,1,2]
+
+  nRas(:,:) = 0
+  nRas(1,1) = nLev
+  nRasEl(1) = 0
+  NSM(:) = 0
+  NSM(1:nLev) = 1
+  call SG_Init(1,1,4,1,nRas,nRasEl,1,xNLEV=nLev,xNSM=NSM)
+  nCSF = CIS(1)%NCSF(1)
+  call mma_allocate(CI,nCSF,Label='CI')
+  call mma_allocate(Ref,nCSF,Label='Ref')
+  nT = nLev**2
+  call mma_allocate(T,nT,Label='T')
+  T(:) = Zero
+  do k=1,nLev
+    T(k+(k-1)*nLev) = TD(k)
+  end do
+  Dev = Zero
+  do I=1,nCSF
+    CI(I) = One+0.1_wp*real(I,kind=wp)
+    call SG_CSF_StepVec(SGS(1),CIS(1),1,I,Step(1:nLev))
+    Fac = One
+    do k=1,nLev
+      if (nOcc(Step(k)) > 0) Fac = Fac*TD(k)**nOcc(Step(k))
+    end do
+    Ref(I) = Fac*CI(I)
+  end do
+  call SG_TRACI(1,1,T,nT,CI,nCSF)
+  do I=1,nCSF
+    if (Ref(I) == Zero) then
+      Dev = max(Dev,abs(CI(I)))
+    else
+      Dev = max(Dev,abs(CI(I)/Ref(I)-One))
+    end if
+  end do
+  call assert_true(Dev < 1.0e-13_wp,'SG_TRACI of a diagonal transformation')
+  if (Dev >= 1.0e-13_wp) write(u6,'(A,ES10.2)') 'SG_TRACI of a diagonal transformation, largest deviation',Dev
+  call mma_deallocate(T)
+  call mma_deallocate(Ref)
+  call mma_deallocate(CI)
+  call SG_Free(1)
+end subroutine Check_TRACI_Diag
+
 !> A^T B of A(n,m), B(n,m)
 function Ovl_TN(A,B,n,m) result(C)
   integer(kind=iwp), intent(in) :: n, m
@@ -395,11 +468,12 @@ if (n_failed /= 0) error stop
 contains
 
 subroutine test_driver()
-  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
+  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large, test_traci_diag
   call run_test_case(test_csfdet_ms,'test_csfdet_ms')
   call run_test_case(test_group_c1,'test_group_c1')
   call run_test_case(test_group_sym,'test_group_sym')
   call run_test_case(test_midlev_large,'test_midlev_large')
+  call run_test_case(test_traci_diag,'test_traci_diag')
 end subroutine test_driver
 
 end program test_sguga
