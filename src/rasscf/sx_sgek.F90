@@ -47,7 +47,8 @@
 !>   * with SUPSym, pairs of orbitals with different supersymmetry labels
 !>     (IXSYM) are not optimized either (forbidden as in the super-CI path:
 !>     FOCK, SXHAM, ROTORB), so the points and the step stay in the allowed
-!>     space;
+!>     space; with ATOM/LINEar the labels are those SPHPUR/LINPUR derive
+!>     from the orbitals after each ROTORB, so the same holds;
 !>   * a singular GEK fit ends the loop (the best point so far is the result,
 !>     one line in the output).
 !> The result kappa* overwrites the super-CI vector X in ROTORB's layout, so
@@ -59,7 +60,8 @@
 !> energy model does not cover (SO_Model_Reason: a self-consistent reaction
 !> field, ESPF with Tinker, CAS-DFT, orbital-free embedding, CASVB), a CI
 !> solver without deterministic RDMs (Solver_Deterministic_RDMs: NECI,
-!> CC-CI), too little memory, no active orbitals, ATOM/LINEar. Fixed
+!> CC-CI), too little memory. Without active orbitals the step optimizes the
+!> inactive-secondary rotations. Fixed
 !> one-electron terms are covered: a potential embedding (EMBEdding of
 !> SEWARD) and a static ESPF potential (both part of the one-electron
 !> Hamiltonian on file), a reaction field of a previous run (RFPErt; the
@@ -92,7 +94,7 @@ use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energ
 use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
-use rasscf_global, only: ITER, IXSYM, IZROT, NACPAR, NACPR2, PURIFY, THRE
+use rasscf_global, only: ITER, IXSYM, IZROT, NACPAR, NACPR2, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Rank0_Sync, only: Rank0_Bcast
@@ -161,13 +163,7 @@ function SX_SGEK_Covered() result(Covered)
   Why = SO_Model_Reason()
   if ((Why == '') .and. (.not. Solver_Deterministic_RDMs())) Why = 'CI solver without deterministic RDMs'
   if (Why == '') then
-    if (sum(nAsh(1:nSym)) == 0) then
-      Why = 'no active orbitals'
-    else if (PURIFY(1:2) /= 'NO') then
-      Why = 'ATOM/LINEar'
-    else if (SGEK_Memory_Need() > MaxDbl) then
-      Why = 'memory'
-    end if
+    if (SGEK_Memory_Need() > MaxDbl) Why = 'memory'
   end if
   Covered = (Why == '')
   ! the decision of process 0 holds on every process
