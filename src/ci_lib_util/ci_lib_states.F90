@@ -20,9 +20,8 @@
 module CI_Lib_States
 
 use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Free_Group, SG_In_Group, SG_Init, SG_Init_Group, SG_Init_Light, &
-                 SG_New_Tag, SG_No_Reuse, SGS, StepVec
+                 SG_New_Tag, SG_No_Reuse, SG_Occ_Diag, SGS, StepVec
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
-use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
 use SGUGA_Transform, only: SYG2SGU
 use CI_Lib_Info, only: CI_Lib_Space

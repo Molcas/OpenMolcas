@@ -16,23 +16,25 @@
 ! doublet operator a~_p|Psi> (SG_ap_Psi) against the determinant expansions
 ! of the CSFs; the determinant expansions of the open-shell couplings at
 ! M_S < S (sg_csfdet) against those at M_S = S through S+; the middle level
-! of a large CAS graph (CSF_Graph), also from the walk counts in real numbers.
+! of a large CAS graph (CSF_Graph), also from the walk counts in real numbers;
+! the CI transformation (SG_TRACI) for diagonal orbital transformations, and
+! its measure of cancellation.
 module test_sguga_mod
 
 use fruit, only: assert_equals, assert_true
 use SGUGA, only: CIS, EXS, generate_detspin, generate_twos, SG_Check_ap_Psi, SG_CSF_StepVec, sg_csfdet, SG_Epq_Psi, SG_Free, &
-                 SG_Free_Group, SG_Init_Group, SG_Init_Light, SG_Xpq_Psi, SGS
+                 SG_Free_Group, SG_Init, SG_Init_Group, SG_Init_Light, SG_TRACI, SG_Xpq_Psi, SGS
 use CSF_Graph, only: CSFG_Free, CSFG_Graph, CSFG_Make, CSFG_Mid_Real, CSFG_Walks
 use Symmetry_Info, only: Mul
 use Molcas, only: MxLev, MxSym
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Half
+use Constants, only: Zero, One, Ten, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-public :: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
+public :: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large, test_traci_cancel, test_traci_diag
 
 ! the states (electrons, multiplicity): (4,1), (3,2), (4,3), (3,4)
 integer(kind=iwp), parameter :: nState = 4, StEl(nState) = [4,3,4,3], StSpin(nState) = [1,2,3,4]
@@ -357,6 +359,173 @@ subroutine Make_CAS(G,W,nEl,nOrb,Mult)
   call CSFG_Make(G,W)
 end subroutine Make_CAS
 
+!> The cancellation measure of SG_TRACI (Cancel) for a CAS(4,4) singlet:
+!> (1) a transformation that maps exp(-H) u back to u (H of a step with
+!> couplings of 1e3, so that the terms of the step are ~1e6 times its
+!> result): Cancel against the largest (||v0|| + ||out - v0||)/||out|| of the
+!> single-orbital steps, recomputed here from the vectors of the steps done
+!> one at a time (v0 = t_kk^n_k times the input of the step, the scaling
+!> from the step vectors of the CSFs), and the error of the result against
+!> its estimate epsilon(1.0) Cancel; (2) a step that cancels to a zero
+!> vector (t_11 = 0 on a vector of CSFs with level 1 occupied: the expanded
+!> step leaves rounding noise) gives Cancel >= 1/epsilon(1.0), all digits
+!> lost.
+subroutine test_traci_cancel()
+  integer(kind=iwp), parameter :: nLev = 4, nOcc(0:3) = [0,1,1,2], nT = nLev**2
+  integer(kind=iwp) :: I, k, nCSF, nRas(MxSym,1), nRasEl(1), NSM(MxLev), Step(MxLev)
+  real(kind=wp) :: Cancel, Cancel_k, Kappa, KMax, T(nT), Tk(nT)
+  integer(kind=iwp), allocatable :: Occ(:,:)
+  real(kind=wp), allocatable :: CI(:), U(:), V(:), V0(:)
+  real(kind=wp), parameter :: Big = 1.0e3_wp
+
+  nRas(:,:) = 0
+  nRas(1,1) = nLev
+  nRasEl(1) = 0
+  NSM(:) = 0
+  NSM(1:nLev) = 1
+  call SG_Init(1,1,4,1,nRas,nRasEl,1,xNLEV=nLev,xNSM=NSM)
+  nCSF = CIS(1)%NCSF(1)
+  call mma_allocate(CI,nCSF,Label='CI')
+  call mma_allocate(V,nCSF,Label='V')
+  call mma_allocate(V0,nCSF,Label='V0')
+  call mma_allocate(U,nCSF,Label='U')
+  call mma_allocate(Occ,nLev,nCSF,Label='Occ')
+  do I=1,nCSF
+    call SG_CSF_StepVec(SGS(1),CIS(1),1,I,Step(1:nLev))
+    Occ(:,I) = nOcc(Step(1:nLev))
+    U(I) = sin(real(3*I+1,kind=wp))
+  end do
+
+  ! (1) T: the unit matrix but column 1 = (1, Big, Big, 0); its step is
+  ! exp(H), H = Big (E_21 + E_31). CI = exp(-H) u from the step with -Big.
+  T(:) = Zero
+  do I=1,nLev
+    T(I+(I-1)*nLev) = One
+  end do
+  T(2:3) = -Big
+  CI(:) = U(:)
+  call SG_TRACI(1,1,T,nT,CI,nCSF)
+  T(2:3) = Big
+  V(:) = CI(:)
+  call SG_TRACI(1,1,T,nT,V,nCSF,Cancel)
+  KMax = One
+  V(:) = CI(:)
+  do k=1,nLev
+    Tk(:) = Zero
+    do I=1,nLev
+      Tk(I+(I-1)*nLev) = One
+    end do
+    Tk((k-1)*nLev+1:k*nLev) = T((k-1)*nLev+1:k*nLev)
+    do I=1,nCSF
+      V0(I) = T(k+(k-1)*nLev)**Occ(k,I)*V(I)
+    end do
+    call SG_TRACI(1,1,Tk,nT,V,nCSF,Cancel_k)
+    Kappa = (sqrt(sum(V0**2))+sqrt(sum((V-V0)**2)))/sqrt(sum(V**2))
+    KMax = max(KMax,Kappa)
+    write(u6,'(A,I2,2ES12.4)') ' SG_TRACI step, cancellation (test, SG_TRACI)',k,Kappa,Cancel_k
+  end do
+  write(u6,'(A,2ES12.4)') ' SG_TRACI cancellation (test, SG_TRACI)',KMax,Cancel
+  call assert_true(KMax > Big,'SG_TRACI: the test transformation cancels')
+  call assert_true(abs(Cancel/KMax-One) < 1.0e-12_wp,'SG_TRACI: the cancellation measure')
+  ! the result is u, to within the error that Cancel estimates
+  write(u6,'(A,2ES12.4)') ' SG_TRACI back to u: error, epsilon*Cancel',maxval(abs(V-U))/maxval(abs(U)),epsilon(One)*Cancel
+  call assert_true(maxval(abs(V-U)) < Ten*epsilon(One)*Cancel*maxval(abs(U)),'SG_TRACI: the error estimate')
+
+  ! (2) t_11 = 0, vector on the CSFs with level 1 occupied
+  Tk(:) = Zero
+  do I=1,nLev
+    Tk(I+(I-1)*nLev) = One
+  end do
+  Tk(1) = Zero
+  do I=1,nCSF
+    V(I) = merge(CI(I),Zero,Occ(1,I) > 0)
+  end do
+  call SG_TRACI(1,1,Tk,nT,V,nCSF,Cancel)
+  write(u6,'(A,2ES12.4)') ' SG_TRACI t_11 = 0: max|result|, cancellation',maxval(abs(V)),Cancel
+  call assert_true(maxval(abs(V)) < 1.0e-12_wp,'SG_TRACI: t_11 = 0 removes level 1')
+  call assert_true(Cancel >= One/epsilon(One),'SG_TRACI: a step that cancels to zero')
+
+  call mma_deallocate(U)
+  call mma_deallocate(Occ)
+  call mma_deallocate(V0)
+  call mma_deallocate(V)
+  call mma_deallocate(CI)
+  call SG_Free(1)
+
+end subroutine test_traci_cancel
+
+!> SG_TRACI for diagonal orbital transformations of a CAS(4,4) singlet: the
+!> coefficient of CSF I is multiplied by the product of t_kk**n_k(I) over the
+!> levels k, exactly. Diagonal elements far from 1 (1e-5, 1e5) test the
+!> scaling of the single-orbital step (an expansion around t_kk = 1 cancels
+!> there and loses digits), t_kk = 0 the step for a vanishing diagonal.
+subroutine test_traci_diag()
+  integer(kind=iwp), parameter :: nLev = 4
+  integer(kind=iwp) :: iCase
+  real(kind=wp) :: TDiag(nLev)
+
+  do iCase=1,2
+    if (iCase == 1) then
+      TDiag(:) = [1.0e-5_wp,0.3_wp,1.0e5_wp,1.7_wp]
+    else
+      TDiag(:) = [0.6_wp,Zero,2.5_wp,1.0e-5_wp]
+    end if
+    call Check_TRACI_Diag(nLev,TDiag)
+  end do
+
+end subroutine test_traci_diag
+
+!> SG_TRACI of the diagonal transformation TD on a singlet of 4 electrons in nLev orbitals against
+!> the exact scaling of the CSF coefficients.
+subroutine Check_TRACI_Diag(nLev,TD)
+  integer(kind=iwp), intent(in) :: nLev
+  real(kind=wp), intent(in) :: TD(nLev)
+  integer(kind=iwp) :: I, k, nCSF, nRas(MxSym,1), nRasEl(1), NSM(MxLev), nT, Step(MxLev)
+  real(kind=wp) :: Dev, Fac
+  real(kind=wp), allocatable :: CI(:), Ref(:), T(:)
+  integer(kind=iwp), parameter :: nOcc(0:3) = [0,1,1,2]
+
+  nRas(:,:) = 0
+  nRas(1,1) = nLev
+  nRasEl(1) = 0
+  NSM(:) = 0
+  NSM(1:nLev) = 1
+  call SG_Init(1,1,4,1,nRas,nRasEl,1,xNLEV=nLev,xNSM=NSM)
+  nCSF = CIS(1)%NCSF(1)
+  call mma_allocate(CI,nCSF,Label='CI')
+  call mma_allocate(Ref,nCSF,Label='Ref')
+  nT = nLev**2
+  call mma_allocate(T,nT,Label='T')
+  T(:) = Zero
+  do k=1,nLev
+    T(k+(k-1)*nLev) = TD(k)
+  end do
+  Dev = Zero
+  do I=1,nCSF
+    CI(I) = One+0.1_wp*real(I,kind=wp)
+    call SG_CSF_StepVec(SGS(1),CIS(1),1,I,Step(1:nLev))
+    Fac = One
+    do k=1,nLev
+      if (nOcc(Step(k)) > 0) Fac = Fac*TD(k)**nOcc(Step(k))
+    end do
+    Ref(I) = Fac*CI(I)
+  end do
+  call SG_TRACI(1,1,T,nT,CI,nCSF)
+  do I=1,nCSF
+    if (Ref(I) == Zero) then
+      Dev = max(Dev,abs(CI(I)))
+    else
+      Dev = max(Dev,abs(CI(I)/Ref(I)-One))
+    end if
+  end do
+  call assert_true(Dev < 1.0e-13_wp,'SG_TRACI of a diagonal transformation')
+  if (Dev >= 1.0e-13_wp) write(u6,'(A,ES10.2)') 'SG_TRACI of a diagonal transformation, largest deviation',Dev
+  call mma_deallocate(T)
+  call mma_deallocate(Ref)
+  call mma_deallocate(CI)
+  call SG_Free(1)
+end subroutine Check_TRACI_Diag
+
 !> A^T B of A(n,m), B(n,m)
 function Ovl_TN(A,B,n,m) result(C)
   integer(kind=iwp), intent(in) :: n, m
@@ -395,11 +564,13 @@ if (n_failed /= 0) error stop
 contains
 
 subroutine test_driver()
-  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large
+  use test_sguga_mod, only: test_csfdet_ms, test_group_c1, test_group_sym, test_midlev_large, test_traci_cancel, test_traci_diag
   call run_test_case(test_csfdet_ms,'test_csfdet_ms')
   call run_test_case(test_group_c1,'test_group_c1')
   call run_test_case(test_group_sym,'test_group_sym')
   call run_test_case(test_midlev_large,'test_midlev_large')
+  call run_test_case(test_traci_diag,'test_traci_diag')
+  call run_test_case(test_traci_cancel,'test_traci_cancel')
 end subroutine test_driver
 
 end program test_sguga
