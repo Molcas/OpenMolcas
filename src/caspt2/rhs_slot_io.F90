@@ -18,17 +18,23 @@ subroutine RHS_Slot_IO( &
 ! Write (iOpt = 1) or read (iOpt = 2) the first N reals of the slot of block (iSym,iCase) of RHS vector iVec, i.e. of
 ! file LURHS(iVec) from disk address IOFFRHS(iSym,iCase) (set by RHS_INIT). Every transfer of RHS vector data between
 ! memory and LURHS goes through this routine. In parallel runs each process has its own file, and a slot holds the
-! columns of the block that the process owns (RHS_DISTRIBUTION); N is then the size of the local part.
+! columns of the block that the process owns (RHS_DISTRIBUTION); N is then the size of the local part. Slots of vectors in
+! the store (keyword VECMem, VecStore_Mod) are kept in memory instead.
 
 use caspt2_global, only: LURHS
 use caspt2_module, only: IOFFRHS
+use VecStore_Mod, only: VecStore_Has, VecStore_IO
 use Definitions, only: wp, iwp
 
 implicit none
 #include "rhs_slot_io_interface.fh"
 integer(kind=iwp) :: iDisk
 
-iDisk = IOFFRHS(iSym,iCase)
-call DDAFILE(LURHS(iVec),iOpt,Buf,N,iDisk)
+if (VecStore_Has(iVec,iCase)) then
+  call VecStore_IO(iVec,iOpt,Buf,N,iSym,iCase)
+else
+  iDisk = IOFFRHS(iSym,iCase)
+  call DDAFILE(LURHS(iVec),iOpt,Buf,N,iDisk)
+end if
 
 end subroutine RHS_Slot_IO

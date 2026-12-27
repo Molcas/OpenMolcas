@@ -389,6 +389,7 @@ set (sources
      trimul.F90
      two2onerdm.F90
      vec_backup.F90
+     vecstore_mod.F90
      v_scale.F90
      vvvo_drv.F90
      vvvox2.F90
