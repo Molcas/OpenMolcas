@@ -54,6 +54,9 @@ logical(kind=iwp) :: CI_Chk_HPsi_RAS = .false.
 ! The SGUGA CI transformation (CI_Lib_Transform, SIGMA) is checked on every call,
 ! its maximum error printed once.
 logical(kind=iwp) :: CI_Chk_TraPsi = .false.
+! The cancellation in the CI transformation (Cancel of CI_Lib_Transform), the
+! library vs SGUGA (SIGMA), printed once.
+logical(kind=iwp) :: CI_Chk_TraPsi_Cancel = .false.
 ! SGCI: the SGUGA sigma vector compared with Lucia (SIGMA), printed once.
 logical(kind=iwp) :: CI_Chk_HPsi_SG = .false.
 ! SGCI: the SGUGA densities compared with Lucia (SIGMA), printed once.
@@ -75,11 +78,11 @@ logical(kind=iwp) :: CI_Chk_SD_ASTA = .false.
 
 public :: CI_Basis, CI_Basis_To_File, CI_Basis_To_Lucia, CI_Chk_HPsi_Faro, CI_Chk_HPsi_FaroRAS, CI_Chk_HPsi_RAS, CI_Chk_HPsi_SG, &
           CI_Chk_IHI_Avg, CI_Chk_IHI_Faro_SG, CI_Chk_IHI_SG, CI_Chk_IHJ, CI_Chk_PDM_Faro, CI_Chk_PDM_SG, CI_Chk_Ref_Sigma, &
-          CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Faro, CI_Faro_CI, CI_Faro_nDet_RAS, &
-          CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, CI_SG_HDiag_G, CI_SG_HPsi, &
-          CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, CI_Tim_Calls, CI_Tim_CPU, CI_Tim_HPsi, &
-          CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Label, CI_Tim_nOp, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_Print, CI_Tim_T1DM, &
-          CI_Tim_TraPsi, CI_Tim_Wall, CI_Timer, CI_Work_Need
+          CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Cancel, CI_Chk_TraPsi_Faro, CI_Faro_CI, &
+          CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, CI_SG_HDiag_G, &
+          CI_SG_HPsi, CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, CI_Tim_Calls, CI_Tim_CPU, &
+          CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Label, CI_Tim_nOp, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_Print, &
+          CI_Tim_T1DM, CI_Tim_TraPsi, CI_Tim_Wall, CI_Timer, CI_Work_Need
 
 contains
 

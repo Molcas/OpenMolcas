@@ -23,18 +23,19 @@ module CI_Lib
 ! checks module, and the verification options)
 use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_Chk_HPsi_Faro, CI_Chk_HPsi_RAS, CI_Chk_HPsi_SG, CI_Chk_IHI_Avg, &
                          CI_Chk_IHI_Faro_SG, CI_Chk_IHI_SG, CI_Chk_IHJ, CI_Chk_PDM_Faro, CI_Chk_PDM_SG, CI_Chk_Ref_Sigma, &
-                         CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Faro, CI_Faro_CI, &
-                         CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, &
-                         CI_SG_HDiag_G, CI_SG_HPsi, CI_SG_Spin_Density_ASTA, CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, &
-                         CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Off, CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM, CI_Tim_TraPsi, &
-                         CI_Timer, CI_Work_Need
+                         CI_Chk_SD_ASTA, CI_Chk_T1DM_Faro, CI_Chk_T1DM_SG, CI_Chk_TraPsi, CI_Chk_TraPsi_Cancel, &
+                         CI_Chk_TraPsi_Faro, CI_Faro_CI, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, &
+                         CI_Lucia_To_Basis, CI_SG_Avail, CI_SG_CI, CI_SG_HDiag_G, CI_SG_HPsi, CI_SG_Spin_Density_ASTA, &
+                         CI_SG_Spin_PDM_G, CI_SG_Trans_PDM_G, CI_SG_Two_PDM_G, CI_Tim_HPsi, CI_Tim_IHI, CI_Tim_IHJ, CI_Tim_Off, &
+                         CI_Tim_On, CI_Tim_PDM, CI_Tim_T1DM, CI_Tim_TraPsi, CI_Timer, CI_Work_Need
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_Selected, CI_Lib_SGUGA
 use CI_Verify_Options, only: CI_Verify
-use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, &
-                       CI_Lib_Cnf_Layout, CI_LIb_Input_State, CI_Lib_Level_Map, CI_Lib_nCnf, CI_Lib_SGEX, CI_Lucia_Block, &
-                       CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Map, Raw_Block => CI_Lib_Block, Raw_Dens => CI_Lib_Dens, &
-                       Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, Raw_Transform => CI_Lib_Transform
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_HEXS_Keep, CI_HEXS_Keep_SG, &
+                       CI_HEXS_Proj, CI_Lib_Cnf_Layout, CI_LIb_Input_State, CI_Lib_Level_Map, CI_Lib_nCnf, CI_Lib_SGEX, &
+                       CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Map, Raw_Block => CI_Lib_Block, &
+                       Raw_Dens => CI_Lib_Dens, Raw_Diag => CI_Lib_Diag, Raw_Sigma => CI_Lib_Sigma, &
+                       Raw_Transform => CI_Lib_Transform
 ! (the determinant format of CASVB and its sigma vector)
 use CI_Lib_Dets, only: CI_Lib_CSF_To_Dets, CI_Lib_Dets_To_CSF, CI_Lib_Dets_VB_Spin, CI_Lib_Sigma_Det
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_Verify_Lucia_Walk
@@ -927,14 +928,18 @@ end function CheckSum
 !> CI_Lib_Core). Under MOLCAS_CI_VERIFY=SIGMA compared with Lucia (SGUGA,
 !> Faroald) and with SGUGA (the other libraries), for the state of the CI
 !> input only. Lib (optional): the library, as in the core; with it the
-!> caller checks the result itself (RASSI).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
+!> caller checks the result itself (RASSI). Cancel (optional): the largest
+!> cancellation in a single-orbital step, as in the core (under SIGMA
+!> compared with SGUGA's to within one order of magnitude; the thresholds of
+!> the comparisons of the vectors grow with it, CI_Chk_Tra_Thr).
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib,Cancel)
 
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
   integer(kind=iwp), intent(in), optional :: Lib
-  real(kind=wp) :: Dev, TimT(2)
+  real(kind=wp), intent(out), optional :: Cancel
+  real(kind=wp) :: Cancel_L, Cancel_SG, Dev, TimT(2)
   logical(kind=iwp) :: Ref_Lucia, Verify_SG
   real(kind=wp), allocatable :: CI_Ref(:), CI_SGUGA(:), ctemp(:)
 
@@ -952,19 +957,22 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
     ! the reference of SGUGA, in the order of the file
     call mma_allocate(CI_SGUGA,n,Label='CI_SGUGA')
     call CI_Basis_To_File(iState,iSym,n,CI,CI_SGUGA)
-    call SG_TRACI(iState,iSym,TU,nTU,CI_SGUGA,n)
+    call SG_TRACI(iState,iSym,TU,nTU,CI_SGUGA,n,Cancel_SG)
   end if
 
-  call Raw_Transform(iState,iSym,nTU,TU,n,CI,Lib)
+  call Raw_Transform(iState,iSym,nTU,TU,n,CI,Lib,Cancel_L)
+  if (present(Cancel)) Cancel = Cancel_L
 
   if (Ref_Lucia) then
     call mma_allocate(ctemp,n,Label='ctemp')
     call CI_Lucia_To_Basis(iState,iSym,n,CI_Ref,ctemp)
     Dev = maxval(abs(CI(:)-ctemp(:)))
     if (CI_SG_CI()) then
-      call CI_Chk_Report_Dev('CI_Lib_Transform (SGCI): SGUGA CI transformation vs Lucia',Dev,1.0e-10_wp,CI_Chk_TraPsi)
+      call CI_Chk_Report_Dev('CI_Lib_Transform (SGCI): SGUGA CI transformation vs Lucia',Dev, &
+                             CI_Chk_Tra_Thr(Cancel_L,Zero),CI_Chk_TraPsi)
     else
-      call CI_Chk_Report_Dev('CI_Lib_Transform (FARO): Faroald CI transformation vs Lucia',Dev,1.0e-10_wp,CI_Chk_TraPsi_Faro)
+      call CI_Chk_Report_Dev('CI_Lib_Transform (FARO): Faroald CI transformation vs Lucia',Dev, &
+                             CI_Chk_Tra_Thr(Cancel_L,Zero),CI_Chk_TraPsi_Faro)
     end if
     call mma_deallocate(ctemp)
     call mma_deallocate(CI_Ref)
@@ -973,7 +981,12 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
     call mma_allocate(ctemp,n,Label='ctemp')
     call CI_File_To_Basis(iState,iSym,n,CI_SGUGA,ctemp)
     call CI_Chk_Report_Dev('CI_Lib_Transform: SGUGA CI transformation vs the CI library',maxval(abs(CI(:)-ctemp(:))), &
-                           1.0e-10_wp*max(One,maxval(abs(CI(:)))),CI_Chk_TraPsi)
+                           CI_Chk_Tra_Thr(Cancel_SG,maxval(abs(CI(:)))),CI_Chk_TraPsi)
+    ! the cancellation measured by the library (-1: not measured), in digits:
+    ! the libraries may interleave the steps of different symmetries
+    ! differently, which changes the intermediate vectors but not the result
+    if (Cancel_L > Zero) call CI_Chk_Report_Dev('CI_Lib_Transform: log10 of the cancellation, the CI library vs SGUGA', &
+                                                abs(log10(Cancel_L/Cancel_SG)),One,CI_Chk_TraPsi_Cancel)
     call mma_deallocate(ctemp)
     call mma_deallocate(CI_SGUGA)
   end if

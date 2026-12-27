@@ -22,10 +22,10 @@
 module RASSI_CI_Lib
 
 use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
-use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_DCHS, CI_Lib_Det_Dens, CI_Lib_Det_Find, &
-                       CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_Phase, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, &
-                       CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
-                       CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_DCHS, CI_Lib_Det_Dens, &
+                       CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_Phase, CI_Lib_Dyson, CI_Lib_Dyson_Add, &
+                       CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis, CI_Lib_Spin_Batched, &
+                       CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
@@ -189,8 +189,10 @@ end function RASSI_CI_Tra_Lib
 !> zero. The active part is the CI transformation of the library Lib
 !> (RASSI_CI_Tra_Lib): SGUGA in the order of the files, Faroald in its
 !> basis (converted there and back); under MOLCAS_CI_VERIFY=SIGMA the
-!> Faroald result is compared with SGUGA's, element by element (printed
-!> once per run). The Faroald setup is the one active for the state: for a
+!> Faroald result is compared with SGUGA's, element by element (threshold
+!> CI_Chk_Tra_Thr: it grows with the cancellation in the steps, Cancel of
+!> CI_Lib_Transform), and the cancellation to within one order of magnitude
+!> (each printed once per run). The Faroald setup is the one active for the state: for a
 !> pair of one CI graph that of the first state (RASSI_CI_Pair_Setup), which
 !> serves both; for a spin pair (S, S+-1) first that of the first state and
 !> then that of the second (RASSI_CI_Det_Setup), each at its own S and the
@@ -203,11 +205,10 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
   real(kind=wp), intent(in) :: Tra(nTra)
   real(kind=wp), intent(inout) :: CI(nConf)
   integer(kind=iwp) :: i, iSta, iSym, iTU, k, nA, nI, nO, nTU
-  real(kind=wp) :: Fac
+  real(kind=wp) :: Cancel, Cancel_SG, Fac
   ! the check is reported once per run (CI_Chk_Report_Dev)
-  logical(kind=iwp), save :: Done = .false.
+  logical(kind=iwp), save :: Done = .false., Done_Cancel = .false.
   real(kind=wp), allocatable :: CI_Ref(:), TU(:)
-  real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   ! the inactive orbitals
   Fac = One
@@ -242,14 +243,19 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
     if (CI_Verify('SIGMA')) then
       call mma_allocate(CI_Ref,nConf,Label='CI_Ref')
       CI_Ref(:) = CI(:)
-      call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA)
+      call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA,Cancel_SG)
     end if
     call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
-    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald)
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald,Cancel)
     call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
     nFaro_Tra = nFaro_Tra+1
     if (CI_Verify('SIGMA')) then
-      call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))),Thr,Done)
+      call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))), &
+                             CI_Chk_Tra_Thr(Cancel_SG,maxval(abs(CI_Ref(:)))),Done)
+      ! in digits (the libraries may interleave the steps of different
+      ! symmetries differently: other intermediate vectors, the same result)
+      call CI_Chk_Report_Dev('RASSI: log10 of the cancellation in the CI transformation, Faroald vs SGUGA', &
+                             abs(log10(Cancel/Cancel_SG)),One,Done_Cancel)
       call mma_deallocate(CI_Ref)
     end if
   else

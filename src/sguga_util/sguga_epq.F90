@@ -22,6 +22,7 @@ use Index_Functions, only: iTri
 use SGUGA_Core, only: CIS, CIStruct, EXS, EXStruct, Index_Coup_Block, SG_Checks, SGS, SGStruct
 use CSF_Graph, only: CSFG_nPack
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: daxpy_, dnrm2_
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
 
@@ -30,13 +31,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: SG_Epq_Psi, SG_EpqEqp_Diag, SG_TRACI
+public :: SG_Epq_Psi, SG_EpqEqp_Diag, SG_Occ_Diag, SG_TRACI
 
 contains
 
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
 
-  use BLAS_wrappers, only: daxpy_
   use SGUGA_GPU_Rec, only: SG_Rec_Add, SG_Rec_Add_Fac, SG_Rec_Col, SG_Rec_Cross, SG_Rec_DiagL, SG_Rec_DiagU, SG_Rec_On, SG_Rec_Row
   use stdalloc, only: mma_allocate, mma_deallocate
 
@@ -841,7 +841,101 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
 
 end subroutine SG_EpqEqp_Diag
 
-subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
+!> DIAG(I) = sum_lev n_lev(I) ETA(lev) for the CSFs I of symmetry ISYCI of
+!> state iState (n the occupation numbers of the levels); from H0DIAG and
+!> DIELMV of CASPT2: the upper and lower half walks of each (midvertex,
+!> upper symmetry) block separately.
+subroutine SG_Occ_Diag(iState,ISYCI,ETA,DIAG,nDiag)
+
+  integer(kind=iwp), intent(in) :: iState, ISYCI, nDiag
+  real(kind=wp), intent(in) :: ETA(*)
+  real(kind=wp), intent(out) :: DIAG(nDiag)
+  integer(kind=iwp) :: ICS, IEMU, ISYDWN, ISYUP, JCS, MV, NDWN, NUP
+
+  DIAG(:) = Zero
+  IEMU = 1
+  do MV=1,CIS(iState)%nMidV
+    do ISYUP=1,SGS(iState)%nSym
+      NUP = CIS(iState)%NOW(1,ISYUP,MV)
+      if (NUP == 0) cycle
+      ISYDWN = Mul(ISYUP,ISYCI)
+      NDWN = CIS(iState)%NOW(2,ISYDWN,MV)
+      if (NDWN == 0) cycle
+      ICS = 1+CIS(iState)%IOW(1,ISYUP,MV)
+      JCS = 1+CIS(iState)%IOW(2,ISYDWN,MV)
+      call Block_Diag(ICS,JCS,NUP,NDWN,DIAG(IEMU))
+      IEMU = IEMU+NUP*NDWN
+    end do
+  end do
+
+  contains
+
+  subroutine Block_Diag(ICS,JCS,NUP,NDWN,EMU)
+    integer(kind=iwp), intent(in) :: ICS, JCS, NUP, NDWN
+    real(kind=wp), intent(inout) :: EMU(NUP,NDWN)
+    integer(kind=iwp) :: I, IC, IC1, II, IOC, ISTEP, LEV, LV1, MidLev, nIpWlk, nLev
+    real(kind=wp) :: rSum
+
+    nIpWlk = CIS(iState)%nIpWlk
+    nLev = SGS(iState)%nLev
+    MidLev = SGS(iState)%MidLev
+    ! the upper half walks
+    do I=1,NUP
+      II = ICS-1+NIPWLK*(I-1)
+      rSum = Zero
+      do LV1=MidLev+1,nLev,CSFG_nPack
+        II = II+1
+        IC = CIS(iState)%ICase(II)
+        do LEV=LV1,min(LV1+(CSFG_nPack-1),nLev)
+          IC1 = IC/4
+          ISTEP = IC-4*IC1
+          IOC = (ISTEP+1)/2
+          rSum = rSum+real(IOC,kind=wp)*ETA(LEV)
+          IC = IC1
+        end do
+      end do
+      EMU(I,:) = EMU(I,:)+rSum
+    end do
+    ! the lower half walks
+    do I=1,NDWN
+      II = JCS-1+NIPWLK*(I-1)
+      rSum = Zero
+      do LV1=1,MidLev,CSFG_nPack
+        II = II+1
+        IC = CIS(iState)%ICase(II)
+        do LEV=LV1,min(LV1+(CSFG_nPack-1),MidLev)
+          IC1 = IC/4
+          ISTEP = IC-4*IC1
+          IOC = (ISTEP+1)/2
+          rSum = rSum+real(IOC,kind=wp)*ETA(LEV)
+          IC = IC1
+        end do
+      end do
+      EMU(:,I) = EMU(:,I)+rSum
+    end do
+  end subroutine Block_Diag
+
+end subroutine SG_Occ_Diag
+
+!> The CI transformation for the orbital transformation T (square blocks per
+!> symmetry, levels in symmetry order): Malmqvist's single-orbital steps,
+!> symmetry by symmetry and in level order within a symmetry (steps of
+!> different symmetries commute). Step k, as in Faro_RAS_traci:
+!>   v0 = t_kk^n_k CI   (n_k the occupation of level k in each CSF),
+!>   CI = v0 + H v0 + 1/2 H^2 v0,   H = sum_{p /= k} (t_pk/t_kk) E_pk;
+!> the factor t_kk^n_k is applied exactly, not as a polynomial in t_kk-1.
+!> Cancel (optional): the largest cancellation in the sum of a step,
+!> max_k (||v0|| + ||CI_k - v0||)/||CI_k|| (CI_k the result of step k; for
+!> t_kk = 0, where the expanded step is used, v0 = the input of the step), at
+!> least 1. epsilon(1.0) * Cancel estimates the relative error of the result,
+!> log10(Cancel) the digits lost; Cancel >= 1/epsilon(1.0) means that all
+!> digits are lost (a caller should stop), huge(1.0) if a step cancels
+!> exactly to a zero vector from nonzero terms. The
+!> growth of the vector by H and its later return lose no digits and do not
+!> count; neither does a loss inside the application of E_pk (none in
+!> SGUGA, whose coupling coefficients are exact), nor the loss from the
+!> rounding of T itself (about epsilon(1.0)/|t_kk|).
+subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF,Cancel)
 
   use molcas, only: MxAct
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -849,9 +943,10 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
   integer(kind=iwp), intent(in) :: iState, LSM, nT, nCSF
   real(kind=wp), intent(in), target :: T(nT)
   real(kind=wp), intent(inout) :: CI(nCSF)
-  integer(kind=iwp) :: iOff, iSym, k, kLocal, Level(MxAct), nAct, nLev, p, pLocal
-  real(kind=wp) :: tkk, X
-  real(kind=wp), allocatable :: T2(:,:), Tmp(:)
+  real(kind=wp), intent(out), optional :: Cancel
+  integer(kind=iwp) :: I, iOff, iSym, k, kLocal, Level(MxAct), nAct, nLev, p, pLocal
+  real(kind=wp) :: fac(0:2), tkk, X
+  real(kind=wp), allocatable :: Eta(:), nOcc(:), T2(:,:), TH(:,:), Tmp(:), V0(:)
 
   nLev = SGS(iState)%nLev
 
@@ -882,29 +977,63 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
     iOff = iOff+nAct*nAct
   end do
 
-  ! Work array
+  ! Work arrays: TH(:,k) = column k of H (t_pk/t_kk, and 1 on the diagonal,
+  ! so that SG_Apply_Ak_Psi skips p = k); nOcc = n_k of the CSFs; V0 = v0
+  ! of the step (for Cancel only)
 
   call mma_allocate(Tmp,nCSF,Label='tmp')
+  call mma_allocate(nOcc,nCSF,Label='nOcc')
+  call mma_allocate(Eta,nLev,Label='Eta')
+  call mma_allocate(TH,nLev,nLev,Label='TH')
+  if (present(Cancel)) then
+    call mma_allocate(V0,nCSF,Label='V0')
+    Cancel = One
+  end if
 
-  ! Apply row operators sequentially.
+  TH(:,:) = Zero
 
-  ! the orbitals symmetry by symmetry, in level order within a symmetry
-  ! (the order of Malmqvist's original code; steps of different symmetries
-  ! commute)
   do iSym=1,SGS(iState)%nSym
     do k=1,nLev
       if (SGS(iState)%ISm(k) /= iSym) cycle
 
+      tkk = T2(k,k)
       TMP(:) = Zero
 
-      ! tmp = 1/2 A_k CI
-      call SG_Apply_Ak_Psi(iState,LSM,T2,k,Half,CI,TMP)
+      if (tkk == Zero) then
 
-      tkk = T2(k,k)
-      X = Three-tkk
-      CI(:) = CI(:)+X*TMP(:)
+        ! the factorized step divides by t_kk; the expansion around t_kk = 1
+        ! is exact here (t_kk^n_k = 0 for n_k > 0):
+        ! CI = CI + (3-t_kk)/2 A CI + 1/2 A^2 CI, A = sum_p (t_pk-delta_pk) E_pk
+        if (present(Cancel)) V0(:) = CI(:)
+        call SG_Apply_Ak_Psi(iState,LSM,T2,k,Half,CI,TMP)
+        X = Three-tkk
+        CI(:) = CI(:)+X*TMP(:)
+        call SG_Apply_Ak_Psi(iState,LSM,T2,k,One,TMP,CI)
 
-      call SG_Apply_Ak_Psi(iState,LSM,T2,k,One,TMP,CI)
+      else
+
+        ! v0 = t_kk^n_k CI
+        Eta(:) = Zero
+        Eta(k) = One
+        call SG_Occ_Diag(iState,LSM,Eta,nOcc,nCSF)
+        fac(0) = One
+        fac(1) = tkk
+        fac(2) = tkk*tkk
+        do I=1,nCSF
+          CI(I) = fac(nint(nOcc(I),kind=iwp))*CI(I)
+        end do
+
+        ! CI = v0 + H (v0 + 1/2 H v0)
+        TH(:,k) = T2(:,k)/tkk
+        TH(k,k) = One
+        TMP(:) = CI(:)
+        if (present(Cancel)) V0(:) = CI(:)
+        call SG_Apply_Ak_Psi(iState,LSM,TH,k,Half,CI,TMP)
+        call SG_Apply_Ak_Psi(iState,LSM,TH,k,One,TMP,CI)
+
+      end if
+
+      if (present(Cancel)) Cancel = max(Cancel,SG_Step_Cancel(nCSF,V0,CI))
 
     end do
   end do
@@ -912,8 +1041,37 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
   ! Cleanup
 
   call mma_deallocate(Tmp)
+  call mma_deallocate(nOcc)
+  call mma_deallocate(Eta)
+  call mma_deallocate(TH)
   call mma_deallocate(T2)
+  if (present(Cancel)) call mma_deallocate(V0)
 
 end subroutine SG_TRACI
+
+!> The cancellation of one step of SG_TRACI, (||v0|| + ||Out - v0||)/||Out||:
+!> 1 for a zero step, huge(1.0) if nonzero terms cancel exactly to a zero
+!> vector. V0 is overwritten.
+function SG_Step_Cancel(n,V0,Out) result(Cancel)
+
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(inout) :: V0(n)
+  real(kind=wp), intent(in) :: Out(n)
+  real(kind=wp) :: Cancel
+  real(kind=wp) :: NormOut, Terms
+
+  Terms = dnrm2_(n,V0,1)
+  V0(:) = Out(:)-V0(:)
+  Terms = Terms+dnrm2_(n,V0,1)
+  NormOut = dnrm2_(n,Out,1)
+  if (NormOut > Zero) then
+    Cancel = Terms/NormOut
+  else if (Terms > Zero) then
+    Cancel = huge(Cancel)
+  else
+    Cancel = One
+  end if
+
+end function SG_Step_Cancel
 
 end module SGUGA_Epq
