@@ -23,7 +23,9 @@ implicit none
 private
 
 public :: sguga_cuda_free_buffers, sguga_cuda_gram, sguga_cuda_hpsi_begin, sguga_cuda_hpsi_block, sguga_cuda_hpsi_end, &
-          sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_release, sguga_cuda_trans_begin, sguga_cuda_trans_block
+          sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_release, sguga_cuda_trans_begin, sguga_cuda_trans_block, &
+          sguga_cuda_work_begin, sguga_cuda_work_dmul, sguga_cuda_work_dot, sguga_cuda_work_end, sguga_cuda_work_epq, &
+          sguga_cuda_work_put
 
 interface
 
@@ -91,6 +93,42 @@ interface
 
   subroutine sguga_cuda_free_buffers() bind(C,name='sguga_cuda_free_buffers')
   end subroutine sguga_cuda_free_buffers
+
+  function sguga_cuda_work_begin(ld,ncol) bind(C,name='sguga_cuda_work_begin')
+    import :: c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_begin
+    integer(kind=c_int64_t), value :: ld, ncol
+  end function sguga_cuda_work_begin
+
+  function sguga_cuda_work_put(col,n,x) bind(C,name='sguga_cuda_work_put')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_put
+    integer(kind=c_int64_t), value :: col, n
+    real(kind=c_double), intent(in) :: x(n)
+  end function sguga_cuda_work_put
+
+  function sguga_cuda_work_epq(id,sym,phase,k1,k2,src,dst) bind(C,name='sguga_cuda_work_epq')
+    import :: c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_epq
+    integer(kind=c_int64_t), value :: id, sym, phase, k1, k2, src, dst
+  end function sguga_cuda_work_epq
+
+  function sguga_cuda_work_dmul(diag,n,ncol,src,dst,shift) bind(C,name='sguga_cuda_work_dmul')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_dmul
+    integer(kind=c_int64_t), value :: diag, n, ncol, src, dst
+    real(kind=c_double), intent(in) :: shift(ncol)
+  end function sguga_cuda_work_dmul
+
+  function sguga_cuda_work_dot(n,ia,na,ib,nb,R,ldr) bind(C,name='sguga_cuda_work_dot')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_dot
+    integer(kind=c_int64_t), value :: n, ia, na, ib, nb, ldr
+    real(kind=c_double), intent(inout) :: R(ldr,nb)
+  end function sguga_cuda_work_dot
+
+  subroutine sguga_cuda_work_end() bind(C,name='sguga_cuda_work_end')
+  end subroutine sguga_cuda_work_end
 
 end interface
 #endif

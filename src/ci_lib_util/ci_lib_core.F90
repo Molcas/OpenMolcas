@@ -88,7 +88,8 @@ use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Dia
                  SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
-use SGUGA_Sigma_GPU, only: SG_Check_Rec_Replay, SG_GPU_Config
+use SGUGA_Sigma_GPU, only: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Work_Begin, SG_GPU_Work_DMul, SG_GPU_Work_Dot, &
+                           SG_GPU_Work_End, SG_GPU_Work_Epq, SG_GPU_Work_Put
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
                        SG_Sigma_Free
 use Symmetry_Info, only: Mul
@@ -221,7 +222,8 @@ public :: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Dia
           CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
           CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
           CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, &
-          CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, &
+          CI_Lib_Transform, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, CI_Lib_Work_End, CI_Lib_Work_Epq, &
+          CI_Lib_Work_Put, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, &
           CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
@@ -698,6 +700,64 @@ subroutine CI_Lib_Epq_Psi(iState,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
     call SysAbendMsg('CI_Lib_Epq_Psi','E_pq|Psi> is not available in the CI library',trim(Lib_Name(CI_Lib_Selected)))
   end if
 end subroutine CI_Lib_Epq_Psi
+
+!> E_pq products on the GPU (split-graph library, builds with CUDA): a work
+!> matrix V of nCol columns of length nRow (>= the largest nCSF of the state;
+!> set to zero) on the device, for the vectors of the CI state iState in the
+!> order of the files. OK if the GPU takes the work: the library is SGUGA,
+!> the program allowed the GPU (CI_Lib_Set_GPU, applied here as in
+!> CI_Lib_Initialize), the space is not small. The other CI_Lib_Work calls
+!> return OK = .false. if the GPU could not do their part; the caller then
+!> does the work on the CPU. End with CI_Lib_Work_End (also after a failure).
+subroutine CI_Lib_Work_Begin(iState,nRow,nCol,OK)
+  integer(kind=iwp), intent(in) :: iState, nRow, nCol
+  logical(kind=iwp), intent(out) :: OK
+  OK = .false.
+  if (CI_Lib_Selected /= CI_Lib_SGUGA) return
+  call SG_GPU_Config(CI_Lib_GPU,GPU_Min('MOLCAS_SGUGA_GPU_MIN'))
+  call SG_GPU_Work_Begin(EXS(iState),nRow,nCol,OK)
+end subroutine CI_Lib_Work_Begin
+
+!> V(1:n,iCol) = X (CI_Lib_Work_Begin).
+subroutine CI_Lib_Work_Put(iCol,n,X,OK)
+  integer(kind=iwp), intent(in) :: iCol, n
+  real(kind=wp), intent(in) :: X(n)
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Put(iCol,n,X,OK)
+end subroutine CI_Lib_Work_Put
+
+!> V(:,iDst+k-k1) = E_{IP(k),IQ(k)} V(:,iSrc), k = k1..k2 (CI_Lib_Work_Begin),
+!> V(:,iSrc) of symmetry ISYCI; IP, IQ: nE pairs of levels of the state's
+!> graph, all of symmetry ijSym, kept on the device under the label iList (>=
+!> 1): every call with the same iList, ISYCI and ijSym must give the same
+!> list. The columns written are set to zero first; iSrc is not one of them.
+subroutine CI_Lib_Work_Epq(iState,iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
+  integer(kind=iwp), intent(in) :: iState, iList, ISYCI, ijSym, nE, IP(nE), IQ(nE), k1, k2, iSrc, iDst
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Epq(SGS(iState),CIS(iState),EXS(iState),iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
+end subroutine CI_Lib_Work_Epq
+
+!> V(1:n,iDst+j) = (V(1:n,iDiag)-Shift(j+1)) V(1:n,iSrc+j), j = 0..nCol-1
+!> (CI_Lib_Work_Begin; iSrc = iDst or the columns apart).
+subroutine CI_Lib_Work_DMul(iDiag,n,nCol,iSrc,iDst,Shift,OK)
+  integer(kind=iwp), intent(in) :: iDiag, n, nCol, iSrc, iDst
+  real(kind=wp), intent(in) :: Shift(nCol)
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_DMul(iDiag,n,nCol,iSrc,iDst,Shift,OK)
+end subroutine CI_Lib_Work_DMul
+
+!> R(1:nA,1:nB) = V(1:n,iA:iA+nA-1)^T V(1:n,iB:iB+nB-1) (CI_Lib_Work_Begin).
+subroutine CI_Lib_Work_Dot(n,iA,nA,iB,nB,R,ldR,OK)
+  integer(kind=iwp), intent(in) :: n, iA, nA, iB, nB, ldR
+  real(kind=wp), intent(inout) :: R(ldR,nB)
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Dot(n,iA,nA,iB,nB,R,ldR,OK)
+end subroutine CI_Lib_Work_Dot
+
+!> Free the work matrix (CI_Lib_Work_Begin).
+subroutine CI_Lib_Work_End()
+  call SG_GPU_Work_End()
+end subroutine CI_Lib_Work_End
 
 !> S = H C (S is overwritten, never accumulated) for the CI state iState
 !> (its CI space, CI_Lib_Space(iState)), C of symmetry iCSym (nC = nCSF(iCSym)),
