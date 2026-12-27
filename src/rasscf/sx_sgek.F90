@@ -22,8 +22,10 @@
 !> the densities D, P) are fixed while the orbitals are optimized. Instead of
 !> the super-CI step, a short loop of micro iterations minimizes the energy
 !> E(kappa) of C(kappa) = C0 exp(kappa) at fixed D, P, from exact energies and
-!> gradients (one inactive Fock matrix, SO_FI_AO, and one active-pair J/K
-!> pass, SO_Orbitals, per point; Cholesky/RI or conventional integrals) with
+!> gradients (Cholesky/RI: one Fock build with the inactive and the active
+!> density and the (pu|vx) integrals per point, SO_Point_Ints and
+!> SO_Orbitals_Point; conventional integrals: the inactive Fock matrix,
+!> SO_FI_AO, and the active-pair J/K transformation, SO_Orbitals) with
 !> steps from a gradient-enhanced Kriging surrogate (GEK_Optimizer, as in the
 !> S-GEK of SCF) built on these points in the subspace of the step and
 !> gradient differences:
@@ -38,38 +40,59 @@
 !>   * pairs that are exactly redundant at fixed D (an active orbital with
 !>     D_tt = 2 against inactive ones, D_tt = 0 against secondary ones) are
 !>     not optimized;
+!>   * with RAS/GAS spaces, the rotations between active orbitals of the same
+!>     irrep in different spaces (IZROT = 0, as in the super-CI path) are
+!>     optimized with the others (Add_Active_Pairs; the prior diagonal is the
+!>     exact one, Orb_Precond); active pairs in the same space are redundant;
+!>   * with SUPSym, pairs of orbitals with different supersymmetry labels
+!>     (IXSYM) are not optimized either (forbidden as in the super-CI path:
+!>     FOCK, SXHAM, ROTORB), so the points and the step stay in the allowed
+!>     space;
 !>   * a singular GEK fit ends the loop (the best point so far is the result,
 !>     one line in the output).
 !> The result kappa* overwrites the super-CI vector X in ROTORB's layout, so
 !> that QUNE and ROTORB work on it as on the super-CI step. Rotations that
-!> are not orbital rotations of the energy model (active-active) are zero.
+!> are not optimized (redundant or forbidden) are zero.
 !>
 !> Not covered (SX_SGEK_Covered; super-CI steps then, one line in the output
 !> and the label SXSGEK_PASS in the verification data): what the second-order
-!> energy model does not cover (SO_Supported: RAS/GAS, reaction field, ESPF,
-!> CAS-DFT, embedding, CASVB, CI solvers without CI vectors), too little
-!> memory, no active orbitals, ATOM/LINEar, SUPSym.
+!> energy model does not cover (SO_Model_Reason: a self-consistent reaction
+!> field, ESPF with Tinker, CAS-DFT, orbital-free embedding, CASVB), a CI
+!> solver without deterministic RDMs (Solver_Deterministic_RDMs: NECI,
+!> CC-CI), too little memory, no active orbitals, ATOM/LINEar. Fixed
+!> one-electron terms are covered: a potential embedding (EMBEdding of
+!> SEWARD) and a static ESPF potential (both part of the one-electron
+!> Hamiltonian on file), a reaction field of a previous run (RFPErt; the
+!> one-electron Hamiltonian of SGFCIN, SO_Keep_Fixed). The step works at
+!> fixed CI and uses only the orbitals and the state-averaged D and P that
+!> SXCTL receives, as the solver returned them; it needs no CI vectors, so
+!> the external solvers (QCMaquis, Block, CheMPS2, Dice) are covered.
 !>
-!> Parallel runs: every process evaluates every micro point (SO_FI_AO and
-!> SO_Orbitals contain the collective operations), and every decision is taken
+!> Parallel runs: every process evaluates every micro point (SO_Point_Ints,
+!> SO_FI_AO and SO_Orbitals contain the collective operations), and every decision is taken
 !> from data of process 0 (Rank0_Bcast), so that all processes take the same
 !> points and call the collectives in the same order. Per macro iteration:
 !>   SX_SGEK_Covered: Bcast(Covered);
-!>   point 1: SO_FI_AO [Cholesky/RI: Fock_Build_JK + GADgop of its F], SO_Orbitals
-!>            [its own reductions], Bcast(Hd), Bcast(E_1), Bcast(g_1), Bcast(Cap);
+!>   point 1: Cholesky/RI: SO_Point_Ints [Fock_Build + GADgop of FI, FA and
+!>            (pu|vx)], SO_Orbitals [its own reductions; for the prior Hd only],
+!>            SO_Orbitals_Point [none]; conventional: SO_FI_AO, SO_Orbitals [none
+!>            in SO_FI_AO; SO_Orbitals' own]; then Bcast(Hd), Bcast(E_1),
+!>            Bcast(g_1), Bcast(Cap);
 !>   each micro step: GEK branch: Bcast(Fit_Failed) (soft failure: all leave
 !>            the loop here); then Bcast(dq) (GEK or BFGS step); the point:
-!>            SO_FI_AO, SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
+!>            SO_Point_Ints + SO_Orbitals_Point (Cholesky/RI) or SO_FI_AO +
+!>            SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
 !>   end: Bcast(X) (kappa*); iBest, ELower and SX_SGEK_Defer then follow from
 !>        identical data on every process.
 
 module SX_SGEK
 
 use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Exp_Rotate, SO_FI_AO, SO_Gradient, &
-                    SO_Memory_Need, SO_Orbitals, SO_Supported
+                    SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints
+use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
-use rasscf_global, only: ISUPSM, ITER, NACPAR, NACPR2, PURIFY, THRE
+use rasscf_global, only: ITER, IXSYM, IZROT, NACPAR, NACPR2, PURIFY, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Rank0_Sync, only: Rank0_Bcast
@@ -129,22 +152,21 @@ end subroutine SX_SGEK_Reset
 !> SX_SGEK_Finish; the caller keeps the super-CI step.
 function SX_SGEK_Covered() result(Covered)
   logical(kind=iwp) :: Covered
-  integer(kind=iwp) :: MaxDbl, nB
+  integer(kind=iwp) :: MaxDbl
   character(len=40) :: Why
-  if (SO_Supported(Why)) then
+  ! the free memory: the smallest over the processes, so that no process is
+  ! admitted to a step it cannot hold (collective: before any branch)
+  call mma_maxDBLE(MaxDbl)
+  call GAIGOP_SCAL(MaxDbl,'min')
+  Why = SO_Model_Reason()
+  if ((Why == '') .and. (.not. Solver_Deterministic_RDMs())) Why = 'CI solver without deterministic RDMs'
+  if (Why == '') then
     if (sum(nAsh(1:nSym)) == 0) then
       Why = 'no active orbitals'
     else if (PURIFY(1:2) /= 'NO') then
       Why = 'ATOM/LINEar'
-    else if (ISUPSM /= 0) then
-      Why = 'SUPSym'
-    else
-      ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
-      ! (rotation map, kappa, gradient and series work matrices, the point and
-      ! gradient stores); the GEK subspace arrays are small against these
-      nB = sum(nBas(1:nSym))
-      call mma_maxDBLE(MaxDbl)
-      if (SO_Memory_Need(.false.)+16*nB**2 > MaxDbl) Why = 'memory'
+    else if (SGEK_Memory_Need() > MaxDbl) then
+      Why = 'memory'
     end if
   end if
   Covered = (Why == '')
@@ -155,6 +177,61 @@ function SX_SGEK_Covered() result(Covered)
   if (nPass == 0) write(u6,'(6X,3A)') 'S-GEK orbital step not used (',trim(Why),'): super-CI steps'
   nPass = nPass+1
 end function SX_SGEK_Covered
+
+!> The memory the S-GEK step needs at its peak, in reals (measured: 0.96-1.02
+!> of the free memory at the smallest MOLCAS_MEM at which a run completes, on
+!> the cases where S-GEK sets the peak). nO = sum of nFro+nOrb, nA = sum of nAsh.
+!>   step:  orbitals, FI/FA, the rotation matrices of the series and the point
+!>          and gradient stores (nO^2 bounds the number of rotations)
+!>   C0:    the integrals of the frame origin in compact mode (JM, KM), the
+!>          H/FI/FA/AM squares, CMO_Cur; with Cholesky/RI the JK2 pass of
+!>          Fock_Build, whose own rule needs 2 W + R free (fock_build_lk_mod),
+!>          else SO_Orbitals would fall back to the MO Cholesky store
+!>   point: (pw|xy) of SO_Point_Ints, the D_A factor and its work square, then
+!>          JM of SO_Orbitals_Point (the C0 integrals are freed before)
+!>   FB:    one Cholesky vector batch of the LK loop of Fock_Build (it batches
+!>          down to one vector and stops below that); nRS bounded by the
+!>          largest reduced set
+!>   conventional (no Cholesky/RI): the C0 squares and the square buffer of
+!>          the MO transformation instead of point and FB
+!> Peak = step + max(C0, point) + FB.
+function SGEK_Memory_Need() result(Need)
+  use Cho_JK2, only: JK2_Pairs_All, JK2_Size, JK2_Work
+  use Cho_PWXY, only: PWXY_Size
+  use Cholesky, only: nnBstR
+  integer(kind=iwp) :: Need
+  integer(kind=iwp) :: iU0(8), mxB, nA8(8), nAt, nBt, nC0, nFB, nJK2, nO, nO8(8), nOccMx, nPt, nRSMx, nStep, nWk
+  logical(kind=iwp) :: Cho
+  nA8(:) = 0
+  nA8(1:nSym) = nAsh(1:nSym)
+  nO8(:) = 0
+  nO8(1:nSym) = nFro(1:nSym)+nOrb(1:nSym)
+  iU0(:) = 0
+  nO = sum(nO8(1:nSym))
+  nAt = sum(nAsh(1:nSym))
+  nBt = sum(nBas(1:nSym))
+  mxB = maxval(nBas(1:nSym))
+  nOccMx = maxval(nFro(1:nSym)+nIsh(1:nSym)+nAsh(1:nSym))
+  nStep = nTot2+2*nTot1+5*nO**2+2*nO**2*(MaxMicro+1)
+  call DecideOnCholesky(Cho)
+  nJK2 = 0
+  nWk = 0
+  nFB = 0
+  if (Cho) then
+    nJK2 = JK2_Size(nSym,JK2_Pairs_All,nA8,iU0,nO8)
+    nWk = JK2_Work(nSym,JK2_Pairs_All,nA8,iU0,nBas)
+    nPt = PWXY_Size(nSym,nO8,nA8)+2*mxB**2+nO**2*nAt**2+4*nO**2+nTot2
+    nRSMx = maxval(nnBstR(1:nSym,1))
+    ! per reduced-set element: 5 map integers (LK_Map_nInt_per_RS), <= nA^2 J accumulators of the
+    ! JK2 extra (mJKrs), 4 = Drs and Frs for two densities; per vector (nVec = 1): Lrs, the half-
+    ! transformed vectors, L_Full, the extras' vectors (mAct, mJK)
+    nFB = nRSMx*(5+nAt**2+4)+nRSMx+2*mxB*max(nOccMx,1)+nBt**2+4*nAt*nBt+nAt**2
+  else
+    nPt = maxval(nO8(1:nSym))**2+nTot2
+  end if
+  nC0 = 2*nO**2*nAt**2+4*nO**2+nTot2+2*nWk+nJK2
+  Need = nStep+max(nC0,nPt)+nFB
+end function SGEK_Memory_Need
 
 !> End of the run (SXCTL, IFINAL = 1): for the verification tests, each only
 !> if it happened: the S-GEK step was taken (SXSGEK_USED), was not used in an
@@ -184,11 +261,12 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   real(kind=wp), intent(in) :: C0(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp), intent(in) :: nX
   real(kind=wp), intent(inout) :: X(nX)
-  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
+  integer(kind=iwp) :: gOff, i, iBest, iSym, k, kOff, nAdd, nFb, nio, nNoise, no, noc, np, nPar, nPt, nr, nRem
   real(kind=wp) :: Cap, E1, EpsE, g1, gn
-  logical(kind=iwp) :: Noise
+  logical(kind=iwp) :: Noise, Use_Pt
   integer(kind=iwp), allocatable :: KMap(:), KPos(:,:), Pp(:), Pq(:)
-  real(kind=wp), allocatable :: Cx(:), Dp(:), dq(:), Ep(:), FIx(:), Gm(:,:), Gp(:,:), Hd(:), Km(:,:), Pcur(:), Qp(:,:)
+  real(kind=wp), allocatable :: Cx(:), Dp(:), dq(:), Ep(:), FAx(:), FIx(:), Gm(:,:), Gp(:,:), Hd(:), Km(:,:), Pcur(:), PW(:), &
+                                Qp(:,:)
   logical(kind=iwp), allocatable :: IsA(:,:)
 
   nUsed = nUsed+1
@@ -198,7 +276,9 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   Pcur(:) = P(:)
   call SO_Dense_Setup(Dp,Pcur)
   call Rotation_List(nPar,Pp,Pq,IsA)
+  call Add_Active_Pairs(nPar,Pp,Pq,IsA,nAdd)
   call Remove_Redundant(Dp,size(Pp,kind=iwp),Pp,Pq,nPar,nRem)
+  call Remove_Forbidden(nPar,Pp,Pq,nFb)
   ! map the rotations (Pp > Pq, global index over frozen + orbitals per irrep) -> position in X
   call mma_allocate(KPos,nOrbT,nOrbT,Label='SG_KPos')
   KPos(:,:) = 0
@@ -229,18 +309,29 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   call mma_allocate(Km,nOrbT,nOrbT,Label='SG_K')
   call mma_allocate(Cx,nTot2,Label='SG_Cx')
   call mma_allocate(FIx,nTot1,Label='SG_FIx')
+  call mma_allocate(FAx,nTot1,Label='SG_FAx')
   call mma_allocate(Gm,nOrbT,nOrbT,Label='SG_G')
   call mma_allocate(Qp,nPar,MaxMicro+1,Label='SG_Q')
   call mma_allocate(Gp,nPar,MaxMicro+1,Label='SG_Gp')
   call mma_allocate(Ep,MaxMicro+1,Label='SG_E')
   call mma_allocate(Hd,nPar,Label='SG_Hd')
   call mma_allocate(dq,nPar,Label='SG_dq')
-  ! point 1: C0
-  call SO_FI_AO(C0,FIx)
+  ! point 1: C0. Cholesky/RI (Use_Pt): E and g from the point integrals (SO_Point_Ints, the
+  ! surface of all points), the J^tu/K^tu of SO_Orbitals only for the prior diagonal (Orb_Precond)
+  Use_Pt = SO_Point_Avail()
+  if (Use_Pt) then
+    call SO_Point_Ints(C0,FIx,FAx,PW)
+  else
+    call SO_FI_AO(C0,FIx)
+  end if
   call SO_Orbitals(C0,FIx)
   call SO_Build_Eff()
   call Orb_Precond(nPar,Pp,Pq,IsA,Hd)
   Hd(:) = max(Hd(:),HdFloor)
+  if (Use_Pt) then
+    call SO_Orbitals_Point(C0,FIx,FAx,PW)
+    call mma_deallocate(PW)
+  end if
   nPt = 1
   Qp(:,1) = Zero
   Ep(1) = SO_Energy()
@@ -285,7 +376,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
     call Rank0_Bcast(dq)
     nPt = nPt+1
     Qp(:,nPt) = Qp(:,nPt-1)+dq(:)
-    call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Km,Cx,FIx,Gm,Ep(nPt),Gp(:,nPt))
+    call Point(C0,nPar,Pp,Pq,Qp(:,nPt),Use_Pt,Km,Cx,FIx,FAx,Gm,Ep(nPt),Gp(:,nPt))
     call Rank0_Bcast(Ep(nPt))
     call Rank0_Bcast(Gp(:,nPt))
     gn = sqrt(sum(Gp(:,nPt)**2))
@@ -303,9 +394,9 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
       end do
     end if
   end if
-  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,A,I5,A,I3)') 'S-GEK result: iteration',ITER, &
+  if (IPRLOC(4) >= DEBUG) write(u6,'(1X,A,I4,A,I3,A,I3,A,ES12.4,A,2ES11.3,3(A,I5),A,I3)') 'S-GEK result: iteration',ITER, &
     '  points',nPt,'  best',iBest,'  E_best-E1',Ep(iBest)-E1,'  |g| first/best',g1,sqrt(sum(Gp(:,iBest)**2)), &
-    '  redundant pairs',nRem,'  BFGS steps',nNoise
+    '  active pairs',nAdd,'  redundant pairs',nRem,'  forbidden pairs',nFb,'  BFGS steps',nNoise
   ! the exact fixed-CI energy lowering of the step taken decides SX_SGEK_Defer
   ! (only above the round-off of the energy)
   ELower = E1-Ep(iBest)
@@ -318,6 +409,7 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   call Rank0_Bcast(X)
   call mma_deallocate(Cx)
   call mma_deallocate(FIx)
+  call mma_deallocate(FAx)
   call mma_deallocate(Gm)
   call mma_deallocate(Qp)
   call mma_deallocate(Gp)
@@ -338,22 +430,32 @@ end subroutine SX_SGEK_Step
 !> E and the gradient at C0 exp(K(qq)) (K(p,q) = qq, K(q,p) = -qq for the
 !> rotations Pp > Pq), the gradient in the frame of C0:
 !> g = sum_j ad_K^j(G)/(j+1)!, G the gradient at the rotated orbitals (series
-!> to relative 1e-17, at most 40 terms). Km, Cx, FIx, Gm: work arrays.
-subroutine Point(C0,nPar,Pp,Pq,qq,Km,Cx,FIx,Gm,E,g)
+!> to relative 1e-17, at most 40 terms). Use_Pt: the point integrals
+!> (SO_Point_Ints, Cholesky/RI), else SO_FI_AO + SO_Orbitals. Km, Cx, FIx,
+!> FAx, Gm: work arrays.
+subroutine Point(C0,nPar,Pp,Pq,qq,Use_Pt,Km,Cx,FIx,FAx,Gm,E,g)
   real(kind=wp), intent(in) :: C0(nTot2)
   integer(kind=iwp), intent(in) :: nPar, Pp(nPar), Pq(nPar)
   real(kind=wp), intent(in) :: qq(nPar)
-  real(kind=wp), intent(out) :: Km(nOrbT,nOrbT), Cx(nTot2), FIx(nTot1), Gm(nOrbT,nOrbT), E, g(nPar)
+  logical(kind=iwp), intent(in) :: Use_Pt
+  real(kind=wp), intent(out) :: Km(nOrbT,nOrbT), Cx(nTot2), FIx(nTot1), FAx(nTot1), Gm(nOrbT,nOrbT), E, g(nPar)
   integer(kind=iwp) :: j, m
-  real(kind=wp), allocatable :: S(:,:), T(:,:), U(:,:)
+  real(kind=wp), allocatable :: PW(:), S(:,:), T(:,:), U(:,:)
   Km(:,:) = Zero
   do m=1,nPar
     Km(Pp(m),Pq(m)) = qq(m)
     Km(Pq(m),Pp(m)) = -qq(m)
   end do
   call SO_Exp_Rotate(C0,nOrbT,Km,One,Cx)
-  call SO_FI_AO(Cx,FIx)
-  call SO_Orbitals(Cx,FIx)
+  if (Use_Pt) then
+    call SO_Point_Ints(Cx,FIx,FAx,PW)
+    call SO_Orbitals_Point(Cx,FIx,FAx,PW)
+    call mma_deallocate(PW)
+  else
+    FAx(:) = Zero
+    call SO_FI_AO(Cx,FIx)
+    call SO_Orbitals(Cx,FIx)
+  end if
   E = SO_Energy()
   call SO_Gradient(Gm)
   call mma_allocate(T,nOrbT,nOrbT,Label='SG_T')
@@ -375,6 +477,64 @@ subroutine Point(C0,nPar,Pp,Pq,qq,Km,Cx,FIx,Gm,E,g)
   call mma_deallocate(S)
   call mma_deallocate(U)
 end subroutine Point
+
+!> RAS/GAS: append the rotations between active orbitals t > u of the same
+!> irrep in different RAS/GAS spaces (IZROT = 0; the super-CI path optimizes
+!> them too: FOCK, SXHAM, ROTORB) to the list of Rotation_List (which has no
+!> active-active pairs), marked as pairs with an active orbital (IsA: exact
+!> prior diagonal). nAdd = number appended (0 for CASSCF: IZROT = 1 for all).
+!> IZROT is indexed per irrep by ISTZ + (t-1)(t-2)/2 + u (as in FOCK).
+subroutine Add_Active_Pairs(nPar,Pp,Pq,IsA,nAdd)
+  integer(kind=iwp), intent(inout) :: nPar
+  integer(kind=iwp), allocatable, intent(inout) :: Pp(:), Pq(:)
+  logical(kind=iwp), intent(inout) :: IsA(nOrbT,nOrbT)
+  integer(kind=iwp), intent(out) :: nAdd
+  integer(kind=iwp) :: a0, gOff, iStZ, iSym, n, t, u
+  integer(kind=iwp), allocatable :: NewP(:), NewQ(:)
+  nAdd = 0
+  iStZ = 0
+  do iSym=1,nSym
+    do t=2,nAsh(iSym)
+      do u=1,t-1
+        if (IZROT(iStZ+nTri_Elem(t-2)+u) == 0) nAdd = nAdd+1
+      end do
+    end do
+    iStZ = iStZ+nTri_Elem(nAsh(iSym)-1)
+  end do
+  if (nAdd == 0) return
+  n = nPar+nAdd
+  call mma_allocate(NewP,n,Label='SG_NewP')
+  call mma_allocate(NewQ,n,Label='SG_NewQ')
+  NewP(1:nPar) = Pp(1:nPar)
+  NewQ(1:nPar) = Pq(1:nPar)
+  n = nPar
+  iStZ = 0
+  gOff = 0
+  do iSym=1,nSym
+    a0 = gOff+nFro(iSym)+nIsh(iSym)
+    do t=2,nAsh(iSym)
+      do u=1,t-1
+        if (IZROT(iStZ+nTri_Elem(t-2)+u) /= 0) cycle
+        n = n+1
+        NewP(n) = a0+t
+        NewQ(n) = a0+u
+        IsA(a0+t,a0+u) = .true.
+        IsA(a0+u,a0+t) = .true.
+      end do
+    end do
+    iStZ = iStZ+nTri_Elem(nAsh(iSym)-1)
+    gOff = gOff+nFro(iSym)+nOrb(iSym)
+  end do
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_allocate(Pp,n,Label='SO_Pp')
+  call mma_allocate(Pq,n,Label='SO_Pq')
+  Pp(:) = NewP(:)
+  Pq(:) = NewQ(:)
+  nPar = n
+  call mma_deallocate(NewP)
+  call mma_deallocate(NewQ)
+end subroutine Add_Active_Pairs
 
 !> Drop the rotations that are exactly redundant at fixed D: an active orbital
 !> t with D_tt > 2 - 1e-10 against an inactive one, or with D_tt < 1e-10
@@ -429,6 +589,39 @@ subroutine Remove_Redundant(Dp,n0,Pp,Pq,nPar,nRem)
   call mma_deallocate(Cls)
   call mma_deallocate(Docc)
 end subroutine Remove_Redundant
+
+!> SUPSym: drop the rotations between orbitals with different supersymmetry
+!> labels (IXSYM), which the super-CI path forbids (FOCK, SXHAM, ROTORB).
+!> IXSYM runs over the basis functions per irrep (as in ROTORB), the global
+!> orbital index of Pp, Pq over frozen + orbitals per irrep. On entry the
+!> first nPar rotations are the candidates, on exit the first nPar are kept;
+!> nFb = number dropped (0 without SUPSym: all labels are 0).
+subroutine Remove_Forbidden(nPar,Pp,Pq,nFb)
+  integer(kind=iwp), intent(inout) :: nPar, Pp(nPar), Pq(nPar)
+  integer(kind=iwp), intent(out) :: nFb
+  integer(kind=iwp) :: bOff, gOff, iSym, k, m, n
+  integer(kind=iwp), allocatable :: Lab(:)
+  call mma_allocate(Lab,nOrbT,Label='SG_Lab')
+  bOff = 0
+  gOff = 0
+  do iSym=1,nSym
+    do k=1,nFro(iSym)+nOrb(iSym)
+      Lab(gOff+k) = IXSYM(bOff+k)
+    end do
+    bOff = bOff+nBas(iSym)
+    gOff = gOff+nFro(iSym)+nOrb(iSym)
+  end do
+  n = 0
+  do m=1,nPar
+    if (Lab(Pp(m)) /= Lab(Pq(m))) cycle
+    n = n+1
+    Pp(n) = Pp(m)
+    Pq(n) = Pq(m)
+  end do
+  nFb = nPar-n
+  nPar = n
+  call mma_deallocate(Lab)
+end subroutine Remove_Forbidden
 
 !> Orthonormal basis eb(:,1:mD) of the step subspace of the points 1..nPt:
 !> the gradient and coordinate differences of consecutive points, the last

@@ -54,6 +54,7 @@ use OneDat, only: sNoNuc, sNoOri
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
 use CI_Input, only: iSpin, nActEl
 use OFEmbed, only: Do_OFemb, FMaux, OFE_first, Rep_EN
+use SO_Dense, only: SO_Keep_Fixed
 use rctfld_module, only: lRF
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
@@ -310,6 +311,10 @@ Eone = Eone+(PotNuc-PotNuc_Ref)
 Etwo = dDot_(nTot1,Tmp2,1,FI,1)
 call mma_deallocate(Tmp2)
 EMY = PotNuc_Ref+Eone+Half*Etwo+ERFX
+! a fixed reaction field of a previous run (RFpert): the one-electron Hamiltonian and the constant-energy
+! shift of this iteration for the energy model of the S-GEK step (a static ESPF potential needs nothing:
+! the ESPF module wrote it to OneHam and PotNuc)
+if (RFpert) call SO_Keep_Fixed(Tmp1,PotNuc-PotNuc_Ref+ERFX)
 CASDFT_Funct = Zero
 if ((KSDFT(1:3) /= 'SCF') .and. (KSDFT(1:3) /= 'PAM')) call Get_dScalar('CASDFT energy',CASDFT_Funct)
 if (IPRLEV >= DEBUG) then
