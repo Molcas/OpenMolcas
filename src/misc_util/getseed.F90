@@ -12,6 +12,7 @@
 subroutine getSeed(iseed)
 
 use UnixInfo, only: ProgName
+use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: iwp
 
 implicit none
@@ -50,5 +51,9 @@ call get_environment_variable('Project',Line)
 do i=1,len_trim(Line,kind=iwp)
   iseed = iseed+ichar(Line(i:i),kind=iwp)
 end do
+
+! In a parallel run the processes may read the clock in different seconds:
+! all of them must use the seed of the master, or their random numbers differ
+call Rank0_Bcast(iseed)
 
 end subroutine getSeed
