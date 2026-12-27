@@ -18,7 +18,6 @@ use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky
-use Cholesky, only: ChFracMem
 use write_orbital_files, only: OrbFiles, write_orb_per_iter
 use fcidump, only: DmpMode, DumpOnly
 use fcidump_reorder, only: ReOrFlag, ReOrInp
@@ -55,7 +54,7 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
                          MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, &
                          NROOTS, NSEC, NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, &
                          SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
-use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_Set_GPU, CI_Lib_SGUGA
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
@@ -64,6 +63,7 @@ use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Sol
                       Solver_Setup
 use EnergyExp, only: Calculate_Exp_Hamil
 use Rank0_Sync, only: Rank0_Bcast
+use Para_Info, only: nProcs
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
@@ -3842,9 +3842,10 @@ else
 end if
 !PAM Jump here in case of CASVB (IFVB == 2)
 
-! Initialize Cholesky information if requested (also for CASVB: its integral transformation needs it)
+! Initialize Cholesky information if requested (also for CASVB: its integral transformation needs it);
+! the vector buffer is set up after the CI memory check (Cho_RASSCF_Buf, called after InpPri)
 if (DoCholesky) then
-  call Cho_X_init(irc,ChFracMem)
+  call Cho_X_init(irc,Zero)
   if (irc /= 0) then
     call Error(4)
     return
@@ -4028,6 +4029,11 @@ if (.not. SkipGUGA) then
   else
     call CI_Lib_Select(CI_Lib_Lucia)
   end if
+  ! SGUGA and Faroald may use the GPU (builds with CUDA): one process and no
+  ! NOGPu keyword
+  call CI_Lib_Set_GPU((nProcs == 1) .and. (.not. Key('NOGP')))
+  ! the choice for MCLR (which follows RASSCF): 1 the GPU may be used, 0 not
+  call Put_iScalar('CI library GPU',merge(1,0,(nProcs == 1) .and. (.not. Key('NOGP'))))
   ! the CI state from the CI input (space, graph, library, HEXS/DEXS masks)
   call CI_Lib_Initialize(iState_CI)
   ! RASSCF's quantities of the CI space: the super-CI indices, the CSFs of

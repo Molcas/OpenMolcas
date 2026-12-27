@@ -745,6 +745,11 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
 !   ISGPTH(ISEG,LEV) is now a bucket cursor K
 !   ISGPTH(IRSEG,LEV) stores the raw segment number ISGT
 
+# ifdef _CUDA_BLAS_
+  use, intrinsic :: iso_c_binding, only: c_int64_t
+  use SGUGA_CUDA_Interface, only: sguga_cuda_release
+# endif
+
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(inout) :: CIS
   type(EXStruct), intent(inout) :: EXS
@@ -765,6 +770,11 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
   call mma_allocate(EXS%ICoup,3,EXS%nICoup,Label='EXS%ICoup')
   ! a new coupling table invalidates its index
   call mma_deallocate(EXS%IOrd,safe='*')
+  ! ... and its GPU plans
+# ifdef _CUDA_BLAS_
+  if (EXS%GPU_Id /= 0) call sguga_cuda_release(int(EXS%GPU_Id,kind=c_int64_t))
+# endif
+  EXS%GPU_Id = 0
   call mma_allocate(CIS%ICase,CIS%nWalk*CIS%nIpWlk,Label='CIS%ICase',safe='*')
 
   MxEO_Block = nOpenBands*SGS%nLev

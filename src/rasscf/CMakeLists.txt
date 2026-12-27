@@ -29,6 +29,7 @@ set (sources
      cc_ci_mod.F90
      chkifkey.F90
      chkinp.F90
+     cho_rasscf_buf.F90
      cho_rasscf_rdinp.F90
      ci_solver_util.F90
      cisx.F90
