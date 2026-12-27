@@ -88,7 +88,7 @@
 module SX_SGEK
 
 use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Exp_Rotate, SO_FI_AO, SO_Gradient, &
-                    SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints
+                    SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints
 use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
 use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
@@ -152,8 +152,12 @@ end subroutine SX_SGEK_Reset
 !> SX_SGEK_Finish; the caller keeps the super-CI step.
 function SX_SGEK_Covered() result(Covered)
   logical(kind=iwp) :: Covered
-  integer(kind=iwp) :: MaxDbl, nA, nB
+  integer(kind=iwp) :: MaxDbl
   character(len=40) :: Why
+  ! the free memory: the smallest over the processes, so that no process is
+  ! admitted to a step it cannot hold (collective: before any branch)
+  call mma_maxDBLE(MaxDbl)
+  call GAIGOP_SCAL(MaxDbl,'min')
   Why = SO_Model_Reason()
   if ((Why == '') .and. (.not. Solver_Deterministic_RDMs())) Why = 'CI solver without deterministic RDMs'
   if (Why == '') then
@@ -161,16 +165,8 @@ function SX_SGEK_Covered() result(Covered)
       Why = 'no active orbitals'
     else if (PURIFY(1:2) /= 'NO') then
       Why = 'ATOM/LINEar'
-    else
-      ! memory: SO_Memory_Need (full-pair mode, as SO_Dense_Setup) + 16 nB^2
-      ! (rotation map, kappa, gradient and series work matrices, the point and
-      ! gradient stores) + 2 nB^2 + nB nA^3 (SO_Point_Ints: the D_A factor and
-      ! its work square, the (pu|vx) integrals); the GEK subspace arrays are
-      ! small against these
-      nB = sum(nBas(1:nSym))
-      nA = sum(nAsh(1:nSym))
-      call mma_maxDBLE(MaxDbl)
-      if (SO_Memory_Need(.false.)+18*nB**2+nB*nA**3 > MaxDbl) Why = 'memory'
+    else if (SGEK_Memory_Need() > MaxDbl) then
+      Why = 'memory'
     end if
   end if
   Covered = (Why == '')
@@ -181,6 +177,61 @@ function SX_SGEK_Covered() result(Covered)
   if (nPass == 0) write(u6,'(6X,3A)') 'S-GEK orbital step not used (',trim(Why),'): super-CI steps'
   nPass = nPass+1
 end function SX_SGEK_Covered
+
+!> The memory the S-GEK step needs at its peak, in reals (measured: 0.96-1.02
+!> of the free memory at the smallest MOLCAS_MEM at which a run completes, on
+!> the cases where S-GEK sets the peak). nO = sum of nFro+nOrb, nA = sum of nAsh.
+!>   step:  orbitals, FI/FA, the rotation matrices of the series and the point
+!>          and gradient stores (nO^2 bounds the number of rotations)
+!>   C0:    the integrals of the frame origin in compact mode (JM, KM), the
+!>          H/FI/FA/AM squares, CMO_Cur; with Cholesky/RI the JK2 pass of
+!>          Fock_Build, whose own rule needs 2 W + R free (fock_build_lk_mod),
+!>          else SO_Orbitals would fall back to the MO Cholesky store
+!>   point: (pw|xy) of SO_Point_Ints, the D_A factor and its work square, then
+!>          JM of SO_Orbitals_Point (the C0 integrals are freed before)
+!>   FB:    one Cholesky vector batch of the LK loop of Fock_Build (it batches
+!>          down to one vector and stops below that); nRS bounded by the
+!>          largest reduced set
+!>   conventional (no Cholesky/RI): the C0 squares and the square buffer of
+!>          the MO transformation instead of point and FB
+!> Peak = step + max(C0, point) + FB.
+function SGEK_Memory_Need() result(Need)
+  use Cho_JK2, only: JK2_Pairs_All, JK2_Size, JK2_Work
+  use Cho_PWXY, only: PWXY_Size
+  use Cholesky, only: nnBstR
+  integer(kind=iwp) :: Need
+  integer(kind=iwp) :: iU0(8), mxB, nA8(8), nAt, nBt, nC0, nFB, nJK2, nO, nO8(8), nOccMx, nPt, nRSMx, nStep, nWk
+  logical(kind=iwp) :: Cho
+  nA8(:) = 0
+  nA8(1:nSym) = nAsh(1:nSym)
+  nO8(:) = 0
+  nO8(1:nSym) = nFro(1:nSym)+nOrb(1:nSym)
+  iU0(:) = 0
+  nO = sum(nO8(1:nSym))
+  nAt = sum(nAsh(1:nSym))
+  nBt = sum(nBas(1:nSym))
+  mxB = maxval(nBas(1:nSym))
+  nOccMx = maxval(nFro(1:nSym)+nIsh(1:nSym)+nAsh(1:nSym))
+  nStep = nTot2+2*nTot1+5*nO**2+2*nO**2*(MaxMicro+1)
+  call DecideOnCholesky(Cho)
+  nJK2 = 0
+  nWk = 0
+  nFB = 0
+  if (Cho) then
+    nJK2 = JK2_Size(nSym,JK2_Pairs_All,nA8,iU0,nO8)
+    nWk = JK2_Work(nSym,JK2_Pairs_All,nA8,iU0,nBas)
+    nPt = PWXY_Size(nSym,nO8,nA8)+2*mxB**2+nO**2*nAt**2+4*nO**2+nTot2
+    nRSMx = maxval(nnBstR(1:nSym,1))
+    ! per reduced-set element: 5 map integers (LK_Map_nInt_per_RS), <= nA^2 J accumulators of the
+    ! JK2 extra (mJKrs), 4 = Drs and Frs for two densities; per vector (nVec = 1): Lrs, the half-
+    ! transformed vectors, L_Full, the extras' vectors (mAct, mJK)
+    nFB = nRSMx*(5+nAt**2+4)+nRSMx+2*mxB*max(nOccMx,1)+nBt**2+4*nAt*nBt+nAt**2
+  else
+    nPt = maxval(nO8(1:nSym))**2+nTot2
+  end if
+  nC0 = 2*nO**2*nAt**2+4*nO**2+nTot2+2*nWk+nJK2
+  Need = nStep+max(nC0,nPt)+nFB
+end function SGEK_Memory_Need
 
 !> End of the run (SXCTL, IFINAL = 1): for the verification tests, each only
 !> if it happened: the S-GEK step was taken (SXSGEK_USED), was not used in an
