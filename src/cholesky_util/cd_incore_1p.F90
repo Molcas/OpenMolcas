@@ -36,6 +36,7 @@ subroutine CD_InCore_1p(X,n,Vec,MxVec,NumCho,Thr,ThrNeg,ThrFail,iD,irc)
 !          iD(k) on exit contains the index of the diagonal
 !                from which the k-th Cholesky vector was generated
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -46,21 +47,28 @@ integer(kind=iwp), intent(out) :: NumCho, iD(MxVec), irc
 real(kind=wp), intent(in) :: Thr, ThrNeg, ThrFail
 integer(kind=iwp) :: i, imax, iPass, j
 real(kind=wp) :: Acc, xFac, Xmax
+! Done(i): row i is pivoted or removed (negative diagonal); its residual is zero by
+! construction. A row whose updated diagonal merely cancels to 0.0 keeps its off-diagonal
+! residual and is not Done.
+logical(kind=iwp), allocatable :: Done(:)
 
 irc = 0
 
 NumCho = 0
+call mma_allocate(Done,n,Label='Done')
+Done(:) = .false.
 Acc = min(1.0e-12_wp,Thr*1.0e-2_wp)
 xFac = Zero  ! dummy set
-do iPass=1,n
+Passes: do iPass=1,n
 
   if (X(1,1) < ThrNeg) then
     if (X(1,1) < ThrFail) then
       irc = 101
-      return
+      exit Passes
     else
       X(1:n,1) = Zero
       X(1,1:n) = Zero
+      Done(1) = .true.
     end if
   end if
   Xmax = Zero
@@ -69,10 +77,11 @@ do iPass=1,n
     if (X(i,i) < ThrNeg) then
       if (X(i,i) < ThrFail) then
         irc = 101
-        return
+        exit Passes
       else
         X(1:n,i) = Zero
         X(i,1:n) = Zero
+        Done(i) = .true.
       end if
     end if
     if (X(i,i) > Xmax+Acc) then
@@ -81,12 +90,12 @@ do iPass=1,n
     end if
   end do
 
-  if (Xmax <= Thr) return ! converged
+  if (Xmax <= Thr) exit Passes ! converged
   xFac = One/sqrt(abs(Xmax))
 
   if (NumCho == MxVec) then ! too many vectors
     irc = 102
-    return
+    exit Passes
   end if
 
   do j=1,NumCho
@@ -96,7 +105,7 @@ do iPass=1,n
 
   NumCho = NumCho+1
   do i=1,n
-    if (X(i,i) == Zero) then
+    if (Done(i)) then
       Vec(i,NumCho) = Zero
     else
       Vec(i,NumCho) = xFac*X(i,imax)
@@ -107,8 +116,11 @@ do iPass=1,n
     X(i,i) = X(i,i)-Vec(i,NumCho)**2
   end do
   X(imax,imax) = Zero
+  Done(imax) = .true.
   iD(NumCho) = imax
 
-end do
+end do Passes
+
+call mma_deallocate(Done)
 
 end subroutine CD_InCore_1p

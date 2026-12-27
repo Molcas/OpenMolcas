@@ -424,15 +424,25 @@ Keywords
                 </HELP>
                 </KEYWORD>
 
-    .. xmldoc:: </GROUP>
-
   * :kword:`TIME`
     Activates printing of the timings of each task of the Fock matrix build.
     Default is to not show these timings.
 
   * :kword:`MEMFraction`
     Set the fraction of memory to use as global Cholesky vector buffer.
+    The buffer is filled again for each pair of JobIph files, so it saves no reading of vectors there;
+    it is reused only in the monomer runs of the Frenkel exciton protocol (:kword:`MONA`, :kword:`MONB`).
     Default: for serial runs 0.0d0; for parallel runs 0.3d0.
+
+    .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="MEMFRACTION" APPEAR="Cholesky vector buffer fraction" LEVEL="ADVANCED" KIND="REAL">
+                %%Keyword: MemFraction <advanced>
+                <HELP>
+                Fraction of memory used as global Cholesky vector buffer (0.0 for serial
+                runs, 0.3 for parallel runs). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+    .. xmldoc:: </GROUP>
 
 :kword:`MEIN`
   Demand for printing matrix elements of all selected one-electron

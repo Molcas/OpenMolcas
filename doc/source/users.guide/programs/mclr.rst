@@ -490,7 +490,9 @@ A list of these keywords is given below:
   ``FAROALD``. All three give the same results within the convergence threshold; ``SGUGA`` and ``FAROALD``
   are usually faster than ``LUCIA`` for larger active spaces. Since :program:`MCLR` is usually called
   implicitly, the default can also be set with the environment variable :variable:`MCLR_CILIB` (``SGUGA``, ``LUCIA`` or
-  ``FAROALD``); the keyword takes precedence.
+  ``FAROALD``); the keyword takes precedence. In builds with CUDA, ``SGUGA`` and ``FAROALD`` use the GPU in serial
+  runs as in :program:`RASSCF`, and only if the last :program:`RASSCF` did (no :kword:`NOGPu` there); without a
+  :program:`RASSCF` before it in the job they do not use the GPU.
 
   .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="CILI" APPEAR="CI library" KIND="CHOICE" LIST="SGUGA,LUCIA,FAROALD" DEFAULT_VALUE="SGUGA" LEVEL="ADVANCED">
               %%Keyword: CILIbrary <advanced>

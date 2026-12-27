@@ -25,13 +25,16 @@ use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
 use MCLR_procedures, only: RdJobIph, RdJobIph_td
 use CI_Input, only: iSpin, nActEl, STSym
 use CI_Lib_Core, only: CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Defs, only: CI_Lib_Set_GPU
+use Para_Info, only: nProcs
 use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
 use stdalloc, only: mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: i, ipCII
+integer(kind=iwp) :: i, iGPU, ipCII
+logical(kind=iwp) :: Found
 character(len=8) :: Method
 real(kind=wp), allocatable :: CIVec(:,:)
 ! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
@@ -67,6 +70,12 @@ else if (CILib == 'FAROALD') then
 else
   call CI_Lib_Select(CI_Lib_SGUGA)
 end if
+! SGUGA and Faroald may use the GPU (builds with CUDA, serial runs) if RASSCF
+! did (no NOGPu there; off if RASSCF left no choice on the runfile)
+call Qpg_iScalar('CI library GPU',Found)
+iGPU = 0
+if (Found) call Get_iScalar('CI library GPU',iGPU)
+call CI_Lib_Set_GPU((nProcs == 1) .and. (iGPU == 1))
 
 PT2 = .false.
 call Get_cArray('Relax Method',Method,8)

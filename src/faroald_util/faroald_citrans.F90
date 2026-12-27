@@ -72,7 +72,14 @@ use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next, Faro_lexra
 use Faroald_RAS, only: Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_ndet
 use CSF_Graph, only: CSFG_Free, CSFG_Graph, CSFG_Make, CSFG_Walk_Next, CSFG_Walks
 use Molcas, only: MxGAS
+! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
+! which returns without C when its allocation fails); the CPU work of Faroald
+! stays on the CPU. Interim: to go when blas_wrappers is fixed.
+#ifdef _CUDA_BLAS_
+use BLAS_wrappers, only: dgemm_ => dgemm_cpu_
+#else
 use BLAS_wrappers, only: dgemm_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6

@@ -20,7 +20,16 @@ module SGUGA_Sigma
 use Index_functions, only: iTri, nTri_Elem
 use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_EpqEqp_Diag, SG_Level_Ints, SG_Level_Map, SG_New_Tag, SG_No_Reuse, SGStruct
 use symmetry_info, only: MUL
+use SGUGA_Sigma_GPU, only: SG_GPU_H_Op, SG_GPU_H_Psi, SG_GPU_H_Psi_RAS
+! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
+! which returns without C when its allocation fails); SGUGA has its own GPU
+! path (sguga_sigma_gpu) and its CPU work stays on the CPU. Interim: to go
+! when blas_wrappers is fixed.
+#ifdef _CUDA_BLAS_
+use BLAS_wrappers, only: dgemm_ => dgemm_cpu_, dgemv_
+#else
 use BLAS_wrappers, only: dgemm_, dgemv_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -141,6 +150,7 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
   real(kind=wp), intent(out) :: Sigma(nSig)
   integer(kind=iwp) :: cP, cQ, i, ip, iP0, iq, iQ0, iS, iT, j, k, l, MaxMem, MidSym, nC, nK, nP, nQ, SigSym, tPsi
   real(kind=wp) :: V
+  logical(kind=iwp) :: Done
   integer(kind=iwp), allocatable :: PI(:), PJ(:), QI(:), QJ(:)
   real(kind=wp), allocatable :: D(:,:), F(:,:), G(:,:), W(:,:)
 
@@ -183,6 +193,12 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
       end do
     end do
   end do
+  ! all on the GPU if there is one
+  call SG_GPU_H_Op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,F,n2,G2,Done)
+  if (Done) then
+    call mma_deallocate(F)
+    return
+  end if
   do l=1,nL
     do i=1,nL
       if (MUL(SGS%ISm(i),SGS%ISm(l)) /= iOp) cycle
@@ -547,11 +563,15 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   real(kind=wp), intent(out) :: Sigma(nCSFs)
   integer(kind=iwp) :: ijSym, iOrb, jOrb, kOrb, MaxMem, mCSFs, nB, nC, nOrb, nP, p, q, q0, SigmaSym, tPsi
   real(kind=wp) :: TwoInt
+  logical(kind=iwp) :: Done
   logical(kind=iwp), save :: Warned = .false.
   integer(kind=iwp), allocatable :: PI(:), PJ(:)
   real(kind=wp), allocatable :: G(:,:)
   real(kind=wp), pointer :: D(:,:), W(:,:)
 
+  ! on the GPU if there is one (and the space is large enough)
+  call SG_GPU_H_Psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri,Done)
+  if (Done) return
   Sigma(:) = Zero
   ! all E_pq|Psi> share the tag of Psi (intermediates reused by SG_Epq_Psi)
   tPsi = SG_New_Tag()
@@ -784,11 +804,15 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
   integer(kind=iwp) :: iA, ijSym, iLev, iOrb, ip, iq, jLev, jOrb, kLev, lLev, MaxMem, MaxNeed, mCSFs, mLev, nB, nLev, nP, q0, &
                        SigmaSym, tPsi
   real(kind=wp) :: Fact, OneInt
+  logical(kind=iwp) :: Done
   integer(kind=iwp), allocatable :: L2Orb(:), PI(:), PJ(:)
   real(kind=wp), allocatable :: G(:,:)
   logical(kind=iwp), allocatable :: Used(:)
   real(kind=wp), pointer :: D(:,:), W(:,:)
 
+  ! on the GPU if there is one (and the space is large enough)
+  call SG_GPU_H_Psi_RAS(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri,Done)
+  if (Done) return
   nLev = SGS%nLev
   ! memory: the vectors of the largest block
   MaxNeed = 0

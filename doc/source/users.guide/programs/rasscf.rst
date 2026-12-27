@@ -1593,15 +1593,26 @@ A list of these keywords is given below:
                 </HELP>
                 </KEYWORD>
 
-    .. xmldoc:: </GROUP>
-
   :kword:`TIME`
     Activates printing of the timings of each task of the Fock matrix build.
     Default is to not show these timings.
 
   :kword:`MEMFraction`
     Set the fraction of memory to use as global Cholesky vector buffer.
-    Default: for serial runs 0.0d0; for parallel runs 0.3d0.
+    The buffer is set up after the memory check of the CI step and takes this fraction of the memory that is left
+    when the CI vectors and the fixed RASSCF arrays are accounted for; with a large CI it can be smaller or absent.
+    0.0d0 switches the buffer off.
+    Default: 0.3d0.
+
+    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MEMFRACTION" APPEAR="Cholesky vector buffer fraction" LEVEL="ADVANCED" KIND="REAL">
+                %%Keyword: MemFraction <advanced>
+                <HELP>
+                Fraction of the memory left after the CI vectors and the fixed RASSCF arrays
+                used as global Cholesky vector buffer (0.3). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+    .. xmldoc:: </GROUP>
 
 :kword:`OFEMbedding`
   Performs an orbital-free embedding (OFE) RASSCF calculation in the framework of frozen-density embedding theory
@@ -1914,6 +1925,29 @@ A list of these keywords is given below:
               With FAROALD: choose the path of the alpha-beta sigma vector by
               timing the candidates in the first sigma calls, instead of by the
               cost estimate (the default, reproducible).
+              </HELP>
+              </KEYWORD>
+
+:kword:`NOGPu`
+  In builds with CUDA (``CUBLAS=ON``) the CI with SGUGA (the default) and with
+  :kword:`FAROALD` uses the GPU for the largest steps of a CASSCF (SGUGA: the
+  sigma vectors and the one- and two-particle densities; Faroald: the
+  sigma vectors and the two-particle densities), in serial runs and for CI
+  spaces of at least 20000 CSFs or determinants. This is the default in such
+  builds. The GPU sums in another order than the CPU (for Faroald in the
+  same-spin part of the sigma vectors) and agrees with it to round-off (about
+  1e-13), not in the last digits. The CPU does the work whenever the GPU
+  cannot (no GPU, not enough device memory). With
+  :kword:`NOGPu` the CI is done on the CPU only, also in a following
+  :program:`MCLR`, which follows this choice. In builds without CUDA the
+  keyword has no effect.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: NOGPu <advanced>
+              <HELP>
+              Do the CI with SGUGA or Faroald on the CPU only, also in builds
+              with CUDA (where by default the GPU does the largest steps of
+              serial runs with at least 20000 CSFs or determinants).
               </HELP>
               </KEYWORD>
 

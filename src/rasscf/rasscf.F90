@@ -252,6 +252,9 @@ IPRLEV = IPRLOC(1)
 
 call InpPri(lOpto)
 
+! Cholesky vector buffer, with the memory of the CI step kept free
+if (DoCholesky) call Cho_RASSCF_Buf()
+
 ! Note that CI_solver subclasses provide a cleanup procedure
 ! (C++ people might call it destructor). Hence the deallocation and
 ! cleanup is automatically performed, when it goes out of scope.

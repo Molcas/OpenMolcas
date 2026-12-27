@@ -19,6 +19,7 @@
 module SGUGA_Cnf
 
 use Index_Functions, only: iTri, nTri_Elem
+use Molcas, only: MxLev
 use SGUGA_Core, only: CIS, CSF_Occupation, EXS, ME_iState, SG_Level_Ints, SGCnfList, SGS, Sort_Keys, Tri_SG
 use SGUGA_MatEl, only: MatEl_H_Direct
 use SGUGA_Tables, only: SG_MatEl_Init
@@ -139,7 +140,8 @@ subroutine SG_Cnf_Occ(Cnf,k,Occ)
   integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   do iLev=1,Cnf%nLev
     iW = (iLev-1)/nPerWord+1
-    Occ(iLev) = int(mod(Cnf%Key(iW,k)/4**(iLev-1-(iW-1)*nPerWord),4),kind=iwp)
+    ! the keys are not negative: the 2 bits of the level
+    Occ(iLev) = ibits(Cnf%Key(iW,k),2*(iLev-1-(iW-1)*nPerWord),2)
   end do
 end subroutine SG_Cnf_Occ
 
@@ -308,31 +310,45 @@ subroutine SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,Diag)
   type(SGCnfList), intent(in) :: Cnf
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   real(kind=wp), intent(inout) :: Diag(*)
-  integer(kind=iwp) :: i, j, k, na, nb, nL, nO
+  integer(kind=iwp) :: i, iSpin, j, k, na, nb, nL, nO, Occ(MxLev)
   real(kind=wp) :: cij, E, PSame
-  integer(kind=iwp), allocatable :: Occ(:)
-  real(kind=wp), allocatable :: TU_L(:), TUVX_L(:)
+  real(kind=wp), allocatable :: h(:), Jm(:,:), Km(:,:), TU_L(:), TUVX_L(:)
 
   nL = SGS(iState)%nLev
+  iSpin = SGS(iState)%iSpin
   call mma_allocate(TU_L,nTU,Label='TU_L')
   call mma_allocate(TUVX_L,nTUVX,Label='TUVX_L')
   call SG_Level_Ints(SGS(iState),TU,nTU,TUVX,nTUVX,TU_L,TUVX_L)
-  call mma_allocate(Occ,nL,Label='Avg_Occ')
+  ! the integrals of the configuration energy by level: h(i) = (i|h|i),
+  ! Jm(i,j) = (ii|jj), Km(i,j) = (ij|ji)
+  call mma_allocate(h,nL,Label='Avg_h')
+  call mma_allocate(Jm,nL,nL,Label='Avg_J')
+  call mma_allocate(Km,nL,nL,Label='Avg_K')
+  do i=1,nL
+    h(i) = TU_L(Tri_SG(i,i))
+    do j=1,nL
+      Jm(i,j) = TUVX_L(Tri_SG(Tri_SG(i,i),Tri_SG(j,j)))
+      Km(i,j) = TUVX_L(Tri_SG(Tri_SG(i,j),Tri_SG(j,i)))
+    end do
+  end do
+  ! the configurations are independent: each writes only its own CSFs
+!$omp parallel do default(none) shared(Cnf,Diag,h,iSpin,Jm,Km,nL) &
+!$omp private(cij,E,i,j,k,na,nb,nO,Occ,PSame) schedule(static)
   do k=1,Cnf%nCnf
-    call SG_Cnf_Occ(Cnf,k,Occ)
+    call SG_Cnf_Occ(Cnf,k,Occ(1:nL))
     nO = count(Occ(1:nL) == 1,kind=iwp)
-    na = (nO+SGS(iState)%iSpin-1)/2
-    nb = (nO-SGS(iState)%iSpin+1)/2
+    na = (nO+iSpin-1)/2
+    nb = (nO-iSpin+1)/2
     PSame = Zero
     if (nO > 1) PSame = real(na*(na-1)+nb*(nb-1),kind=wp)/real(nO*(nO-1),kind=wp)
     E = Zero
     do i=1,nL
       if (Occ(i) == 0) cycle
-      E = E+Occ(i)*TU_L(Tri_SG(i,i))
-      if (Occ(i) == 2) E = E+TUVX_L(Tri_SG(Tri_SG(i,i),Tri_SG(i,i)))
+      E = E+Occ(i)*h(i)
+      if (Occ(i) == 2) E = E+Jm(i,i)
       do j=i+1,nL
         if (Occ(j) == 0) cycle
-        E = E+Occ(i)*Occ(j)*TUVX_L(Tri_SG(Tri_SG(i,i),Tri_SG(j,j)))
+        E = E+Occ(i)*Occ(j)*Jm(j,i)
         if ((Occ(i) == 2) .and. (Occ(j) == 2)) then
           cij = Two
         else if ((Occ(i) == 2) .or. (Occ(j) == 2)) then
@@ -340,12 +356,15 @@ subroutine SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,Diag)
         else
           cij = PSame
         end if
-        E = E-cij*TUVX_L(Tri_SG(Tri_SG(i,j),Tri_SG(j,i)))
+        E = E-cij*Km(j,i)
       end do
     end do
     Diag(Cnf%iCSF(Cnf%iOff(k)+1:Cnf%iOff(k+1))) = E
   end do
-  call mma_deallocate(Occ)
+!$omp end parallel do
+  call mma_deallocate(Km)
+  call mma_deallocate(Jm)
+  call mma_deallocate(h)
   call mma_deallocate(TUVX_L)
   call mma_deallocate(TU_L)
 end subroutine SG_Cnf_Avg_Diag

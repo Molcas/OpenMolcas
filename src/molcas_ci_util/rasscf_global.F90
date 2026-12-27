@@ -34,8 +34,8 @@ real(kind=wp) :: CBLB(8), CBLBM = Zero, CCI(mxRoot,mxRef), CMAX, CMSThreshold, C
                  ECAS = Zero, EMY, ENER(mxRoot,mxIter+2), ESX, ExFac, FDIAG(mxOrb) = Zero, HALFQ = Zero, HALFQ1 = Zero, LVSHFT, &
                  POTNUC, PRETHR, PROTHR, PRWTHR, RLXGRD, ROTMAX, S, SXDAMP, SXSHFT = Zero, THFACT, THRE, THREN, THRSX, THRTE, &
                  TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA = Zero, VIA_DFT = Zero, WEIGHT(mxRoot)
-logical(kind=iwp) :: Do_CC_CI, DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, NonEq, RFpert, &
-                     Start_Vectors
+logical(kind=iwp) :: Do_CC_CI, DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, &
+                     MemF_Input = .false., NonEq, RFpert, Start_Vectors
 character(len=LenIn+8) :: BName(mxOrb)
 character(len=256) :: CMSStartMat
 character(len=80) :: KSDFT, KSDFT_TEMP, TITLE(18)
@@ -59,9 +59,10 @@ public :: BName, CBLB, CBLBM, CCI, CleanMask, CMAX, CMSStartMat, CMSThreshold, C
           IfCRPR, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, IORDEM, iOverwr, IPCMROOT, IPHNAME, IPR, IPT2, iRlxRoot, IROOT, &
           IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD, ISTORP, ISUPSM, ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc, IXMSP, &
           IXSYM, IZROT, JBLB, JBLBM, JCJ, kIvo, KSDFT, KSDFT_TEMP, KTIGHT, l_casdft, Lowdin_On, LOWMS, LROOTS, lSquare, LVSHFT, &
-          MALTER, MAXALTER, MAXIT, MAXJT, MAXORBOUT, n_Det, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, NDIMSX, &
-          NewFock, NFINT, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOT, NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4, OutFmt1, OutFmt2, &
-          POTNUC, PRETHR, PROTHR, PRWTHR, PURIFY, QNSTEP, QNUPDT, RFpert, RLXGRD, ROTMAX, S, Start_Vectors, SXDAMP, SXSEL, SXSHFT, &
-          THFACT, THRE, THREN, THRSX, THRTE, TITLE, TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA, VIA_DFT, WEIGHT
+          MALTER, MAXALTER, MAXIT, MAXJT, MAXORBOUT, MemF_Input, n_Det, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, &
+          NDIMSX, NewFock, NFINT, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOT, NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4, OutFmt1, &
+          OutFmt2, POTNUC, PRETHR, PROTHR, PRWTHR, PURIFY, QNSTEP, QNUPDT, RFpert, RLXGRD, ROTMAX, S, Start_Vectors, SXDAMP, &
+          SXSEL, SXSHFT, THFACT, THRE, THREN, THRSX, THRTE, TITLE, TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA, VIA_DFT, &
+          WEIGHT
 
 end module rasscf_global

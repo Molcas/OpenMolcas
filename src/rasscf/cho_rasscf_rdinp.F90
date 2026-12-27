@@ -20,6 +20,7 @@ subroutine CHO_RASSCF_RDINP(DFonly,LuInput)
 
 use Fock_util_global, only: ALGO, Deco, DensityCheck, dmpK, DoLocK, Estimate, Nscreen, Update
 use Cholesky, only: ChFracMem, timings
+use rasscf_global, only: MemF_Input
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -53,11 +54,7 @@ character(len=180), external :: Get_Ln
 !***********************************************************************
 !                                                                      *
 ! Default  parameters
-#ifdef _MOLCAS_MPP_
 ChFracMem = 0.3_wp
-#else
-ChFracMem = Zero
-#endif
 
 ! set some parameters if not specified in ChoInput section
 ALGO = 1
@@ -153,6 +150,7 @@ outer: do
       !***** MEMF ******************************************************
       !                                                                *
       read(LuInput,*) ChFracMem
+      MemF_Input = .true.
 
     case ('DCHK')
       !                                                                *

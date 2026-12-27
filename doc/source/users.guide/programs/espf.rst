@@ -215,7 +215,7 @@ Compulsory keywords
 :kword:`CEFld`
   Specify the 3 components of a constant electric field, in atomic units or in MV/cm if the 3 numbers are followed by :kword:`MV/CM`.
 
-  .. xmldoc::  <KEYWORD MODULE="ESPF" NAME="CEFLD" APPEAR="Constant electric field" INPUT="REQUIRED" KIND="REALS" SIZE="3" LEVEL="BASIC">
+  .. xmldoc::  <KEYWORD MODULE="ESPF" NAME="CEFLD" APPEAR="Constant electric field" KIND="REALS" SIZE="3" LEVEL="BASIC">
                %%Keyword: Constant electric field <basic>
                %%Tested NONE
                <HELP>
@@ -266,7 +266,7 @@ Optional keywords
 :kword:`QCON`
   Enforce the exact conservation of the total molecular charge of the QM subsystem by using the charge-conserving ESPF atomic charge operator, *J. Chem. Theory Comput.* **17**, 538 (2021) (section II.C): the charge operator is modified as Q'_A = Q_A + (S - sum_B Q_B)/N_QM, which needs no extra pseudoinverse. The spurious charge due to the finite grid is shared equally between all the quantum atoms, both in the ESPF operator added to the one-electron Hamiltonian (through the average external potential on the QM atoms, Phi_av = sum_A phi_A / N_QM) and in its analytic energy derivatives, so that the total ESPF charge is exactly Z_tot - N_el at both the energy and gradient levels. Default is on; use the NOQCON keyword to switch it off.
 
-  .. xmldoc::  <KEYWORD MODULE=\\\"ESPF\\\" NAME=\\\"QCON\\\" KIND=\\\"SINGLE\\\" LEVEL=\\\"ADVANCED\\\">\
+  .. xmldoc::  <KEYWORD MODULE="ESPF" NAME="QCON" KIND="SINGLE" LEVEL="ADVANCED">
                %%Keyword: QCON <advanced>
                %%Tested NONE
                <HELP>
@@ -277,7 +277,7 @@ Optional keywords
 :kword:`NOQCON`
   Switch off the total molecular charge enforcement (QCON), which is now the default. With NOQCON the plain ESPF operator is used and the total ESPF charge is not exactly conserved on the finite grid.
 
-  .. xmldoc::  <KEYWORD MODULE=\\\"ESPF\\\" NAME=\\\"NOQCON\\\" KIND=\\\"SINGLE\\\" LEVEL=\\\"ADVANCED\\\">\
+  .. xmldoc::  <KEYWORD MODULE="ESPF" NAME="NOQCON" KIND="SINGLE" LEVEL="ADVANCED">
                %%Keyword: NOQCON <advanced>
                %%Tested NONE
                <HELP>

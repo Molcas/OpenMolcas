@@ -57,11 +57,23 @@ module Faroald_RAS
 ! g_tuvx a+_ta a_ua a+_vb a_xb, tu = vx with weight 1/2); the alpha-alpha
 ! density equals the beta-beta one and the spin density is zero.
 
+#ifdef _CUDA_BLAS_
+use, intrinsic :: iso_c_binding, only: c_int64_t
+use Faroald_CUDA_Interface, only: faro_cuda_ab_pdm2, faro_cuda_ab_sigma, faro_cuda_release, faro_cuda_setup, faro_cuda_ss_pdm2, &
+                                  faro_cuda_ss_sigma
+#endif
 use Faroald_SecQuant, only: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, &
                             Faro_lex_next, Faro_lexrank
 use Symmetry_Info, only: Mul
 use Molcas, only: MxGAS
+! with CUDA, dgemm_ of the generic wrapper may go to cuBLAS (fortran_thunking,
+! which returns without C when its allocation fails); the CPU work of Faroald
+! stays on the CPU. Interim: to go when blas_wrappers is fixed.
+#ifdef _CUDA_BLAS_
+use BLAS_wrappers, only: dgemm_ => dgemm_cpu_, dnrm2_
+#else
 use BLAS_wrappers, only: dgemm_, dnrm2_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Three, Eight, Half
 use Definitions, only: wp, iwp, u6
@@ -175,10 +187,19 @@ logical(kind=iwp), allocatable :: res_cokb(:,:), res_okb(:,:)
 ! (gfortran, MKL, one thread; right within a factor 3)
 ! the strings per chunk of the same-spin coefficient block (same_spin)
 integer(kind=iwp), parameter :: ss_chunk = 64
+#ifdef _CUDA_BLAS_
+! the alpha-beta sigma on the GPU (builds with CUDA): 0 not tried yet, 1 the
+! tables are on the device, -1 not used (see opposite_spin_gpu)
+integer(kind=iwp) :: gpu_state = 0
+! the GPU may be used, for at least gpu_min determinants (Faro_RAS_GPU_Config)
+integer(kind=iwp) :: gpu_min = 20000
+logical(kind=iwp) :: gpu_on = .false.
+logical(kind=iwp) :: gpu_told = .false., gpu_told_d = .false., gpu_told_f = .false., gpu_told_s = .false.
+#endif
 real(kind=wp), parameter :: Cost_Call = 78.0_wp, Cost_Flop = 0.35_wp, Cost_GS = 6.0_wp, Cost_Op = 56.0_wp
 
 public :: Faro_n_ras, Faro_RAS_active, Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_count_dets, Faro_RAS_det_occ, Faro_RAS_Free, &
-          Faro_RAS_from_full, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_to_full, Faro_RAS_traci, &
+          Faro_RAS_from_full, Faro_RAS_GPU_Config, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_to_full, Faro_RAS_traci, &
           Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
 
 contains
@@ -285,7 +306,26 @@ subroutine Faro_RAS_Init(Faro_nela,Faro_nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin
 
 end subroutine Faro_RAS_Init
 
+!> The GPU may be used (On) for RAS spaces of at least nMin determinants: set
+!> by the CI library (CI_Lib_Initialize).
+subroutine Faro_RAS_GPU_Config(On,nMin)
+  logical(kind=iwp), intent(in) :: On
+  integer(kind=iwp), intent(in) :: nMin
+# ifdef _CUDA_BLAS_
+  gpu_on = On
+  gpu_min = nMin
+# else
+# include "macros.fh"
+  unused_var(On)
+  unused_var(nMin)
+# endif
+end subroutine Faro_RAS_GPU_Config
+
 subroutine Faro_RAS_Free()
+# ifdef _CUDA_BLAS_
+  if (gpu_state == 1) call faro_cuda_release()
+  gpu_state = 0
+# endif
   call free_spin(sa)
   call free_spin(sb)
   call mma_deallocate(bat_cj,safe='*')
@@ -1618,10 +1658,14 @@ subroutine same_spin(r,c,offI,offJ,op,dl,h,g,vec,sgm)
   real(kind=wp), intent(inout) :: sgm(:)
   integer(kind=iwp) :: ci, cj, cr, d, dd, e, gi, gj, i0, ii, ij, mxmem, n_i, n_j, nch, nmax, nr, ntl, o0, oi, oj, t, u, v, x
   real(kind=wp) :: fv
+  logical(kind=iwp) :: done
   integer(kind=iwp), allocatable :: cnt(:), tl(:), tp(:)
   real(kind=wp), allocatable :: F(:,:)
   logical(kind=iwp), allocatable :: comp(:,:), dense(:), mark(:)
 
+  ! on the GPU if there is one
+  call same_spin_gpu(r,c,offI,offJ,op,dl,h,g,vec,sgm,done)
+  if (done) return
   call col_pairs(r,c,offI,offJ,comp)
   ! F(J,I) = <I|H_c|J> for the strings I of a chunk of a column group (all
   ! J). The chunk is a fixed number of strings (ss_chunk), so that the
@@ -1740,6 +1784,83 @@ subroutine same_spin(r,c,offI,offJ,op,dl,h,g,vec,sgm)
   call mma_deallocate(comp)
 
 end subroutine same_spin
+
+!> same_spin on the GPU (faro_cuda_ss_sigma): the elements F(J,I) of every
+!> column string I as a list (the one-electron and the same-spin two-electron
+!> terms of same_spin), and sgm(:,I) += sum_J F(J,I) vec(:,J) over the row
+!> groups allowed with both, on the device (not in the order of the CPU sums:
+!> the same to round-off). Only with the doubles listed (dl%has). done =
+!> .false.: nothing was done (sgm is not changed).
+subroutine same_spin_gpu(r,c,offI,offJ,op,dl,h,g,vec,sgm,done)
+  type(ras_spin), intent(in) :: r, c
+  integer(kind=iwp), intent(in) :: offI(:,:), offJ(:,:), op
+  type(dex_list), intent(in) :: dl
+  real(kind=wp), intent(in) :: h(ras_norb,ras_norb), g(ras_norb,ras_norb,ras_norb,ras_norb), vec(:)
+  real(kind=wp), intent(inout) :: sgm(:)
+  logical(kind=iwp), intent(out) :: done
+# ifdef _CUDA_BLAS_
+  integer(kind=iwp) :: e, gi, n, t, u, v, x
+  integer(kind=c_int64_t), allocatable :: ej(:), ptr(:)
+  real(kind=wp), allocatable :: ev(:)
+# endif
+
+  done = .false.
+# ifdef _CUDA_BLAS_
+  if (.not. dl%has) return
+  call gpu_setup()
+  if (gpu_state /= 1) return
+  n = 0
+  do gi=1,c%nstr
+    n = n+(c%exs_off(op+1,gi)-c%exs_off(op,gi))+(dl%off(gi+1)-dl%off(gi))
+  end do
+  call mma_allocate(ptr,c%nstr+1,label='ras_g_ptr')
+  call mma_allocate(ej,max(1,n),label='ras_g_ej')
+  call mma_allocate(ev,max(1,n),label='ras_g_ev')
+  n = 0
+  ptr(1) = 0
+  do gi=1,c%nstr
+    ! one-electron: J = a+_p a_q I (the pairs of the operator symmetry)
+    do e=c%exs_off(op,gi)+1,c%exs_off(op+1,gi)
+      n = n+1
+      ej(n) = c%ex_j(e)
+      ev(n) = c%ex_sgn(e)*h(c%ex_p(e),c%ex_q(e))
+    end do
+    ! two-electron, same spin: J = a+_t a+_v a_x a_u I, t > v, u > x
+    do e=dl%off(gi)+1,dl%off(gi+1)
+      call unpack4(dl%tuvx(e),t,u,v,x)
+      n = n+1
+      ej(n) = dl%j(e)
+      ev(n) = dl%sgn(e)*(g(t,u,v,x)-g(t,x,v,u))
+    end do
+    ptr(gi+1) = n
+  end do
+  done = faro_cuda_ss_sigma(int(c%nstr,kind=c_int64_t),ptr,ej,ev,int(c%str_cls(1:c%nstr),kind=c_int64_t), &
+                            int(c%str_idx(1:c%nstr),kind=c_int64_t),int(r%ncls,kind=c_int64_t), &
+                            int(r%cls_nstr(1:r%ncls),kind=c_int64_t),int(c%ncls,kind=c_int64_t), &
+                            int(offI(1:r%ncls,1:c%ncls),kind=c_int64_t),int(offJ(1:r%ncls,1:c%ncls),kind=c_int64_t), &
+                            int(size(vec,kind=iwp),kind=c_int64_t),vec,int(size(sgm,kind=iwp),kind=c_int64_t),sgm) == 1
+  call mma_deallocate(ev)
+  call mma_deallocate(ej)
+  call mma_deallocate(ptr)
+  if (.not. done) call gpu_fallback('same-spin sigma')
+  if (done .and. (.not. gpu_told_s)) then
+    write(u6,'(A)') ' Faroald: the same-spin sigma is computed on the GPU'
+    gpu_told_s = .true.
+  end if
+# else
+# include "macros.fh"
+  unused_var(r)
+  unused_var(c)
+  unused_var(offI)
+  unused_var(offJ)
+  unused_var(op)
+  unused_var(dl)
+  unused_var(h)
+  unused_var(g)
+  unused_var(vec)
+  unused_var(sgm)
+# endif
+end subroutine same_spin_gpu
 
 !> same_spin: Fc(k) += val for the string k of group cj; the first touch of
 !> k (mark) counts it in cnt(cj) and appends it to tl(1:ntl).
@@ -1938,6 +2059,10 @@ subroutine opposite_spin(g,vec,sgm,sc,ss)
   real(kind=wp) :: c0, c1
   logical(kind=iwp) :: done
 
+  ! on the GPU if there is one (the direct loops)
+  call opposite_spin_gpu(g,vec,sgm,sc,ss,done)
+  if (done) return
+
   ! vectors of other symmetries: the path chosen, or (still timing in the
   ! CI symmetry) that of the cheapest estimate
   if ((sc /= ras_lsym) .or. (ss /= ras_lsym)) then
@@ -1981,6 +2106,165 @@ subroutine opposite_spin(g,vec,sgm,sc,ss)
   end if
 
 end subroutine opposite_spin
+
+#ifdef _CUDA_BLAS_
+!> The tables of the alpha-beta sigma and 2-RDM on the GPU, at the first use
+!> (builds with CUDA, allowed by Faro_RAS_GPU_Config, at least gpu_min
+!> determinants): gpu_state 1 if they are there, -1 if the GPU is not used.
+subroutine gpu_setup()
+  integer(kind=iwp) :: ea, ga, ia, n, nbe
+  integer(kind=c_int64_t), allocatable :: eka(:), eoff(:), esgn(:), esrc(:), esym(:), pos(:)
+
+  if (gpu_state /= 0) return
+  gpu_state = -1
+  if ((.not. gpu_on) .or. (Faro_n_ras < gpu_min)) return
+  ! the alpha excitations by target string Ia, for each Ia in the order of
+  ! opposite_spin_dir: source string Ja ascending, then (the diagonal ones,
+  ! Ja = Ia) the pair key descending
+  n = sa%ex_off(sa%nstr+1)
+  nbe = bat_off(nbat+1)
+  call mma_allocate(eoff,sa%nstr+1,label='ras_g_eoff')
+  call mma_allocate(pos,sa%nstr,label='ras_g_pos')
+  call mma_allocate(esrc,max(1,n),label='ras_g_esrc')
+  call mma_allocate(eka,max(1,n),label='ras_g_eka')
+  call mma_allocate(esgn,max(1,n),label='ras_g_esgn')
+  call mma_allocate(esym,max(1,n),label='ras_g_esym')
+  eoff(:) = 0
+  do ea=1,n
+    eoff(sa%ex_j(ea)+1) = eoff(sa%ex_j(ea)+1)+1
+  end do
+  do ia=1,sa%nstr
+    eoff(ia+1) = eoff(ia+1)+eoff(ia)
+  end do
+  pos(:) = eoff(1:sa%nstr)
+  do ga=1,sa%nstr
+    do ea=sa%ex_off(ga+1),sa%ex_off(ga)+1,-1
+      ia = sa%ex_j(ea)
+      pos(ia) = pos(ia)+1
+      esrc(pos(ia)) = ga
+      eka(pos(ia)) = (sa%ex_q(ea)-1)*ras_norb+sa%ex_p(ea)
+      esgn(pos(ia)) = sa%ex_sgn(ea)
+      esym(pos(ia)) = Mul(ras_osym(sa%ex_p(ea)),ras_osym(sa%ex_q(ea)))
+    end do
+  end do
+  if (faro_cuda_setup(int(ras_norb,kind=c_int64_t),int(sa%nstr,kind=c_int64_t),int(sa%ncls,kind=c_int64_t), &
+                      int(sa%cls_off(1:sa%ncls),kind=c_int64_t),int(sa%cls_nstr(1:sa%ncls),kind=c_int64_t), &
+                      int(sa%str_cls(1:sa%nstr),kind=c_int64_t),eoff,int(n,kind=c_int64_t),esrc,eka,esgn,esym, &
+                      int(sb%ncls,kind=c_int64_t),int(nbat,kind=c_int64_t),int(bat_cj(1:max(1,nbat)),kind=c_int64_t), &
+                      int(bat_ci(1:max(1,nbat)),kind=c_int64_t),int(bat_v(1:max(1,nbat)),kind=c_int64_t), &
+                      int(bat_x(1:max(1,nbat)),kind=c_int64_t),int(bat_off(1:nbat+1),kind=c_int64_t),int(nbe,kind=c_int64_t), &
+                      int(be_j(1:max(1,nbe)),kind=c_int64_t),int(be_i(1:max(1,nbe)),kind=c_int64_t), &
+                      int(be_sgn(1:max(1,nbe)),kind=c_int64_t)) == 1) gpu_state = 1
+  call mma_deallocate(eoff)
+  call mma_deallocate(pos)
+  call mma_deallocate(esrc)
+  call mma_deallocate(eka)
+  call mma_deallocate(esgn)
+  call mma_deallocate(esym)
+end subroutine gpu_setup
+
+!> Report (once) that work the GPU was to do is done on the CPU (the tables
+!> are on the device, but a call failed): the results are the same, only
+!> slower, but a fallback must not go unnoticed.
+subroutine gpu_fallback(what)
+  character(len=*), intent(in) :: what
+  if (gpu_told_f) return
+  write(u6,'(1X,3A)') 'Faroald: the GPU could not do the ',what,'; it is computed on the CPU'
+  gpu_told_f = .true.
+end subroutine gpu_fallback
+
+!> The block offsets of the vectors of symmetries s1 and s2 (b1, b2) and the
+!> pair symmetry of the alpha excitations of every batch for the operator
+!> symmetry s1 x s2 (ks), for the GPU.
+subroutine gpu_blocks(s1,s2,b1,b2,ks)
+  integer(kind=iwp), intent(in) :: s1, s2
+  integer(kind=c_int64_t), allocatable, intent(out) :: b1(:,:), b2(:,:), ks(:)
+  integer(kind=iwp) :: b
+  call mma_allocate(b1,sa%ncls,sb%ncls,label='ras_g_b1')
+  call mma_allocate(b2,sa%ncls,sb%ncls,label='ras_g_b2')
+  call mma_allocate(ks,max(1,nbat),label='ras_g_ks')
+  b1(:,:) = blk_sym(1:sa%ncls,1:sb%ncls,s1)
+  b2(:,:) = blk_sym(1:sa%ncls,1:sb%ncls,s2)
+  ks(:) = 1
+  do b=1,nbat
+    ks(b) = Mul(Mul(ras_osym(bat_v(b)),ras_osym(bat_x(b))),Mul(s1,s2))
+  end do
+end subroutine gpu_blocks
+#endif
+
+!> The alpha-beta part of sigma as opposite_spin_dir, on the GPU (see
+!> gpu_setup). The result is the same, bit for bit, as that of
+!> opposite_spin_dir. done = .false.: nothing was done (sgm is not changed).
+subroutine opposite_spin_gpu(g,vec,sgm,sc,ss,done)
+  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(:)
+  real(kind=wp), intent(inout) :: sgm(:)
+  integer(kind=iwp), intent(in) :: sc, ss
+  logical(kind=iwp), intent(out) :: done
+# ifdef _CUDA_BLAS_
+  integer(kind=c_int64_t), allocatable :: bc(:,:), bs(:,:), ks(:)
+# endif
+
+  done = .false.
+# ifdef _CUDA_BLAS_
+  call gpu_setup()
+  if (gpu_state /= 1) return
+  call gpu_blocks(sc,ss,bc,bs,ks)
+  done = faro_cuda_ab_sigma(int(ras_norb,kind=c_int64_t),g,int(ras_nsv(sc),kind=c_int64_t),vec, &
+                            int(ras_nsv(ss),kind=c_int64_t),sgm,bc,bs,ks,merge(1_c_int64_t,0_c_int64_t,ras_singlet)) == 1
+  call mma_deallocate(bc)
+  call mma_deallocate(bs)
+  call mma_deallocate(ks)
+  if (.not. done) call gpu_fallback('alpha-beta sigma')
+  if (done .and. (.not. gpu_told)) then
+    write(u6,'(A)') ' Faroald: the alpha-beta sigma is computed on the GPU'
+    gpu_told = .true.
+  end if
+# else
+# include "macros.fh"
+  unused_var(g)
+  unused_var(vec)
+  unused_var(sgm)
+  unused_var(sc)
+  unused_var(ss)
+# endif
+end subroutine opposite_spin_gpu
+
+!> The alpha-beta part of the 2-RDM as ab_two_pdm, on the GPU (see
+!> gpu_setup); p2 is the same, bit for bit, as that of ab_two_pdm.
+!> done = .false.: nothing was done (p2 is not changed).
+subroutine ab_two_pdm_gpu(bra,ket,p2,sbr,sk,done)
+  real(kind=wp), intent(in) :: bra(:), ket(:)
+  real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
+  integer(kind=iwp), intent(in) :: sbr, sk
+  logical(kind=iwp), intent(out) :: done
+# ifdef _CUDA_BLAS_
+  integer(kind=c_int64_t), allocatable :: bb(:,:), bk(:,:), ks(:)
+# endif
+
+  done = .false.
+# ifdef _CUDA_BLAS_
+  call gpu_setup()
+  if (gpu_state /= 1) return
+  call gpu_blocks(sbr,sk,bb,bk,ks)
+  done = faro_cuda_ab_pdm2(int(ras_norb,kind=c_int64_t),int(ras_nsv(sbr),kind=c_int64_t),bra,int(ras_nsv(sk),kind=c_int64_t), &
+                           ket,p2,bb,bk,ks,merge(1_c_int64_t,0_c_int64_t,ras_singlet),int(chunk_size(),kind=c_int64_t)) == 1
+  call mma_deallocate(bb)
+  call mma_deallocate(bk)
+  call mma_deallocate(ks)
+  if (.not. done) call gpu_fallback('alpha-beta 2-RDM')
+  if (done .and. (.not. gpu_told_d)) then
+    write(u6,'(A)') ' Faroald: the alpha-beta 2-RDM is computed on the GPU'
+    gpu_told_d = .true.
+  end if
+# else
+# include "macros.fh"
+  unused_var(bra)
+  unused_var(ket)
+  unused_var(p2)
+  unused_var(sbr)
+  unused_var(sk)
+# endif
+end subroutine ab_two_pdm_gpu
 
 !> The alpha-beta part of sigma by the direct loops over the beta and alpha
 !> excitations (batched over beta excitations).
@@ -2189,7 +2473,8 @@ subroutine ab_two_pdm_any(bra,ket,p2,sbr,sk)
   real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   integer(kind=iwp), intent(in) :: sbr, sk
   logical(kind=iwp) :: done
-  done = .false.
+  call ab_two_pdm_gpu(bra,ket,p2,sbr,sk,done)
+  if (done) return
   if (res_mode > 0) call ab_two_pdm_res(res_mode,bra,ket,p2,done,sbr,sk)
   if (.not. done) call ab_two_pdm(bra,ket,p2,sbr,sk)
 end subroutine ab_two_pdm_any
@@ -2410,8 +2695,33 @@ subroutine col_two_pdm(r,c,offB,offK,dl,bra,ket,p2)
   real(kind=wp), intent(in) :: bra(:), ket(:)
   real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   integer(kind=iwp) :: d, dd, e, gi, gj, t, u, v, x
+  real(kind=wp) :: val
+  logical(kind=iwp) :: done
+  real(kind=wp), allocatable :: vals(:)
   logical(kind=iwp), allocatable :: comp(:,:)
   call col_pairs(r,c,offK,offB,comp)
+  ! the overlaps from the GPU if there is one (the sums as in put)
+  call col_two_pdm_gpu(r,c,offB,offK,dl,bra,ket,vals,done)
+  if (done) then
+    do gi=1,c%nstr
+      if (.not. any(comp(:,c%str_cls(gi)))) cycle
+      do e=dl%off(gi)+1,dl%off(gi+1)
+        gj = dl%j(e)
+        if (.not. comp(c%str_cls(gj),c%str_cls(gi))) cycle
+        val = vals(e)
+        if (val == Zero) cycle
+        call unpack4(dl%tuvx(e),t,u,v,x)
+        val = dl%sgn(e)*val
+        p2(t,u,v,x) = p2(t,u,v,x)+val
+        p2(v,x,t,u) = p2(v,x,t,u)+val
+        p2(t,x,v,u) = p2(t,x,v,u)-val
+        p2(v,u,t,x) = p2(v,u,t,x)-val
+      end do
+    end do
+    call mma_deallocate(vals)
+    call mma_deallocate(comp)
+    return
+  end if
   do gi=1,c%nstr
     if (.not. any(comp(:,c%str_cls(gi)))) cycle
     if (dl%has) then
@@ -2468,6 +2778,46 @@ subroutine col_two_pdm(r,c,offB,offK,dl,bra,ket,p2)
   end subroutine put
 
 end subroutine col_two_pdm
+
+!> The overlaps of col_two_pdm (the sums of put) for all double excitations
+!> e of the list dl on the GPU (see gpu_setup): vals(e), allocated here if
+!> done. done = .false.: not done (no list, no GPU).
+subroutine col_two_pdm_gpu(r,c,offB,offK,dl,bra,ket,vals,done)
+  type(ras_spin), intent(in) :: r, c
+  integer(kind=iwp), intent(in) :: offB(:,:), offK(:,:)
+  type(dex_list), intent(in) :: dl
+  real(kind=wp), intent(in) :: bra(:), ket(:)
+  real(kind=wp), allocatable, intent(out) :: vals(:)
+  logical(kind=iwp), intent(out) :: done
+
+  done = .false.
+# ifdef _CUDA_BLAS_
+  if (.not. dl%has) return
+  call gpu_setup()
+  if (gpu_state /= 1) return
+  call mma_allocate(vals,max(1,dl%off(c%nstr+1)),label='ras_g_vals')
+  done = faro_cuda_ss_pdm2(int(c%nstr,kind=c_int64_t),int(dl%off(1:c%nstr+1),kind=c_int64_t), &
+                           int(dl%j(1:max(1,dl%off(c%nstr+1))),kind=c_int64_t),int(c%str_cls(1:c%nstr),kind=c_int64_t), &
+                           int(c%str_idx(1:c%nstr),kind=c_int64_t),int(r%ncls,kind=c_int64_t), &
+                           int(r%cls_nstr(1:r%ncls),kind=c_int64_t),int(c%ncls,kind=c_int64_t), &
+                           int(offB(1:r%ncls,1:c%ncls),kind=c_int64_t),int(offK(1:r%ncls,1:c%ncls),kind=c_int64_t), &
+                           int(size(bra,kind=iwp),kind=c_int64_t),bra,int(size(ket,kind=iwp),kind=c_int64_t),ket,vals) == 1
+  if (.not. done) then
+    call mma_deallocate(vals)
+    call gpu_fallback('same-spin 2-RDM')
+  end if
+# else
+# include "macros.fh"
+  unused_var(r)
+  unused_var(c)
+  unused_var(offB)
+  unused_var(offK)
+  unused_var(dl)
+  unused_var(bra)
+  unused_var(ket)
+  unused_proc(mma_allocate(vals,[0,0]))
+# endif
+end subroutine col_two_pdm_gpu
 
 !> out = sum_pq h1(p,q) E_pq vin (both spins); h1 totally symmetric, the
 !> vectors of symmetry isym.

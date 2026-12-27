@@ -167,6 +167,8 @@ type EXStruct
   integer(kind=iwp) :: Save_Owner = 0, Save_U = 0, Save_LSym = 0, Save_CISym = 0, Save_nCSF = 0, Save_Tag = 0
   ! the symmetry for which USGN and LSGN (MkSgNum) were built (0: none)
   integer(kind=iwp) :: Num_Sym = 0
+  ! label of the graph for the GPU plans (SGUGA_Sigma_GPU; 0: none)
+  integer(kind=iwp) :: GPU_Id = 0
   real(kind=wp) :: Save_ID(2) = Zero
   integer(kind=iwp), allocatable :: I1list(:), I2list(:)
   real(kind=wp), allocatable :: XList(:)
@@ -619,6 +621,11 @@ end subroutine SG_Free_CDC
 subroutine SG_Free(iState)
 ! PURPOSE: FREE THE SGUGA TABLES
 
+# ifdef _CUDA_BLAS_
+  use, intrinsic :: iso_c_binding, only: c_int64_t
+  use SGUGA_CUDA_Interface, only: sguga_cuda_release
+# endif
+
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: iSym
 
@@ -671,6 +678,10 @@ subroutine SG_Free(iState)
   call mma_deallocate(CIS(iState)%IVR,safe='*')
   call mma_deallocate(CIS(iState)%ISGM,safe='*')
 
+# ifdef _CUDA_BLAS_
+  if (EXS(iState)%GPU_Id /= 0) call sguga_cuda_release(int(EXS(iState)%GPU_Id,kind=c_int64_t))
+# endif
+  EXS(iState)%GPU_Id = 0
   call mma_deallocate(EXS(iState)%NOCP,safe='*')
   call mma_deallocate(EXS(iState)%IOCP,safe='*')
   call mma_deallocate(EXS(iState)%ICoup,safe='*')
