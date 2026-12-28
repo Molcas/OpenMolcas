@@ -208,11 +208,15 @@ Optional keywords for analytical gradients
   Note that this contribution is responsible for the translational and
   rotational non-invariance, and it has been suggested that not including
   it may give more physical results in dynamics simulations :cite:`Fatehi2012`.
+  With a plain ``&ALASKA`` after an RLXRoot list (see :kword:`ROOT`), it applies
+  to all the couplings of the list; it has no effect on gradients.
 
-  .. xmldoc:: <KEYWORD MODULE="ALASKA" NAME="NOCSF" APPEAR="Do not compute CSF contribution" KIND="SINGLE" LEVEL="ADVANCED" REQUIRE="NAC">
+  .. xmldoc:: <KEYWORD MODULE="ALASKA" NAME="NOCSF" APPEAR="Do not compute CSF contribution" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: NOCSF <advanced>
               <HELP>
               In a NAC calculation, neglects the so-called CSF contribution.
+              After an RLXRoot list, without NAC, it applies to all the couplings
+              of the list. It has no effect on gradients.
               </HELP>
               </KEYWORD>
 
