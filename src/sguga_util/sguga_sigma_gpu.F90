@@ -25,7 +25,9 @@ module SGUGA_Sigma_GPU
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
 use SGUGA_CUDA_Interface, only: sguga_cuda_gram, sguga_cuda_hpsi_begin, sguga_cuda_hpsi_block, sguga_cuda_hpsi_end, &
-                                sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_trans_begin, sguga_cuda_trans_block
+                                sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_trans_begin, sguga_cuda_trans_block, &
+                                sguga_cuda_work_begin, sguga_cuda_work_dmul, sguga_cuda_work_dot, sguga_cuda_work_end, &
+                                sguga_cuda_work_epq, sguga_cuda_work_put
 use SGUGA_GPU_Rec, only: SG_Rec_F, SG_Rec_I, SG_Rec_n, SG_Rec_nF, SG_Rec_nI, SG_Rec_R
 #endif
 use SGUGA_GPU_Rec, only: SG_Rec_Begin, SG_Rec_End, SG_Rec_Item, SG_Rec_Replay
@@ -54,7 +56,8 @@ implicit none
 private
 
 public :: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Dens_Begin, SG_GPU_Dens_End, SG_GPU_Gram, SG_GPU_H_Op, SG_GPU_H_Psi, &
-          SG_GPU_H_Psi_RAS, SG_GPU_Trans_Two_PDM
+          SG_GPU_H_Psi_RAS, SG_GPU_Trans_Two_PDM, SG_GPU_Work_Begin, SG_GPU_Work_DMul, SG_GPU_Work_Dot, SG_GPU_Work_End, &
+          SG_GPU_Work_Epq, SG_GPU_Work_Put
 
 #ifdef _CUDA_BLAS_
 ! the GPU may be used, for CI spaces of at least Min_CSF CSFs (SG_GPU_Config)
@@ -63,9 +66,11 @@ logical(kind=iwp) :: GPU_On = .false.
 ! the last graph label given out (EXS%GPU_Id)
 integer(kind=iwp) :: Last_Id = 0
 ! the use of the GPU was reported
-logical(kind=iwp) :: Told = .false., Told_D = .false., Told_Op = .false., Told_T = .false.
+logical(kind=iwp) :: Told = .false., Told_D = .false., Told_Op = .false., Told_T = .false., Told_W = .false.
 ! a fallback to the CPU (the GPU was chosen, but could not do the work) was reported
 logical(kind=iwp) :: Told_F = .false.
+! the length of the columns of the work matrix (SG_GPU_Work_Begin; 0: none)
+integer(kind=iwp) :: Work_nRow = 0
 #endif
 
 contains
@@ -637,6 +642,163 @@ subroutine SG_GPU_Dens_End()
 #endif
 end subroutine SG_GPU_Dens_End
 
+!> Work vectors on the GPU: a matrix V of nCol columns of length nRow on the
+!> device (set to zero), to which SG_GPU_Work_Put, _Epq, _DMul and _Dot apply;
+!> end with SG_GPU_Work_End. OK if the GPU takes the work (the conditions are
+!> those of SG_GPU_H_Psi, with nRow for the size of the CI space). Every call
+!> after it returns OK = .false. if the GPU could not do its part: the caller
+!> then does the work on the CPU (V may be changed, but nothing else).
+subroutine SG_GPU_Work_Begin(EXS,nRow,nCol,OK)
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nRow, nCol
+  logical(kind=iwp), intent(out) :: OK
+
+  OK = .false.
+# ifdef _CUDA_BLAS_
+  Work_nRow = 0
+  if ((.not. GPU_On) .or. (nRow < Min_CSF) .or. (nCol < 1)) return
+  if (EXS%GPU_Id == 0) then
+    Last_Id = Last_Id+1
+    EXS%GPU_Id = Last_Id
+  end if
+  OK = sguga_cuda_work_begin(int(nRow,kind=c_int64_t),int(nCol,kind=c_int64_t)) == 1
+  if (OK) Work_nRow = nRow
+  if (.not. OK) call Fallback('E_pq products')
+  if (OK .and. (.not. Told_W)) then
+    write(u6,'(A)') ' SGUGA: the E_pq products are computed on the GPU'
+    Told_W = .true.
+  end if
+# else
+# include "macros.fh"
+  unused_var(EXS)
+  unused_var(nRow)
+  unused_var(nCol)
+# endif
+end subroutine SG_GPU_Work_Begin
+
+!> V(1:n,iCol) = X (SG_GPU_Work_Begin).
+subroutine SG_GPU_Work_Put(iCol,n,X,OK)
+  integer(kind=iwp), intent(in) :: iCol, n
+  real(kind=wp), intent(in) :: X(n)
+  logical(kind=iwp), intent(out) :: OK
+
+# ifdef _CUDA_BLAS_
+  OK = sguga_cuda_work_put(int(iCol,kind=c_int64_t),int(n,kind=c_int64_t),X) == 1
+# else
+# include "macros.fh"
+  unused_var(iCol)
+  unused_var(X)
+  OK = .false.
+# endif
+end subroutine SG_GPU_Work_Put
+
+!> V(:,iDst+k-k1) = E_{PI(k),PJ(k)} V(:,iSrc), k = k1..k2 (SG_GPU_Work_Begin):
+!> the operator list PI, PJ (nE levels each, all of symmetry ijSym) on vectors
+!> of symmetry iSym, kept on the device as a plan under the label iList (>= 1).
+!> The plan is recorded at the first call; every later call with the same
+!> iList, iSym and ijSym must give the same list (else the run stops). The
+!> columns written are set to zero first (the rows of the result symmetry
+!> hold E_pq V(:,iSrc), the others zero); iSrc must not be one of them.
+subroutine SG_GPU_Work_Epq(SGS,CIS,EXS,iList,iSym,ijSym,nE,PI,PJ,k1,k2,iSrc,iDst,OK)
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: iList, iSym, ijSym, nE, PI(nE), PJ(nE), k1, k2, iSrc, iDst
+  logical(kind=iwp), intent(out) :: OK
+# ifdef _CUDA_BLAS_
+  integer(kind=iwp) :: k
+  integer(kind=c_int64_t) :: iOK
+# endif
+
+  OK = .false.
+# ifdef _CUDA_BLAS_
+  if ((iList < 1) .or. (k1 < 1) .or. (k2 > nE) .or. (EXS%GPU_Id == 0)) return
+  ! the vectors of both symmetries must fit in the columns (also: no work matrix, Work_nRow = 0)
+  if ((CIS%NCSF(iSym) > Work_nRow) .or. (CIS%NCSF(Mul(iSym,ijSym)) > Work_nRow)) return
+  if (k2 < k1) then
+    OK = .true.
+    return
+  end if
+  ! the plan is kept under ijSym: every operator of the list must have it
+  do k=1,nE
+    if (Mul(SGS%ISm(PI(k)),SGS%ISm(PJ(k))) /= ijSym) &
+      call SysAbendMsg('SG_GPU_Work_Epq','SGUGA GPU: an operator of the list is not of the symmetry given','')
+  end do
+  call Get_Plan(SGS,CIS,EXS,iSym,ijSym,nE,PI,PJ,.false.,iOK,2+iList)
+  if (iOK == 1) iOK = sguga_cuda_work_epq(int(EXS%GPU_Id,kind=c_int64_t),Plan_Sym(iSym,ijSym),int(2+iList,kind=c_int64_t), &
+                                          int(k1,kind=c_int64_t),int(k2,kind=c_int64_t),int(iSrc,kind=c_int64_t), &
+                                          int(iDst,kind=c_int64_t))
+  OK = iOK == 1
+  if (.not. OK) call Fallback('E_pq products')
+# else
+# include "macros.fh"
+  unused_var(SGS)
+  unused_var(CIS)
+  unused_var(EXS)
+  unused_var(iList)
+  unused_var(iSym)
+  unused_var(ijSym)
+  unused_var(PI)
+  unused_var(PJ)
+  unused_var(k1)
+  unused_var(k2)
+  unused_var(iSrc)
+  unused_var(iDst)
+# endif
+end subroutine SG_GPU_Work_Epq
+
+!> V(1:n,iDst+j) = (V(1:n,iDiag)-Shift(j+1)) V(1:n,iSrc+j), j = 0..nCol-1
+!> (SG_GPU_Work_Begin; iSrc = iDst or the columns apart).
+subroutine SG_GPU_Work_DMul(iDiag,n,nCol,iSrc,iDst,Shift,OK)
+  integer(kind=iwp), intent(in) :: iDiag, n, nCol, iSrc, iDst
+  real(kind=wp), intent(in) :: Shift(nCol)
+  logical(kind=iwp), intent(out) :: OK
+
+# ifdef _CUDA_BLAS_
+  OK = sguga_cuda_work_dmul(int(iDiag,kind=c_int64_t),int(n,kind=c_int64_t),int(nCol,kind=c_int64_t),int(iSrc,kind=c_int64_t), &
+                            int(iDst,kind=c_int64_t),Shift) == 1
+  if (.not. OK) call Fallback('E_pq products')
+# else
+# include "macros.fh"
+  unused_var(iDiag)
+  unused_var(n)
+  unused_var(iSrc)
+  unused_var(iDst)
+  unused_var(Shift)
+  OK = .false.
+# endif
+end subroutine SG_GPU_Work_DMul
+
+!> R(1:nA,1:nB) = V(1:n,iA:iA+nA-1)^T V(1:n,iB:iB+nB-1) (SG_GPU_Work_Begin).
+subroutine SG_GPU_Work_Dot(n,iA,nA,iB,nB,R,ldR,OK)
+  integer(kind=iwp), intent(in) :: n, iA, nA, iB, nB, ldR
+  real(kind=wp), intent(inout) :: R(ldR,nB)
+  logical(kind=iwp), intent(out) :: OK
+
+# ifdef _CUDA_BLAS_
+  OK = sguga_cuda_work_dot(int(n,kind=c_int64_t),int(iA,kind=c_int64_t),int(nA,kind=c_int64_t),int(iB,kind=c_int64_t), &
+                           int(nB,kind=c_int64_t),R,int(ldR,kind=c_int64_t)) == 1
+  if (.not. OK) call Fallback('E_pq products')
+# else
+# include "macros.fh"
+  unused_var(n)
+  unused_var(iA)
+  unused_var(nA)
+  unused_var(iB)
+  unused_var(R)
+  OK = .false.
+# endif
+end subroutine SG_GPU_Work_Dot
+
+!> Free the work vectors (SG_GPU_Work_Begin); the plans stay on the device
+!> until SG_Free or a new coupling table (sguga_cuda_release).
+subroutine SG_GPU_Work_End()
+#ifdef _CUDA_BLAS_
+  Work_nRow = 0
+  call sguga_cuda_work_end()
+#endif
+end subroutine SG_GPU_Work_End
+
 !> For the pairs p = (PI(k),PJ(k)), k = 1..nP, of symmetry ijSym: the columns
 !> C(:,k) = E_ij|Psi> and C(:,nP+k) = E_ji|Psi> (zero for i = j), k <= nBuild
 !> resp. nP+k <= nBuild (mCSFs rows), on the GPU with Psi of SG_GPU_Dens_Begin;
@@ -780,13 +942,16 @@ end subroutine Fallback
 !> pairs of symmetry ijSym in the same order, i >= j with i outer (as all
 !> callers do). A fingerprint of the pair list is kept with the plan: a
 !> caller with another list stops the run (it would get wrong items).
-subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
+!> With Phase (>= 3, SG_GPU_Work_Epq): item k is E_{PI(k),PJ(k)} as listed
+!> (Split not used), kept under that phase.
+subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK,Phase)
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(in) :: iSym, ijSym, nP, PI(nP), PJ(nP)
   logical(kind=iwp), intent(in) :: Split
   integer(kind=c_int64_t), intent(out) :: iOK
+  integer(kind=iwp), intent(in), optional :: Phase
   integer(kind=iwp) :: k, nItem
   integer(kind=c_int64_t) :: iFP, iKey, iPhase
   integer(kind=c_int64_t), allocatable :: IC(:,:), RI(:,:)
@@ -794,6 +959,11 @@ subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
 
   iKey = Plan_Sym(iSym,ijSym)
   iPhase = merge(2_c_int64_t,1_c_int64_t,Split)
+  if (present(Phase)) then
+    ! the listed plans never take the places of the plans of S_p (1) and E_ij, E_ji (2)
+    if (Phase < 3) call SysAbendMsg('Get_Plan','SGUGA GPU: a listed plan needs a phase >= 3','')
+    iPhase = int(Phase,kind=c_int64_t)
+  end if
   ! the fingerprint of the pair list (below 2^31 at every step: no overflow)
   iFP = int(nP,kind=c_int64_t)
   do k=1,nP
@@ -802,7 +972,7 @@ subroutine Get_Plan(SGS,CIS,EXS,iSym,ijSym,nP,PI,PJ,Split,iOK)
   iOK = sguga_cuda_plan_find(int(EXS%GPU_Id,kind=c_int64_t),iKey,iPhase,iFP)
   if (iOK == 2) call SysAbendMsg('Get_Plan','SGUGA GPU: a plan was asked for with another pair list','')
   if (iOK == 1) return
-  call SG_Rec_Plan(SGS,CIS,EXS,iSym,nP,PI,PJ,Split,nItem)
+  call SG_Rec_Plan(SGS,CIS,EXS,iSym,nP,PI,PJ,Split,nItem,Listed=present(Phase))
   ! to the device (the coupling table as it is after the recording)
   call mma_allocate(RI,SG_Rec_nI,max(1,SG_Rec_n),Label='SG_Rec_RI')
   call mma_allocate(IC,3,max(1,EXS%nICoup),Label='SG_Rec_IC')
@@ -823,21 +993,32 @@ end subroutine Get_Plan
 !> Record the plan of S_p, p = (PI(k),PJ(k)), k = 1..nP, on vectors of
 !> symmetry iSym (item k: S_p = E_ij + E_ji), or with Split of E_ij (item k)
 !> and E_ji (item nP+k); nItem items. The plan stays in SGUGA_GPU_Rec until
-!> SG_Rec_End(.true.).
-subroutine SG_Rec_Plan(SGS,CIS,EXS,iSym,nP,PI,PJ,Split,nItem)
+!> SG_Rec_End(.true.). With Listed: item k is E_{PI(k),PJ(k)} (nItem = nP; Split
+!> not used).
+subroutine SG_Rec_Plan(SGS,CIS,EXS,iSym,nP,PI,PJ,Split,nItem,Listed)
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(in) :: iSym, nP, PI(nP), PJ(nP)
   logical(kind=iwp), intent(in) :: Split
   integer(kind=iwp), intent(out) :: nItem
+  logical(kind=iwp), intent(in), optional :: Listed
   integer(kind=iwp) :: p
   real(kind=wp) :: Dum(1)
+  logical(kind=iwp) :: As_Listed
 
   ! SG_Epq_Psi only appends the operations (the vectors are not used)
   Dum(1) = Zero
+  As_Listed = .false.
+  if (present(Listed)) As_Listed = Listed
   call SG_Rec_Begin()
-  if (Split) then
+  if (As_Listed) then
+    nItem = nP
+    do p=1,nP
+      SG_Rec_Item = p
+      call SG_Epq_Psi(SGS,CIS,EXS,PI(p),PJ(p),One,iSym,Dum,Dum,CI_Tag=SG_No_Reuse)
+    end do
+  else if (Split) then
     nItem = 2*nP
     do p=1,nP
       SG_Rec_Item = p

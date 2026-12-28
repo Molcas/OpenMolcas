@@ -1939,8 +1939,12 @@ A list of these keywords is given below:
   1e-13), not in the last digits. The CPU does the work whenever the GPU
   cannot (no GPU, not enough device memory). With
   :kword:`NOGPu` the CI is done on the CPU only, also in a following
-  :program:`MCLR`, which follows this choice. In builds without CUDA the
-  keyword has no effect.
+  :program:`MCLR` and :program:`CASPT2` (there: the three-particle
+  densities), which follow this choice. :program:`CASPT2` uses the GPU
+  only for energies (not with gradients, not in parallel runs), so an
+  energy and a gradient calculation of the same input agree to round-off,
+  not in the last digits. In builds without CUDA the keyword has no
+  effect.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: NOGPu <advanced>

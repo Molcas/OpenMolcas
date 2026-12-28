@@ -19,7 +19,8 @@ subroutine MKFG3_Core(mkF,CI,nCI,G1,F1,G2,F2,G3,F3,idxG3,NLEV,nG1,nG2,nG3)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use PrintLevel, only: DEBUG, VERBOSE
-use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_Lib_Prod_State, CI_New_Tag
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_Lib_Prod_State, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, CI_Lib_Work_End, &
+                       CI_Lib_Work_Epq, CI_Lib_Work_Put, CI_New_Tag
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: do_grad, iPrGlb, iTasks_grad, nbuf1_grad, nStpGrd, nTasks_grad
 use caspt2_module, only: EPSA, nAshT, nBasT, nSym
@@ -39,14 +40,22 @@ real(kind=wp), intent(in) :: CI(nCI)
 integer(kind=iwp), intent(inout) :: nG3
 real(kind=wp), intent(out) :: G1(NLEV,NLEV), F1(NLEV,NLEV), G2(NLEV,NLEV,NLEV,NLEV), F2(NLEV,NLEV,NLEV,NLEV), G3(nG3), F3(nG3)
 integer(kind=byte), intent(out) :: idxG3(6,nG3)
-integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IOFFSET, IP1, IP1END, IP1I, IP1MN, IP1MX, IP1STA, IP2, &
-                     IP3, iPrd, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, ITLEV, IU, IULEV, IV, IVLEV, IX, &
-                     IXLEV, IY, IYLEV, IZ, IZLEV, J, JDX, MEMBAT, MEMMAX, MEMMAX_SAFE, MXCI, MXTASK, MYBUFFER, MYTASK, NB, NBAT, &
-                     NBATMX, NBTOT, NBUF1, NCOL, NLEV2, NSGM1, NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2, TAG_BUF2, TAG_CI
-real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
-integer(kind=iwp), allocatable :: BAT_IDX(:,:), ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TASKLIST(:,:)
-real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:,:), BUFT(:,:)
+integer(kind=iwp) :: CT, CTF, I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IG3STA, IL, IOFFSET, IP1, IP1END, IP1I, IP1MN, &
+                     IP1MX, IP1STA, IP2, IP3, iPrd, IQ1, IS, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, ITLEV, IU, &
+                     IULEV, IV, IVLEV, IX, IXLEV, IY, IYLEV, IZ, IZLEV, J, JDX, MEMBAT, MEMMAX, MEMMAX_SAFE, MXCI, MXTASK, &
+                     MYBUFFER, MYTASK, NB, NBAT, NBATMX, NBD, NBLIM, NBTOT, NBUF1, NCOL, NLEV2, NSGM1, NSGM2, NSUBTASKS, NTASKS, &
+                     NTRI1, NTRI2, TAG_BUF2, TAG_CI
+real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3, Shift0(1)
+logical(kind=iwp) :: GPU, GPU_OK, Redo
+integer(kind=iwp), allocatable :: BAT_IDX(:,:), ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), LPOS(:,:), LSTP(:,:,:), &
+                                  LSTQ(:,:,:), NLST(:,:), TASKLIST(:,:)
+real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:,:), BUFT(:,:), RG(:,:), SHIFT(:)
 integer(kind=iwp), parameter :: istate = 1
+! GPU (E_pq products on the device, CI_Lib_Work_*): the columns of the work
+! matrix: CI, BufD*CI, BUF2, BufD*BUF2, BufD, then BUF1 (nbuf1 columns), the
+! batch of ket vectors BUFT (NBD columns, CT on) and with mkF their products
+! with H0-e_v (NBD columns, CTF on)
+integer(kind=iwp), parameter :: CCI = 1, CDCI = 2, CB2 = 3, CDB2 = 4, CD = 5, CB1 = 6
 
 ! IJ2IDX, IDX2IJ, ICNJ, IP1_BUF: translation tables for levels i,j to and from pair indices idx
 ! BUFR: result buffer, maximum size is the largest possible ip1 range,
@@ -54,7 +63,14 @@ integer(kind=iwp), parameter :: istate = 1
 ! times the number of columns of BUFT
 ! BUFT: batch of NBATMX ket vectors E_ip2 E_ip3|Psi0> (and with mkF their
 ! products with H0-e_v, interleaved: column 2k-1 G, 2k F), contracted with
-! BUF1 in one DGEMM; BAT_IDX(1:4,k) = ibmn, nb, iv, ix of the k-th one
+! BUF1 in one DGEMM; BAT_IDX(1:4,k) = ibmn, nb, iv, ix of the k-th one,
+! BAT_IDX(5,k) its place in the operator list 2 (GPU)
+! GPU: the operators of the buffers on the device, by pair symmetry s:
+! list 1, E_ut of BUF1 (pair index ip1 = (t,u)); list 2, E_yz of BUF2 and E_vx
+! of BUFT (ip = (y,z) resp. (v,x)); LSTP(k,s,l), LSTQ(k,s,l), k = 1..NLST(s,l),
+! the levels of the operators in the order of the pair index, LPOS(ip,l) the
+! place of the pair ip in its list. The G3 order, the tasks and nbuf1 are those
+! of the CPU path; a task the GPU could not complete is done again on the CPU.
 
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return
@@ -152,16 +168,66 @@ if (do_grad .or. (nStpGrd == 2)) then
   nbuf1 = max(1,min(nlev2,(memmax_safe-(3+nlev)*mxci)/mxci/3))
   nbuf1_grad = nbuf1
 end if
-call mma_allocate(BUF1,MXCI,NBUF1,LABEL='BUF1')
-call mma_allocate(BUF2,MXCI,LABEL='BUF2')
-call mma_allocate(BUFD,MXCI,LABEL='BUFD')
 ! the batch of ket vectors takes what is left (BUFT was counted in nbuf1)
 NCOL = 1
 if (mkF) NCOL = 2
-call mma_MaxDBLE(membat)
-NBATMX = max(1,min(16,ntri2,int(real(membat,kind=wp)*0.9_wp,kind=iwp)/(NCOL*(MXCI+nlev2))))
-call mma_allocate(BUFT,MXCI,NCOL*NBATMX,LABEL='BUFT')
-call mma_allocate(BAT_IDX,4,NBATMX,LABEL='BAT_IDX')
+
+! The E_pq products on the GPU (if the CI library may use it): one process,
+! no gradient (derfg3 repeats the tasks of this routine on the CPU). BUF1 and
+! BUFT are then not needed on the host (only if the GPU fails, GPU_Off)
+GPU = .not. (do_grad .or. (nStpGrd == 2))
+! (not for a GAS reference: the products in its relaxed space stay on the CPU)
+GPU = GPU .and. (iPrd == iState)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) GPU = .false.
+#endif
+NBD = 0
+if (GPU) then
+  NBD = min(64,ntri2)
+  CT = CB1+nbuf1
+  CTF = CT+NBD
+  call CI_Lib_Work_Begin(iState,MXCI,CB1-1+nbuf1+NCOL*NBD,GPU)
+  if (GPU) call CI_Lib_Work_Put(CCI,nCI,CI,GPU)
+  if (.not. GPU) then
+    call CI_Lib_Work_End()
+    NBD = 0
+  end if
+end if
+
+if (.not. GPU) call mma_allocate(BUF1,MXCI,NBUF1,LABEL='BUF1')
+call mma_allocate(BUF2,MXCI,LABEL='BUF2')
+call mma_allocate(BUFD,MXCI,LABEL='BUFD')
+NBATMX = 0
+if (.not. GPU) call Alloc_BUFT()
+NBLIM = NBATMX
+if (GPU) then
+  NBLIM = NBD
+  call mma_allocate(LSTP,nlev2,nSym,2,Label='LSTP')
+  call mma_allocate(LSTQ,nlev2,nSym,2,Label='LSTQ')
+  call mma_allocate(NLST,nSym,2,Label='NLST')
+  call mma_allocate(LPOS,nlev2,2,Label='LPOS')
+  call mma_allocate(RG,nbuf1,NCOL,Label='RG')
+  call mma_allocate(SHIFT,NBD,Label='SHIFT')
+  NLST(:,:) = 0
+  do idx=1,nlev2
+    i = idx2ij(1,idx)
+    j = idx2ij(2,idx)
+    is = Mul(CI_Lib_Space(istate)%ISm(i),CI_Lib_Space(istate)%ISm(j))
+    do il=1,2
+      NLST(is,il) = NLST(is,il)+1
+      LPOS(idx,il) = NLST(is,il)
+    end do
+    ! list 1: E_ji (E_ut of ip1 = (t,u)); list 2: E_ij
+    LSTP(NLST(is,1),is,1) = j
+    LSTQ(NLST(is,1),is,1) = i
+    LSTP(NLST(is,2),is,2) = i
+    LSTQ(NLST(is,2),is,2) = j
+  end do
+end if
+Shift0(1) = Zero
+Redo = .false.
+iG3Sta = 0
+call mma_allocate(BAT_IDX,5,max(NBATMX,NBD),LABEL='BAT_IDX')
 
 !-SVC20100301: calculate maximum number of tasks possible
 MXTASK = (NTRI2-1)/NBUF1+1+(NTRI1-1)/NBUF1+1
@@ -175,7 +241,7 @@ if (iPrGlb >= VERBOSE) then
 end if
 
 call mma_allocate(ip1_buf,nlev2,Label='ip1_buf')
-call mma_allocate(bufr,nlev2,NCOL*NBATMX,Label='bufr')
+call mma_allocate(bufr,nlev2,NCOL*max(NBATMX,NBD),Label='bufr')
 
 !! For gradients, iTasks_grad has the sequence of subtasks executed below so that derfg3 processes exactly the same batching
 if (do_grad .or. (nStpGrd == 2)) then
@@ -208,6 +274,12 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
 
   nsgm1 = CI_Lib_Space(iPrd)%nCSF(issg1)
   if (mkF) call H0DIAG_CASPT2(iPrd,ISSG1,BUFD,nsgm1)
+  if (GPU .and. mkF) then
+    ! BufD and BufD*CI on the device
+    call CI_Lib_Work_Put(CD,nsgm1,BUFD,GPU_OK)
+    if (GPU_OK .and. (issg1 == CI_Lib_Space(iState)%STSym)) call CI_Lib_Work_DMul(CD,nsgm1,1,CCI,CDCI,Shift0,GPU_OK)
+    if (.not. GPU_OK) call GPU_Off()
+  end if
 
   ! build the task list for this symmetry (TaskList and ip1_buf) and count the number of larger tasks/inner-loop subtasks.
   call build_TaskList(issg1,nTasks,nSubTasks)
@@ -226,13 +298,20 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
   call Init_Tsk(ID,nSubTasks)
 
   myBuffer = 0
+  Redo = .false.
   do
 
-    !-SVC20100908: first check: can I actually do any task?
-    if ((NG3-iG3OFF) < nbuf1*ntri2) exit
-    !-SVC20100831: initialize counter for offset into G3
-    !-SVC20100302: BEGIN SEPARATE TASK EXECUTION
-    if (.not. Rsv_Tsk(ID,iSubTask)) exit
+    ! (Redo: the task again on the CPU, the GPU could not complete it)
+    if (.not. Redo) then
+      !-SVC20100908: first check: can I actually do any task?
+      if ((NG3-iG3OFF) < nbuf1*ntri2) exit
+      !-SVC20100831: initialize counter for offset into G3
+      !-SVC20100302: BEGIN SEPARATE TASK EXECUTION
+      if (.not. Rsv_Tsk(ID,iSubTask)) exit
+    end if
+    Redo = .false.
+    GPU_OK = .true.
+    iG3Sta = iG3OFF
 
     myTask = nTasks
     do iTask=1,nTasks
@@ -271,11 +350,22 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
         if (istu == isp1) then
           ibuf1 = ibuf1+1
           ip1_buf(ibuf1) = ip1i
-          ! form E_ut |0>
-          BUF1(1:nSgm1,iBuf1) = Zero
-          call CI_Lib_Epq_Psi(iPrd,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
+          if (.not. GPU) then
+            ! form E_ut |0>
+            BUF1(1:nSgm1,iBuf1) = Zero
+            call CI_Lib_Epq_Psi(iPrd,IULEV,ITLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
+          end if
         end if
       end do
+      if (GPU .and. (ibuf1 > 0)) then
+        ! E_ut |0> on the device: consecutive in list 1
+        call CI_Lib_Work_Epq(istate,1,CI_Lib_Space(iState)%STSym,isp1,NLST(isp1,1),LSTP(1:NLST(isp1,1),isp1,1), &
+                             LSTQ(1:NLST(isp1,1),isp1,1),LPOS(ip1_buf(1),1),LPOS(ip1_buf(ibuf1),1),CCI,CB1,GPU_OK)
+        if (.not. GPU_OK) then
+          call GPU_Redo()
+          cycle
+        end if
+      end if
 
       myBuffer = iTask
     else
@@ -290,7 +380,21 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     ! form <0| *  E_ut|0> = G_tu and
     !      <0| * H0 * E_ut|0> - e_t G_tu = F1_tu
 
-    if ((issg1 == CI_Lib_Space(iState)%STSym) .and. (ip3 == 1)) then
+    if ((issg1 == CI_Lib_Space(iState)%STSym) .and. (ip3 == 1) .and. GPU) then
+      ! the columns CI and BufD*CI, consecutive
+      call CI_Lib_Work_Dot(nsgm1,CB1,ibuf1,CCI,NCOL,RG,nbuf1,GPU_OK)
+      if (.not. GPU_OK) then
+        call GPU_Redo()
+        cycle
+      end if
+      do ib=1,ibuf1
+        idx = ip1_buf(ib)
+        it = CI_Lib_Space(istate)%L2Act(idx2ij(1,idx))
+        iu = CI_Lib_Space(istate)%L2Act(idx2ij(2,idx))
+        G1(it,iu) = RG(ib,1)
+        if (mkF) F1(it,iu) = RG(ib,2)-EPSA(iu)*G1(it,iu)
+      end do
+    else if ((issg1 == CI_Lib_Space(iState)%STSym) .and. (ip3 == 1)) then
       if (mkF) then
         do ib=1,ibuf1
           idx = ip1_buf(ib)
@@ -335,12 +439,32 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     iy = CI_Lib_Space(istate)%L2Act(iylev)
     iz = CI_Lib_Space(istate)%L2Act(izlev)
     nsgm2 = CI_Lib_Space(iPrd)%nCSF(issg2)
-    BUF2(1:nSgm2) = Zero
-    ! form <0| E_zy|
-    call CI_Lib_Epq_Psi(iPrd,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
+    if (GPU) then
+      ! form <0| E_zy| on the device (list 2)
+      call CI_Lib_Work_Epq(istate,2,CI_Lib_Space(iState)%STSym,isyz,NLST(isyz,2),LSTP(1:NLST(isyz,2),isyz,2), &
+                           LSTQ(1:NLST(isyz,2),isyz,2),LPOS(ip3,2),LPOS(ip3,2),CCI,CB2,GPU_OK)
+      if (GPU_OK .and. mkF .and. (issg2 == issg1)) call CI_Lib_Work_DMul(CD,nsgm1,1,CB2,CDB2,Shift0,GPU_OK)
+      if (GPU_OK .and. (issg2 == issg1)) call CI_Lib_Work_Dot(nsgm1,CB1,ibuf1,CB2,NCOL,RG,nbuf1,GPU_OK)
+      if (.not. GPU_OK) then
+        call GPU_Redo()
+        cycle
+      end if
+    else
+      BUF2(1:nSgm2) = Zero
+      ! form <0| E_zy|
+      call CI_Lib_Epq_Psi(iPrd,IYLEV,IZLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2,TAG_CI)
+    end if
     TAG_BUF2 = CI_New_Tag()
 
-    if (issg2 == issg1) then
+    if ((issg2 == issg1) .and. GPU) then
+      do ib=1,ibuf1
+        idx = ip1_buf(ib)
+        it = CI_Lib_Space(istate)%L2Act(idx2ij(1,idx))
+        iu = CI_Lib_Space(istate)%L2Act(idx2ij(2,idx))
+        G2(it,iu,iy,iz) = RG(ib,1)
+        if (mkF) F2(it,iu,iy,iz) = RG(ib,2)
+      end do
+    else if (issg2 == issg1) then
 
       if (mkF) then
         do ib=1,ibuf1
@@ -401,16 +525,28 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
       bat_idx(2,nbat) = nb
       bat_idx(3,nbat) = CI_Lib_Space(istate)%L2Act(ivlev)
       bat_idx(4,nbat) = CI_Lib_Space(istate)%L2Act(ixlev)
-      j = NCOL*(nbat-1)+1
-      BUFT(1:nSgm1,j) = Zero
-      ! form <0| E_zy E_xv
-      call CI_Lib_Epq_Psi(iPrd,IVLEV,IXLEV,One,ISSG2,BUF2,BUFT(:,j),TAG_BUF2)
-      ! Elementwise multiplication of Tau with H0 diagonal - EPSA(IV):
-      ! form <0| E_zy E_xv (H0 -e_v)
-      if (mkF) BUFT(1:nSgm1,j+1) = (BufD(1:nSgm1)-EpsA(bat_idx(3,nbat)))*BufT(1:nSgm1,j)
-      if (nbat == NBATMX) call Flush_Batch()
+      if (GPU) then
+        ! the products are formed on the device at the flush
+        bat_idx(5,nbat) = LPOS(ip2,2)
+      else
+        j = NCOL*(nbat-1)+1
+        BUFT(1:nSgm1,j) = Zero
+        ! form <0| E_zy E_xv
+        call CI_Lib_Epq_Psi(iPrd,IVLEV,IXLEV,One,ISSG2,BUF2,BUFT(:,j),TAG_BUF2)
+        ! Elementwise multiplication of Tau with H0 diagonal - EPSA(IV):
+        ! form <0| E_zy E_xv (H0 -e_v)
+        if (mkF) BUFT(1:nSgm1,j+1) = (BufD(1:nSgm1)-EpsA(bat_idx(3,nbat)))*BufT(1:nSgm1,j)
+      end if
+      if (nbat == NBLIM) then
+        call Flush_Batch()
+        if (.not. GPU_OK) exit
+      end if
     end do
-    call Flush_Batch()
+    if (GPU_OK) call Flush_Batch()
+    if (.not. GPU_OK) then
+      call GPU_Redo()
+      cycle
+    end if
 
     if (iPrGlb >= DEBUG) write(u6,'("DEBUG> ",I8,1X,"[",I4,"..",I4,"]",1X,I4,1X,I9)') iSubTask,ip1sta,ip1end,ip3,nbtot
     !! consistent tasks must be executed here and in derfg3 for grad
@@ -442,13 +578,20 @@ NG3 = iG3OFF
 !                                                                      *
 !***********************************************************************
 
+if (GPU) call CI_Lib_Work_End()
+call mma_deallocate(LSTP,safe='*')
+call mma_deallocate(LSTQ,safe='*')
+call mma_deallocate(NLST,safe='*')
+call mma_deallocate(LPOS,safe='*')
+call mma_deallocate(RG,safe='*')
+call mma_deallocate(SHIFT,safe='*')
 call mma_deallocate(ip1_buf)
 call mma_deallocate(bufr)
 call mma_deallocate(TASKLIST)
 ! free CI buffers
-call mma_deallocate(BUF1)
+call mma_deallocate(BUF1,safe='*')
 call mma_deallocate(BUF2)
-call mma_deallocate(BUFT)
+call mma_deallocate(BUFT,safe='*')
 call mma_deallocate(BAT_IDX)
 call mma_deallocate(BUFD)
 
@@ -618,8 +761,9 @@ contains
 !> the results into G3 (and F3) in the order of the ip2 loop.
 subroutine Flush_Batch()
 
-  integer(kind=iwp) :: ib_, ibat, ibhi, iblo, idx_, iG3_, jcol, nb_, nrow
+  integer(kind=iwp) :: ib_, ibat, ibhi, iblo, idx_, iG3_, isvx_, jcol, jcolf, k_, m_, nb_, nrow
 
+  GPU_OK = .true.
   if (nbat == 0) return
   iblo = huge(iblo)
   ibhi = -huge(ibhi)
@@ -628,14 +772,49 @@ subroutine Flush_Batch()
     ibhi = max(ibhi,bat_idx(1,ibat)+bat_idx(2,ibat)-1)
   end do
   nrow = ibhi-iblo+1
-  ! form <0| E_zy E_xv * E_ut|0> (and <0| E_zy E_xv (H0 -e_v) E_ut|0>)
-  call DGEMM_('T','N',nrow,NCOL*nbat,nsgm1,One,BUF1(:,iblo),mxci,BUFT,mxci,Zero,bufr,nlev2)
+  if (GPU) then
+    ! form <0| E_zy E_xv on the device, by runs of consecutive operators of
+    ! list 2 (a failure leaves G3 unchanged: the task is done again)
+    isvx_ = Mul(issg1,issg2)
+    k_ = 1
+    do while (k_ <= nbat)
+      m_ = k_
+      do
+        if (m_ == nbat) exit
+        if (bat_idx(5,m_+1) /= bat_idx(5,m_)+1) exit
+        m_ = m_+1
+      end do
+      call CI_Lib_Work_Epq(istate,2,issg2,isvx_,NLST(isvx_,2),LSTP(1:NLST(isvx_,2),isvx_,2),LSTQ(1:NLST(isvx_,2),isvx_,2), &
+                           bat_idx(5,k_),bat_idx(5,m_),CB2,CT+k_-1,GPU_OK)
+      if (.not. GPU_OK) return
+      k_ = m_+1
+    end do
+    if (mkF) then
+      ! form <0| E_zy E_xv (H0 -e_v)
+      SHIFT(1:nbat) = EPSA(bat_idx(3,1:nbat))
+      call CI_Lib_Work_DMul(CD,nsgm1,nbat,CT,CTF,SHIFT,GPU_OK)
+      if (.not. GPU_OK) return
+    end if
+    ! G columns 1..nbat of bufr, F columns nbat+1..2 nbat
+    call CI_Lib_Work_Dot(nsgm1,CB1+iblo-1,nrow,CT,nbat,bufr(:,1:nbat),nlev2,GPU_OK)
+    if (GPU_OK .and. mkF) call CI_Lib_Work_Dot(nsgm1,CB1+iblo-1,nrow,CTF,nbat,bufr(:,nbat+1:2*nbat),nlev2,GPU_OK)
+    if (.not. GPU_OK) return
+  else
+    ! form <0| E_zy E_xv * E_ut|0> (and <0| E_zy E_xv (H0 -e_v) E_ut|0>)
+    call DGEMM_('T','N',nrow,NCOL*nbat,nsgm1,One,BUF1(:,iblo),mxci,BUFT,mxci,Zero,bufr,nlev2)
+  end if
   do ibat=1,nbat
     nb_ = bat_idx(2,ibat)
     ib_ = bat_idx(1,ibat)-iblo+1
-    jcol = NCOL*(ibat-1)+1
+    if (GPU) then
+      jcol = ibat
+      jcolf = nbat+ibat
+    else
+      jcol = NCOL*(ibat-1)+1
+      jcolf = jcol+1
+    end if
     G3(iG3OFF+1:iG3OFF+nb_) = bufr(ib_:ib_+nb_-1,jcol)
-    if (mkF) F3(iG3OFF+1:iG3OFF+nb_) = bufr(ib_:ib_+nb_-1,jcol+1)
+    if (mkF) F3(iG3OFF+1:iG3OFF+nb_) = bufr(ib_:ib_+nb_-1,jcolf)
     ! and copy the active indices into idxG3:
     do iG3_=iG3OFF+1,iG3OFF+nb_
       idx_ = ip1_buf(bat_idx(1,ibat)+iG3_-iG3OFF-1)
@@ -652,6 +831,40 @@ subroutine Flush_Batch()
   nbat = 0
 
 end subroutine Flush_Batch
+
+!> The batch of ket vectors BUFT on the host: NBATMX of them, as memory allows
+!> (at most as many as BAT_IDX holds).
+subroutine Alloc_BUFT()
+
+  call mma_MaxDBLE(membat)
+  NBATMX = max(1,min(16,ntri2,int(real(membat,kind=wp)*0.9_wp,kind=iwp)/(NCOL*(MXCI+nlev2))))
+  if (allocated(BAT_IDX)) NBATMX = min(NBATMX,size(BAT_IDX,2,kind=iwp))
+  call mma_allocate(BUFT,MXCI,NCOL*NBATMX,LABEL='BUFT')
+
+end subroutine Alloc_BUFT
+
+!> The GPU is no longer used: the rest on the CPU, with BUF1 and BUFT on the host.
+subroutine GPU_Off()
+
+  call CI_Lib_Work_End()
+  GPU = .false.
+  if (.not. allocated(BUF1)) call mma_allocate(BUF1,MXCI,NBUF1,LABEL='BUF1')
+  if (.not. allocated(BUFT)) call Alloc_BUFT()
+  NBLIM = NBATMX
+
+end subroutine GPU_Off
+
+!> The GPU could not complete the task: it is done again on the CPU (BUF1 refilled,
+!> the G3 elements of the task written again).
+subroutine GPU_Redo()
+
+  call GPU_Off()
+  myBuffer = 0
+  iG3OFF = iG3Sta
+  nbat = 0
+  Redo = .true.
+
+end subroutine GPU_Redo
 
 ! Build the task list for symmetry issg
 subroutine build_TaskList(issg,nTasks_,nSubTasks_)

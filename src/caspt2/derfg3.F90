@@ -26,7 +26,7 @@ use Para_Info, only: Is_Real_Par, King
 use caspt2_global, only: iTasks_grad, nTasks_grad
 use GA_Wrapper, only: GA_NNodes, GA_NodeId
 #endif
-use BLAS_wrappers, only: dgemm_
+use BLAS_wrappers, only: dgemm_ => dgemm_cpu_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6, RtoB

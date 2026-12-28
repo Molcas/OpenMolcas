@@ -17,7 +17,8 @@ use Molcas, only: MxLev
 use caspt2_qmc_interface, only: DoFCIQMC
 use RefWfn, only: L2Act, Level, Ref_Space
 use CI_Lib_Core, only: CI_Lib_Prod_State, CI_Lib_Setup_Space
-use CI_Lib_Defs, only: CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Defs, only: CI_Lib_Select, CI_Lib_Set_GPU, CI_Lib_SGUGA
+use Para_Info, only: nProcs
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Setup_RAS, CI_Space_Free
 use Orbital_Spaces, only: nAsh
@@ -27,7 +28,8 @@ use stdalloc, only: mma_MaxDBLE
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: ISM(MxLev), ISYM, IT, MemAv, MXP
+integer(kind=iwp) :: iGPU, ISM(MxLev), ISYM, IT, MemAv, MXP
+logical(kind=iwp) :: Found
 integer(kind=iwp), parameter :: istate = 1
 
 ISM(:) = 0
@@ -41,6 +43,13 @@ end do
 
 ! the CI library of CASPT2 (CI_Lib_Epq_Psi): the split-graph UGA
 call CI_Lib_Select(CI_Lib_SGUGA)
+! it may use the GPU for the G3/F3 densities (MKFG3; builds with CUDA, serial
+! runs) if RASSCF did (no NOGPu there; off if RASSCF left no choice on the
+! runfile), as MCLR
+call Qpg_iScalar('CI library GPU',Found)
+iGPU = 0
+if (Found) call Get_iScalar('CI library GPU',iGPU)
+call CI_Lib_Set_GPU((nProcs == 1) .and. (iGPU == 1))
 
 ! GAS reference (GASPT2): the graph of the CI-space record and its relaxed
 ! space (bounds widened by one electron), in which MKFG3/MKTG3 evaluate their
