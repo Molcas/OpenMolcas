@@ -161,7 +161,13 @@ call mma_deallocate(IJ2IDX)
 LDB = MXCI
 NCMP = 1
 nSkip = 0
-if (Boxed) call Box_Init()
+if (Boxed) then
+  ! (not in Box_Init: with the tables allocated by a call in a contained
+  ! procedure, nvfortran 26.3 used wrong bounds for sections such as SHF(:,i))
+  call CI_Lib_Prod_Shifts(iState,ISHF,SHF,NCMP)
+  call CI_Lib_Prod_Boxes(iState,SHF,BOX)
+  call Box_Init()
+end if
 
 call mma_MaxDBLE(memmax)
 #ifdef _MOLCAS_MPP_
@@ -829,17 +835,15 @@ subroutine ip1_Range(ip2_,ip1mn_,ip1mx_)
 
 end subroutine ip1_Range
 
-!> Boxed: the shifts of the operators, the sizes of the boxes, LDB and NCMP.
+!> Boxed: the arrays for the columns of BUF1, and LDB from the sizes of the boxes.
 subroutine Box_Init()
 
   integer(kind=iwp) :: iSym, nS
 
-  call CI_Lib_Prod_Shifts(iState,ISHF,SHF,NCMP)
   nS = size(SHF,2,kind=iwp)
   call mma_allocate(NBX1,nS,Label='NBX1')
   call mma_allocate(IBOX,nlev2,Label='IBOX')
   call mma_allocate(ICOL,nlev2,Label='ICOL')
-  call CI_Lib_Prod_Boxes(iState,SHF,BOX)
   LDB = 1
   do iSym=1,nSym
     LDB = max(LDB,maxval(BOX(:,iSym)%nCSF))
