@@ -14,8 +14,9 @@ module refwfn
 use UnixInfo, only: ProgName
 use Molcas, only: LenIn, MxAct, MxLev, MxOrb, MxRoot, MxSym
 use caspt2_global, only: CMO, CMO_Internal, IDCIEX, IDTCEX, LUCIEX, LUONEM, NCMO, Weight
-use caspt2_module, only: bName, DMRG, DoCumulant, header, iAd1m, IEOF1M, IFQCAN, iRoot, ISCF, lRoots, mState, nBas, nBSqt, nConf, &
-                         nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, nState, nSym, OrbIn, PotNuc, RefEne, Title
+use caspt2_module, only: bName, DMRG, DoCumulant, header, iAd1m, IEOF1M, IFQCAN, iRoot, ISCF, lRoots, mState, nAPart, nAPOrb, &
+                         nBas, nBSqt, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, nState, nSym, OrbIn, PotNuc, &
+                         RefEne, Title
 use RASDim, only: MxIter, MxTit
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
@@ -217,6 +218,14 @@ subroutine refwfn_info()
       end if
     end do
   end if
+
+  ! the active partitions of the reference: the blocks of the
+  ! pseudo-canonical orbitals and of the CI transformation
+  NAPORB(:,:) = 0
+  NAPART = 3
+  NAPORB(1,1:nSym) = nRas1(1:nSym)
+  NAPORB(2,1:nSym) = nRas2(1:nSym)
+  NAPORB(3,1:nSym) = nRas3(1:nSym)
 
   if (ProgName(1:6) == 'caspt2') then
     ! Weight is deallocated in PT2CLS()

@@ -15,14 +15,14 @@ subroutine CLagX_TrfCI(NCONF,CI)
 
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: TAT, TORB
-use caspt2_module, only: NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
+use caspt2_module, only: nAPart, nAPOrb, NISH, NSSH, NSYM
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NCONF
 real(kind=wp), intent(inout) :: CI(NCONF)
-integer(kind=iwp) :: I, IOFF1, IOFF2, ISYM, NI, NISH_SAVE(8), NR1, NR2, NR3, NS
+integer(kind=iwp) :: I, IOFF1, IOFF2, ISYM, K, NI, NISH_SAVE(8), NP, NS
 integer(kind=iwp), parameter :: iState = 1
 
 TAT(:) = Zero
@@ -31,30 +31,19 @@ IOFF1 = 0
 IOFF2 = 0
 do ISYM=1,NSYM
   NI = NISH(ISYM)
-  NR1 = NRAS1(ISYM)
-  NR2 = NRAS2(ISYM)
-  NR3 = NRAS3(ISYM)
   NS = NSSH(ISYM)
   ! Skip inactive transformation matrix:
   IOFF1 = IOFF1+NI**2
-  ! Copy RAS1 transformation matrix transposed to TAT:
-  do I=1,NR1
-    TAT(IOFF2+NR1*(I-1)+1:IOFF2+NR1*I) = TORB(IOFF1+I:IOFF1+I+NR1*(NR1-1):NR1)
+  ! Copy the transformation matrix of each active partition (RAS1, RAS2,
+  ! RAS3 or the GAS spaces) transposed to TAT:
+  do K=1,NAPART
+    NP = NAPORB(K,ISYM)
+    do I=1,NP
+      TAT(IOFF2+NP*(I-1)+1:IOFF2+NP*I) = TORB(IOFF1+I:IOFF1+I+NP*(NP-1):NP)
+    end do
+    IOFF1 = IOFF1+NP**2
+    IOFF2 = IOFF2+NP**2
   end do
-  IOFF1 = IOFF1+NR1**2
-  IOFF2 = IOFF2+NR1**2
-  ! Copy RAS2 transformation matrix transposed to TAT:
-  do I=1,NR2
-    TAT(IOFF2+NR2*(I-1)+1:IOFF2+NR2*I) = TORB(IOFF1+I:IOFF1+I+NR2*(NR2-1):NR2)
-  end do
-  IOFF1 = IOFF1+NR2**2
-  IOFF2 = IOFF2+NR2**2
-  ! Copy RAS2 transformation matrix transposed to TAT:
-  do I=1,NR3
-    TAT(IOFF2+NR3*(I-1)+1:IOFF2+NR3*I) = TORB(IOFF1+I:IOFF1+I+NR3*(NR3-1):NR3)
-  end do
-  IOFF1 = IOFF1+NR3**2
-  IOFF2 = IOFF2+NR3**2
   ! Skip virtual transformation matrix:
   IOFF1 = IOFF1+NS**2
 end do

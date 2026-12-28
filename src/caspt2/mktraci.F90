@@ -12,41 +12,32 @@
 subroutine mkTraCI(nTORB,TORB,STSYM,nConf,CI)
 
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: nAES, nIsh, nRas1, nRas2, nRas3, nSsh, nSym
+use caspt2_module, only: nAES, nAPart, nAPOrb, nIsh, nSsh, nSym
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nTORB, STSYM, nCONF
 real(kind=wp), intent(inout) :: TORB(nTORB), CI(nConf)
-integer(kind=iwp) :: iSTART, ISYM, ITO, ITOEND, ITOSTA, NA, NI, NR1, NR2, NR3, NS
+integer(kind=iwp) :: iSTART, ISYM, ITO, ITOEND, ITOSTA, K, NA, NI, NP, NS
 
 ITOEND = 0
 do ISYM=1,NSYM
   NI = NISH(ISYM)
   NA = NASH(ISYM)
-  NR1 = NRAS1(ISYM)
-  NR2 = NRAS2(ISYM)
-  NR3 = NRAS3(ISYM)
   NS = NSSH(ISYM)
   ITOSTA = ITOEND+1
-  ITOEND = ITOEND+NI**2+NR1**2+NR2**2+NR3**2+NS**2
+  ITOEND = ITOEND+NI**2+sum(NAPORB(1:NAPART,ISYM)**2)+NS**2
 
   ITO = ITOSTA+NI**2
   if (NA <= 0) cycle
-  if (NR1 > 0) then
-    ISTART = NAES(ISYM)+1
-    call TRACI_RPT2(ISTART,NR1,TORB(ITO),STSYM,NCONF,CI)
-  end if
-  ITO = ITO+NR1**2
-  if (NR2 > 0) then
-    ISTART = NAES(ISYM)+NR1+1
-    call TRACI_RPT2(ISTART,NR2,TORB(ITO),STSYM,NCONF,CI)
-  end if
-  ITO = ITO+NR2**2
-  if (NR3 > 0) then
-    ISTART = NAES(ISYM)+NR1+NR2+1
-    call TRACI_RPT2(ISTART,NR3,TORB(ITO),STSYM,NCONF,CI)
-  end if
+  ! one transformation per active partition (RAS1, RAS2, RAS3 or the GAS spaces)
+  ISTART = NAES(ISYM)+1
+  do K=1,NAPART
+    NP = NAPORB(K,ISYM)
+    if (NP > 0) call TRACI_RPT2(ISTART,NP,TORB(ITO),STSYM,NCONF,CI)
+    ITO = ITO+NP**2
+    ISTART = ISTART+NP
+  end do
 end do
 
 end subroutine mkTraCI

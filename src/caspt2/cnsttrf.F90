@@ -19,8 +19,9 @@
 
 subroutine CnstTrf(nTrf,Trf0,Trf)
 
+use Molcas, only: MxGAS
 use caspt2_global, only: TraFro
-use caspt2_module, only: IfChol, NBAS, NFRO, NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
+use caspt2_module, only: IfChol, nAPart, nAPOrb, NBAS, NFRO, NISH, NSSH, NSYM
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -28,7 +29,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nTrf
 real(kind=wp), intent(in) :: Trf0(nTrf)
 real(kind=wp), intent(inout) :: Trf(nTrf)
-integer(kind=iwp) :: I, iBlk, iOff, iSQ, iSym, iTOrb, nBasI, nBlk(5), nFroI
+integer(kind=iwp) :: I, iBlk, iOff, iSQ, iSym, iTOrb, nB, nBasI, nBlk(MxGAS+2), nFroI
 
 iSQ = 0
 iTOrb = 1
@@ -43,10 +44,14 @@ do iSym=1,nSym
       Trf(iSQ+I+nBasI*(I-1)) = One
     end do
   end if
-  !! inactive, RAS1, RAS2, RAS3, and secondary, in the same order in Trf0 and along the diagonal of Trf
-  nBlk(:) = [nIsh(iSym),nRAS1(iSym),nRAS2(iSym),nRAS3(iSym),nSsh(iSym)]
+  !! inactive, the active partitions (RAS1, RAS2, RAS3 or the GAS spaces), and secondary, in the same order in Trf0 and
+  !! along the diagonal of Trf
+  nB = nAPart+2
+  nBlk(1) = nIsh(iSym)
+  nBlk(2:nAPart+1) = nAPOrb(1:nAPart,iSym)
+  nBlk(nB) = nSsh(iSym)
   iOff = nFroI
-  do iBlk=1,5
+  do iBlk=1,nB
     if (nBlk(iBlk) > 0) call dgeAcc(One,Trf0(iTOrb),nBlk(iBlk),'N',Trf(iSQ+iOff+1+nBasI*iOff),nBasI,nBlk(iBlk),nBlk(iBlk))
     iOff = iOff+nBlk(iBlk)
     iTOrb = iTOrb+nBlk(iBlk)**2

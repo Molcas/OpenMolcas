@@ -21,13 +21,14 @@ use Molcas, only: MxAct, MxIna, MxOrb
 use caspt2_global, only: NDREF, NPREF, NTAT, NTORB
 use Orbital_Spaces, only: nAsh
 use CI_Input, only: iSpin, nActel
-use caspt2_module, only: iaSym, iExtIS, IINAIS, iiSym, iSCF, ISNAM, MxExt, nAes, nAmx, nAshT, nBas, nBasT, nBMx, nBSqT, nBTri, &
-                         nDel, nDelT, nFro, nFroT, nG1, nG2, nG3Tot, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, nOrbT, nOsh, &
-                         nOSqT, nOTri, nRas1, nRas1T, nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, nSym, OrbNam
+use caspt2_module, only: iaSym, iExtIS, IINAIS, iiSym, iSCF, ISNAM, MxExt, nAes, nAmx, nAPart, nAPOrb, nAshT, nBas, nBasT, nBMx, &
+                         nBSqT, nBTri, nDel, nDelT, nFro, nFroT, nG1, nG2, nG3Tot, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, &
+                         nOrbT, nOsh, nOSqT, nOTri, nRas1, nRas1T, nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, &
+                         nSym, OrbNam
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: I, IEXT, IIABS, IINA, IO, IS, iSym, ITABS, ITOT, N123, NASHT2, NI, NR1, NR2, NR3, NS
+integer(kind=iwp) :: I, IEXT, IIABS, IINA, IO, IS, iSym, ITABS, ITOT, N123, NASHT2, NI, NS
 
 NOSH(1:NSYM) = NISH(1:NSYM)+NASH(1:NSYM)
 NSSH(1:NSYM) = NBAS(1:NSYM)-NFRO(1:NSYM)-NOSH(1:NSYM)-NDEL(1:NSYM)
@@ -65,11 +66,9 @@ NTORB = 0
 NTAT = 0
 do ISYM=1,NSYM
   NI = NISH(ISYM)
-  NR1 = NRAS1(ISYM)
-  NR2 = NRAS2(ISYM)
-  NR3 = NRAS3(ISYM)
   NS = NSSH(ISYM)
-  N123 = NR1**2+NR2**2+NR3**2
+  ! the active partitions (RAS1, RAS2, RAS3 or the GAS spaces)
+  N123 = sum(NAPORB(1:NAPART,ISYM)**2)
   NTAT = NTAT+N123
   NTORB = NTORB+NI**2+N123+NS**2
 end do
