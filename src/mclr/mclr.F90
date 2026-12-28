@@ -45,6 +45,8 @@ use ipPage, only: ipclose
 use MCLR_Data, only: CMO, CMO_Inv, Do_Hybrid, F0SQMO, FAMO, FIMO, G1t, G2sq, G2t, Hss, Int1, INT2, LuPT2, nA, nAcPar, nAcPr2, &
                      NACSTATES, nNA, nrec, PDFT_Ratio, SA, SS, WF_Ratio
 use PCM_grad, only: PCM_grad_final
+use ISRotation, only: ISR_final2
+use MCLR_Multi, only: Multi_Finish
 use Orbital_Spaces, only: nAsh, nSym
 use CI_Lib_States, only: CI_Free_State
 use CI_Lib_Core, only: CI_Lib_Close
@@ -273,6 +275,10 @@ end if
 if (.not. (TwoStep .and. (StepType == 'RUN1'))) then
   if (PT2 .or. SA .or. iMCPD) then
     call Out_PT2(ifpK,ifpCI)
+    ! the set of this target to the file of the multi-root sets, if any
+    call Multi_Finish()
+    call ISR_final2()
+    call ipclose(-1)
     if (PT2) close(LUPT2) !! this file is opend in wfctl_sa
   else if (TimeDep) then
     call Output_td(ifpK,ifpS,ifpCI,ifpSC,ifpRHS,ifpRHSCI,converged)

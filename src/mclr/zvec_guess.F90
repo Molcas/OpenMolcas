@@ -98,10 +98,11 @@ end function FName
 subroutine Make_Key(Key,Method)
   integer(kind=iwp), intent(out) :: Key(nKey)
   integer(kind=iwp), intent(in) :: Method
+  ! a NAC is keyed by its pair, a gradient by its root (the other entries may be stale)
   Key(1) = merge(1,0,isNAC)
-  Key(2) = NACstates(1)
-  Key(3) = NACstates(2)
-  Key(4) = irlxroot
+  Key(2) = merge(NACstates(1),0,isNAC)
+  Key(3) = merge(NACstates(2),0,isNAC)
+  Key(4) = merge(0,irlxroot,isNAC)
   Key(5) = iEqs(Method)
   Key(6) = nDensC
   Key(7) = nConf1

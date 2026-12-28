@@ -28,6 +28,7 @@ use PCM_grad, only: def_solv, do_RF, iStpPCM, PCM_grad_CLag, PCM_grad_PT2
 use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_final2, ISR_init, ISR_projection, ISR_RHS
 use cgs_mod, only: CGS, CGS_final, CGS_init
 use gcr_mod, only: GCR, GCR_final, GCR_init
+use MCLR_Multi, only: Multi_Solve
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -41,7 +42,7 @@ integer(kind=iwp), intent(in) :: iPL
 integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iR, iSym, Iter, Left, lLine, lPaper, Lu_50, &
                      nConf3, niPre2, nPre2
 real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk, rEss
-logical(kind=iwp) :: CI, cnvrgd, lPrint, Warm, WarmOK
+logical(kind=iwp) :: CI, cnvrgd, lPrint, Multi, Warm, WarmOK
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: dKappa(:), Fancy(:), Kappa(:), rCHC(:), Sc1(:), Sc2(:), Sigma(:), SLag(:,:), Temp3(:), Temp4(:), &
@@ -261,15 +262,25 @@ else
 
     iStpPCM = 2
 
-    ! Warm start from the solution of the previous call (previous geometry, same target)
-    WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
-    Warm = .false.
-    if (WarmOK) then
+    ! With an RLXRoot list, the targets of all listed roots are solved together
+    ! (MCLR_Multi); this target then starts from its solution
+    Multi = .false.
+    if ((nDisp == 1) .and. CI) then
       call mma_allocate(X0k,nDensC,Label='X0k')
       call mma_allocate(X0c,nConf1*nRoots,Label='X0c')
       call mma_allocate(X0s,nRoots**2,Label='X0s')
-      call ipIn(ipCI)
-      call ZG_Load(X0k,X0c,X0s,W(ipCI)%A,Warm)
+      X0s(:) = Zero
+      call Multi_Solve(iSym,Fancy,size(Fancy,kind=iwp),ipPre2,iPre,size(iPre,kind=iwp),ipST,ipS1,ipS2,ipCId,reco,iDis,X0k,X0c, &
+                       Multi)
+    end if
+    ! Warm start from the solution of the previous call (previous geometry, same target)
+    WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
+    Warm = Multi
+    if (WarmOK .or. Multi) then
+      if (.not. Multi) then
+        call ipIn(ipCI)
+        call ZG_Load(X0k,X0c,X0s,W(ipCI)%A,Warm)
+      end if
       if (Warm) then
         if (.not. PT2) then
           call ipIn(ipST)
@@ -540,6 +551,8 @@ else
         call ipIn(ipCI)
         call ZG_Save(Kappa,W(ipCIT)%A,X0s,W(ipCI)%A)
       end if
+    end if
+    if (allocated(X0k)) then
       call mma_deallocate(X0s)
       call mma_deallocate(X0c)
       call mma_deallocate(X0k)

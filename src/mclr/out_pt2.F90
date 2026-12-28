@@ -20,7 +20,6 @@ use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: iRoot, iTOC, nBas, nCSF, nDisp, nRoots, ntAsh, ntBtri, PT2
 use PCM_grad, only: DSCFAO, DSSAO, PCM_grad_D2v, PCMSCFAO, PCMSCFMO
 use rctfld_module, only: lRF
-use ISRotation, only: ISR_final2
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half, Quart
@@ -567,8 +566,8 @@ call mma_deallocate(OCCU)
 call mma_deallocate(CMON)
 call mma_deallocate(Dtmp)
 call mma_deallocate(D_K)
-call ISR_final2()
 
-call ipclose(-1)
+! only the vector of this routine: MCLR_Multi calls it once per target
+if (CI) call ipclose(ipCIp)
 
 end subroutine Out_Pt2

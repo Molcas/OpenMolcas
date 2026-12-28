@@ -40,6 +40,7 @@ set (sources
      pcm_grad.F90
      prinp_mclr.F90
      rddens.F90
+     relax_sets.F90
      reload.F90
      sa_prec.F90
      sa_prec2.F90
