@@ -43,8 +43,10 @@ density matrices of the reference (up to the three-body ones) are computed
 exactly, through excitations into a space with the GAS occupation bounds
 widened by one electron. This space can be much larger than the GAS space
 itself, up to the size of the corresponding CAS, which limits the size of GAS
-references in practice. Only energies (single-state and multi-state) are
-available with GAS references; analytic gradients, properties (:kword:`PROPerties`,
+references in practice: for GAS spaces built from fragments it was 2.5 to 13
+times the GAS space and 46 to 81 % of the full CAS, so these densities cost
+about as much as with a CAS reference of that size. Only energies
+(single-state and multi-state) are available with GAS references; analytic gradients, properties (:kword:`PROPerties`,
 :kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2, F12 corrections
 and references with HEXS/DEXS removals stop with an input error. For CASSCF
 references, the CASPT2 method has been tested in a large number
@@ -357,8 +359,6 @@ Dependencies
 The :program:`CASPT2` program needs the :file:`JOBIPH` file from a :program:`RASSCF`
 calculation, and in addition one- and two-electron integrals and some auxiliary
 files from :program:`SEWARD`.
-GASSCF wave functions are not supported yet: :program:`CASPT2` stops with an input error
-if the reference wave function is of GASSCF type.
 
 .. index::
    pair: Files; CASPT2

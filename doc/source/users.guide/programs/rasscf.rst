@@ -3487,9 +3487,9 @@ Also for the GASSCF variant a slower convergence might occur.
 The description of the CI space, that is, the GAS partitions with their cumulative minimum and
 maximum numbers of electrons, is stored with the wave function on the :file:`JOBIPH` file and in the
 HDF5 wave function file. Programs that read the wave function use it to recognize a GASSCF
-wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2`,
-:program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
-when they are given a GASSCF wave function.
+wave function. :program:`MCPDFT` accepts GASSCF wave functions, and :program:`CASPT2`
+accepts them for energies (GASPT2). :program:`RASSI` and :program:`MCLR` do not support them
+yet and stop with an input error when they are given a GASSCF wave function.
 
 The GASSCF method is compatible with stochastic strategies. The setup within OpenMolcas can be used to
 define the partitioning of the active space into subspaces and to perform the required orbital
