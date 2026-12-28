@@ -31,6 +31,7 @@ subroutine RS_RFO(H,g,nInter,dq,UpMeth,dqHdq,StepMax,Step_Trunc,Thr_RS)
 
 use Index_Functions, only: nTri_Elem
 use BLAS_wrappers, only: ddot_
+use Kriging_mod, only: RFO_Failed, RFO_NoAbort
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -142,6 +143,18 @@ do
     end if
   end do
   if (iRoot == -1) then
+    if (RFO_NoAbort) then
+      ! the caller handles the failure (see Kriging_mod): zero step
+      RFO_Failed = .true.
+      dq(:) = Zero
+      UpMeth = 'RFAIL'
+      Step_Trunc = 'F'
+      call mma_deallocate(Vec)
+      call mma_deallocate(Val)
+      call mma_deallocate(Matrix)
+      call mma_deallocate(Tmp)
+      return
+    end if
     write(u6,*)
     write(u6,*) 'RS-RFO: Illegal iroot value!'
     call Abend()
@@ -263,6 +276,17 @@ call RecPrt(' In RS_RFO:dq',' ',dq,nInter,1)
 #ifdef _CHECK_UPDATE_
 do i=1,nInter
   if (abs(dq(i)) > Thr_Check) then
+    if (RFO_NoAbort) then
+      ! the caller handles the failure (see Kriging_mod): zero step
+      RFO_Failed = .true.
+      dq(:) = Zero
+      UpMeth = 'RFAIL'
+      Step_Trunc = 'F'
+      call mma_deallocate(Vec)
+      call mma_deallocate(Val)
+      call mma_deallocate(Matrix)
+      return
+    end if
     write(u6,*) 'RS_RFO: ABS(dq(i)) > Thr_Check'
     write(u6,*) '        Probably an error.'
     call Abend()
