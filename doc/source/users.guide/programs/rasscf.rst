@@ -1961,8 +1961,9 @@ A list of these keywords is given below:
   keyword only states it explicitly. For CASSCF, RASSCF and GASSCF (also with
   :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the products of
   excitation operators are evaluated in a relaxed space whose GAS bounds are
-  widened by one electron). With DMRG or NECI the CI is done by Lucia;
-  :kword:`FAROALD` and :kword:`LUCIA` select the other libraries. The output
+  widened by one electron). With DMRG or NECI the external solver does the
+  CI and the keyword is ignored; :kword:`FAROALD` and :kword:`LUCIA` select
+  the other libraries. The output
   names the CI library in the line "CI library initialized".
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGCI" APPEAR="SGUGA CI" LEVEL="ADVANCED" KIND="SINGLE">
@@ -1970,7 +1971,7 @@ A list of these keywords is given below:
               <HELP>
               Do the whole CI with SGUGA (Split-Graph UGA) in its own CSF basis,
               without Lucia. The default. CASSCF, RASSCF and GASSCF (also HEXS,
-              DEXS); with DMRG or NECI the CI is done by Lucia.
+              DEXS); ignored with DMRG or NECI (the external solver does the CI).
               </HELP>
               </KEYWORD>
 

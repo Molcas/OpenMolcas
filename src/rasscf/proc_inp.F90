@@ -3953,14 +3953,12 @@ SkipGUGA = (.not. Solver_Has_CI_Vectors()) .or. DumpOnly
 
 ! SGUGA (the default CI library, keyword SGCI) covers CAS, RAS and GAS
 ! spaces (GAS through the relaxed space, HEXS/DEXS applied by the CI
-! interface); not with DMRG or NECI, which then use Lucia. CASVB works with
-! any library (its determinant format through the CI interface).
+! interface). DMRG and NECI solve the CI themselves: no CI library is set
+! up for them (see below). CASVB works with any library (its determinant
+! format through the CI interface).
 if (DoSGCI) then
   if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
-    if (Key('SGCI')) then
-      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG or NECI);'
-      write(u6,'(1X,A)') 'the CI is done by Lucia.'
-    end if
+    if (Key('SGCI')) write(u6,'(1X,A)') 'SGCI keyword ignored: the CI is done by the external solver (DMRG or NECI).'
     DoSGCI = .false.
   end if
 end if
@@ -3982,10 +3980,7 @@ if (.not. SkipGUGA) then
   ! the CI interface), and not with the other CI back ends.
   if (DoFaro) then
     if ((.not. Solver_Has_CI_Vectors()) .and. (.not. Do_CC_CI)) then
-      if (Key('FARO')) then
-        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG or NECI);'
-        write(u6,'(1X,A)') 'the CI is done by Lucia.'
-      end if
+      if (Key('FARO')) write(u6,'(1X,A)') 'FARO keyword ignored: the CI is done by the external solver (DMRG or NECI).'
       DoFaro = .false.
     end if
   end if
@@ -4049,9 +4044,10 @@ if (.not. SkipGUGA) then
   end if
 
 else
-  ! DMRG, NECI, ...: no CI library of the CI interface (as before, the
-  ! basis of Lucia for the conversions)
-  call CI_Lib_Select(CI_Lib_Lucia)
+  ! DMRG, NECI, ...: the solver does the CI, no CI library is set up; the
+  ! selection is SGUGA, whose basis is the order on the files (the
+  ! conversions CI_Lib_File_To_Basis/Basis_To_File are identities)
+  call CI_Lib_Select(CI_Lib_SGUGA)
 end if
 
 ISCF = 0
