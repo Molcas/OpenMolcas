@@ -92,6 +92,7 @@ use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
+use SO_Dense, only: SO_Free_Fixed
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_Coupled_Check, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
 use SO_WMK_Step, only: Create_WMK_Step
@@ -1775,6 +1776,8 @@ subroutine Finalize()
 
   ! the copy of the starting orbitals of the active-space check
   call Act_Check_Free()
+  ! the fixed one-electron terms kept for the S-GEK step
+  call SO_Free_Fixed()
 
   ! Close the one-electron integral file:
   iRC = -1

@@ -579,24 +579,92 @@ General keywords
     data for each grid point is given (x, y, z, weight of this grid point,
     value of the potential). Default is ``EMBPOT``.
 
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="EMBI" APPEAR="Embedding potential file" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: EMBInput <advanced>
+                <HELP>
+                Path to the file with the embedding potential (default EMBPOT).
+                </HELP>
+                </KEYWORD>
+
+  :kword:`BASIs` ---
+    The file of :kword:`EMBInput` contains the potential in the basis set
+    representation instead of on a grid: the lower triangles of all
+    symmetry blocks (symmetry-adapted basis functions; one block in
+    :math:`C_1`), in the order of the one-electron integral file, one
+    value per line. With :kword:`BASIs` the output on a grid needs
+    :kword:`OUTGrid`.
+
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="BASI" APPEAR="Potential in basis representation" KIND="SINGLE" LEVEL="ADVANCED">
+                %%Keyword: BASIs <advanced>
+                <HELP>
+                The embedding potential file contains the potential in the basis set representation
+                (lower triangle) instead of on a grid.
+                </HELP>
+                </KEYWORD>
+
   :kword:`OUTGrid` ---
     Specifies the path to a file containing a grid on which the output is
     produced. It is only needed if you want to have the data on a grid different
     from the one given in :kword:`EMBInput`. The columns for the potential and weights
     are not needed in this file (and also not read in).
 
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="OUTG" APPEAR="Output grid file" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: OUTGrid <advanced>
+                <HELP>
+                Path to a file with the grid for the output.
+                </HELP>
+                </KEYWORD>
+
   :kword:`WRDEnsity` ---
     Switches on the calculation of the final electron density on a grid. The
     output file path must be specified along with this keyword (e.g. ``WRDE=myDens.dat``).
+
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="WRDE" APPEAR="Write density on grid" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: WRDEnsity <advanced>
+                <HELP>
+                Write the final electron density on a grid to the given file.
+                </HELP>
+                </KEYWORD>
 
   :kword:`WREPotential` ---
     Switches on the calculation of the electrostatic potential on a grid. The
     output file path must be specified along with this keyword (e.g. ``WREP=myESP.dat``).
 
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="WREP" APPEAR="Write ESP on grid" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: WREPotential <advanced>
+                <HELP>
+                Write the electrostatic potential on a grid to the given file.
+                </HELP>
+                </KEYWORD>
+
+  :kword:`WRGRadient` ---
+    Switches on the calculation of the gradient of the final electron density
+    on a grid. The output file path must be specified along with this keyword.
+
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="WRGR" APPEAR="Write density gradient on grid" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: WRGRadient <advanced>
+                <HELP>
+                Write the gradient of the final electron density on a grid to the given file.
+                </HELP>
+                </KEYWORD>
+
+  :kword:`WRHEssian` ---
+    Switches on the calculation of the Hessian of the final electron density
+    on a grid. The output file path must be specified along with this keyword.
+
+    .. xmldoc:: <KEYWORD MODULE="SEWARD" NAME="WRHE" APPEAR="Write density Hessian on grid" KIND="STRING" LEVEL="ADVANCED">
+                %%Keyword: WRHEssian <advanced>
+                <HELP>
+                Write the Hessian of the final electron density on a grid to the given file.
+                </HELP>
+                </KEYWORD>
+
   :kword:`ENDEmbedding` ---
     Ends the :kword:`EMBEdding` section. This keyword *must* be present.
 
-  The :kword:`EMBEdding` feature is currently only supported by the SCF part of |molcas|.
+  The :kword:`EMBEdding` feature is available only in builds with FDE support. The potential
+  is added to the one-electron Hamiltonian, so the programs that use it (e.g. :program:`SCF`,
+  :program:`RASSCF`) include it; the output on a grid is supported by the SCF part of |molcas|.
 
   .. xmldoc:: </GROUP>
 
