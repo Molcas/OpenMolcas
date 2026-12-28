@@ -1150,26 +1150,28 @@ Keywords
               </KEYWORD>
 
 :kword:`VECMem`
-  Keep the right-hand side and solution vectors of cases A--G (files :file:`RHS_01`, ..., :file:`RHS_10`) in memory
-  instead of on disk. Only the vectors the run uses are kept (six; two more for analytic gradients and
-  nonadiabatic couplings, two more with :kword:`SGSPrec`), as whole vectors, as many as fit into a quarter of the memory
-  available after the setup, the most read ones first; the others stay on disk. With :kword:`HDIRect` the memory that
-  case H needs is left free first. Case H stays where it is without the keyword. In parallel runs each process keeps
-  the part of the vectors it owns, and all processes keep the same vectors. The results are the same as without the
-  keyword, up to the small differences that a change of the available memory can cause elsewhere. The output gives the
-  number of vectors kept in memory. It helps when the disk is slow or shared, or when the operating system has little
-  memory left to cache the files. Not together with :kword:`VECDisk`.
+  The default; the keyword has no further effect. The right-hand side and solution vectors of cases A--G (files
+  :file:`RHS_01`, ..., :file:`RHS_10`) are kept in memory instead of on disk. Only the vectors the run uses are kept
+  (six; two more for analytic gradients and nonadiabatic couplings, two more with :kword:`SGSPrec`), as whole vectors,
+  as many as fit into a quarter of the memory available after the setup, the most read ones first; the others stay on
+  disk. With :kword:`HDIRect` the memory that case H needs is left free first. Case H stays where it is (on disk, or in
+  memory with :kword:`HDIRect`). In parallel runs each process keeps the part of the vectors it owns, and all processes
+  keep the same vectors. The results are the same as with :kword:`VECDisk`, up to the small differences that a change
+  of the available memory can cause elsewhere. The output gives the number of vectors kept in memory. It helps when the
+  disk is slow or shared, or when the operating system has little memory left to cache the files. Not together with
+  :kword:`VECDisk`.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="VECMEM" APPEAR="Vectors in memory" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="VECDISK">
               %%Keyword: VECMem <advanced>
               <HELP>
-              Keep the RHS/solution vectors of cases A-G in memory instead of on disk, as many whole vectors as
-              fit into a quarter of the available memory. Same results; helps with slow or shared disks.
+              Default: the RHS/solution vectors of cases A-G are kept in memory instead of on disk, as many whole
+              vectors as fit into a quarter of the available memory. Same results; helps with slow or shared disks.
               </HELP>
               </KEYWORD>
 
 :kword:`VECDisk`
-  Keep all right-hand side and solution vectors on disk (files :file:`RHS_01`, ...), as without :kword:`VECMem`.
+  Keep all right-hand side and solution vectors on disk (files :file:`RHS_01`, ...); this turns off the default
+  :kword:`VECMem`, for runs where the memory is needed elsewhere.
   Not together with :kword:`VECMem`.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="VECDISK" APPEAR="Vectors on disk" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="VECMEM">

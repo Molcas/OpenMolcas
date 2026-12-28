@@ -12,7 +12,7 @@
 !***********************************************************************
 
 module VecStore_Mod
-! Store of the RHS vectors in memory (keyword VECMem). The cases 1-11 (A-G) of an RHS vector that is in the store are
+! Store of the RHS vectors in memory (default; off with VECDisk). The cases 1-11 (A-G) of an RHS vector that is in the store are
 ! kept in one array of this process instead of on the file LURHS(iVec); every transfer of a slot of such a vector goes
 ! through RHS_Slot_IO to VecStore_IO. Case H (cases 12, 13) stays where it was (on disk, or in memory with HDIRect).
 ! In parallel runs each process keeps the columns of its own file only (RHS_DISTRIBUTION); there is no communication.
@@ -24,7 +24,7 @@ module VecStore_Mod
 ! PT2INI), so every later query of the free memory sees the same reduction in all states and passes; it lives as long as
 ! the files (VecStore_Free, CLSFLS), and it is zero at the start, as the slots of a new file.
 !
-! Label CASPT2_VECSTORE (only with VECMem, the same on all processes): 1, 1 if only a part of the vectors fits (else 0),
+! Label CASPT2_VECSTORE (only with the keyword VECMem, the same on all processes): 1, 1 if only a part of the vectors fits (else 0),
 ! 1 if a slot transfer was served from memory (else 0).
 
 use caspt2_module, only: nASup, nISup, nSym
@@ -60,7 +60,7 @@ public :: VecStore_Free, VecStore_Has, VecStore_Init, VecStore_IO
 contains
 
 subroutine VecStore_Init()
-  ! Decide which RHS vectors are kept in memory and allocate the store (end of PT2INI; nothing without VECMem).
+  ! Decide which RHS vectors are kept in memory and allocate the store (end of PT2INI; nothing with VECDisk).
 
   use caspt2_global, only: do_grad, do_nac, iPrGlb
   use Schur_Solver, only: Schur_H_Reserve
@@ -70,7 +70,7 @@ subroutine VecStore_Init()
   logical(kind=iwp) :: Wanted(MxVec)
   real(kind=wp), parameter :: MiB_per_Real = real(RtoB,kind=wp)/1048576.0_wp
 
-  if (.not. Input%VecMem) return
+  if (Input%VecDisk) return
 
   ! Slot table of this process: the same layout as the file (RHS_INIT), cases 1-11
   nVecLen = 0
@@ -163,22 +163,24 @@ subroutine VecStore_IO(iVec,iOpt,Buf,N,iSym,iCase)
 end subroutine VecStore_IO
 
 subroutine VecStore_Free()
-  ! Write the label CASPT2_VECSTORE and free the store (CLSFLS; nothing without VECMem).
+  ! Write the label CASPT2_VECSTORE (keyword VECMem only) and free the store (CLSFLS; nothing with VECDisk).
 
   integer(kind=iwp) :: iUsed
   real(kind=wp) :: Partial, Used
 
-  if (.not. Input%VecMem) return
+  if (Input%VecDisk) return
 
-  iUsed = 0
-  if (nMemIO > 0) iUsed = 1
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) call GAIGOP_SCAL(iUsed,'max')
-# endif
-  Used = real(iUsed,kind=wp)
-  Partial = Zero
-  if ((nStored > 0) .and. (nStored < nWanted)) Partial = One
-  call Add_Info('CASPT2_VECSTORE',[One,Partial,Used],3,1)
+  if (Input%VecMem) then
+    iUsed = 0
+    if (nMemIO > 0) iUsed = 1
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) call GAIGOP_SCAL(iUsed,'max')
+#   endif
+    Used = real(iUsed,kind=wp)
+    Partial = Zero
+    if ((nStored > 0) .and. (nStored < nWanted)) Partial = One
+    call Add_Info('CASPT2_VECSTORE',[One,Partial,Used],3,1)
+  end if
 
   call mma_deallocate(Store,safe='*')
   VecOff(:) = -1

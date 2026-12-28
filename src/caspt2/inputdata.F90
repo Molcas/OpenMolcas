@@ -139,8 +139,8 @@ type InputTable
   ! SGSP  with the Schur solver: precondition its PCG by a symmetric Gauss-Seidel sweep over cases 1-11 in case order
   !       (Eisenstat's trick) instead of the diagonal; falls back to the diagonal if that is not positive
   logical(kind=iwp) :: SchurSGS = .false.
-  ! VECM  keep cases 1-11 (A-G) of the RHS vectors in memory instead of on disk, as many whole vectors as fit (per
-  !       process, its own columns; VecStore_Mod)
+  ! VECM  the default: cases 1-11 (A-G) of the RHS vectors in memory instead of on disk, as many whole vectors as fit
+  !       (per process, its own columns; VecStore_Mod); the keyword only adds the label CASPT2_VECSTORE
   logical(kind=iwp) :: VecMem = .false.
   ! VECD  keep all RHS vectors on disk (the vector store is not used); not together with VECMem
   logical(kind=iwp) :: VecDisk = .false.
