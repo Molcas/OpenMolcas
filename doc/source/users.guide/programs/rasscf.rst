@@ -872,12 +872,29 @@ A list of these keywords is given below:
 
     will relax CI root number 4.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" MIN_VALUE="1" LEVEL="BASIC">
+    With more than one number, the first is the number of roots and the
+    others are the root numbers, e.g. ::
+
+      RLXRoot= 3 1 2 4
+
+    The relaxed root is then the first of them (here 1), and :program:`MCLR`
+    solves the response equations of the gradients of all listed roots and of
+    the nonadiabatic couplings of every pair of them together, in its first
+    call. The later :program:`ALASKA` calls for these roots and pairs
+    (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
+    densities without running :program:`MCLR` again. This applies to
+    state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
+    by one as before.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="STRING" LEVEL="BASIC">
               %%Keyword: RLXRoot <basic>
               <HELP>
               Specifies which root to be relaxed in a geometry optimization of a
               state average wave function. Thus, the key word has to be combined
-              with CIRO or STAV.
+              with CIRO or STAV. With more than one number, the first is the
+              number of roots and the others are the roots: MCLR then solves the
+              gradients of all of them and the nonadiabatic couplings of every
+              pair together.
               </HELP>
               </KEYWORD>
 

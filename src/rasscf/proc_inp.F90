@@ -49,11 +49,11 @@ use Shannon_Monitor, only: MaskDef, MaskThr, TrN
 use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, Do_CC_CI, DoBLOCKDMRG, &
                          DoDMRG, ExFac, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, &
                          iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, &
-                         iPT2, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, iZRot, JCJ, &
-                         kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, MAXALTER, MaxIt, MaxJt, &
-                         MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, &
-                         NROOTS, NSEC, NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, &
-                         SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
+                         iPT2, iRlxList, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, &
+                         iZRot, JCJ, kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, MAXALTER, MaxIt, &
+                         MaxJt, MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, &
+                         NQUNE, nRlxList, NROOTS, NSEC, NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, &
+                         Purify, RFPert, S, SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_Set_GPU, CI_Lib_SGUGA
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
@@ -1359,11 +1359,18 @@ else
       return
     end if
     ReadStatus = ' O.K. reading after keyword RLXR.'
-    read(LUInput,*,iostat=istatus) IRLXROOT
+    ! One number: the root. More than one: the number of roots, then the roots
+    ! (gradients of all of them and the couplings of every pair, see MCLR).
+    read(LUInput,'(A)',iostat=istatus) Line
     if (istatus < 0) then
       call Error(2)
       return
     else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    call Read_Rlx_List(Line,iRc)
+    if (iRc /= 0) then
       call Error(3)
       return
     end if
@@ -1372,11 +1379,18 @@ else
     if (DBG) then
       write(u6,*) ' RLXROOT command was given.'
       write(u6,*) ' State for SLAPAF to handle: ',IRLXROOT
+      if (nRlxList > 1) write(u6,*) ' Roots for gradients and couplings: ',iRlxList(1:nRlxList)
     end if
-    if (.not. any(iRoot(1:LROOTS) == IRLXROOT)) then
-      write(u6,*) ' The selected root is not among those available.'
-      call AbEnd()
-    end if
+    do i=1,nRlxList
+      if (.not. any(iRoot(1:LROOTS) == iRlxList(i))) then
+        write(u6,*) ' The selected root is not among those available.'
+        call AbEnd()
+      end if
+      if (any(iRlxList(1:i-1) == iRlxList(i))) then
+        write(u6,*) ' A root is given twice after RLXRoot.'
+        call AbEnd()
+      end if
+    end do
   end if
 
   !IgorS 29-4-2010 Begin
@@ -4170,5 +4184,50 @@ subroutine Moved_Keywords(iRcM)
     iRcM = 1
   end do
 end subroutine Moved_Keywords
+
+!> The value line of RLXRoot: one number is the root (IRLXROOT, list of one);
+!> more than one number is the number of roots n followed by n root numbers
+!> (nRlxList, iRlxList; IRLXROOT is the first of them).
+!> @param[in]  RLine the line after the keyword
+!> @param[out] iRcL  0, or 1 if the line is not such a list of integers
+subroutine Read_Rlx_List(RLine,iRcL)
+  character(len=*), intent(in) :: RLine
+  integer(kind=iwp), intent(out) :: iRcL
+  integer(kind=iwp) :: iE, iStat, iVal, k, nTok, Tok(mxRoot+1)
+  character(len=len(RLine,kind=iwp)) :: Rest
+  iRcL = 1
+  Rest = RLine
+  do k=1,len(Rest,kind=iwp)
+    if (Rest(k:k) == ',') Rest(k:k) = ' '
+  end do
+  nTok = 0
+  do
+    Rest = adjustl(Rest)
+    if (len_trim(Rest,kind=iwp) == 0) exit
+    if (nTok == size(Tok,kind=iwp)) return
+    iE = index(Rest,' ',kind=iwp)
+    if (iE == 0) iE = len(Rest,kind=iwp)+1
+    read(Rest(1:iE-1),*,iostat=iStat) iVal
+    if (iStat /= 0) return
+    nTok = nTok+1
+    Tok(nTok) = iVal
+    if (iE > len(Rest,kind=iwp)) exit
+    Rest = Rest(iE:)
+  end do
+  if (nTok == 0) return
+  if (nTok == 1) then
+    nRlxList = 1
+    iRlxList(1) = Tok(1)
+  else
+    if (Tok(1) /= nTok-1) then
+      write(u6,*) ' RLXRoot: the first number must be the number of roots that follow.'
+      return
+    end if
+    nRlxList = nTok-1
+    iRlxList(1:nRlxList) = Tok(2:nTok)
+  end if
+  IRLXROOT = iRlxList(1)
+  iRcL = 0
+end subroutine Read_Rlx_List
 
 end subroutine proc_inp

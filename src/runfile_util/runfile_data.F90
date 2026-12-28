@@ -294,6 +294,7 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
 !> - '``NumCho``'               Number of Cholesky vectors.
 !> - '``nFroPT``'               Number of Frozen for PT.
 !> - '``nDelPT``'               Number of Deleted for PT.
+!> - '``Relax roots``'          The RLXRoot list of RASSCF: number of roots, then the root numbers (MCLR gradients, NACs).
 
 character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
                                 'Center Index    ','nAsh            ','nBas            ','nDel            ', & !   1-  4
@@ -316,7 +317,7 @@ character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
                                 'Un_cen Charge   ','PCM_N           ','PCMiSph         ','NVert           ', & !  69- 72
                                 'IntSph          ','NewSph          ','XMolnr          ','XEle            ', & !  73- 76
                                 'iDmp            ','iDmp:S          ','NSTAT_SINGLE    ','cmsNACstates    ', & !  77- 80
-                                'NACstatesOpt    ','                ','                ','                ', & !  81- 84
+                                'NACstatesOpt    ','Relax roots     ','                ','                ', & !  81- 84
                                 '                ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96
