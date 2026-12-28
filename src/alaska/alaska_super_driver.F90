@@ -618,7 +618,7 @@ subroutine Write_Alaska_Section(Lu,iR,iN,jN)
   integer(kind=iwp), intent(in) :: Lu, iR, iN, jN
   integer(kind=iwp) :: iStat
   logical(kind=iwp) :: Skip
-  character(len=180) :: Lin
+  character(len=180) :: Lin, LinL
   character(len=4) :: Key4
   write(Lu,'(A)') ' &ALASKA &End'
   rewind(LuSpool)
@@ -627,7 +627,8 @@ subroutine Write_Alaska_Section(Lu,iR,iN,jN)
   do
     read(LuSpool,'(A)',iostat=iStat) Lin
     if (iStat /= 0) exit
-    Key4 = adjustl(Lin)
+    LinL = adjustl(Lin)
+    Key4 = LinL(1:4)
     call UpCase(Key4)
     if (Key4(1:3) == 'END') exit
     if (Skip) then
