@@ -10,12 +10,14 @@
 !***********************************************************************
 
 ! MKTG3 for vectors CI1, CI2 (length nCIv) of the product state
-! iPrd = CI_Lib_Prod_State(1)
-subroutine MKTG3_Core(LSYM1,LSYM2,nCIv,CI1,CI2,OVL,TG1,TG2,NTG3,TG3)
+! iPrd = CI_Lib_Prod_State(1). Boxed (GAS only): the products only where they
+! can be non-zero (Box_Sections); else in the whole space.
+subroutine MKTG3_Core(Boxed,LSYM1,LSYM2,nCIv,CI1,CI2,OVL,TG1,TG2,NTG3,TG3)
 
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
-use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_Lib_Prod_State, CI_New_Tag
+use CI_Lib_Core, only: CI_Lib_Epq_Psi, CI_Lib_Prod_Allowed, CI_Lib_Prod_Boxes, CI_Lib_Prod_Boxes_Free, CI_Lib_Prod_Shifts, &
+                       CI_Lib_Prod_State, CI_New_Tag, SG_Box_Gather, SG_Box_Type
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_module, only: IASYM, ISCF, NASHT, nSym
 #ifdef _MOLCAS_MPP_
@@ -28,6 +30,7 @@ use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
+logical(kind=iwp), intent(in) :: Boxed
 integer(kind=iwp), intent(in) :: LSYM1, LSYM2, nCIv, NTG3
 real(kind=wp), intent(in) :: CI1(nCIv), CI2(nCIv)
 real(kind=wp), intent(out) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
@@ -107,149 +110,153 @@ if (ISCF == 0) then
   call mma_allocate(TAG_S2,NASHT**2,Label='TAG_S2')
   TAG1 = CI_New_Tag()
   TAG2 = CI_New_Tag()
-  call mma_MaxDBLE(NTG3WRK)
-  NTG3WRK = min(MXCI*NVECS,NTG3WRK)
-  NVECS = NTG3WRK/MXCI
-  NTG3WRK = NVECS*MXCI
-  ! Find optimal subdivision of available vectors.
-  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors,
-  ! and at most 32 (= NCOL*NBATMX = 32 in mkfg3.F90)
-  NVXBUF = min(32,max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2))
-  NYZBUF = nint(real(NVECS-NVXBUF,kind=wp)/real(NASHT,kind=wp),kind=iwp)
-  NYZBUF = max(1,NYZBUF)
-  NTUBUF = min(NASHT**2,NVECS-NVXBUF-NYZBUF)
-  NYZBUF = NVECS-NVXBUF-NTUBUF
-  ! Insufficient memory?
-  if (NTUBUF <= 0) then
-    write(u6,*) ' Too little memory left for MKTG3.'
-    write(u6,*) ' Need at least 3 vectors of length MXCI=',MXCI
-    call ABEND()
-  end if
-  if (NTUBUF <= (NASHT**2)/5) then
-    write(u6,*) ' WARNING: MKTG3 will be inefficient owing to'
-    write(u6,*) ' small memory.'
-  end if
-  call mma_allocate(TG3WRK,NTG3WRK,Label='TG3WRK')
-  ! And divide it up:
-  LSGM1 = 1
-  LTAU = LSGM1+NTUBUF*MXCI
-  LSGM2 = LTAU+NVXBUF*MXCI
+  if (Boxed) then
+    call Box_Sections()
+  else
+    call mma_MaxDBLE(NTG3WRK)
+    NTG3WRK = min(MXCI*NVECS,NTG3WRK)
+    NVECS = NTG3WRK/MXCI
+    NTG3WRK = NVECS*MXCI
+    ! Find optimal subdivision of available vectors.
+    ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors,
+    ! and at most 32 (= NCOL*NBATMX = 32 in mkfg3.F90)
+    NVXBUF = min(32,max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2))
+    NYZBUF = nint(real(NVECS-NVXBUF,kind=wp)/real(NASHT,kind=wp),kind=iwp)
+    NYZBUF = max(1,NYZBUF)
+    NTUBUF = min(NASHT**2,NVECS-NVXBUF-NYZBUF)
+    NYZBUF = NVECS-NVXBUF-NTUBUF
+    ! Insufficient memory?
+    if (NTUBUF <= 0) then
+      write(u6,*) ' Too little memory left for MKTG3.'
+      write(u6,*) ' Need at least 3 vectors of length MXCI=',MXCI
+      call ABEND()
+    end if
+    if (NTUBUF <= (NASHT**2)/5) then
+      write(u6,*) ' WARNING: MKTG3 will be inefficient owing to'
+      write(u6,*) ' small memory.'
+    end if
+    call mma_allocate(TG3WRK,NTG3WRK,Label='TG3WRK')
+    ! And divide it up:
+    LSGM1 = 1
+    LTAU = LSGM1+NTUBUF*MXCI
+    LSGM2 = LTAU+NVXBUF*MXCI
 
-  ! Sectioning loops over pair indices IP3 (ket side):
-  do IP3STA=1,NASHT**2,NYZBUF
-    IP3END = min(NASHT**2,IP3STA-1+NYZBUF)
-    ! Compute a section of sigma vectors E(YZ)*PSI2 to memory:
-    LTO = LSGM2
-    do IP3=IP3STA,IP3END
-      ! Translate to levels in the SGUGA coupling order:
-      IL = P2LEV(1,IP3)
-      JL = P2LEV(2,IP3)
-      IY = CI_Lib_Space(istate)%L2Act(IL)
-      IZ = CI_Lib_Space(istate)%L2Act(JL)
-      IYS = IASYM(IY)
-      IZS = IASYM(IZ)
-      ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
-      ! Only the IP3 of this rank need Sigma2
-      if (IP3_Rank(IP3) /= MyRank) then
-        LTO = LTO+MXCI
-        cycle
-      end if
-      TG3WRK(LTO:LTO+MXCI-1) = Zero
-      ! LTO is first element of Sigma2 = E(YZ) Psi2
-      call CI_Lib_Epq_Psi(iPrd,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
-      TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
-      if (ISSG2 == LSYM1) TG1(IY,IZ) = DDOT_(NCI1,CI1,1,TG3WRK(LTO),1)
-      LTO = LTO+MXCI
-    end do
-    ! Sectioning loops over pair indices IP1 (bra side):
-    do IP1STA=IP3STA,NASHT**2,NTUBUF
-      IP1END = min(NASHT**2,IP1STA-1+NTUBUF)
-      ! Compute a section of sigma vectors E(UT)*PSI1 to memory:
-      LTO = LSGM1
-      do IP1=IP1STA,IP1END
-        ! Translate to levels:
-        JL = P2LEV(1,IP1)
-        IL = P2LEV(2,IP1)
-        IT = CI_Lib_Space(istate)%L2Act(IL)
-        IU = CI_Lib_Space(istate)%L2Act(JL)
-        ITS = IASYM(IT)
-        IUS = IASYM(IU)
-        ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
-        TG3WRK(LTO:LTO+MXCI-1) = Zero
-        call CI_Lib_Epq_Psi(iPrd,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
-        LTO = LTO+MXCI
-      end do
-      ! Now compute as many elements as possible:
-      LFROM = LSGM2
+    ! Sectioning loops over pair indices IP3 (ket side):
+    do IP3STA=1,NASHT**2,NYZBUF
+      IP3END = min(NASHT**2,IP3STA-1+NYZBUF)
+      ! Compute a section of sigma vectors E(YZ)*PSI2 to memory:
+      LTO = LSGM2
       do IP3=IP3STA,IP3END
-        if (IP3_Rank(IP3) /= MyRank) then
-          LFROM = LFROM+MXCI
-          cycle
-        end if
-        IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
-        IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
-        ! LFROM will be start element of Sigma2=E(YZ) Psi2
+        ! Translate to levels in the SGUGA coupling order:
+        IL = P2LEV(1,IP3)
+        JL = P2LEV(2,IP3)
+        IY = CI_Lib_Space(istate)%L2Act(IL)
+        IZ = CI_Lib_Space(istate)%L2Act(JL)
         IYS = IASYM(IY)
         IZS = IASYM(IZ)
         ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
-        NVX = 0
-        do IP2=IP3,IP1END
-          IL = P2LEV(1,IP2)
-          JL = P2LEV(2,IP2)
-          IV = CI_Lib_Space(istate)%L2Act(IL)
-          IX = CI_Lib_Space(istate)%L2Act(JL)
-          IVS = IASYM(IV)
-          IXS = IASYM(IX)
-          ISTAU = Mul(Mul(IVS,IXS),ISSG2)
-          NTAU = CI_Lib_Space(iPrd)%nCSF(ISTAU)
-          L = LTAU+NVX*MXCI
-          TG3WRK(L:L+MXCI-1) = Zero
-          ! L will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
-          call CI_Lib_Epq_Psi(iPrd,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
-          if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(L),1,CI1,1)
-          NVX = NVX+1
-          ! Collect tau vectors of the same symmetry and contract them at once with DGEMM
-          if ((NVX < NVXBUF) .and. (IP2 < IP1END)) then
-            IVS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2+1)))
-            IXS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2+1)))
-            if (Mul(Mul(IVS,IXS),ISSG2) == ISTAU) cycle
-          end if
-          IP1STAU = max(IP2-NVX+1,IP1STA)
-          NB = IP1END-IP1STAU+1
-          if (NB > 0) then
-            L = LSGM1+MXCI*(IP1STAU-IP1STA)
-            call DGEMM_('T','N',NB,NVX,NTAU,One,TG3WRK(L),MXCI,TG3WRK(LTAU),MXCI,Zero,TG3BUF,NB)
-            do IVX=1,NVX
-              IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2-NVX+IVX))
-              IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2-NVX+IVX))
-              do IP1=max(IP2-NVX+IVX,IP1STA),IP1END
-                IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
-                IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
-                ITS = IASYM(IT)
-                IUS = IASYM(IU)
-                ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
-                if (ISSG1 == ISTAU) then
-                  ! Here VAL is the value <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
-                  ! Code to put it in correct place:
-                  call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,jtuvxyz)
-                  TG3(JTUVXYZ) = TG3BUF(IP1-IP1STAU+1+NB*(IVX-1))
-                end if
-                ! End of symmetry requirement IF-clause:
-              end do
-              ! End of IP1 loop.
-            end do
-          end if
-          NVX = 0
-          ! End of IP2 loop.
-        end do
-        LFROM = LFROM+MXCI
-        ! End of IP3 loop.
+        ! Only the IP3 of this rank need Sigma2
+        if (IP3_Rank(IP3) /= MyRank) then
+          LTO = LTO+MXCI
+          cycle
+        end if
+        TG3WRK(LTO:LTO+MXCI-1) = Zero
+        ! LTO is first element of Sigma2 = E(YZ) Psi2
+        call CI_Lib_Epq_Psi(iPrd,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
+        TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
+        if (ISSG2 == LSYM1) TG1(IY,IZ) = DDOT_(NCI1,CI1,1,TG3WRK(LTO),1)
+        LTO = LTO+MXCI
       end do
-      ! End of IP1STA sectioning loop
+      ! Sectioning loops over pair indices IP1 (bra side):
+      do IP1STA=IP3STA,NASHT**2,NTUBUF
+        IP1END = min(NASHT**2,IP1STA-1+NTUBUF)
+        ! Compute a section of sigma vectors E(UT)*PSI1 to memory:
+        LTO = LSGM1
+        do IP1=IP1STA,IP1END
+          ! Translate to levels:
+          JL = P2LEV(1,IP1)
+          IL = P2LEV(2,IP1)
+          IT = CI_Lib_Space(istate)%L2Act(IL)
+          IU = CI_Lib_Space(istate)%L2Act(JL)
+          ITS = IASYM(IT)
+          IUS = IASYM(IU)
+          ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
+          TG3WRK(LTO:LTO+MXCI-1) = Zero
+          call CI_Lib_Epq_Psi(iPrd,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
+          LTO = LTO+MXCI
+        end do
+        ! Now compute as many elements as possible:
+        LFROM = LSGM2
+        do IP3=IP3STA,IP3END
+          if (IP3_Rank(IP3) /= MyRank) then
+            LFROM = LFROM+MXCI
+            cycle
+          end if
+          IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
+          IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
+          ! LFROM will be start element of Sigma2=E(YZ) Psi2
+          IYS = IASYM(IY)
+          IZS = IASYM(IZ)
+          ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
+          NVX = 0
+          do IP2=IP3,IP1END
+            IL = P2LEV(1,IP2)
+            JL = P2LEV(2,IP2)
+            IV = CI_Lib_Space(istate)%L2Act(IL)
+            IX = CI_Lib_Space(istate)%L2Act(JL)
+            IVS = IASYM(IV)
+            IXS = IASYM(IX)
+            ISTAU = Mul(Mul(IVS,IXS),ISSG2)
+            NTAU = CI_Lib_Space(iPrd)%nCSF(ISTAU)
+            L = LTAU+NVX*MXCI
+            TG3WRK(L:L+MXCI-1) = Zero
+            ! L will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
+            call CI_Lib_Epq_Psi(iPrd,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
+            if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(L),1,CI1,1)
+            NVX = NVX+1
+            ! Collect tau vectors of the same symmetry and contract them at once with DGEMM
+            if ((NVX < NVXBUF) .and. (IP2 < IP1END)) then
+              IVS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2+1)))
+              IXS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2+1)))
+              if (Mul(Mul(IVS,IXS),ISSG2) == ISTAU) cycle
+            end if
+            IP1STAU = max(IP2-NVX+1,IP1STA)
+            NB = IP1END-IP1STAU+1
+            if (NB > 0) then
+              L = LSGM1+MXCI*(IP1STAU-IP1STA)
+              call DGEMM_('T','N',NB,NVX,NTAU,One,TG3WRK(L),MXCI,TG3WRK(LTAU),MXCI,Zero,TG3BUF,NB)
+              do IVX=1,NVX
+                IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2-NVX+IVX))
+                IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2-NVX+IVX))
+                do IP1=max(IP2-NVX+IVX,IP1STA),IP1END
+                  IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+                  IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
+                  ITS = IASYM(IT)
+                  IUS = IASYM(IU)
+                  ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
+                  if (ISSG1 == ISTAU) then
+                    ! Here VAL is the value <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
+                    ! Code to put it in correct place:
+                    call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,jtuvxyz)
+                    TG3(JTUVXYZ) = TG3BUF(IP1-IP1STAU+1+NB*(IVX-1))
+                  end if
+                  ! End of symmetry requirement IF-clause:
+                end do
+                ! End of IP1 loop.
+              end do
+            end if
+            NVX = 0
+            ! End of IP2 loop.
+          end do
+          LFROM = LFROM+MXCI
+          ! End of IP3 loop.
+        end do
+        ! End of IP1STA sectioning loop
+      end do
+      ! End of IP3STA sectioning loop
     end do
-    ! End of IP3STA sectioning loop
-  end do
-  call mma_deallocate(TG3WRK)
+    call mma_deallocate(TG3WRK)
+  end if
   call mma_deallocate(TAG_S2)
   ! Now the computed elements of TG2 contain <PSI1|E(IT1,IU1)E(IT2,IU2)|PSI2>
   ! and TG3 contains <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
@@ -396,5 +403,194 @@ function IP3_Rank(IP3_)
   if (mod((IP3_-1)/nProcs,2) == 1) IP3_Rank = nProcs-1-IP3_Rank
 
 end function IP3_Rank
+
+!> The active orbitals of the pair index IP_.
+subroutine Act_Orb(IP_,I_,J_)
+
+  integer(kind=iwp), intent(in) :: IP_
+  integer(kind=iwp), intent(out) :: I_, J_
+
+  I_ = CI_Lib_Space(iState)%L2Act(P2LEV(1,IP_))
+  J_ = CI_Lib_Space(iState)%L2Act(P2LEV(2,IP_))
+
+end subroutine Act_Orb
+
+!> Boxed (GAS): the products <PSI1|E(TU)E(VX)E(YZ)|PSI2> (TG3), and TG2 and
+!> TG1, only where they can be non-zero. E_pq|Psi> is zero outside the box
+!> P + s of the GAS space P, s = Shf(:,iShf(p,q)) (CI_Lib_Prod_Shifts). The
+!> bra vectors E(UT)*PSI1 (Buf1) and the ket vectors (BufT, a batch for each
+!> of the nCmp bra boxes that one ket vector can overlap) hold only the
+!> components in the box Box(s,iSym) of the bra. A product that is skipped is
+!> zero; its element still gets the Kronecker-delta terms below.
+subroutine Box_Sections()
+
+  integer(kind=iwp) :: iBox, iBra, iC1, iC2, iP1_, iP1E, iP1S, iP2_, iP3_, iP3E, iP3S, iSym, iSym1, iSym2, iSymT, iVX_, iYZ_, &
+                       jBra, k, k0, LDB, n, nBra, nCmp, nK, nList, nPair, nS, nT, nV, nY
+  logical(kind=iwp) :: LTG2
+  integer(kind=iwp), allocatable :: iBras(:), iBx1(:), iCol(:), iList(:), iShf(:,:), iSymP(:), nBx1(:,:), Shf(:,:)
+  real(kind=wp), allocatable :: Buf1(:,:), Buf2(:,:), BufK(:), BufT(:,:)
+  type(SG_Box_Type), allocatable :: Box(:,:)
+
+  nPair = NASHT**2
+  call CI_Lib_Prod_Shifts(iState,iShf,Shf,nCmp)
+  nS = size(Shf,2,kind=iwp)
+  call CI_Lib_Prod_Boxes(iState,Shf,Box)
+  LDB = 1
+  do iSym=1,nSym
+    LDB = max(LDB,maxval(Box(:,iSym)%nCSF))
+  end do
+  ! iSymP(ip): the symmetry of the pair ip; for the bra ip1 in Buf1, iBx1 its
+  ! box and iCol its column (grouped by box and symmetry, nBx1 columns each)
+  call mma_allocate(iSymP,nPair,Label='iSymP')
+  call mma_allocate(iBx1,nPair,Label='iBx1')
+  call mma_allocate(iCol,nPair,Label='iCol')
+  call mma_allocate(nBx1,nS,nSym,Label='nBx1')
+  call mma_allocate(iBras,nS,Label='iBras')
+  call mma_allocate(iList,nPair,Label='iList')
+  do iP1_=1,nPair
+    call Act_Orb(iP1_,IT,IU)
+    iSymP(iP1_) = Mul(IASYM(IT),IASYM(IU))
+    iBx1(iP1_) = iShf(P2LEV(2,iP1_),P2LEV(1,iP1_))
+  end do
+
+  ! The memory: nV ket vectors per batch, nT bra vectors, nY vectors
+  ! E(YZ)*PSI2 (whole space); all of them if possible, else a small nY.
+  call mma_allocate(BufK,MXCI,Label='BufK')
+  call mma_MaxDBLE(n)
+  nV = min(32,nPair)
+  if (nV*nCmp*LDB > n/4) nV = max(1,n/(4*nCmp*LDB))
+  n = n-nV*nCmp*LDB
+  nY = nPair
+  if (nPair*(LDB+MXCI) > n) nY = min(nPair,max(1,n/(NASHT*MXCI)))
+  nT = min(nPair,(n-nY*MXCI)/LDB)
+  if (nT <= 0) then
+    write(u6,*) ' Too little memory left for MKTG3.'
+    write(u6,*) ' Lengths of the vectors (whole space, box):',MXCI,LDB
+    call ABEND()
+  end if
+  call mma_allocate(BufT,LDB,nV*nCmp,Label='BufT')
+  call mma_allocate(Buf1,LDB,nT,Label='Buf1')
+  call mma_allocate(Buf2,MXCI,nY,Label='Buf2')
+
+  do iP3S=1,nPair,nY
+    iP3E = min(nPair,iP3S-1+nY)
+    ! E(YZ)*PSI2 (only the IP3 of this rank)
+    do iP3_=iP3S,iP3E
+      if (IP3_Rank(iP3_) /= MyRank) cycle
+      Buf2(:,iP3_-iP3S+1) = Zero
+      call CI_Lib_Epq_Psi(iPrd,P2LEV(1,iP3_),P2LEV(2,iP3_),One,LSYM2,CI2,Buf2(:,iP3_-iP3S+1),TAG2)
+      TAG_S2(iP3_-iP3S+1) = CI_New_Tag()
+      call Act_Orb(iP3_,IY,IZ)
+      if (Mul(iSymP(iP3_),LSYM2) == LSYM1) TG1(IY,IZ) = DDOT_(NCI1,CI1,1,Buf2(:,iP3_-iP3S+1),1)
+    end do
+    do iP1S=iP3S,nPair,nT
+      iP1E = min(nPair,iP1S-1+nT)
+      ! E(UT)*PSI1, grouped by box and symmetry
+      n = 0
+      do iSym=1,nSym
+        do iBox=1,nS
+          nBx1(iBox,iSym) = 0
+          do iP1_=iP1S,iP1E
+            if ((iBx1(iP1_) /= iBox) .or. (Mul(iSymP(iP1_),LSYM1) /= iSym)) cycle
+            n = n+1
+            iCol(iP1_) = n
+            nBx1(iBox,iSym) = nBx1(iBox,iSym)+1
+          end do
+        end do
+      end do
+      do iP1_=iP1S,iP1E
+        iSym1 = Mul(iSymP(iP1_),LSYM1)
+        if (Box(iBx1(iP1_),iSym1)%nCSF == 0) cycle
+        BufK(:) = Zero
+        call CI_Lib_Epq_Psi(iPrd,P2LEV(2,iP1_),P2LEV(1,iP1_),One,LSYM1,CI1,BufK,TAG1)
+        call SG_Box_Gather(Box(iBx1(iP1_),iSym1),BufK,Buf1(:,iCol(iP1_)))
+      end do
+
+      do iP3_=iP3S,iP3E
+        if (IP3_Rank(iP3_) /= MyRank) cycle
+        iSym2 = Mul(iSymP(iP3_),LSYM2)
+        iYZ_ = iShf(P2LEV(1,iP3_),P2LEV(2,iP3_))
+        ! E(YZ)*PSI2 = 0
+        if (Box(iYZ_,iSym2)%nCSF == 0) cycle
+        call Act_Orb(iP3_,IY,IZ)
+        ! the operators E(VX) of the same symmetry and shift need the same boxes
+        do iSym=1,nSym
+          iSymT = Mul(iSym,iSym2)
+          do iVX_=1,nS
+            LTG2 = (iSymT == LSYM1) .and. CI_Lib_Prod_Allowed(iState,Shf(:,iYZ_)+Shf(:,iVX_))
+            nBra = 0
+            do iBra=1,nS
+              if ((nBx1(iBra,iSymT) == 0) .or. (Box(iBra,iSymT)%nCSF == 0)) cycle
+              if (.not. CI_Lib_Prod_Allowed(iState,Shf(:,iYZ_)+Shf(:,iVX_)-Shf(:,iBra))) cycle
+              nBra = nBra+1
+              iBras(nBra) = iBra
+            end do
+            if ((nBra == 0) .and. (.not. LTG2)) cycle
+            nList = 0
+            do iP2_=iP3_,iP1E
+              if ((iSymP(iP2_) /= iSym) .or. (iShf(P2LEV(1,iP2_),P2LEV(2,iP2_)) /= iVX_)) cycle
+              nList = nList+1
+              iList(nList) = iP2_
+            end do
+            do k0=0,nList-1,nV
+              nK = min(nV,nList-k0)
+              do k=1,nK
+                iP2_ = iList(k0+k)
+                ! E(VX) E(YZ)*PSI2
+                BufK(:) = Zero
+                call CI_Lib_Epq_Psi(iPrd,P2LEV(1,iP2_),P2LEV(2,iP2_),One,iSym2,Buf2(:,iP3_-iP3S+1),BufK,TAG_S2(iP3_-iP3S+1))
+                if (LTG2) then
+                  call Act_Orb(iP2_,IV,IX)
+                  TG2(IV,IX,IY,IZ) = DDOT_(NCI1,BufK,1,CI1,1)
+                end if
+                do jBra=1,nBra
+                  call SG_Box_Gather(Box(iBras(jBra),iSymT),BufK,BufT(:,(jBra-1)*nV+k))
+                end do
+              end do
+              do jBra=1,nBra
+                iBra = iBras(jBra)
+                ! the columns iC1..iC2 of Buf1 with IP1 >= IP2
+                iC1 = huge(iC1)
+                iC2 = 0
+                do iP1_=max(iP1S,iList(k0+1)),iP1E
+                  if ((iBx1(iP1_) /= iBra) .or. (Mul(iSymP(iP1_),LSYM1) /= iSymT)) cycle
+                  iC1 = min(iC1,iCol(iP1_))
+                  iC2 = max(iC2,iCol(iP1_))
+                end do
+                if (iC2 == 0) cycle
+                call DGEMM_('T','N',iC2-iC1+1,nK,Box(iBra,iSymT)%nCSF,One,Buf1(:,iC1),LDB,BufT(:,(jBra-1)*nV+1),LDB,Zero, &
+                            TG3BUF,iC2-iC1+1)
+                do k=1,nK
+                  call Act_Orb(iList(k0+k),IV,IX)
+                  do iP1_=max(iP1S,iList(k0+k)),iP1E
+                    if ((iBx1(iP1_) /= iBra) .or. (Mul(iSymP(iP1_),LSYM1) /= iSymT)) cycle
+                    call Act_Orb(iP1_,IT,IU)
+                    call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,jtuvxyz)
+                    TG3(JTUVXYZ) = TG3BUF(iCol(iP1_)-iC1+1+(iC2-iC1+1)*(k-1))
+                  end do
+                end do
+              end do
+            end do
+          end do
+        end do
+      end do
+    end do
+  end do
+
+  call CI_Lib_Prod_Boxes_Free(Box)
+  call mma_deallocate(iBras)
+  call mma_deallocate(iBx1)
+  call mma_deallocate(iCol)
+  call mma_deallocate(iList)
+  call mma_deallocate(iShf)
+  call mma_deallocate(iSymP)
+  call mma_deallocate(nBx1)
+  call mma_deallocate(Shf)
+  call mma_deallocate(Buf1)
+  call mma_deallocate(Buf2)
+  call mma_deallocate(BufK)
+  call mma_deallocate(BufT)
+
+end subroutine Box_Sections
 
 end subroutine MKTG3_Core

@@ -27,7 +27,7 @@ use Definitions, only: wp, iwp, byte
 
 implicit none
 integer(kind=iwp), intent(in) :: ISYM, NSC, NG3
-real(kind=wp), intent(out) :: SC(NSC)
+real(kind=wp), intent(inout) :: SC(NSC)
 real(kind=wp), intent(in) :: G3(NG3)
 integer(kind=byte), intent(in) :: idxG3(6,NG3)
 integer(kind=iwp) :: iG3, ISADR, iST, iSU, ISUP, iSV, iSX, iSY, iSZ, iT, iTU, ituvs, iU, iV, iVX, iX, ixyzs, iY, iYZ, iZ, JSUP, JSYM
