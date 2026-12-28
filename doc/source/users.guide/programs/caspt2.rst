@@ -1678,7 +1678,10 @@ Keywords
   Fock operator in :math:`H_0`); the geminal part is not affected by the
   :kword:`IPEA` shift. An empty (or nearly empty) active orbital makes
   [2]\ :sub:`S` (like conventional CASPT2) depend on its rotation with the
-  virtual orbitals. Analytic gradients are not available (numerical
+  virtual orbitals. With RAS references, as in the zeroth-order Hamiltonian
+  of CASPT2, the active Fock elements between different RAS spaces are left
+  out of the geminal-geminal term, which otherwise needs configurations
+  outside the RAS space. Analytic gradients are not available (numerical
   gradients are used). :kword:`HDIRect` is ignored with F12 (case H stays
   on disk); :kword:`SCHUr` can be used.
 
@@ -1707,7 +1710,8 @@ Keywords
   Use the published SF-[2]\ :sub:`R12` approximations (cumulant 3-RDM in V,
   B0 + X + :math:`\Delta`) instead of the exact V and geminal-geminal
   terms. For comparison only; for open shells it is in error by several
-  percent of the F12 correction.
+  percent of the F12 correction. With RAS references these terms include the
+  Fock elements between the RAS spaces, as published, unlike the exact ones.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12CUMULANT" APPEAR="Published SF-[2]R12 V and B" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: F12Cumulant <advanced>
