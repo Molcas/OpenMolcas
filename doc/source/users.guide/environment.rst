@@ -342,12 +342,12 @@ The complete list of |molcas|-related environment variables:
               </KEYWORD>
 
 :variable:`MOLCAS_SGUGA_GPU_MIN`
-  Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF; default 20000.
+  Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF, MCLR and CASPT2; default 20000.
 
   .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_MIN" APPEAR="MOLCAS_SGUGA_GPU_MIN" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: MOLCAS_SGUGA_GPU_MIN <advanced>
               <HELP>
-              Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF; default 20000.
+              Development setting (builds with CUDA): the smallest CI space (CSFs) for which SGUGA uses the GPU in RASSCF, MCLR and CASPT2; default 20000.
               </HELP>
               </KEYWORD>
 
@@ -368,6 +368,16 @@ The complete list of |molcas|-related environment variables:
               %%Keyword: MOLCAS_SGUGA_GPU_MEM <advanced>
               <HELP>
               Development setting (builds with CUDA): the most device memory, in MiB, that the SGUGA GPU path may use (default: the free memory less a reserve); smaller values test the chunked and CPU fallback paths.
+              </HELP>
+              </KEYWORD>
+
+:variable:`MOLCAS_SGUGA_GPU_FAIL`
+  Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq on the GPU in the CASPT2 densities (G3/F3) fails as if the GPU could not do it, to test the fallback: the task is done again on the CPU, with the same results.
+
+  .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_FAIL" APPEAR="MOLCAS_SGUGA_GPU_FAIL" KIND="INT" LEVEL="ADVANCED">
+              %%Keyword: MOLCAS_SGUGA_GPU_FAIL <advanced>
+              <HELP>
+              Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq on the GPU in the CASPT2 densities (G3/F3) fails as if the GPU could not do it, to test the fallback: the task is done again on the CPU, with the same results.
               </HELP>
               </KEYWORD>
 
