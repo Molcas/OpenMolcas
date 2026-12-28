@@ -27,11 +27,26 @@ Second order multiconfigurational perturbation theory is used in the program
 :program:`CASPT2` :cite:`Andersson:90,Andersson:92a` to compute the (dynamic)
 :index:`correlation energy <single: Perturbation theory; CASPT2>`. The reference state is
 usually of the CAS type, but the program has been extended to also accept
-RAS reference states :cite:`Malmqvist:2008,Sauri:2011`.
+RAS reference states :cite:`Malmqvist:2008,Sauri:2011` and GAS reference states (GASPT2)
+:cite:`Ma:2016`.
 The first step is therefore a RASSCF calculation and the CASPT2
 calculation gives a second order estimate of the difference between the RASSCF
 and the full CI energy. For calculations using a true RAS reference, benchmark
-calculations were reported by Sauri et al. :cite:`Sauri:2011`. For CASSCF
+calculations were reported by Sauri et al. :cite:`Sauri:2011`.
+With a GAS reference (a RASSCF wave function from :kword:`GASSCF`), the GAS
+spaces take the role of RAS1, RAS2 and RAS3: the pseudo-canonical orbitals are
+obtained by diagonalizing the Fock matrix within each GAS space, and its blocks
+between different GAS spaces are left out of the zeroth-order Hamiltonian, as
+for RAS references. As in RASPT2, configurations of the corresponding CAS that
+are outside the GAS space do not enter the first-order wave function. The
+density matrices of the reference (up to the three-body ones) are computed
+exactly, through excitations into a space with the GAS occupation bounds
+widened by one electron. This space can be much larger than the GAS space
+itself, up to the size of the corresponding CAS, which limits the size of GAS
+references in practice. Only energies (single-state and multi-state) are
+available with GAS references; analytic gradients, properties (:kword:`PROPerties`,
+:kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2, F12 corrections
+and references with HEXS/DEXS removals stop with an input error. For CASSCF
 references, the CASPT2 method has been tested in a large number
 of applications :cite:`Roos:95a,Roos:96b`. Here follows a brief summary of
 results.

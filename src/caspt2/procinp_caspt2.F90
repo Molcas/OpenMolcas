@@ -20,13 +20,14 @@ use Molcas, only: MxRoot, MxSym
 use caspt2_global, only: cmpThr, cntThr, CompressMPS, dnmThr, do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, &
                          if_SSDM, imag_shift, iParRHS, ipea_shift, iPrGlb, iRoot1, iRoot2, real_shift, sigma_p_epsilon, &
                          sigma_p_exponent, Weight
-use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCumulant, DWType, FockType, G1SECIN, HZero, IfChol, &
-                         IfDens, IfDOrtho, IfDW, IfMix, IFMSCoup, IfProp, IfRMS, IfsadRef, IfXMS, iRlxRoot, iRoot, JMS, MaxIt, &
-                         mState, nCases, nDel, nFro, nGroup, nGroupState, nIsh, nLYGroup, nLYRoot, NRAS1, NRAS3, nRoots, nRoots, &
-                         nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
+use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCumulant, DWType, FockType, G1SECIN, GASREF, HZero, &
+                         IfChol, IfDens, IfDOrtho, IfDW, IfMix, IFMSCoup, IfProp, IfRMS, IfsadRef, IfXMS, iRlxRoot, iRoot, JMS, &
+                         MaxIt, mState, nCases, nDel, nFro, nGroup, nGroupState, nIsh, nLYGroup, nLYRoot, NRAS1, NRAS3, nRoots, &
+                         nRoots, nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
 use PT2_TrDM, only: Do_TrDM
+use RefWfn, only: Ref_Space
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
@@ -43,6 +44,7 @@ implicit none
 integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iRlxRootIn, iSym, J, nCore(mxSym), nDiff, NFI, NSD
 logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, OrderOK, RlxAbsent, RootOK
 character(len=180) :: Env
+character(len=64) :: GAS_What
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
 logical(kind=iwp), external :: F12_On, RF_On
@@ -713,6 +715,7 @@ if (isStructure() == 1) then
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
     if (any(nDel(1:nSym) /= 0) .and. (.not. ifChol)) do_grad = .false.
     if (Input%modify_correlating_MOs) do_grad = .false. ! FNO-CASPT2 etc. are not yet supported
+    if (GASREF) do_grad = .false. ! GAS reference (GASPT2): energies only
   end if
 end if
 
@@ -895,6 +898,34 @@ if (do_grad .and. (HZERO == 'DYALL')) then
     call warningMessage(2,'PC-NEVPT2 properties cannot be computed without PC-NEVPT2 energy. Remove the NOPC keyword.')
     call quit_onUserError()
   end if
+end if
+
+! GAS reference (GASPT2): the energies (SS, MS, XMS, RMS, XDW) only. The
+! products of MKFG3/MKTG3 are evaluated exactly in the relaxed space of
+! the GAS graph (one electron wider at every inner boundary); the other
+! uses of the reference (gradients, properties, NEVPT2, F12, TRDM) are not
+! adapted yet, nor HEXS/DEXS removals.
+if (GASREF) then
+  if (HZERO == 'DYALL') then
+    GAS_What = 'NEVPT2'
+  else if (input%GRDT .or. input%NAC) then
+    GAS_What = 'analytic gradients and nonadiabatic couplings'
+  else if (IFPROP .or. IFDENS) then
+    GAS_What = 'properties and densities (PROP, DENS)'
+  else if (Do_TrDM) then
+    GAS_What = 'transition moments (TRDM)'
+  else if (F12_On()) then
+    GAS_What = 'F12 corrections'
+  else if (Ref_Space%nRem > 0) then
+    GAS_What = 'HEXS/DEXS references'
+  else
+    GAS_What = ''
+  end if
+  if (GAS_What /= '') then
+    call WarningMessage(2,'CASPT2 with a GAS reference: '//trim(GAS_What)//' not available.')
+    call Quit_OnUserError()
+  end if
+  do_grad = .false.
 end if
 
 ! transition moments (TRDM): only the cases implemented

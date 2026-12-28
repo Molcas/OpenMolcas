@@ -171,6 +171,7 @@ set (sources
      mkfg3cu4_chemps2.F90
      mkfg3dm.F90
      mkfg3.F90
+     mkfg3_core.F90
      mkfg3qcm.F90
      mkfock.F90
      mklist.F90
@@ -204,6 +205,7 @@ set (sources
      mksh.F90
      mksmat.F90
      mktg3.F90
+     mktg3_core.F90
      mktg3qcm.F90
      mktraci.F90
      mkwwopa.F90

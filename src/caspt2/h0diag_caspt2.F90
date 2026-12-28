@@ -17,19 +17,18 @@
 ! SWEDEN                                     *
 !--------------------------------------------*
 
-subroutine H0DIAG_CASPT2(ISYCI,DIAG,nDiag)
+subroutine H0DIAG_CASPT2(iState,ISYCI,DIAG,nDiag)
 ! PURPOSE: FORM AN ARRAY OF DIAGONAL HAMILTONIAN MATRIX ELEMENTS
 ! FOR THE SPECIFIED TOTAL SYMMETRY ISYCI: sum_lev n_lev ETA(lev) over the
-! CSFs (CI interface, CI_Occ_Diag)
+! CSFs of the CI state iState (CI interface, CI_Occ_Diag)
 
 use CI_Lib_States, only: CI_Occ_Diag
 use caspt2_module, only: ETA
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: ISYCI, nDiag
+integer(kind=iwp), intent(in) :: iState, ISYCI, nDiag
 real(kind=wp), intent(out) :: DIAG(nDiag)
-integer(kind=iwp), parameter :: istate = 1
 
 call CI_Occ_Diag(istate,ISYCI,ETA,DIAG,nDiag)
 
