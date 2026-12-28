@@ -364,6 +364,9 @@ end subroutine sg_trans_pdm
 !> one DGEMM. The sum over the graph is exact for <E_ij E_kl> if k <= l or
 !> i >= j (CAS: always; RAS: levels RAS1 < RAS2 < RAS3). Otherwise
 !> e_ijkl = e_klij = <E_kl E_ij> - delta_il <E_kj>, which is exact then.
+!> In CAS only the overlaps with ij >= kl are computed (DGEMMs over panels
+!> of columns). Rho1 comes from the columns E_kl Ket of the totally
+!> symmetric block. X and Y are kept between the calls (Wrk_D1, Wrk_D2).
 !> Not for GAS graphs (the products are not exact there).
 subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,n2,Rho2)
 
@@ -373,11 +376,14 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   integer(kind=iwp), intent(in) :: nBra, BraSym, nKet, KetSym, nL, n2
   real(kind=wp), intent(in) :: Bra(nBra), Ket(nKet)
   real(kind=wp), intent(out) :: Rho1(nL,nL), Rho2(n2)
-  integer(kind=iwp) :: cX, cY, i, ij, ip, iq, iS, iT, iX0, iY0, j, k, kl, KSym, l, MaxMem, MidSym, nC, nK, nL2, nX, nY, OpSym, tB, &
-                       tK
-  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: cX, cY, i, ij, ip, ip0, iq, iq0, iS, iT, iX0, iY0, j, k, kl, KSym, l, MaxMem, MidSym, nC, nK, nL2, nq, nX, &
+                       nY, OpSym, tB, tK
+  logical(kind=iwp) :: Done, Lower
   integer(kind=iwp), allocatable :: PX(:), PY(:)
-  real(kind=wp), allocatable :: G(:,:), M(:,:), Sgm(:), X(:,:), Y(:,:)
+  real(kind=wp), allocatable :: G(:,:), M(:,:)
+  real(kind=wp), pointer :: X(:,:), Y(:,:)
+  ! Panel: columns of Y per DGEMM when only the lower triangle of M is needed
+  integer(kind=iwp), parameter :: Panel = 32
 
   nL2 = nL*nL
   if (n2 /= nTri_Elem(nL2)) then
@@ -391,6 +397,9 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   tB = SG_New_Tag()
   tK = SG_New_Tag()
   OpSym = Mul(BraSym,KetSym)
+  ! CAS (one partition): every product order is exact in the graph, so only
+  ! the overlaps M(ij,kl) with ij >= kl are needed
+  Lower = SGS%nRsPrt == 1
   Rho1(:,:) = Zero
   Rho2(:) = Zero
 
@@ -401,18 +410,6 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   if (.not. Done) then
     Rho1(:,:) = Zero
     M(:,:) = Zero
-    ! Rho1(i,l) = Bra.(E_il Ket), E_il Ket in symmetry BraSym
-    call mma_allocate(Sgm,max(1,CIS%nCSF(BraSym)),Label='TT_Sgm')
-    do l=1,nL
-      do i=1,nL
-        if (Mul(SGS%ISm(i),SGS%ISm(l)) /= OpSym) cycle
-        Sgm(:) = Zero
-        call SG_Epq_Psi(SGS,CIS,EXS,i,l,One,KetSym,Ket,Sgm,CI_Tag=tK)
-        Rho1(i,l) = dot_product(Bra(1:CIS%nCSF(BraSym)),Sgm(1:CIS%nCSF(BraSym)))
-      end do
-    end do
-    call mma_deallocate(Sgm)
-
     call mma_allocate(PX,nL2,Label='TT_PX')
     call mma_allocate(PY,nL2,Label='TT_PY')
     do iS=1,SGS%nSym
@@ -440,10 +437,14 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
       if ((nX == 0) .or. (nY == 0)) cycle
       ! chunks: X and Y of nC columns each in at most half of the memory
       call mma_maxDBLE(MaxMem)
+      MaxMem = MaxMem+Wrk_Held()
       nC = int(Half*real(MaxMem,kind=wp)/real(2*nK+nL2,kind=wp),kind=iwp)
       nC = max(1,min(nC,max(nX,nY)))
-      call mma_allocate(X,nK,min(nC,nX),Label='TT_X')
-      call mma_allocate(Y,nK,min(nC,nY),Label='TT_Y')
+      ! X and Y in the work arrays kept between the calls
+      call Get_Wrk(Wrk_D1,nK*min(nC,nX),'SG_Wrk_D1')
+      call Get_Wrk(Wrk_D2,nK*min(nC,nY),'SG_Wrk_D2')
+      X(1:nK,1:min(nC,nX)) => Wrk_D1(1:nK*min(nC,nX))
+      Y(1:nK,1:min(nC,nY)) => Wrk_D2(1:nK*min(nC,nY))
       call mma_allocate(G,min(nC,nX),min(nC,nY),Label='TT_G')
       do iX0=0,nX-1,nC
         cX = min(nC,nX-iX0)
@@ -462,18 +463,41 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
             l = (kl-1)/nL+1
             Y(:,iq) = Zero
             call SG_Epq_Psi(SGS,CIS,EXS,k,l,One,KetSym,Ket,Y(:,iq),CI_Tag=tK)
+            ! Rho1(k,l) = Bra.(E_kl Ket): the block iS = 1 holds E_kl Ket in
+            ! symmetry BraSym for all pairs kl of the operator symmetry
+            if ((iS == 1) .and. (iX0 == 0)) Rho1(k,l) = dot_product(Bra(1:nK),Y(:,iq))
           end do
-          call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
+          if (Lower) then
+            ! panels of Y columns; PX and PY increase, so the rows needed for
+            ! a panel are the X columns from the first one with PX >= PY of
+            ! the first column of the panel
+            do iq0=1,cY,Panel
+              nq = min(Panel,cY-iq0+1)
+              ip0 = cX+1
+              do ip=1,cX
+                if (PX(iX0+ip) >= PY(iY0+iq0)) then
+                  ip0 = ip
+                  exit
+                end if
+              end do
+              if (ip0 > cX) exit
+              ! (X, Y are views of Wrk_D1, Wrk_D2)
+              call DGEMM_('T','N',cX-ip0+1,nq,nK,One,Wrk_D1((ip0-1)*nK+1),nK,Wrk_D2((iq0-1)*nK+1),nK,Zero,G(ip0,iq0), &
+                          size(G,1,kind=iwp))
+            end do
+          else
+            call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
+          end if
           do iq=1,cY
             do ip=1,cX
+              if (Lower .and. (PX(iX0+ip) < PY(iY0+iq))) cycle
               M(PX(iX0+ip),PY(iY0+iq)) = G(ip,iq)
             end do
           end do
         end do
       end do
       call mma_deallocate(G)
-      call mma_deallocate(Y)
-      call mma_deallocate(X)
+      nullify(X,Y)
     end do
     call mma_deallocate(PY)
     call mma_deallocate(PX)
@@ -486,7 +510,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
     do kl=1,ij
       k = mod(kl-1,nL)+1
       l = (kl-1)/nL+1
-      if ((k <= l) .or. (i >= j)) then
+      if (Lower .or. (k <= l) .or. (i >= j)) then
         Rho2(iTri(ij,kl)) = M(ij,kl)
         if (j == k) Rho2(iTri(ij,kl)) = Rho2(iTri(ij,kl))-Rho1(i,l)
       else
@@ -496,6 +520,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
     end do
   end do
   call mma_deallocate(M)
+  call Wrk_Trim()
 
 end subroutine sg_trans_two_pdm
 
