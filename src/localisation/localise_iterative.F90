@@ -51,13 +51,18 @@ Converged = .false.
 
 if (ChoStart) then
   Thrs_Save = Thrs
-  Thrs = 1.0e-12_wp
+  ! Decomposition threshold for the start guess only. A tighter threshold can request more Cholesky vectors than
+  ! there are orbitals to localise (rc 102 for near-dependent virtual spaces).
+  Thrs = 1.0e-8_wp
   call Localise_Noniterative(irc,'Chol',xNrm)
   if (irc /= 0) then
     write(Txt,'(A,I4)') 'Return code:',irc
     call SysAbendMsg(SecNam,'Localise_Noniterative failed!',Txt)
   end if
   Thrs = Thrs_Save
+  ! The iterative procedures only rotate the orbitals, so the start guess must be orthonormal. Cholesky orbitals can
+  ! deviate by much more than round-off (7.8e-7 for a virtual space of 567 orbitals in cc-pVTZ, 2.4e-11 after this call).
+  call OrthoPAO_Localisation(CMO,nBas,nFro,nOrb2Loc,nSym,2,.false.)
 end if
 
 ! Localise.
