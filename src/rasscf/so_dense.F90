@@ -42,8 +42,9 @@ use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
 use BLAS_wrappers, only: dgemm_, dgemv_
-use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_Build_JK, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, &
-                        Fock_OK, Fock_Opt, JK2_Pairs_All
+use LAPACK_wrappers, only: dsyev_
+use Fock_Builder, only: Ext_IntJK2, Ext_IntPWXY, Fock_Build, Fock_Build_JK, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, &
+                        Fock_Extra_Size, Fock_OK, Fock_Opt, JK2_Pairs_All
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -74,8 +75,13 @@ real(kind=wp), allocatable :: AM(:,:), FA(:,:), FI(:,:), H(:,:), JM(:,:,:,:), KM
 !> the orbitals of the integrals (SO_Orbitals), for the Fock builds of SO_HessVec_Fock
 real(kind=wp), allocatable :: CMO_Cur(:)
 !> LK damping that effectively switches the LK screening off (thresholds ~1e-14 x the
-!> production ones): the unscreened Fock builds of SO_HessVec_Fock for checks
+!> production ones): the unscreened Fock builds of SO_HessVec_Fock for checks, of SO_FI_AO and
+!> SO_Point_Ints (S-GEK micro points)
 real(kind=wp), parameter :: Dmpk_NoScreen = 1.0e-14_wp
+!> Point mode (SO_Orbitals_Point, the micro points of the S-GEK step, module SX_SGEK): only H, FI,
+!> FA, AM, the energy and the columns JM(:,u,v,w) = (pu|vw) (u, v, w active) are formed; KM, GOp
+!> and the other elements of JM are not. Every routine that would read them stops (Point_Guard)
+logical(kind=iwp) :: Point_Mode = .false.
 !> G^ql operators for the current densities: S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
 !> (all occupied q, l; compact mode: active q, l only, the other blocks are
 !> applied from JM, KM directly, GContract_Compact)
@@ -86,12 +92,21 @@ real(kind=wp), allocatable :: GOp(:,:,:,:)
 !> operators are 2 F (inactive q = l), F D_tu (active t, u) and zero otherwise,
 !> so only F_E = F and the A matrix AM_E are stored (GContract_Eff)
 real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
+!> The fixed reaction field of a previous run (RFpert) as SGFCIN used it in the current macro
+!> iteration (SO_Keep_Fixed): H_Fixed = SGFCIN's one-electron Hamiltonian (OneHam plus the field;
+!> AO, lower triangle per irrep, nTot1) and E_Fixed its shift of the constant energy (RF self
+!> energy). Both are independent of the densities, so they hold at every orbital point of the
+!> step. Get_OneHam and Set_Energies use them when allocated; freed by SO_Free_Fixed at the end
+!> of RASSCF
+real(kind=wp), allocatable :: H_Fixed(:)
+real(kind=wp) :: E_Fixed = Zero
 
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
-          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
-          SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_HessVec_T, &
-          SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, &
-          SO_Sq_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
+          SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_FI_AO, SO_First_Order_H, SO_Free_Fixed, SO_GContract, SO_Gradient, &
+          SO_Gradient_Dens, SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, &
+          SO_HessVec_T, SO_Is_Rotation, SO_Keep_Fixed, SO_Memory_Need, SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, &
+          SO_Pack_H2, SO_Point_Avail, SO_Point_Ints, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, &
+          SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
 
@@ -253,9 +268,8 @@ subroutine SO_Orbitals(CMO,FI_AO)
   !> A and the exact Hessian between active rotations (SO_HessVec_Mixed,
   !> SO_Hess_Diag), not for WMK.
   real(kind=wp), intent(in), optional :: FI_AO(nTot1)
-  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, kg, nSlot
+  integer(kind=iwp) :: i, iOff(8), iSym, kg, nSlot
   logical(kind=iwp) :: Use_JK2
-  character(len=8) :: Label
   real(kind=wp), allocatable :: HAO(:), Res(:)
 
   iOff(1) = 0
@@ -265,6 +279,7 @@ subroutine SO_Orbitals(CMO,FI_AO)
   call Free_Integrals()
   call mma_deallocate(AM_E,safe='*')
   call mma_deallocate(F_E,safe='*')
+  Point_Mode = .false.
   Compact = present(FI_AO)
   nSlot = merge(nAct,nOcc,Compact)
   call mma_allocate(JM,nOrbT,nOrbT,nSlot,nSlot,Label='SO_JM')
@@ -292,20 +307,13 @@ subroutine SO_Orbitals(CMO,FI_AO)
 
   ! one-electron Hamiltonian in the MO basis
   call mma_allocate(HAO,nTot1+4,Label='HAO')
-  iRc = -1
-  Label = 'OneHam'
-  ! RdOne may write to its option, component and symmetry arguments: variables
-  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-  iComp = 1
-  iSyLbl = 1
-  call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
-  if (iRc /= 0) call Abend()
-  call To_MO(HAO,H)
+  call Get_OneHam(HAO)
+  call To_MO(CMO,HAO,H)
   call mma_deallocate(HAO)
 
   if (Compact) then
     ! FI of RASSCF (the integrals of the inactive pairs are not formed)
-    call To_MO(FI_AO,FI)
+    call To_MO(CMO,FI_AO,FI)
   else
     ! FI = h + sum_i (2 J^ii - K^ii)
     FI(:,:) = H(:,:)
@@ -361,33 +369,34 @@ subroutine SO_Orbitals(CMO,FI_AO)
     call SO_Integrals_Free()
   end subroutine SO_Transformed_JK
 
-  !> M = C^T A C per irrep for the AO matrix A (triangular per irrep, nTot1)
-  subroutine To_MO(A,M)
-    real(kind=wp), intent(in) :: A(nTot1)
-    real(kind=wp), intent(out) :: M(nOrbT,nOrbT)
-    integer(kind=iwp) :: iC, iS, iT, nB, nO
-    real(kind=wp), allocatable :: Sq(:,:), Tmp(:,:)
-    M(:,:) = Zero
-    iT = 0
-    iC = 0
-    do iS=1,nSym
-      nB = nBas(iS)
-      nO = nOrbSO(iS)
-      if (nO > 0) then
-        call mma_allocate(Sq,nB,nB,Label='Sq')
-        call mma_allocate(Tmp,nB,nO,Label='Tmp')
-        call Square(A(iT+1),Sq,1,nB,nB)
-        call DGEMM_('N','N',nB,nO,nB,One,Sq,nB,CMO(iC+1),nB,Zero,Tmp,nB)
-        call DGEMM_('T','N',nO,nO,nB,One,CMO(iC+1),nB,Tmp,nB,Zero,M(iOff(iS)+1,iOff(iS)+1),nOrbT)
-        call mma_deallocate(Sq)
-        call mma_deallocate(Tmp)
-      end if
-      iT = iT+nTri_Elem(nB)
-      iC = iC+nB**2
-    end do
-  end subroutine To_MO
-
 end subroutine SO_Orbitals
+
+!> M = C^T A C per irrep for the orbitals C (CMO, all orbitals of SO_Spaces) and the AO matrix A
+!> (triangular per irrep, nTot1); M in the global orbital index
+subroutine To_MO(C,A,M)
+  real(kind=wp), intent(in) :: C(nTot2), A(nTot1)
+  real(kind=wp), intent(out) :: M(nOrbT,nOrbT)
+  integer(kind=iwp) :: iC, iS, iT, nB, nO
+  real(kind=wp), allocatable :: Sq(:,:), Tmp(:,:)
+  M(:,:) = Zero
+  iT = 0
+  iC = 0
+  do iS=1,nSym
+    nB = nBas(iS)
+    nO = nOrbSO(iS)
+    if (nO > 0) then
+      call mma_allocate(Sq,nB,nB,Label='Sq')
+      call mma_allocate(Tmp,nB,nO,Label='Tmp')
+      call Square(A(iT+1),Sq,1,nB,nB)
+      call DGEMM_('N','N',nB,nO,nB,One,Sq,nB,C(iC+1),nB,Zero,Tmp,nB)
+      call DGEMM_('T','N',nO,nO,nB,One,C(iC+1),nB,Tmp,nB,Zero,M(iOffB(iS)+1,iOffB(iS)+1),nOrbT)
+      call mma_deallocate(Sq)
+      call mma_deallocate(Tmp)
+    end if
+    iT = iT+nTri_Elem(nB)
+    iC = iC+nB**2
+  end do
+end subroutine To_MO
 
 !> J^tu_pq = (pq|tu) and K^tu_pq = (pt|qu) of all active pairs t <= u (also sym(t) /= sym(u)) for
 !> the orbitals CMO, from one Fock_Build call (Ext_IntJK2, JK2_Pairs_All; Cholesky/RI only).
@@ -471,6 +480,7 @@ subroutine SO_HessVec_Fock(R,HR,Screen)
   real(kind=wp), allocatable :: FT(:,:,:), S(:,:), Y(:,:)
 
   if (.not. Compact) call SysAbendMsg('SO_HessVec_Fock','needs the compact mode','(SO_Orbitals with FI)')
+  call Point_Guard('SO_HessVec_Fock')
   Scr = .true.
   if (present(Screen)) Scr = Screen
   call mma_allocate(FT,nOrbT,nOrbT,2,Label='SO_FT')
@@ -515,38 +525,19 @@ end subroutine SO_HessVec_Fock
 subroutine SO_FI_AO(CMO,FIAO)
   real(kind=wp), intent(in) :: CMO(nTot2)
   real(kind=wp), intent(out) :: FIAO(nTot1)
-  integer(kind=iwp) :: i, iC, iComp, ij, iOpt, iRc, iS, iSyLbl, iT, j, k, Keep(8), n, nb, nc(8), rc
+  integer(kind=iwp) :: iC, iS, Keep(8), nb, nc(8), rc
   logical(kind=iwp) :: Use_Cho
-  character(len=8) :: Label
   type(DSBA_Type), target :: DI, XI
   type(DSBA_Type) :: F(1)
-  real(kind=wp), allocatable :: DSq(:), HAO(:)
+  real(kind=wp), allocatable :: DSq(:)
 
   nc(:) = 0
   nc(1:nSym) = nFro(1:nSym)+nIsh(1:nSym)
   call Allocate_DT(XI,nBas,nc,nSym)
   call Allocate_DT(DI,nBas,nBas,nSym,aCase='TRI')
   call Allocate_DT(F(1),nBas,nBas,nSym,aCase='TRI')
-  iC = 0
-  do iS=1,nSym
-    nb = nBas(iS)
-    do k=1,nc(iS)
-      XI%SB(iS)%A2(:,k) = sqrt(Two)*CMO(iC+(k-1)*nb+1:iC+k*nb)
-    end do
-    ij = 0
-    do i=1,nb
-      do j=1,i
-        ij = ij+1
-        DI%SB(iS)%A1(ij) = Zero
-        do k=1,nc(iS)
-          DI%SB(iS)%A1(ij) = DI%SB(iS)%A1(ij)+XI%SB(iS)%A2(i,k)*XI%SB(iS)%A2(j,k)
-        end do
-        if (i /= j) DI%SB(iS)%A1(ij) = Two*DI%SB(iS)%A1(ij)
-      end do
-    end do
-    F(1)%SB(iS)%A1(:) = Zero
-    iC = iC+nb**2
-  end do
+  call Inactive_Density(CMO,nc,XI,DI)
+  F(1)%A0(:) = Zero
   call DecideOnCholesky(Use_Cho)
   ! the LK backend must never see a run without Cholesky/RI vectors
   if (Use_Cho .neqv. DoCholesky) call SysAbendMsg('SO_FI_AO','Cholesky/RI flags of the run disagree','')
@@ -574,25 +565,320 @@ subroutine SO_FI_AO(CMO,FIAO)
     call FTwo_Drv(nSym,nBas,nc,Keep,DI%A0,DSq,F(1)%A0,nTot1,One,maxval(nBas(1:nSym)),CMO)
     call mma_deallocate(DSq)
   end if
-  call mma_allocate(HAO,nTot1+4,Label='HAO')
-  iRc = -1
-  Label = 'OneHam'
-  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-  iComp = 1
-  iSyLbl = 1
-  call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
-  if (iRc /= 0) call SysAbendMsg('SO_FI_AO','Error reading OneHam','')
-  iT = 0
-  do iS=1,nSym
-    n = nTri_Elem(nBas(iS))
-    FIAO(iT+1:iT+n) = HAO(iT+1:iT+n)+F(1)%SB(iS)%A1(1:n)
-    iT = iT+n
-  end do
-  call mma_deallocate(HAO)
+  call Add_OneHam(F(1)%A0,FIAO)
   call Deallocate_DT(XI)
   call Deallocate_DT(DI)
   call Deallocate_DT(F(1))
 end subroutine SO_FI_AO
+
+!> XI = sqrt(2) C_k (k = 1..nc(iS) per irrep, the first nc orbitals of CMO) and DI = XI XI^T = D_I
+!> folded (lower triangle per irrep, off-diagonal elements doubled); XI, DI allocated by the caller
+subroutine Inactive_Density(CMO,nc,XI,DI)
+  real(kind=wp), intent(in) :: CMO(nTot2)
+  integer(kind=iwp), intent(in) :: nc(8)
+  type(DSBA_Type), intent(inout) :: XI, DI
+  integer(kind=iwp) :: i, iC, ij, iS, j, k, nb
+  iC = 0
+  do iS=1,nSym
+    nb = nBas(iS)
+    do k=1,nc(iS)
+      XI%SB(iS)%A2(:,k) = sqrt(Two)*CMO(iC+(k-1)*nb+1:iC+k*nb)
+    end do
+    ij = 0
+    do i=1,nb
+      do j=1,i
+        ij = ij+1
+        DI%SB(iS)%A1(ij) = Zero
+        do k=1,nc(iS)
+          DI%SB(iS)%A1(ij) = DI%SB(iS)%A1(ij)+XI%SB(iS)%A2(i,k)*XI%SB(iS)%A2(j,k)
+        end do
+        if (i /= j) DI%SB(iS)%A1(ij) = Two*DI%SB(iS)%A1(ij)
+      end do
+    end do
+    iC = iC+nb**2
+  end do
+end subroutine Inactive_Density
+
+!> FIAO = h + F2 (AO, lower triangle per irrep, nTot1), h the one-electron Hamiltonian (OneHam)
+subroutine Add_OneHam(F2,FIAO)
+  real(kind=wp), intent(in) :: F2(nTot1)
+  real(kind=wp), intent(out) :: FIAO(nTot1)
+  real(kind=wp), allocatable :: HAO(:)
+  call mma_allocate(HAO,nTot1+4,Label='HAO')
+  call Get_OneHam(HAO)
+  FIAO(:) = HAO(1:nTot1)+F2(:)
+  call mma_deallocate(HAO)
+end subroutine Add_OneHam
+
+!> The one-electron Hamiltonian (AO, lower triangle per irrep; HAO of size nTot1+4 for RdOne)
+subroutine Get_OneHam(HAO)
+  real(kind=wp), intent(out) :: HAO(nTot1+4)
+  integer(kind=iwp) :: iComp, iOpt, iRc, iSyLbl
+  character(len=8) :: Label
+  ! the one-electron Hamiltonian of SGFCIN with its fixed terms (SO_Keep_Fixed)
+  if (allocated(H_Fixed)) then
+    HAO(1:nTot1) = H_Fixed(:)
+    HAO(nTot1+1:) = Zero
+    return
+  end if
+  iRc = -1
+  Label = 'OneHam'
+  ! RdOne may write to its option, component and symmetry arguments: variables
+  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
+  iComp = 1
+  iSyLbl = 1
+  call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
+  if (iRc /= 0) call SysAbendMsg('SO_Dense','Error reading OneHam','')
+end subroutine Get_OneHam
+
+!> Keep the one-electron Hamiltonian H1 (AO, lower triangle per irrep) and the constant-energy shift
+!> Shift that SGFCIN used in this iteration with a fixed reaction field (RFpert): the model of the
+!> S-GEK step then uses them instead of OneHam and PotNuc (module variables H_Fixed, E_Fixed)
+subroutine SO_Keep_Fixed(H1,Shift)
+  real(kind=wp), intent(in) :: H1(nTot1), Shift
+  if (.not. allocated(H_Fixed)) call mma_allocate(H_Fixed,nTot1,Label='SO_HFixed')
+  H_Fixed(:) = H1(:)
+  E_Fixed = Shift
+end subroutine SO_Keep_Fixed
+
+!> Free the fixed terms of SO_Keep_Fixed (end of RASSCF)
+subroutine SO_Free_Fixed()
+  call mma_deallocate(H_Fixed,safe='*')
+  E_Fixed = Zero
+end subroutine SO_Free_Fixed
+
+!> Whether SO_Point_Ints can be used: the run has Cholesky/RI vectors (the LK backend)
+function SO_Point_Avail() result(Avail)
+  logical(kind=iwp) :: Avail
+  call DecideOnCholesky(Avail)
+end function SO_Point_Avail
+
+!> The integrals of one S-GEK micro point for the orbitals CMO (Cholesky/RI only), from ONE
+!> Fock_Build (LK backend without screening: dmpk = Dmpk_NoScreen and the threshold floor, dF_NoScreen;
+!> the pattern of CHO_CAS_DRV's LK branch) with two densities and the extra Ext_IntPWXY:
+!>   FIAO = h + J[D_I] - 1/2 K[D_I],  D_I = 2 sum_i C_i C_i^T (frozen + inactive), X = sqrt(2) C_I
+!>   FAAO = J[D_A] - 1/2 K[D_A],      D_A = sum_tu C_t D_tu C_u^T (active, D the fixed 1-RDM),
+!>          X = C_A V w^(1/2) per irrep from the eigen-decomposition D = V diag(w) V^T of the irrep
+!>          block of the 1-RDM (Active_Factor): exact to round-off (an AO-basis pivoted Cholesky
+!>          factor, CD_InCore as in CHO_CAS_DRV, reproduced D_A only to ~1e-10: sec. 95 of the S-GEK
+!>          notes)
+!>   PWXY = (pw|xy), p = all orbitals of SO_Spaces (frozen included, the rows of JM), w, x, y
+!>          active, in the layout of module Cho_PWXY (GET_TUVX); allocated here
+!> (AO matrices lower triangle per irrep, nTot1). Without frozen and inactive orbitals only D_A.
+!> Parallel runs: Fock_Build sums neither F nor the PWXY result over the processes: GADgop of all
+!> three here (as TRACTL2 after CHO_CAS_DRV); every process forms the same D_A factor (the same Dact and
+!> the same LAPACK call).
+subroutine SO_Point_Ints(CMO,FIAO,FAAO,PWXY)
+  real(kind=wp), intent(in) :: CMO(nTot2)
+  real(kind=wp), intent(out) :: FIAO(nTot1), FAAO(nTot1)
+  real(kind=wp), allocatable, target, intent(out) :: PWXY(:)
+  integer(kind=iwp) :: i, iA0, iC, ij, iS, j, n, nA(8), nb, nc(8), nD, nXA(8), p, rc, t
+  real(kind=wp) :: cJ(2,2), cK(2,2)
+  type(DSBA_Type), target :: AC, DA, DI, PC, XA, XI
+  type(DSBA_Type) :: F(2)
+  type(Fock_Dens) :: FD(2)
+  type(Fock_Extra) :: Ext(1)
+  real(kind=wp), allocatable :: DSq(:,:), Tmp(:,:)
+  ! dF_NoScreen: the LK threshold Cho_LK_ScreeningThreshold(dFmat) = max(min(ThrCom,1e-6) dFmat, 1e-15) for
+  ! 0 <= dFmat <= 1: dFmat = 0 gives its floor 1e-15, independent of the convergence level (CBLBM), so all
+  ! points of all macro iterations lie on one unscreened surface
+  real(kind=wp), parameter :: dF_NoScreen = Zero
+
+  if (.not. SO_Point_Avail()) call SysAbendMsg('SO_Point_Ints','needs Cholesky/RI vectors','')
+  nc(:) = 0
+  nA(:) = 0
+  nXA(:) = 0
+  nc(1:nSym) = nFro(1:nSym)+nIsh(1:nSym)
+  nA(1:nSym) = nAsh(1:nSym)
+  call Allocate_DT(XI,nBas,nc,nSym)
+  call Allocate_DT(DI,nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(DA,nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(XA,nBas,nA,nSym)
+  call Allocate_DT(F(1),nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(F(2),nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(PC,nBas,nOrbSO,nSym)
+  call Allocate_DT(AC,nA,nBas,nSym)
+  call Inactive_Density(CMO,nc,XI,DI)
+  F(1)%A0(:) = Zero
+  F(2)%A0(:) = Zero
+  DA%A0(:) = Zero
+  iC = 0
+  iA0 = 0
+  do iS=1,nSym
+    nb = nBas(iS)
+    do p=1,nOrbSO(iS)
+      PC%SB(iS)%A2(:,p) = CMO(iC+(p-1)*nb+1:iC+p*nb)
+    end do
+    do t=1,nA(iS)
+      AC%SB(iS)%A2(t,:) = CMO(iC+(nc(iS)+t-1)*nb+1:iC+(nc(iS)+t)*nb)
+    end do
+    if (nA(iS)*nb > 0) then
+      ! D_A of the irrep (square), folded into DA (for J); its factor XA (for the LK exchange)
+      call mma_allocate(Tmp,nb,nA(iS),Label='SO_DTmp')
+      call mma_allocate(DSq,nb,nb,Label='SO_DSq')
+      call DGEMM_('N','N',nb,nA(iS),nA(iS),One,CMO(iC+nc(iS)*nb+1),nb,Dact(iA0+1,iA0+1),size(Dact,1,kind=iwp),Zero,Tmp,nb)
+      call DGEMM_('N','T',nb,nb,nA(iS),One,Tmp,nb,CMO(iC+nc(iS)*nb+1),nb,Zero,DSq,nb)
+      ij = 0
+      do i=1,nb
+        do j=1,i
+          ij = ij+1
+          DA%SB(iS)%A1(ij) = DSq(i,j)
+          if (i /= j) DA%SB(iS)%A1(ij) = DSq(i,j)+DSq(j,i)
+        end do
+      end do
+      call Active_Factor(nb,nA(iS),iA0,CMO(iC+nc(iS)*nb+1),XA%SB(iS)%A2,nXA(iS))
+      call mma_deallocate(Tmp)
+      call mma_deallocate(DSq)
+    end if
+    iC = iC+nb**2
+    iA0 = iA0+nA(iS)
+  end do
+  ! densities: [D_I,] D_A -> outputs F(3-nD:2)
+  nD = 0
+  rc = Fock_OK
+  if (sum(nc) > 0) then
+    nD = 1
+    call Fock_Dens_Set(FD(1),1,nBas,rc,DAO=DI,X=XI,nX=nc)
+  end if
+  if (rc == Fock_OK) then
+    nD = nD+1
+    call Fock_Dens_Set(FD(nD),1,nBas,rc,DAO=DA,X=XA,nX=nXA)
+  end if
+  if (rc /= Fock_OK) call SysAbendMsg('SO_Point_Ints','Fock_Dens_Set failed','')
+  cJ(:,:) = Zero
+  cK(:,:) = Zero
+  do i=1,nD
+    cJ(i,i) = One
+    cK(i,i) = -Half
+  end do
+  Ext(1)%Kind = Ext_IntPWXY
+  Ext(1)%P => PC
+  Ext(1)%A => AC
+  Ext(1)%nP(:) = 0
+  Ext(1)%nP(1:nSym) = nOrbSO(1:nSym)
+  Ext(1)%nA(:) = nA(:)
+  n = Fock_Extra_Size(Ext(1))
+  if (n < 0) call SysAbendMsg('SO_Point_Ints','unknown size of the (pw|xy) extra','')
+  call mma_allocate(PWXY,n,Label='SO_PWXY')
+  PWXY(:) = Zero
+  Ext(1)%Res => PWXY
+  call Fock_Build(rc,FD(1:nD),F(3-nD:2),cJ(1:nD,1:nD),cK(1:nD,1:nD), &
+                  Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=Dmpk_NoScreen,dFmat=dF_NoScreen,LKExactBound=.false.),Ext)
+  if (rc /= Fock_OK) call SysAbendMsg('SO_Point_Ints','Fock_Build failed','')
+# ifdef _MOLCAS_MPP_
+  if ((nProcs > 1) .and. Is_Real_Par()) then
+    call GADgop(F(1)%A0,nTot1,'+')
+    call GADgop(F(2)%A0,nTot1,'+')
+    call GADgop(PWXY,n,'+')
+  end if
+# endif
+  call Add_OneHam(F(1)%A0,FIAO)
+  FAAO(:) = F(2)%A0(:)
+  call Deallocate_DT(XI)
+  call Deallocate_DT(DI)
+  call Deallocate_DT(DA)
+  call Deallocate_DT(XA)
+  call Deallocate_DT(F(1))
+  call Deallocate_DT(F(2))
+  call Deallocate_DT(PC)
+  call Deallocate_DT(AC)
+end subroutine SO_Point_Ints
+
+!> X(:,1:NumV) = C_A V w^(1/2) with D = V diag(w) V^T (dsyev), D = Dact(iA0+1:iA0+nA,iA0+1:iA0+nA) the block of
+!> the active 1-RDM of one irrep and C_A (nb x nA) its active orbitals, so that X X^T = C_A D C_A^T = D_A;
+!> eigenvalues w <= Thr_W max(w) (zero occupations, round-off; D is positive semidefinite) are left out
+!> (NumV <= nA)
+subroutine Active_Factor(nb,nA,iA0,CA,X,NumV)
+  integer(kind=iwp), intent(in) :: nb, nA, iA0
+  real(kind=wp), intent(in) :: CA(nb,nA)
+  real(kind=wp), intent(out) :: X(nb,nA)
+  integer(kind=iwp), intent(out) :: NumV
+  integer(kind=iwp) :: Info, k, lWrk
+  real(kind=wp) :: WMax, WQ(1)
+  real(kind=wp), allocatable :: V(:,:), W(:), Wrk(:)
+  real(kind=wp), parameter :: Thr_W = 1.0e-12_wp
+  call mma_allocate(V,nA,nA,Label='SO_FacV')
+  call mma_allocate(W,nA,Label='SO_FacW')
+  V(:,:) = Dact(iA0+1:iA0+nA,iA0+1:iA0+nA)
+  call dsyev_('V','L',nA,V,nA,W,WQ,-1,Info)
+  lWrk = max(1,int(WQ(1),kind=iwp))
+  call mma_allocate(Wrk,lWrk,Label='SO_FacWrk')
+  call dsyev_('V','L',nA,V,nA,W,Wrk,lWrk,Info)
+  if (Info /= 0) call SysAbendMsg('Active_Factor','eigen-decomposition of the active density failed','')
+  WMax = maxval(W)
+  NumV = 0
+  do k=1,nA
+    if (W(k) > Thr_W*WMax) then
+      NumV = NumV+1
+      V(:,NumV) = V(:,k)*sqrt(W(k))
+    end if
+  end do
+  X(:,:) = Zero
+  if (NumV > 0) call DGEMM_('N','N',nb,NumV,nA,One,CA,nb,V,nA,Zero,X,nb)
+  call mma_deallocate(V)
+  call mma_deallocate(W)
+  call mma_deallocate(Wrk)
+end subroutine Active_Factor
+
+!> The point mode of SO_Orbitals (S-GEK micro points): from the integrals of SO_Point_Ints for the
+!> same orbitals CMO: H, FI (FIAO), FA (FAAO), the columns JM(:,u,v,w) = (pu|vw) (u, v, w active)
+!> from PWXY, AM (A_From_FA) and the energies. KM, GOp and the other elements of JM are not formed
+!> (Point_Mode: the routines that need them stop). Enough for SO_Energy and SO_Gradient.
+subroutine SO_Orbitals_Point(CMO,FIAO,FAAO,PWXY)
+  real(kind=wp), intent(in) :: CMO(nTot2), FIAO(nTot1), FAAO(nTot1), PWXY(:)
+  integer(kind=iwp) :: iR, iSp, iSu, iSv, iSx, nP, p0, u, ug, v, vs, x, xm, xs
+  real(kind=wp), allocatable :: HAO(:)
+
+  call Free_Integrals()
+  call mma_deallocate(AM_E,safe='*')
+  call mma_deallocate(F_E,safe='*')
+  Compact = .true.
+  Point_Mode = .true.
+  call mma_allocate(JM,nOrbT,nOrbT,nAct,nAct,Label='SO_JM')
+  call mma_allocate(H,nOrbT,nOrbT,Label='SO_H')
+  call mma_allocate(FI,nOrbT,nOrbT,Label='SO_FI')
+  call mma_allocate(FA,nOrbT,nOrbT,Label='SO_FA')
+  call mma_allocate(AM,nOrbT,nOrbT,Label='SO_AM')
+  call mma_allocate(CMO_Cur,nTot2,Label='SO_CMO')
+  CMO_Cur(:) = CMO(:)
+  JM(:,:,:,:) = Zero
+  call mma_allocate(HAO,nTot1+4,Label='HAO')
+  call Get_OneHam(HAO)
+  call To_MO(CMO,HAO,H)
+  call mma_deallocate(HAO)
+  call To_MO(CMO,FIAO,FI)
+  call To_MO(CMO,FAAO,FA)
+  ! (pu|vx) = J^vx(p,u) = J^xv(p,u); PWXY walked in the order of its layout (module Cho_PWXY,
+  ! GET_TUVX): sym(p), sym(u), sym(x) <= sym(v), then v, x (x <= v if the irreps are equal), u, p
+  iR = 0
+  do iSp=1,nSym
+    nP = nOrbSO(iSp)
+    p0 = iOffB(iSp)
+    do iSu=1,nSym
+      do iSv=1,nSym
+        iSx = Mul(Mul(iSp,iSu),iSv)
+        if (iSx > iSv) cycle
+        do v=1,nAsh(iSv)
+          vs = ActOf(iOffB(iSv)+nFro(iSv)+nIsh(iSv)+v)
+          xm = nAsh(iSx)
+          if (iSx == iSv) xm = v
+          do x=1,xm
+            xs = ActOf(iOffB(iSx)+nFro(iSx)+nIsh(iSx)+x)
+            do u=1,nAsh(iSu)
+              ug = iOffB(iSu)+nFro(iSu)+nIsh(iSu)+u
+              JM(p0+1:p0+nP,ug,vs,xs) = PWXY(iR+1:iR+nP)
+              JM(p0+1:p0+nP,ug,xs,vs) = PWXY(iR+1:iR+nP)
+              iR = iR+nP
+            end do
+          end do
+        end do
+      end do
+    end do
+  end do
+  if (iR /= size(PWXY,kind=iwp)) call SysAbendMsg('SO_Orbitals_Point','(pw|xy) layout mismatch','')
+  call A_From_FA(Dact,Gam,One,FA,AM)
+  call Set_Energies()
+end subroutine SO_Orbitals_Point
 
 !> FT(:,:,1) = F~I, FT(:,:,2) = F~A (MO, all orbitals; SO_HessVec_Fock) for the rotation R and the
 !> orbitals CMO_Cur: one Fock_Build with the two densities as LK factor pairs (X = C_j, Y = (C R)_j;
@@ -758,22 +1044,27 @@ end subroutine SO_JK2_Fill
 
 !> FA, A and the energies from the integrals and the current densities
 subroutine SO_Derived()
+
+  call FA_And_A(Dact,Gam,One,FA,AM)
+  call Set_Energies()
+  call SO_Build_GOp()
+end subroutine SO_Derived
+
+!> E_Core (nuclear repulsion and the frozen + inactive part) and E_Cur (energy for the fixed
+!> densities) from H, FI and the columns JM(Act(t),Act(u),v,w) = (tu|vw)
+subroutine Set_Energies()
   integer(kind=iwp) :: i, kg
   real(kind=wp) :: PotNuc
 
-  call FA_And_A(Dact,Gam,One,FA,AM)
-
-  ! energy for the fixed densities
   call Get_dScalar('PotNuc',PotNuc)
-  E_Cur = PotNuc
+  E_Cur = PotNuc+E_Fixed
   do kg=1,nOcc
     i = Occ(kg)
     if (Typ(i) <= Typ_Inact) E_Cur = E_Cur+H(i,i)+FI(i,i)
   end do
   E_Core = E_Cur
   E_Cur = SO_Energy_Dens(Dact,Gam)
-  call SO_Build_GOp()
-end subroutine SO_Derived
+end subroutine Set_Energies
 
 !> FAx = sum_tu Dm_tu (J^tu - K^tu/2) and the A matrix Ax (header) for the
 !> active densities Dm (nAct x nAct) and Gm (2-RDM, normalized as Gam) and
@@ -783,14 +1074,25 @@ end subroutine SO_Derived
 subroutine FA_And_A(Dm,Gm,Wgt,FAx,Ax)
   real(kind=wp), intent(in) :: Dm(nAct,nAct), Gm(nAct,nAct,nAct,nAct), Wgt
   real(kind=wp), intent(out) :: FAx(nOrbT,nOrbT), Ax(nOrbT,nOrbT)
-  integer(kind=iwp) :: i, kg, t, u, v, w
+  integer(kind=iwp) :: t, u
 
+  call Point_Guard('FA_And_A')
   FAx(:,:) = Zero
   do t=1,nAct
     do u=1,nAct
       FAx(:,:) = FAx(:,:)+Dm(t,u)*(JM(:,:,Slot(Act(t)),Slot(Act(u)))-Half*KM(:,:,Slot(Act(t)),Slot(Act(u))))
     end do
   end do
+  call A_From_FA(Dm,Gm,Wgt,FAx,Ax)
+end subroutine FA_And_A
+
+!> The A matrix Ax of FA_And_A for given FAx (the active Fock matrix of Dm): needs FI and the
+!> columns JM(:,u,v,w) (u, v, w active) only, so it is valid in the point mode
+subroutine A_From_FA(Dm,Gm,Wgt,FAx,Ax)
+  real(kind=wp), intent(in) :: Dm(nAct,nAct), Gm(nAct,nAct,nAct,nAct), Wgt, FAx(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: Ax(nOrbT,nOrbT)
+  integer(kind=iwp) :: i, kg, t, u, v, w
+
   Ax(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
@@ -807,7 +1109,7 @@ subroutine FA_And_A(Dm,Gm,Wgt,FAx,Ax)
       end do
     end do
   end do
-end subroutine FA_And_A
+end subroutine A_From_FA
 
 !> Active densities in the square layout of the CI solvers (AS_Solver
 !> ci_transition_rdms: Dsq(t+(u-1)*nAct) = <L|E_tu|R>, Psq(iTri(tu,vx)) =
@@ -911,6 +1213,7 @@ subroutine SO_First_Order_H(R,nEl,h1,g2,dEc)
   integer(kind=iwp) :: i, ig, t, u, v, x
   real(kind=wp), allocatable :: Gt(:,:,:,:), Ht(:,:), Y(:,:,:,:)
 
+  call Point_Guard('SO_First_Order_H')
   call mma_allocate(Ht,nAct,nAct,Label='SO_Ht')
   call mma_allocate(Y,nAct,nAct,nAct,nAct,Label='SO_Y')
   call mma_allocate(Gt,nAct,nAct,nAct,nAct,Label='SO_Gt')
@@ -1029,6 +1332,7 @@ subroutine SO_Build_GOp()
   integer(kind=iwp) :: il, iq, l, lg, ls, nl, nq, ol, oq, q, qg, qs, t, u, v, vg, w
   real(kind=wp) :: Fac
 
+  call Point_Guard('SO_Build_GOp')
   ! only the block rows sym(q) x columns sym(l) of G^ql are used
   ! (SO_GContract, SO_Hess_Diag); the rest is left undefined. Compact mode:
   ! only the active q, l (the other blocks need the inactive pairs)
@@ -1124,6 +1428,7 @@ subroutine GContract_Compact(X,S)
   real(kind=wp) :: c
   real(kind=wp), allocatable :: XD(:,:), Z(:,:)
 
+  call Point_Guard('GContract_Compact')
   ! G^tu (both active)
   call GContract_With(nAct,Act,X,S)
   if (nAct == 0) return
@@ -1190,6 +1495,7 @@ subroutine GContract_With(n,List,X,S)
   real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
   integer(kind=iwp) :: il, iq, lg, ol, oq, qg
 
+  call Point_Guard('GContract_With')
   ! S and X are totally symmetric: only the (sym q, sym l) block of G^ql
   S(:,:) = Zero
   do qg=1,n
@@ -1210,6 +1516,7 @@ subroutine SO_Hess_Diag(nP,Lp,Lq,Dg)
   integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
   real(kind=wp), intent(out) :: Dg(nP)
   integer(kind=iwp) :: i, p, q
+  call Point_Guard('SO_Hess_Diag')
   if (.not. Compact) then
     call Hess_Diag_With(AM,GOp,nP,Lp,Lq,Dg)
     return
@@ -1233,6 +1540,7 @@ function G_Elem(p,s,q,l) result(G)
   real(kind=wp) :: G
   integer(kind=iwp) :: t, u, v, w
   logical(kind=iwp) :: Al, Ap, Aq, As
+  call Point_Guard('G_Elem')
   Ap = (Typ(p) == Typ_Act)
   As = (Typ(s) == Typ_Act)
   Aq = (Typ(q) == Typ_Act)
@@ -1711,41 +2019,85 @@ end subroutine SO_Rotate_Integrals
 !> Can the dense second-order code handle this calculation? (CASSCF only;
 !> Cholesky with symmetry stops in the transformation of transform_util)
 function SO_Supported(Why) result(Res)
-  ! The second-order energy model is E(h, (pq|rs), D, P): anything that
-  ! adds orbital-dependent terms to the Hamiltonian of SGFCIN (reaction
-  ! field, ESPF, CAS-DFT, orbital-free or potential embedding), a CASVB
-  ! wave function or RAS/GAS spaces is not covered; super-CI is used then.
-  ! Nor is a CI solver whose states are not RASSCF's own CI vectors (DMRG,
-  ! Dice, NECI, ...): not tested with the second-order steps, whose cost per
-  ! macro iteration (WMK: one full solve per micro-iteration) is not known.
+  ! CASSCF (SO_Space_Reason), the energy model (SO_Model_Reason) and a CI
+  ! solver whose states are RASSCF's own CI vectors: other solvers (DMRG,
+  ! Dice, NECI, ...) are not
+  ! tested with the second-order steps, whose cost per macro iteration
+  ! (WMK: one full solve per micro-iteration) is not known.
   ! Why (optional out): the reason, blank if supported (printed with the
   ! optimization specifications, WMK_Print_Settings)
-  use CI_Input, only: iDoGas, NRS1, NRS3
-  use rctfld_module, only: lRF
-  use OFEmbed, only: Do_OFemb
-  use casvb_global, only: ifvb
   use RAS_Solver, only: Solver_Has_CI_Vectors
   character(len=*), intent(out), optional :: Why
   logical(kind=iwp) :: Res
-  integer(kind=iwp) :: iEmb
-  logical(kind=iwp) :: Do_ESPF, Found
-  character(len=40) :: Reason
-  call DecideOnESPF(Do_ESPF)
-  ! embedding potential (FDE builds): the runfile flag read by RASSCF
-  iEmb = 0
-  call Qpg_iScalar('embpot',Found)
-  if (Found) call Get_iScalar('embpot',iEmb)
-  Reason = ''
-  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Reason = 'RAS/GAS spaces'
-  if (lRF .or. RFpert) Reason = 'reaction field'
-  if (Do_ESPF) Reason = 'ESPF'
-  if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
-  if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
-  if (ifvb /= 0) Reason = 'CASVB'
+  character(len=40) :: Model, Reason
+  ! RAS/GAS spaces first; a reason of the energy model takes precedence
+  Reason = SO_Space_Reason()
+  Model = SO_Model_Reason(Strict=.true.)
+  if (Model /= '') Reason = Model
   if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
   Res = (Reason == '')
   if (present(Why)) Why = Reason
 end function SO_Supported
+
+!> Why the second-order energy model E(h, (pq|rs), D, P) does not describe
+!> this calculation (blank if it does), for SO_Supported and the S-GEK step:
+!> anything that adds orbital-dependent terms to the Hamiltonian of SGFCIN
+!> (a self-consistent reaction field, ESPF with Tinker, CAS-DFT, orbital-free
+!> embedding) or a CASVB wave function. RAS/GAS spaces are not a limit of the
+!> model (the S-GEK step covers them); SO_Space_Reason reports them for
+!> SO_Supported. Fixed one-electron terms are covered: a potential embedding
+!> (EMBEdding of SEWARD, FDE builds) and a static ESPF potential are part of
+!> OneHam and PotNuc (written by SEWARD and the ESPF module); a reaction
+!> field of a previous run (RFpert) is taken from SGFCIN (SO_Keep_Fixed,
+!> before the orbital step; without it the reason stays). ESPF with Tinker
+!> is not covered: with QM/MM coupling (DynExtPot) the MM potential follows
+!> the QM multipoles and SGFCIN adds it in every iteration; static Tinker
+!> runs are refused too (not tested). With Strict = .true.
+!> (SO_Supported: the second-order optimizers are not tested with fixed terms)
+!> these are reported too ('reaction field', 'ESPF', 'embedding'), as before
+function SO_Model_Reason(Strict) result(Reason)
+  use rctfld_module, only: lRF
+  use OFEmbed, only: Do_OFemb
+  use casvb_global, only: ifvb
+  use espf_global, only: DoTinker, lESPFDataRead
+  logical(kind=iwp), intent(in), optional :: Strict
+  character(len=40) :: Reason
+  integer(kind=iwp) :: iEmb
+  logical(kind=iwp) :: All_Terms, Do_ESPF, Found
+  call DecideOnESPF(Do_ESPF)
+  All_Terms = .false.
+  if (present(Strict)) All_Terms = Strict
+  ! embedding potential (FDE builds): the runfile flag read by RASSCF
+  iEmb = 0
+  if (All_Terms) then
+    call Qpg_iScalar('embpot',Found)
+    if (Found) call Get_iScalar('embpot',iEmb)
+  end if
+  Reason = ''
+  if (lRF .or. RFpert) then
+    if (All_Terms .or. (.not. RFpert) .or. (.not. allocated(H_Fixed))) Reason = 'reaction field'
+  end if
+  if (Do_ESPF) then
+    if (All_Terms .or. (.not. lESPFDataRead)) then
+      Reason = 'ESPF'
+    else if (DoTinker) then
+      Reason = 'ESPF with Tinker'
+    end if
+  end if
+  if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
+  if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
+  if (ifvb /= 0) Reason = 'CASVB'
+end function SO_Model_Reason
+
+!> 'RAS/GAS spaces' for a RAS or GAS calculation (blank for CASSCF): the
+!> second-order steps (SO_Supported) have no rotations between active
+!> orbitals of different spaces
+function SO_Space_Reason() result(Reason)
+  use CI_Input, only: iDoGas, NRS1, NRS3
+  character(len=40) :: Reason
+  Reason = ''
+  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Reason = 'RAS/GAS spaces'
+end function SO_Space_Reason
 
 !> C = alpha op(A) op(B) + beta C for matrices over the global orbital
 !> index with irrep blocks: Mode 'BB' both block diagonal (C too), 'FB'
@@ -1813,6 +2165,13 @@ subroutine Need_All_Pairs(Routine)
                                 'not available in the compact mode of SO-SCI')
 end subroutine Need_All_Pairs
 
+!> Stop in a routine that needs integrals the point mode does not form (SO_Orbitals_Point)
+subroutine Point_Guard(Routine)
+  character(len=*), intent(in) :: Routine
+  if (Point_Mode) call SysAbendMsg(Routine,'needs integrals that the point mode of the S-GEK step does not form', &
+                                   '(SO_Orbitals_Point)')
+end subroutine Point_Guard
+
 !> Free the integrals and the quantities derived from them
 subroutine Free_Integrals()
   call mma_deallocate(JM,safe='*')
@@ -1845,6 +2204,7 @@ subroutine SO_Dense_Free()
   nOcc = 0
   nAct = 0
   Compact = .false.
+  Point_Mode = .false.
 end subroutine SO_Dense_Free
 
 end module SO_Dense

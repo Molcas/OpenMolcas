@@ -1956,8 +1956,12 @@ A list of these keywords is given below:
   1e-13), not in the last digits. The CPU does the work whenever the GPU
   cannot (no GPU, not enough device memory). With
   :kword:`NOGPu` the CI is done on the CPU only, also in a following
-  :program:`MCLR`, which follows this choice. In builds without CUDA the
-  keyword has no effect.
+  :program:`MCLR` and :program:`CASPT2` (there: the three-particle
+  densities), which follow this choice. :program:`CASPT2` uses the GPU
+  only for energies (not with gradients, not in parallel runs), so an
+  energy and a gradient calculation of the same input agree to round-off,
+  not in the last digits. In builds without CUDA the keyword has no
+  effect.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: NOGPu <advanced>
@@ -2907,11 +2911,19 @@ orbital optimization.
   still go down (a saddle point of the super-CI path), the run goes on from
   there.
 
+  With RAS or GAS spaces the rotations between active orbitals of different
+  spaces are optimized as well. With :kword:`SUPSym` the rotations between
+  orbitals of different supersymmetry classes are not optimized, as in the
+  super-CI step. The external CI solvers (QCMaquis, Block, CheMPS2, Dice) are
+  covered: the step needs only the density matrices. Fixed one-electron terms
+  are covered: a potential embedding (:kword:`EMBEdding` of :program:`SEWARD`),
+  a reaction field of a previous calculation (:kword:`RFPErt`) and an ESPF
+  potential of fixed external charges.
+
   The super-CI step is kept, with a line in the output, where ``SGEK`` is not
-  available: for the cases the second-order
-  optimizers do not cover (see :kword:`OPTImizer`: RAS or GAS spaces, reaction
-  field, ESPF, CAS-DFT, embedding, CASVB, CI solvers other than the CI of
-  RASSCF), without active orbitals, with :kword:`SUPSym`, :kword:`ATOM` or
+  available: with a self-consistent reaction field, ESPF with Tinker, CAS-DFT,
+  orbital-free embedding or CASVB, with CI solvers whose density matrices are not deterministic (NECI,
+  the CC-CI solver), without active orbitals, with :kword:`ATOM` or
   :kword:`LINEar`, and when its arrays do not fit into the available memory.
   Ignored, with a warning, with a second-order optimizer.
 

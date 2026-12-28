@@ -28,6 +28,7 @@
 #include <cublas_v2.h>
 
 #include <algorithm>
+#include <climits>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -114,9 +115,15 @@ struct Buf {
 
 Buf b_psi, b_sig, b_D, b_W, b_tmp, b_G, b_h1, b_ops, b_lops, b_pref;
 std::int64_t n_psi = 0, n_sig = 0;
+/* the work matrix V (v_ld x v_ncol) of the work entry points (sguga_cuda_work_*), with its own small buffers
+ * (the shifts of work_dmul, the result of work_dot): the H|Psi> and density sessions keep theirs */
+Buf b_V, b_Vs, b_R;
+std::int64_t v_ld = 0, v_ncol = 0;
 bool session = false;
 bool debug = false;
 std::size_t mem_cap = 0; /* MOLCAS_SGUGA_GPU_MEM (MiB): the most device memory to use, 0 = no limit */
+long work_fail_at = 0;   /* MOLCAS_SGUGA_GPU_FAIL: the call of sguga_cuda_work_epq that fails (test of the CPU fallback), 0 = none */
+long work_epq_calls = 0; /* the calls of sguga_cuda_work_epq so far */
 
 /* Device memory (bytes) that the large buffers D, W and the temporaries may take, counting the memory these
  * buffers hold now: the free memory less a reserve (cuBLAS workspace, other users), within mem_cap. */
@@ -127,7 +134,7 @@ std::size_t mem_for_work() {
   const std::size_t keep = total_b / 20 + (std::size_t(256) << 20);
   std::size_t have = free_b + held > keep ? free_b + held - keep : 0;
   if (mem_cap > 0) {
-    std::size_t other = b_psi.n + b_sig.n + b_G.n + b_h1.n + b_ops.n + b_lops.n + b_pref.n;
+    std::size_t other = b_psi.n + b_sig.n + b_G.n + b_h1.n + b_ops.n + b_lops.n + b_pref.n + b_V.n + b_Vs.n + b_R.n;
     for (const auto &kv : plans) other += kv.second->bytes;
     const std::size_t cap = mem_cap > other ? mem_cap - other : 0;
     have = std::min(have, cap);
@@ -159,6 +166,8 @@ bool init_device() {
   debug = std::getenv("MOLCAS_SGUGA_GPU_DEBUG") != nullptr;
   const char *cap = std::getenv("MOLCAS_SGUGA_GPU_MEM");
   if (cap) mem_cap = static_cast<std::size_t>(std::max(0LL, std::atoll(cap))) << 20;
+  const char *fail = std::getenv("MOLCAS_SGUGA_GPU_FAIL");
+  if (fail) work_fail_at = std::max(0L, std::atol(fail));
   dev.ok = true;
   return true;
 }
@@ -243,6 +252,17 @@ __global__ void k_diag(const OpDev *ops, const std::int32_t *lops, const std::in
       if (f == 0.0) continue;
       for (int r = threadIdx.x; r < op.nrows; r += blockDim.x) out[r] += f * in[r];
     }
+  }
+}
+
+/* Out(r,j) = (D(r) - shift(j)) In(r,j), r < n: the columns j < ncol (leading dimension ld) */
+__global__ void k_dmul(const double *D, const double *in, double *out, const double *shift, std::int64_t n, int ncol,
+                       std::int64_t ld) {
+  for (int j = blockIdx.y; j < ncol; j += gridDim.y) {
+    const double s = shift[j];
+    for (std::int64_t r = blockIdx.x * static_cast<std::int64_t>(blockDim.x) + threadIdx.x; r < n;
+         r += static_cast<std::int64_t>(gridDim.x) * blockDim.x)
+      out[r + j * ld] = (D[r] - s) * in[r + j * ld];
   }
 }
 
@@ -829,6 +849,112 @@ std::int64_t sguga_cuda_trans_block(std::int64_t id, std::int64_t sym_x, std::in
       return 0;
   }
   return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
+}
+
+/* ------------------------------------------------------------------------------------- work matrix */
+
+/* The work entry points keep a matrix V of ncol columns of length ld on the device (independent of the
+ * H|Psi> and density sessions) and apply plans, diagonal scalings and products to its columns; columns are
+ * counted from 1, as in the caller. */
+
+/* Allocate V (ld x ncol), set to zero. */
+std::int64_t sguga_cuda_work_begin(std::int64_t ld, std::int64_t ncol) {
+  v_ld = v_ncol = 0;
+  if (!init_device() || ld <= 0 || ncol <= 0) return 0;
+  const std::size_t bytes = static_cast<std::size_t>(ld) * ncol * sizeof(double);
+  b_V.release();
+  if (bytes > mem_for_work() || !b_V.reserve(bytes)) {
+    warn("not enough device memory for the work vectors");
+    return 0;
+  }
+  if (cudaMemsetAsync(b_V.p, 0, bytes, dev.stream) != cudaSuccess) return 0;
+  v_ld = ld;
+  v_ncol = ncol;
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
+}
+
+/* V(1:n,col) = x */
+std::int64_t sguga_cuda_work_put(std::int64_t col, std::int64_t n, const double *x) {
+  if (col < 1 || col > v_ncol || n < 0 || n > v_ld) return 0;
+  double *V = static_cast<double *>(b_V.p);
+  if (n > 0 && cudaMemcpyAsync(V + (col - 1) * v_ld, x, n * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess)
+    return 0;
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
+}
+
+/* V(:,dst+k-k1) = item k of the plan (id, sym, phase) applied to V(:,src), k = k1..k2 (items counted from 1;
+ * the columns are set to zero first). The source column must not be among the destination columns. */
+std::int64_t sguga_cuda_work_epq(std::int64_t id, std::int64_t sym, std::int64_t phase, std::int64_t k1, std::int64_t k2,
+                                 std::int64_t src, std::int64_t dst) {
+  if (k2 < k1) return 1;
+  /* MOLCAS_SGUGA_GPU_FAIL: this call fails as if the GPU could not do it */
+  if (++work_epq_calls == work_fail_at) return 0;
+  const std::int64_t n = k2 - k1 + 1;
+  if (k1 < 1 || src < 1 || src > v_ncol || dst < 1 || dst + n - 1 > v_ncol || (src >= dst && src < dst + n)) return 0;
+  auto it = plans.find(std::make_tuple(id, sym, phase));
+  if (it == plans.end()) return 0;
+  const Plan *p = it->second;
+  if (k2 > p->nitems) return 0;
+  double *V = static_cast<double *>(b_V.p);
+  if (cudaMemsetAsync(V + (dst - 1) * v_ld, 0, static_cast<std::size_t>(n) * v_ld * sizeof(double), dev.stream) != cudaSuccess)
+    return 0;
+  /* run_plan takes its temporaries (b_tmp) itself and fails if they do not fit */
+  if (!run_plan(p, static_cast<int>(k1 - 1), static_cast<int>(k2), V + (src - 1) * v_ld, 0, V + (dst - 1) * v_ld, v_ld,
+                static_cast<int>(k1 - 1))) {
+    warn("E_pq could not be applied to the work vectors");
+    return 0;
+  }
+  return 1;
+}
+
+/* V(1:n,dst+j) = (V(1:n,diag) - shift(j+1)) V(1:n,src+j), j = 0..ncol-1 (src and dst the same or apart) */
+std::int64_t sguga_cuda_work_dmul(std::int64_t diag, std::int64_t n, std::int64_t ncol, std::int64_t src, std::int64_t dst,
+                                  const double *shift) {
+  if (ncol <= 0 || n <= 0) return 1;
+  if (n > v_ld || diag < 1 || diag > v_ncol || src < 1 || src + ncol - 1 > v_ncol || dst < 1 || dst + ncol - 1 > v_ncol)
+    return 0;
+  if ((src != dst && src < dst + ncol && dst < src + ncol) || (diag >= dst && diag < dst + ncol)) return 0;
+  if (!b_Vs.reserve(ncol * sizeof(double))) return 0;
+  if (cudaMemcpyAsync(b_Vs.p, shift, ncol * sizeof(double), cudaMemcpyHostToDevice, dev.stream) != cudaSuccess) return 0;
+  double *V = static_cast<double *>(b_V.p);
+  const dim3 grid(static_cast<unsigned>(std::min<std::int64_t>((n + 255) / 256, 1024)),
+                  static_cast<unsigned>(std::min<std::int64_t>(ncol, 65535)));
+  k_dmul<<<grid, 256, 0, dev.stream>>>(V + (diag - 1) * v_ld, V + (src - 1) * v_ld, V + (dst - 1) * v_ld,
+                                       static_cast<const double *>(b_Vs.p), n, static_cast<int>(ncol), v_ld);
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess && cudaGetLastError() == cudaSuccess ? 1 : 0;
+}
+
+/* R(1:na,1:nb) = V(1:n,ia:ia+na-1)^T V(1:n,ib:ib+nb-1), R on the host with leading dimension ldr */
+std::int64_t sguga_cuda_work_dot(std::int64_t n, std::int64_t ia, std::int64_t na, std::int64_t ib, std::int64_t nb,
+                                 double *R, std::int64_t ldr) {
+  if (na <= 0 || nb <= 0) return 1;
+  if (n < 0 || n > v_ld || ia < 1 || ia + na - 1 > v_ncol || ib < 1 || ib + nb - 1 > v_ncol || ldr < na) return 0;
+  /* cuBLAS takes int dimensions: larger vectors on the CPU */
+  if (v_ld > INT_MAX || na > INT_MAX || nb > INT_MAX) return 0;
+  if (!b_R.reserve(static_cast<std::size_t>(na) * nb * sizeof(double))) return 0;
+  double *V = static_cast<double *>(b_V.p), *Rd = static_cast<double *>(b_R.p);
+  const double one = 1.0, zero = 0.0;
+  if (n == 0) {
+    if (cudaMemsetAsync(Rd, 0, static_cast<std::size_t>(na) * nb * sizeof(double), dev.stream) != cudaSuccess) return 0;
+  } else if (cublasDgemm(dev.blas, CUBLAS_OP_T, CUBLAS_OP_N, static_cast<int>(na), static_cast<int>(nb), static_cast<int>(n),
+                         &one, V + (ia - 1) * v_ld, static_cast<int>(v_ld), V + (ib - 1) * v_ld, static_cast<int>(v_ld), &zero, Rd,
+                         static_cast<int>(na)) != CUBLAS_STATUS_SUCCESS) {
+    return 0;
+  }
+  if (cudaMemcpy2DAsync(R, ldr * sizeof(double), Rd, na * sizeof(double), na * sizeof(double), nb, cudaMemcpyDeviceToHost,
+                        dev.stream) != cudaSuccess)
+    return 0;
+  return cudaStreamSynchronize(dev.stream) == cudaSuccess ? 1 : 0;
+}
+
+/* Free V and the temporaries. */
+void sguga_cuda_work_end() {
+  cudaStreamSynchronize(dev.stream);
+  b_V.release();
+  b_Vs.release();
+  b_R.release();
+  b_tmp.release();
+  v_ld = v_ncol = 0;
 }
 
 /* Release the large device buffers (end of a CI). */

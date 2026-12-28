@@ -53,9 +53,10 @@ class(AS_Solver_t), allocatable :: Solver
 
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
           Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_CI_HDiag, Solver_CI_Length, Solver_CI_No_Access, &
-          Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Energy_Tolerance, Solver_Finalize, Solver_Get_CI, &
-          Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
-          Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
+          Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Deterministic_RDMs, Solver_Energy_Tolerance, Solver_Finalize, &
+          Solver_Get_CI, Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, &
+          Solver_Print_Settings, Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, &
+          Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -170,6 +171,15 @@ function Solver_Allows_Orbital_Change() result(Res)
   Res = .true.
   if (allocated(Solver)) Res = Solver%follows_orbital_rotation()
 end function Solver_Allows_Orbital_Change
+
+!> The state densities are deterministic, without sampling noise (for a
+!> truncated wave function, DMRG or SHCI, those of that wave function): every
+!> AS_Solver_t solver; .false. for NECI (FCIQMC, sampled RDMs) and CC-CI,
+!> which are not AS_Solver_t solvers (proc_inp does not create one for them)
+function Solver_Deterministic_RDMs() result(Res)
+  logical(kind=iwp) :: Res
+  Res = allocated(Solver)
+end function Solver_Deterministic_RDMs
 
 function Solver_Label() result(Label)
   character(len=8) :: Label
