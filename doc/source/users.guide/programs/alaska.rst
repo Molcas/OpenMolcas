@@ -428,6 +428,11 @@ Optional keywords for numerical gradients
   compute the gradient for the same root as is relaxed. In a MS-CASPT2 calculation, the
   default is to compute it for root 1. It can be used to override the default
   root in an analytical calculation too.
+  If the SA-CASSCF/RASSCF calculation gave a list of roots in :kword:`RLXRoot`
+  (more than one root), ALASKA without :kword:`ROOT` and :kword:`NAC` computes the
+  gradients of all listed roots and the nonadiabatic coupling vectors of every pair
+  of them (higher root first), with the relaxed root last; the other keywords of
+  the input apply to each of them. MCLR is then run only once for all of them.
 
   .. xmldoc:: <KEYWORD MODULE="ALASKA" NAME="ROOT" APPEAR="Root selection" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
               %%Keyword: Root <advanced>
@@ -435,7 +440,9 @@ Optional keywords for numerical gradients
               Specifies which root to compute the gradient the geometry for, if there is more than
               one root to choose from. In a RASSCF optimization, the default is to
               compute the gradient for the same root as is relaxed. In a MS-CASPT2 calculation, the
-              default is to compute it for root 1.
+              default is to compute it for root 1. After a list of roots in RLXRoot (SA-CASSCF/RASSCF),
+              ALASKA without ROOT and NAC computes the gradients of all listed roots and the
+              nonadiabatic couplings of every pair of them.
               </HELP>
               </KEYWORD>
 

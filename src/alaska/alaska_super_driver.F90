@@ -14,19 +14,22 @@ subroutine Alaska_Super_Driver(iRC)
 use Alaska_Info, only: Auto, DefRoot, ForceNAC, iRlxRoot
 use Para_Info, only: nProcs
 use NAC, only: isNAC, NACStates
+use Relax_Sets, only: RS_Load
 use spool, only: SpoolInp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: iRC
-integer(kind=iwp) :: Columbus, iGo, iMp2Prpt, iPL, iReturn, istatus, LuInput, LuSpool, LuSpool2, nGrad, nsAtom, nSym
+integer(kind=iwp) :: Columbus, iGo, iMp2Prpt, iPL, iReturn, istatus, LuInput, LuSpool, LuSpool2, nGrad, nRlx, nsAtom, nSym, &
+                     RS_Tag(3)
 logical(kind=iwp) :: Do_1CCD, Do_Cholesky, Do_DF, Do_ESPF, Do_Numerical_Cholesky, Exists, MCLR_Ready, Numerical, StandAlone
 character(len=180) :: Line
 character(len=128) :: FileName
 character(len=80) :: KSDFT
 character(len=16) :: mstate1, mstate2, StdIn
 character(len=8) :: Method
+integer(kind=iwp), allocatable :: iRlx(:)
 real(kind=wp), allocatable :: Grad(:)
 integer(kind=iwp), external :: iPrintLevel, isFreeUnit
 logical(kind=iwp), external :: F12_On, Reduce_Prt
@@ -46,6 +49,7 @@ if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 
 ! copy STDINP to LuSpool
 
+nRlx = 0
 LuSpool = 37
 call SpoolInp(LuSpool)
 call Chk_Numerical(LuSpool,Numerical)
@@ -196,6 +200,17 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   call Get_iScalar('Relax CASSCF root',iRlxRoot)
 
   if (iRlxRoot == 0) iRlxRoot = 1
+
+  ! RLXRoot list (more than one root) and a plain &ALASKA: compute every
+  ! gradient and NAC of the list, one &ALASKA each, the current root last
+  call Get_Rlx_List()
+  if (DefRoot .and. (.not. isNAC) .and. (nRlx > 1) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
+    call Write_Multi_Input()
+    call mma_deallocate(iRlx)
+    call Finish(_RC_INVOKED_OTHER_MODULE_)
+  end if
+  call mma_deallocate(iRlx,safe='*')
+
   if (isNAC) then
     write(mstate1,'(1X,I7,",",I7)') NACStates(1),NACStates(2)
   else
@@ -224,6 +239,23 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   end if
   mstate1(1:1) = mstate2(1:1)
   MCLR_Ready = (iGO == 1) .and. (mstate1 == mstate2)
+
+  ! A multi-root MCLR run (RLXRoot list) may already have left the densities
+  ! of this target (Relax_Sets): then MCLR need not run again
+  if ((.not. MCLR_Ready) .and. (iGo /= 2) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
+    if (isNAC) then
+      RS_Tag(:) = [1_iwp,NACStates(1),NACStates(2)]
+    else
+      RS_Tag(:) = [0_iwp,iRlxRoot,0_iwp]
+    end if
+    call RS_Load(RS_Tag,MCLR_Ready)
+    if (MCLR_Ready) then
+      if (iPL >= 2) write(u6,'(A)') ' Alaska: the densities of this target come from the multi-root MCLR run'
+      iGo = 1
+      call Put_iScalar('SA ready',iGo)
+      call Put_cArray('MCLR Root',mstate1,16)
+    end if
+  end if
 
   if (MCLR_Ready .or. (iGo == 2)) then
     call Alaska(LuSpool,iRC)
@@ -274,7 +306,11 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
     FileName = 'ALASKINP'
     call f_inquire(Filename,Exists)
 
-    if (Exists) then
+    if (nRlx > 1) then
+      ! RLXRoot list: the same &ALASKA input with its target explicit, so that
+      ! the next ALASKA does not start the loop over the list again
+      call Write_Alaska_Section(LuInput,merge(0_iwp,iRlxRoot,isNAC),NACStates(1),NACStates(2))
+    else if (Exists) then
       LuSpool2 = 77
       LuSpool2 = IsFreeUnit(LuSpool2)
       call Molcas_Open(LuSpool2,Filename)
@@ -523,5 +559,96 @@ call mma_deallocate(Grad)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+
+contains
+
+!> The RLXRoot list of RASSCF (runfile 'Relax roots': number, then the
+!> roots) into nRlx, iRlx; nRlx = 0 if there is none.
+subroutine Get_Rlx_List()
+  integer(kind=iwp) :: nData
+  logical(kind=iwp) :: Found
+  integer(kind=iwp), allocatable :: iData(:)
+  nRlx = 0
+  call Qpg_iArray('Relax roots',Found,nData)
+  if ((.not. Found) .or. (nData < 2)) return
+  call mma_allocate(iData,nData,Label='iData')
+  call Get_iArray('Relax roots',iData,nData)
+  nRlx = min(iData(1),nData-1)
+  call mma_deallocate(iRlx,safe='*')
+  call mma_allocate(iRlx,max(1,nRlx),Label='iRlx')
+  iRlx(1:nRlx) = iData(2:nRlx+1)
+  call mma_deallocate(iData)
+end subroutine Get_Rlx_List
+
+!> The input of the loop over an RLXRoot list: the gradients of the listed
+!> roots, the NACs of every pair (higher root first), and the gradient of the
+!> current root (iRlxRoot) last, so that GRAD and the relax root on the
+!> runfile end as with a single root. Each section is the user's &ALASKA
+!> input with its target. The first one runs MCLR, which solves all targets
+!> together (MCLR_Multi); the others take their densities from its file.
+subroutine Write_Multi_Input()
+  integer(kind=iwp) :: i, j, LuMulti
+  LuMulti = IsFreeUnit(11)
+  call StdIn_Name(StdIn)
+  call Molcas_Open(LuMulti,StdIn)
+  write(LuMulti,'(A)') '>ECHO OFF'
+  write(LuMulti,'(A)') '>export AL_OLD_TRAP=$MOLCAS_TRAP'
+  write(LuMulti,'(A)') '>export MOLCAS_TRAP=ON'
+  do i=1,nRlx
+    if (iRlx(i) /= iRlxRoot) call Write_Alaska_Section(LuMulti,iRlx(i),0,0)
+  end do
+  do i=1,nRlx
+    do j=1,nRlx
+      if (iRlx(i) > iRlx(j)) call Write_Alaska_Section(LuMulti,0,iRlx(i),iRlx(j))
+    end do
+  end do
+  call Write_Alaska_Section(LuMulti,iRlxRoot,0,0)
+  write(LuMulti,'(A)') '>export MOLCAS_TRAP=$AL_OLD_TRAP'
+  write(LuMulti,'(A)') '>ECHO ON'
+  close(LuMulti)
+  if (iPL >= 2) write(u6,'(A,I3,A)') ' Alaska: gradients and NACs of the',nRlx,' roots of the RLXRoot list requested'
+end subroutine Write_Multi_Input
+
+!> One &ALASKA section: the keywords of this ALASKA input without its ROOT
+!> and NAC, then the target.
+!> @param[in] Lu      unit of the input being written
+!> @param[in] iR      root of a gradient, or 0
+!> @param[in] iN, jN  states of a NAC (iR = 0)
+subroutine Write_Alaska_Section(Lu,iR,iN,jN)
+  integer(kind=iwp), intent(in) :: Lu, iR, iN, jN
+  integer(kind=iwp) :: iStat
+  logical(kind=iwp) :: Skip
+  character(len=180) :: Lin
+  character(len=4) :: Key4
+  write(Lu,'(A)') ' &ALASKA &End'
+  rewind(LuSpool)
+  call RdNLst(LuSpool,'ALASKA')
+  Skip = .false.
+  do
+    read(LuSpool,'(A)',iostat=iStat) Lin
+    if (iStat /= 0) exit
+    Key4 = adjustl(Lin)
+    call UpCase(Key4)
+    if (Key4(1:3) == 'END') exit
+    if (Skip) then
+      ! the value line of a skipped ROOT or NAC
+      if ((Key4(1:1) /= '*') .and. (Lin /= '')) Skip = .false.
+      cycle
+    end if
+    if ((Key4 == 'ROOT') .or. (Key4(1:3) == 'NAC')) then
+      Skip = (index(Lin,'=',kind=iwp) == 0)
+      cycle
+    end if
+    write(Lu,'(A)') trim(Lin)
+  end do
+  if (iR > 0) then
+    write(Lu,'(A)') 'ROOT'
+    write(Lu,'(I8)') iR
+  else
+    write(Lu,'(A)') 'NAC'
+    write(Lu,'(2I8)') iN,jN
+  end if
+  write(Lu,'(A)') 'End of Input'
+end subroutine Write_Alaska_Section
 
 end subroutine Alaska_Super_Driver
