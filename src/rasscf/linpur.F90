@@ -12,7 +12,7 @@
 subroutine LINPUR(CMO)
 
 use rasscf_global, only: BName, IXSYM
-use Orbital_Spaces, only: NBAS, NORB, NSYM
+use Orbital_Spaces, only: NBAS, NFRO, NORB, NSYM
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -53,10 +53,13 @@ do IBAS=1,NBTOT
 end do
 ICMOES = 0
 IBASES = 0
-IORBES = 0
 do ISYM=1,NSYM
   NB = NBAS(ISYM)
   NO = NORB(ISYM)
+  ! CMO holds NB x NB per irrep (frozen, NORB, deleted columns) and IXSYM one
+  ! label per basis function, as FOCK, SXHAM, NEWORB and the SUPSym input index
+  ! them: the NORB orbitals start after the NFRO frozen ones
+  IORBES = IBASES+NFRO(ISYM)
   if (NO /= 0) then
     do IO=1,NO
       IORB = IORBES+IO
@@ -64,7 +67,7 @@ do ISYM=1,NSYM
       do IB=1,NB
         IBAS = IBASES+IB
         L = LMB(IBAS)
-        WGT = CMO(ICMOES+IB+NB*(IO-1))**2
+        WGT = CMO(ICMOES+IB+NB*(NFRO(ISYM)+IO-1))**2
         WGTLMB(L) = WGTLMB(L)+WGT
       end do
       LMX = 0
@@ -121,9 +124,8 @@ do ISYM=1,NSYM
       end if
     end do
 
-    ICMOES = ICMOES+NO*NB
-    IORBES = IORBES+NO
   end if
+  ICMOES = ICMOES+NB*NB
   IBASES = IBASES+NB
 end do
 call mma_deallocate(LMB)
