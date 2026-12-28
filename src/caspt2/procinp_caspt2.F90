@@ -903,8 +903,9 @@ end if
 ! GAS reference (GASPT2): the energies (SS, MS, XMS, RMS, XDW) only. The
 ! products of MKFG3/MKTG3 are evaluated exactly in the relaxed space of
 ! the GAS graph (one electron wider at every inner boundary); the other
-! uses of the reference (gradients, properties, NEVPT2, F12, TRDM) are not
-! adapted yet, nor HEXS/DEXS removals.
+! uses of the reference (gradients, properties, NEVPT2, TRDM) are not
+! adapted yet, nor HEXS/DEXS removals. F12 uses the densities of MKFG3 and
+! MKTG3 only.
 if (GASREF) then
   if (HZERO == 'DYALL') then
     GAS_What = 'NEVPT2'
@@ -914,8 +915,6 @@ if (GASREF) then
     GAS_What = 'properties and densities (PROP, DENS)'
   else if (Do_TrDM) then
     GAS_What = 'transition moments (TRDM)'
-  else if (F12_On()) then
-    GAS_What = 'F12 corrections'
   else if (Ref_Space%nRem > 0) then
     GAS_What = 'HEXS/DEXS references'
   else

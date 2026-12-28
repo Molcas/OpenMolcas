@@ -46,8 +46,9 @@ itself, up to the size of the corresponding CAS, which limits the size of GAS
 references in practice: for GAS spaces built from fragments it was 2.5 to 13
 times the GAS space and 46 to 81 % of the full CAS, so these densities cost
 about as much as with a CAS reference of that size. Only energies
-(single-state and multi-state) are available with GAS references; analytic gradients, properties (:kword:`PROPerties`,
-:kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2, F12 corrections
+(single-state and multi-state, also with F12 corrections) are available with
+GAS references; analytic gradients, properties (:kword:`PROPerties`,
+:kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2
 and references with HEXS/DEXS removals stop with an input error. For CASSCF
 references, the CASPT2 method has been tested in a large number
 of applications :cite:`Roos:95a,Roos:96b`. Here follows a brief summary of
@@ -1678,10 +1679,13 @@ Keywords
   Fock operator in :math:`H_0`); the geminal part is not affected by the
   :kword:`IPEA` shift. An empty (or nearly empty) active orbital makes
   [2]\ :sub:`S` (like conventional CASPT2) depend on its rotation with the
-  virtual orbitals. With RAS references, as in the zeroth-order Hamiltonian
-  of CASPT2, the active Fock elements between different RAS spaces are left
-  out of the geminal-geminal term, which otherwise needs configurations
-  outside the RAS space. Analytic gradients are not available (numerical
+  virtual orbitals. RAS and GAS references can be used: as in the
+  zeroth-order Hamiltonian of CASPT2, the active Fock elements between
+  different RAS (GAS) spaces are left out of the geminal-geminal term, which
+  otherwise needs configurations outside the RAS (GAS) space. The [2]\ :sub:`S`
+  correction neglects :math:`\langle 0|E_{xy}(H-E)|0\rangle`, which vanishes for
+  a CAS (not for the rotated states of XMS); its largest active element is
+  printed, except with :kword:`F12NOThreshold` or :kword:`F12Cumulant`. Analytic gradients are not available (numerical
   gradients are used). :kword:`HDIRect` is ignored with F12 (case H stays
   on disk); :kword:`SCHUr` can be used.
 
@@ -1710,8 +1714,9 @@ Keywords
   Use the published SF-[2]\ :sub:`R12` approximations (cumulant 3-RDM in V,
   B0 + X + :math:`\Delta`) instead of the exact V and geminal-geminal
   terms. For comparison only; for open shells it is in error by several
-  percent of the F12 correction. With RAS references these terms include the
-  Fock elements between the RAS spaces, as published, unlike the exact ones.
+  percent of the F12 correction. With RAS and GAS references these terms
+  include the Fock elements between the RAS (GAS) spaces, as published,
+  unlike the exact ones.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12CUMULANT" APPEAR="Published SF-[2]R12 V and B" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: F12Cumulant <advanced>

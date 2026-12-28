@@ -105,8 +105,9 @@ type F12_MS_Data
   ! Goo(i,x,j,y) = (ix|jy) (x, y OBS), Gai(i,A,j,t) = (iA|jt) (A CABS,
   ! t internal): the slices of the Coulomb block used by the couplings
   real(kind=wp), allocatable :: Goo(:,:,:,:), Gai(:,:,:,:)
-  ! Y(i,j,k,l) = (ij|f12/r12|kl); hA(i,A) = h_iA (internal x CABS)
-  real(kind=wp), allocatable :: Y(:,:,:,:), hA(:,:)
+  ! Y(i,j,k,l) = (ij|f12/r12|kl); hA(i,A) = h_iA (internal x CABS),
+  ! hI(i,j) = h_ij (internal)
+  real(kind=wp), allocatable :: Y(:,:,:,:), hA(:,:), hI(:,:)
   ! RDMs of the state: D1(x,y), D2(p,q,r,s) (as G1, G2 above)
   real(kind=wp), allocatable :: D1(:,:), D2(:,:,:,:)
   ! Corr(i): orbital i generates geminals
@@ -1155,7 +1156,7 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
     call mma_allocate(MS%U,nI,nI,label='MSU')
     MS%U(:,:) = Uno(:,:)
   end if
-  ! h(y,A): internal x CABS one-electron integrals
+  ! h(y,A), h(y,z): internal x CABS and internal one-electron integrals
   call mma_allocate(hU,nUT,nUT,label='hU')
   call mma_allocate(hP,nP,nP,label='hP')
   hU(:,:) = TU(:,:)+VU(:,:)
@@ -1163,6 +1164,8 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
   call mma_allocate(MS%hA,nI,max(nP-nOrb,1),label='MShA')
   MS%hA(:,:) = Zero
   if (nP > nOrb) MS%hA(:,1:nP-nOrb) = hP(1:nI,nOrb+1:nP)
+  call mma_allocate(MS%hI,nI,nI,label='MShI')
+  MS%hI(:,:) = hP(1:nI,1:nI)
   if (size(Uno,1,kind=iwp) > 0) call Rot_Index(MS%hA,1,nI,max(nP-nOrb,1),nI,Uno)
   call mma_deallocate(hU)
   call mma_deallocate(hP)
@@ -1508,6 +1511,7 @@ subroutine F12_MS_Free(MS)
   call mma_deallocate(MS%Gai,safe='*')
   call mma_deallocate(MS%Y,safe='*')
   call mma_deallocate(MS%hA,safe='*')
+  call mma_deallocate(MS%hI,safe='*')
   call mma_deallocate(MS%D1,safe='*')
   call mma_deallocate(MS%D2,safe='*')
   call mma_deallocate(MS%Corr,safe='*')

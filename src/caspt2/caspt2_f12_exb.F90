@@ -66,7 +66,7 @@ module CASPT2_F12_ExB
 
 use caspt2_module, only: ISCF, MxCI, NAPART, NAPORB, NASHT, NCONF, NFRO, NISH, NSTATE, nSym
 use BLAS_wrappers, only: ddot_, dgemm_
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -278,6 +278,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   call mma_deallocate(A1)
   call mma_deallocate(A2)
   call mma_deallocate(A3)
+  if (Diag .and. (.not. Rot) .and. (nAs > 0)) call Check_Singles()
 
   ! NO copies for the doubly external part (F12_ExactB_DD works in the NOs)
   call mma_allocate(P1n,nI,nI,label='P1n')
@@ -519,6 +520,46 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     call dgemm_(ta,tb,size(Aa,1,kind=iwp),size(Bb,2,kind=iwp),size(Aa,2,kind=iwp),One,Aa,size(Aa,1,kind=iwp),Bb, &
                 size(Bb,1,kind=iwp),Zero,Cc,size(Aa,1,kind=iwp))
   end function matmul_
+
+  ! The [2]_S correction (F12_Singles_MR) replaces <0|a+_x (H-E) a_y|0> by the
+  ! commutator <0|a+_x [H,a_y]|0>, i.e. it leaves out N(x,y) = <0|E_xy (H-E)|0>.
+  ! For active x, y N vanishes if |0> is an eigenvector of H in a space closed
+  ! under E_xy: a CAS, not RAS and GAS references (x, y in different
+  ! partitions) nor the rotated states of XMS. Print max |N|, in the CASPT2
+  ! orbitals, H = sum h_tu E_tu + 1/2 sum (tu|vw) (E_tu E_vw - d_uv E_tw)
+  subroutine Check_Singles()
+    integer(kind=iwp) :: ie, t, u, v
+    real(kind=wp) :: Eref
+    real(kind=wp), allocatable :: hE(:,:), xN(:,:)
+    ! hE(t,w) = h_tw - 1/2 sum_u (tu|uw)
+    call mma_allocate(hE,nI,nI,label='hE')
+    hE(:,:) = MSt%hI(:,:)
+    do u=1,nI
+      hE(:,:) = hE(:,:)-Half*MSt%Goo(:,u,u,1:nI)
+    end do
+    Eref = sum(hE(:,:)*P1(:,:))
+    do v=1,nI
+      do u=1,nI
+        do t=1,nI
+          Eref = Eref+Half*sum(MSt%Goo(t,u,v,1:nI)*P2(t,u,v,:))
+        end do
+      end do
+    end do
+    call mma_allocate(xN,nI,nI,label='xN')
+    xN(:,:) = -Eref*P1(:,:)
+    do v=1,nI
+      do u=1,nI
+        xN(:,:) = xN(:,:)+hE(u,v)*P2(:,:,u,v)
+      end do
+    end do
+    ! P3 entries: <E_o1o2 E_o3o4 E_o5o6>
+    do ie=1,size(V3,kind=iwp)
+      xN(I3(1,ie),I3(2,ie)) = xN(I3(1,ie),I3(2,ie))+Half*MSt%Goo(I3(3,ie),I3(4,ie),I3(5,ie),I3(6,ie))*V3(ie)
+    end do
+    write(u6,'(4x,a,es10.2)') '[2]_S: max |<0|E_xy (H-E)|0>| (active, neglected)  :',maxval(abs(xN(nCo+1:nI,nCo+1:nI)))
+    call mma_deallocate(hE)
+    call mma_deallocate(xN)
+  end subroutine Check_Singles
 
   ! fOff(p,q) = fIn(p,q) for active p, q in different partitions of the
   ! reference (RAS1/RAS2/RAS3 or the GAS spaces), else zero. The active
