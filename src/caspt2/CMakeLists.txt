@@ -76,6 +76,9 @@ set (sources
      depsatrf.F90
      dere4.F90
      derfg3.F90
+     derfg3_cgcf.F90
+     derfg3_gpu.F90
+     derfg3_members.F90
      derheff.F90
      derheffx_blk.F90
      derheffx.F90

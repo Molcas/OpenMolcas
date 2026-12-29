@@ -372,12 +372,12 @@ The complete list of |molcas|-related environment variables:
               </KEYWORD>
 
 :variable:`MOLCAS_SGUGA_GPU_FAIL`
-  Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq on the GPU in the CASPT2 densities (G3/F3) fails as if the GPU could not do it, to test the fallback: the task is done again on the CPU, with the same results.
+  Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq or product on the GPU in the CASPT2 densities (G3/F3) or their CI derivatives (gradients) fails as if the GPU could not do it, to test the fallback: the task (densities) or the symmetry block (derivatives) is done again on the CPU, with the same results.
 
   .. xmldoc:: <KEYWORD MODULE="ENVIRONMENT" NAME="MOLCAS_SGUGA_GPU_FAIL" APPEAR="MOLCAS_SGUGA_GPU_FAIL" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: MOLCAS_SGUGA_GPU_FAIL <advanced>
               <HELP>
-              Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq on the GPU in the CASPT2 densities (G3/F3) fails as if the GPU could not do it, to test the fallback: the task is done again on the CPU, with the same results.
+              Development setting (builds with CUDA): if set to n > 0, the n-th application of E_pq or product on the GPU in the CASPT2 densities (G3/F3) or their CI derivatives (gradients) fails as if the GPU could not do it, to test the fallback: the task (densities) or the symmetry block (derivatives) is done again on the CPU, with the same results.
               </HELP>
               </KEYWORD>
 

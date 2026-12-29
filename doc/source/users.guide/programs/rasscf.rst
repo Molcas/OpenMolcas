@@ -1940,11 +1940,14 @@ A list of these keywords is given below:
   cannot (no GPU, not enough device memory). With
   :kword:`NOGPu` the CI is done on the CPU only, also in a following
   :program:`MCLR` and :program:`CASPT2` (there: the three-particle
-  densities), which follow this choice. :program:`CASPT2` uses the GPU
-  only for energies (not with gradients, not in parallel runs), so an
-  energy and a gradient calculation of the same input agree to round-off,
-  not in the last digits. In builds without CUDA the keyword has no
-  effect.
+  densities), which follow this choice. :program:`CASPT2` does not use the
+  GPU in parallel runs. In energy calculations it computes the densities on
+  the GPU; in gradient calculations the densities are computed on the CPU and
+  only their CI derivatives on the GPU, so an energy and a gradient
+  calculation of the same input agree to round-off, not in the last digits.
+  The derivatives need more device memory the larger :variable:`MOLCAS_MEM`
+  is (for a CAS(14,14) about 2 GB with the default and at most about 7.5 GB);
+  if they do not fit, they are computed on the CPU. In builds without CUDA the keyword has no effect.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: NOGPu <advanced>
