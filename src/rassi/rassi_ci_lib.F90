@@ -30,7 +30,7 @@ use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
 use CI_Verify_Options, only: CI_Verify
-use Cntrl, only: CILib, CILib_Kw
+use Cntrl, only: CILib, CILib_Kw, JBNAME, NoGuard
 use Index_Functions, only: nTri_Elem
 use Molcas, only: MxSym
 use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
@@ -38,9 +38,10 @@ use rassi_data, only: NISH, NOSH, RS_nAsh => NASH
 use SD_Rows, only: SD_Det_Occ, SD_Occ_Text, SD_Orb_Sym, SD_Row_Dims
 use Symmetry_Info, only: Mul, nIrrep
 use wigner_util, only: dclebs
+use RASSI_Guard, only: AllLost, H_Scale, RASSI_Guard_Level, RASSI_Loss_T
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -61,10 +62,10 @@ logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
           RASSI_CI_DCHS, RASSI_CI_Det_Check, RASSI_CI_Det_Label, RASSI_CI_Det_Out, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, &
-          RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Out_Setup, &
-          RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
-          RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
-          RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_Guard, RASSI_CI_nDet_RAS, &
+          RASSI_CI_Out_Setup, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, &
+          RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, &
+          RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -198,14 +199,17 @@ end function RASSI_CI_Tra_Lib
 !> then that of the second (RASSI_CI_Det_Setup), each at its own S and the
 !> common M_S. The conversion CSF -> determinants -> CSF around the
 !> transformation is exact there because the orbital transformation
-!> conserves S.
-subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
+!> conserves S. For RASSI_CI_Guard, updated with the values of this vector:
+!> Cancel, the largest cancellation in a single-orbital step
+!> (CI_Lib_Transform; -1: not measured); LossT, the largest loss from a small
+!> diagonal element of Tra (RASSI_Loss_T); tMin, the smallest active one.
+subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib,Cancel,LossT,tMin)
 
   integer(kind=iwp), intent(in) :: iState, LSym, nTra, nConf, Lib
   real(kind=wp), intent(in) :: Tra(nTra)
-  real(kind=wp), intent(inout) :: CI(nConf)
+  real(kind=wp), intent(inout) :: CI(nConf), Cancel, LossT, tMin
   integer(kind=iwp) :: i, iSta, iSym, iTU, k, nA, nI, nO, nTU
-  real(kind=wp) :: Cancel, Cancel_SG, Fac
+  real(kind=wp) :: Cancel_SG, Cancel_V, Fac, tV
   ! the check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done = .false., Done_Cancel = .false.
   real(kind=wp), allocatable :: CI_Ref(:), TU(:)
@@ -228,12 +232,14 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
   call mma_allocate(TU,max(1,nTU),Label='TU')
   iSta = 0
   iTU = 0
+  tV = One
   do iSym=1,nIrrep
     nI = NISH(iSym)
     nA = RS_nAsh(iSym)
     nO = NOSH(iSym)
     do k=1,nA
       TU(iTU+1:iTU+nA) = Tra(iSta+(nI+k-1)*nO+nI+1:iSta+(nI+k-1)*nO+nI+nA)
+      tV = min(tV,abs(TU(iTU+k)))
       iTU = iTU+nA
     end do
     iSta = iSta+nO**2
@@ -246,7 +252,7 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
       call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA,Cancel_SG)
     end if
     call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
-    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald,Cancel)
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald,Cancel_V)
     call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
     nFaro_Tra = nFaro_Tra+1
     if (CI_Verify('SIGMA')) then
@@ -255,15 +261,85 @@ subroutine RASSI_CI_Transform(iState,LSym,nTra,Tra,nConf,CI,Lib)
       ! in digits (the libraries may interleave the steps of different
       ! symmetries differently: other intermediate vectors, the same result)
       call CI_Chk_Report_Dev('RASSI: log10 of the cancellation in the CI transformation, Faroald vs SGUGA', &
-                             abs(log10(Cancel/Cancel_SG)),One,Done_Cancel)
+                             abs(log10(Cancel_V/Cancel_SG)),One,Done_Cancel)
       call mma_deallocate(CI_Ref)
     end if
   else
-    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_SGUGA)
+    call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_SGUGA,Cancel_V)
   end if
   call mma_deallocate(TU)
 
+  Cancel = max(Cancel,Cancel_V)
+  if (nConf > 0) LossT = max(LossT,RASSI_Loss_T(maxval(abs(CI(:))),tV))
+  tMin = min(tMin,tV)
+
 end subroutine RASSI_CI_Transform
+
+!> Guard against the loss of digits in the CI transformation to the
+!> biorthonormal orbitals (RASSI_CI_Transform) of the JobIph pair Job1,
+!> Job2. Over the states of both JobIphs: Cancel, the largest cancellation in
+!> a single-orbital step (-1: not measured); LossT, the largest loss from a
+!> small diagonal element of the orbital transformation (RASSI_Loss_T), and
+!> tMin, the smallest such element. RASSI_Guard_Level decides between no
+!> message, a warning and a stop (a warning with the keyword NOGUard). The
+!> maximum over the processes makes the decision the same on all of them.
+!> Cancel not measured: one line per run, LossT is still checked.
+subroutine RASSI_CI_Guard(Job1,Job2,Cancel,LossT,tMin)
+
+  integer(kind=iwp), intent(in) :: Job1, Job2
+  real(kind=wp), intent(in) :: Cancel, LossT, tMin
+  integer(kind=iwp) :: Level
+  real(kind=wp) :: C, L, t
+  character(len=160) :: Line
+  logical(kind=iwp), save :: Told = .false.
+
+  C = Cancel
+  L = LossT
+  t = tMin
+  call GAdGOP_Scal(C,'max')
+  call GAdGOP_Scal(L,'max')
+  call GAdGOP_Scal(t,'min')
+  if ((C < Zero) .and. (.not. Told)) then
+    write(u6,'(/,6X,A)') 'RASSI: the cancellation in the CI transformation to biorthonormal orbitals is not measured.'
+    Told = .true.
+  end if
+  Level = RASSI_Guard_Level(C,L,NoGuard)
+  if (Level == 0) return
+
+  call WarningMessage(1,'RASSI: digits lost in the CI transformation to biorthonormal orbitals')
+  write(u6,'(6X,A)') 'JobIph files: '//trim(JBNAME(Job1))//' and '//trim(JBNAME(Job2))
+  if (C >= L) then
+    if (C < AllLost) then
+      write(Line,'(A,ES9.2,A,ES9.2,A)') 'Cancellation in the transformation:',C,', relative error of the CI vectors about', &
+                                        epsilon(One)*C,'.'
+    else
+      Line = 'All digits of a CI vector are lost.'
+    end if
+    write(u6,'(6X,A)') trim(Line)
+  else
+    write(Line,'(A,ES9.2,A)') 'Smallest diagonal element of the orbital transformation:',t,'.'
+    write(u6,'(6X,A)') trim(Line)
+    if (L < AllLost) then
+      write(Line,'(A,ES9.2,A)') 'Estimated error of the Hamiltonian matrix elements:',epsilon(One)*H_Scale*L,' au.'
+    else
+      Line = 'The Hamiltonian matrix elements have no correct digits.'
+    end if
+    write(u6,'(6X,A)') trim(Line)
+    write(u6,'(6X,A)') 'The estimate can be too high for weakly occupied orbitals.'
+  end if
+  write(u6,'(6X,A)') 'Small matrix elements and transition moments between the two files are affected most.'
+  write(u6,'(6X,A)') 'The orbitals of the two JobIph files differ too much for the biorthonormal transformation.'
+  write(u6,'(6X,A)') 'Remedy: common orbitals, e.g. one state-averaged RASSCF over the states, or the second job'
+  write(u6,'(6X,A)') 'from the orbitals of the first one with CIONLY. The opposite order of the two files may also help.'
+  if (Level == 2) then
+    write(u6,'(6X,A)') 'RASSI stops. The keyword NOGUard turns this stop into a warning.'
+    call Quit_OnUserError()
+  end if
+  write(u6,*)
+  ! the digits lost, checked to 0.01 digit (times 10 with MOLCAS_THR = 1)
+  call Add_Info('RASSI_GUARD',[log10(min(max(C,L),AllLost))],1,2)
+
+end subroutine RASSI_CI_Guard
 
 !> Spin-free, spin and Wigner-Eckart reduced 1-TDM of the determinant
 !> vectors Det1 (symmetry LSym1, multiplicity MPlet1) and Det2 (LSym2,
