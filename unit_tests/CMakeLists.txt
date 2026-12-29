@@ -67,6 +67,7 @@ if (NOT ((CMAKE_Fortran_COMPILER_ID IN_LIST not_supported) OR (CMAKE_Fortran_COM
     add_test_directory(f12/)
     add_test_directory(sguga/)
     add_test_directory(cd_incore/)
+    add_test_directory(rassi_guard/)
 
     add_custom_target(build_tests)
     add_dependencies(build_tests ${all_tests})
