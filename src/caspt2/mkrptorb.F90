@@ -29,8 +29,8 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal
 use caspt2_global, only: IDCIEX, IDTCEX, LUCIEX
-use caspt2_module, only: DMRG, DoCumulant, EPS, EPSA, EPSE, EPSI, iSCF, jState, mState, nAshT, nBas, nConf, nDel, nFro, nIsh, &
-                         nOMx, nOrb, nRas1, nRas2, nRas3, nSsh, nState, nSym
+use caspt2_module, only: DMRG, DoCumulant, EPS, EPSA, EPSE, EPSI, iSCF, jState, mState, nAPart, nAPOrb, nAshT, nBas, nConf, nDel, &
+                         nFro, nIsh, nOMx, nOrb, nSsh, nState, nSym
 use InputData, only: Input
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_rotate_rdms
@@ -46,7 +46,7 @@ integer(kind=iwp), intent(in) :: NFIFA, NTORB, NCMO
 real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: TORB(NTORB)
 real(kind=wp), intent(inout) :: CMO(NCMO)
-integer(kind=iwp) :: I, ICMOEND, ICMOSTA, IDR, IDW, IEPS, IEPSA, IEPSE, IEPSI, II, IOEND, IOSTA, IST, ISYM, ITOEND, ITOSTA, NB, &
+integer(kind=iwp) :: I, ICMOEND, ICMOSTA, IDR, IDW, IEPS, IEPSA, IEPSE, IEPSI, II, IOEND, IOSTA, IST, ISYM, ITOEND, ITOSTA, K, NB, &
                      NCMOSCT, NFES, NFOCK, NO, NSCT, NXMAT
 real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:), XMAT(:)
 integer(kind=iwp), parameter :: iState = 1
@@ -109,63 +109,28 @@ do ISYM=1,NSYM
       EPSI(IEPSI) = EPS(IEPS)
     end do
   end if
-  ! RAS1 block: Section length NSCT=NRAS1(ISYM)
-  NSCT = NRAS1(ISYM)
-  if (NSCT > 0) then
-    IOSTA = IOEND+1
-    IOEND = IOEND+NSCT
-    NCMOSCT = NBAS(ISYM)*NSCT
-    ICMOSTA = ICMOEND+1
-    ICMOEND = ICMOEND+NCMOSCT
-    ITOSTA = ITOEND+1
-    ITOEND = ITOEND+NSCT**2
-    call DIAFCK(NO,FOCK,IOSTA,IOEND,TORB(ITOSTA),NB,CMO(ICMOSTA),CMO2(ICMOSTA))
-    do I=1,NSCT
-      II = IOSTA-1+I
-      IEPS = IEPS+1
-      EPS(IEPS) = FOCK(II+NO*(II-1))
-      IEPSA = IEPSA+1
-      EPSA(IEPSA) = EPS(IEPS)
-    end do
-  end if
-  ! RAS2 block: Section length NSCT=NRAS2(ISYM)
-  NSCT = NRAS2(ISYM)
-  if (NSCT > 0) then
-    IOSTA = IOEND+1
-    IOEND = IOEND+NSCT
-    NCMOSCT = NBAS(ISYM)*NSCT
-    ICMOSTA = ICMOEND+1
-    ICMOEND = ICMOEND+NCMOSCT
-    ITOSTA = ITOEND+1
-    ITOEND = ITOEND+NSCT**2
-    call DIAFCK(NO,FOCK,IOSTA,IOEND,TORB(ITOSTA),NB,CMO(ICMOSTA),CMO2(ICMOSTA))
-    do I=1,NSCT
-      II = IOSTA-1+I
-      IEPS = IEPS+1
-      EPS(IEPS) = FOCK(II+NO*(II-1))
-      IEPSA = IEPSA+1
-      EPSA(IEPSA) = EPS(IEPS)
-    end do
-  end if
-  ! RAS3 block: Section length NSCT=NRAS3(ISYM)
-  NSCT = NRAS3(ISYM)
-  if (NSCT > 0) then
-    IOSTA = IOEND+1
-    IOEND = IOEND+NSCT
-    NCMOSCT = NBAS(ISYM)*NSCT
-    ICMOSTA = ICMOEND+1
-    ICMOEND = ICMOEND+NCMOSCT
-    ITOSTA = ITOEND+1
-    ITOEND = ITOEND+NSCT**2
-    call DIAFCK(NO,FOCK,IOSTA,IOEND,TORB(ITOSTA),NB,CMO(ICMOSTA),CMO2(ICMOSTA))
-    do I=1,NSCT
-      II = IOSTA-1+I
-      IEPS = IEPS+1
-      EPS(IEPS) = FOCK(II+NO*(II-1))
-      IEPSA = IEPSA+1
-      EPSA(IEPSA) = EPS(IEPS)
-    end do
-  end if
+  ! Active blocks: the partitions of the reference CI space (RAS1, RAS2,
+  ! RAS3 or the GAS spaces), section length NSCT=NAPORB(K,ISYM)
+  do K=1,NAPART
+    NSCT = NAPORB(K,ISYM)
+    if (NSCT > 0) then
+      IOSTA = IOEND+1
+      IOEND = IOEND+NSCT
+      NCMOSCT = NBAS(ISYM)*NSCT
+      ICMOSTA = ICMOEND+1
+      ICMOEND = ICMOEND+NCMOSCT
+      ITOSTA = ITOEND+1
+      ITOEND = ITOEND+NSCT**2
+      call DIAFCK(NO,FOCK,IOSTA,IOEND,TORB(ITOSTA),NB,CMO(ICMOSTA),CMO2(ICMOSTA))
+      do I=1,NSCT
+        II = IOSTA-1+I
+        IEPS = IEPS+1
+        EPS(IEPS) = FOCK(II+NO*(II-1))
+        IEPSA = IEPSA+1
+        EPSA(IEPSA) = EPS(IEPS)
+      end do
+    end if
+  end do
   ! Secondary (virtual) block: Section length NSCT=NSSH(ISYM)
   NSCT = NSSH(ISYM)
   if (NSCT > 0) then

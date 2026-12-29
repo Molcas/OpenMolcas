@@ -1982,8 +1982,9 @@ A list of these keywords is given below:
   keyword only states it explicitly. For CASSCF, RASSCF and GASSCF (also with
   :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the products of
   excitation operators are evaluated in a relaxed space whose GAS bounds are
-  widened by one electron). With DMRG or NECI the CI is done by Lucia;
-  :kword:`FAROALD` and :kword:`LUCIA` select the other libraries. The output
+  widened by one electron). With DMRG or NECI the external solver does the
+  CI and the keyword is ignored; :kword:`FAROALD` and :kword:`LUCIA` select
+  the other libraries. The output
   names the CI library in the line "CI library initialized".
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGCI" APPEAR="SGUGA CI" LEVEL="ADVANCED" KIND="SINGLE">
@@ -1991,7 +1992,7 @@ A list of these keywords is given below:
               <HELP>
               Do the whole CI with SGUGA (Split-Graph UGA) in its own CSF basis,
               without Lucia. The default. CASSCF, RASSCF and GASSCF (also HEXS,
-              DEXS); with DMRG or NECI the CI is done by Lucia.
+              DEXS); ignored with DMRG or NECI (the external solver does the CI).
               </HELP>
               </KEYWORD>
 
@@ -2912,10 +2913,11 @@ orbital optimization.
   there.
 
   With RAS or GAS spaces the rotations between active orbitals of different
-  spaces are optimized as well. With :kword:`SUPSym` the rotations between
-  orbitals of different supersymmetry classes are not optimized, as in the
-  super-CI step. The external CI solvers (QCMaquis, Block, CheMPS2, Dice) are
-  covered: the step needs only the density matrices. Fixed one-electron terms
+  spaces are optimized as well. With :kword:`SUPSym`, :kword:`ATOM` or
+  :kword:`LINEar` the rotations between orbitals of different supersymmetry
+  classes are not optimized, as in the super-CI step. The external CI
+  solvers (QCMaquis, Block, CheMPS2, Dice) are covered: the step needs only
+  the density matrices. Fixed one-electron terms
   are covered: a potential embedding (:kword:`EMBEdding` of :program:`SEWARD`),
   a reaction field of a previous calculation (:kword:`RFPErt`) and an ESPF
   potential of fixed external charges.
@@ -2923,8 +2925,7 @@ orbital optimization.
   The super-CI step is kept, with a line in the output, where ``SGEK`` is not
   available: with a self-consistent reaction field, ESPF with Tinker, CAS-DFT,
   orbital-free embedding or CASVB, with CI solvers whose density matrices are not deterministic (NECI,
-  the CC-CI solver), without active orbitals, with :kword:`ATOM` or
-  :kword:`LINEar`, and when its arrays do not fit into the available memory.
+  the CC-CI solver), and when its arrays do not fit into the available memory.
   Ignored, with a warning, with a second-order optimizer.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SXSOLVER" APPEAR="Orbital step solver" KIND="CHOICE" LIST="SX,SGEK" LEVEL="ADVANCED">
@@ -3503,9 +3504,9 @@ Also for the GASSCF variant a slower convergence might occur.
 The description of the CI space, that is, the GAS partitions with their cumulative minimum and
 maximum numbers of electrons, is stored with the wave function on the :file:`JOBIPH` file and in the
 HDF5 wave function file. Programs that read the wave function use it to recognize a GASSCF
-wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2`,
-:program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
-when they are given a GASSCF wave function.
+wave function. :program:`MCPDFT` accepts GASSCF wave functions, and :program:`CASPT2`
+accepts them for energies (GASPT2). :program:`RASSI` and :program:`MCLR` do not support them
+yet and stop with an input error when they are given a GASSCF wave function.
 
 The GASSCF method is compatible with stochastic strategies. The setup within OpenMolcas can be used to
 define the partitioning of the active space into subspaces and to perform the required orbital

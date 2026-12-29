@@ -27,8 +27,7 @@ use caspt2_module, only: E2Tot, EASum, ERef, HZERO, jState, MxCase, nASup, nBTri
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, myRank
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
-use caspt2_global, only: LURHS
-use caspt2_module, only: cLab10, iAdr10, IOFFRHS
+use caspt2_module, only: cLab10, iAdr10
 #endif
 use SC_NEVPT2, only: IDBMAT_NEVPT2, SC_amplitude, SC_prop
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -42,8 +41,17 @@ integer(kind=iwp), allocatable :: IWRK1(:)
 integer(kind=byte), allocatable :: idxG3(:,:)
 real(kind=wp), allocatable :: WRK1(:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: I, IDISK, IEND, ISTA, JEND, JSTA, LDM, LDW, lg_S, lg_ST, lg_T, mV1, NBLOCK
+integer(kind=iwp) :: I, IEND, ISTA, JEND, JSTA, LDM, LDW, lg_S, lg_ST, lg_T, mV1, NBLOCK
 logical(kind=iwp) :: bStat
+interface
+  subroutine RHS_Slot_IO( &
+#                        define _CALLING_
+#                        include "rhs_slot_io_interface.fh"
+                        )
+    import :: wp, iwp
+#   include "rhs_slot_io_interface.fh"
+  end subroutine RHS_Slot_IO
+end interface
 #endif
 
 !! Shift the address due to SavGradParams2
@@ -489,8 +497,7 @@ subroutine SaveReadT1()
             if ((IEND-ISTA+1 == NAS) .and. (ISTA > 0)) then
               call GA_Access(lg_V1,ISTA,IEND,JSTA,JEND,mV1,LDW)
               NVEC = (IEND-ISTA+1)*(JEND-JSTA+1)
-              IDISK = IOFFRHS(ISYM_,ICASE_)
-              call DDAFILE(LURHS(IVECX),2,DBL_MB(mV1),NVEC,IDISK)
+              call RHS_Slot_IO(IVECX,2,DBL_MB(mV1),NVEC,ISYM_,ICASE_)
               call DDAFILE(LUGRAD,IORW,DBL_MB(mV1),NVEC,IDSAVGRD)
               call GA_Release(lg_V1,ISTA,IEND,JSTA,JEND)
             end if
@@ -511,8 +518,7 @@ subroutine SaveReadT1()
               call GA_Access(lg_V1,ISTA,IEND,JSTA,JEND,mV1,LDW)
               NVEC = (IEND-ISTA+1)*(JEND-JSTA+1)
               call DDAFILE(LUGRAD,IORW,DBL_MB(mV1),NVEC,IDSAVGRD)
-              IDISK = IOFFRHS(ISYM_,ICASE_)
-              call DDAFILE(LURHS(IVECX),1,DBL_MB(mV1),NVEC,IDISK)
+              call RHS_Slot_IO(IVECX,1,DBL_MB(mV1),NVEC,ISYM_,ICASE_)
               call GA_Release(lg_V1,ISTA,IEND,JSTA,JEND)
             end if
           else
@@ -535,8 +541,7 @@ subroutine SaveReadT1()
             if ((IEND-ISTA+1 == NIN) .and. (ISTA > 0)) then
               call GA_Access(lg_V1,ISTA,IEND,JSTA,JEND,mV1,LDW)
               NVEC = (IEND-ISTA+1)*(JEND-JSTA+1)
-              IDISK = IOFFRHS(ISYM_,ICASE_)
-              call DDAFILE(LURHS(IVECX),2,DBL_MB(mV1),NVEC,IDISK)
+              call RHS_Slot_IO(IVECX,2,DBL_MB(mV1),NVEC,ISYM_,ICASE_)
               call DDAFILE(LUGRAD,IORW,DBL_MB(mV1),NVEC,IDSAVGRD)
               call GA_Release(lg_V1,ISTA,IEND,JSTA,JEND)
             end if
@@ -557,8 +562,7 @@ subroutine SaveReadT1()
               call GA_Access(lg_V1,ISTA,IEND,JSTA,JEND,mV1,LDW)
               NVEC = (IEND-ISTA+1)*(JEND-JSTA+1)
               call DDAFILE(LUGRAD,IORW,DBL_MB(mV1),NVEC,IDSAVGRD)
-              IDISK = IOFFRHS(ISYM_,ICASE_)
-              call DDAFILE(LURHS(IVECX),1,DBL_MB(mV1),NVEC,IDISK)
+              call RHS_Slot_IO(IVECX,1,DBL_MB(mV1),NVEC,ISYM_,ICASE_)
               call GA_Release(lg_V1,ISTA,IEND,JSTA,JEND)
             end if
           else

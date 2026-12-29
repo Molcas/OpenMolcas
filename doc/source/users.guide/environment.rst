@@ -313,7 +313,9 @@ The complete list of |molcas|-related environment variables:
 
   * ``NO`` (or unset) --- production: no cross-checks (default).
   * ``YES`` --- test of the SGUGA coupling coefficients :math:`\langle I|E_{pq}|J\rangle` and
-    :math:`\langle I|E_{pq}E_{rs}|J\rangle` against a reference.
+    :math:`\langle I|E_{pq}E_{rs}|J\rangle` against a reference. In CASPT2 with a GAS reference:
+    compare the density matrices computed only where they can be non-zero with those
+    computed in the whole relaxed space.
   * ``EPQ`` --- the same test for :math:`\langle I|E_{pq}|J\rangle` only.
   * ``SIGMA`` --- compare the sigma vectors, the CI transformation and the density
     matrices of the CI back end with those of SGUGA in every call.
@@ -334,7 +336,7 @@ The complete list of |molcas|-related environment variables:
               <HELP>
               Development and verification options of the CI interface (RASSCF CI back ends
               Lucia, SGUGA and Faroald), a comma-separated list of NO (default), YES (SGUGA
-              coupling-coefficient test), EPQ (one-operator part only), SIGMA (cross-check of
+              coupling-coefficient test; CASPT2 with a GAS reference: check of the density matrices), EPQ (one-operator part only), SIGMA (cross-check of
               sigma vectors, CI transformation and densities against SGUGA), FARO (Faroald for
               C1 CASSCF), HDIAG (exact SGUGA diagonal for the CI solver), SGEX (as the RASSCF
               keyword SGEX) and ALL (YES, SIGMA and FARO). Expensive; for small test cases only.

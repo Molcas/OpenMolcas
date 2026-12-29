@@ -20,7 +20,7 @@ use qcmaquis_info, only: qcmaquis_info_deinit
 use caspt2_module, only: DMRG, IfChol, nIsh, nSsh, nSym
 use OFembed, only: FMaux
 use ChoCASPT2, only: NASplit, NISplit, NumCho_PT2
-use CI_Lib_States, only: CI_Free_State
+use CI_Lib_Core, only: CI_Lib_Space_Free
 use Orbital_Spaces, only: NASH
 use caspt2_global, only: CMOPT2, DMIX, DREF, DWGT, FIFA, FIMO, IDCIEX, IDSCT, IDTCEX, PREF, TAT, TORB, Weight
 use stdalloc, only: mma_deallocate
@@ -51,8 +51,8 @@ end if
 ! Orbital-free embedding potential (allocated in ADD1HAM)
 call mma_deallocate(FMaux,safe='*')
 
-! Deallocate SGUGA tables:
-call CI_Free_State(iState)
+! Deallocate SGUGA tables (and the relaxed space of a GAS reference):
+call CI_Lib_Space_Free(iState)
 
 ! dealloacte DMRG stuff
 if (DMRG) then

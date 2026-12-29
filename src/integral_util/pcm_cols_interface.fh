@@ -1,0 +1,21 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+! Explicit interface of the external PCM_Cols (pcm_cols.F90). Include it
+! in the declarations of every caller.
+interface
+  subroutine PCM_Cols(iBat,nh1,nB,Cols)
+    use Definitions, only: wp, iwp
+    integer(kind=iwp), intent(in) :: iBat, nh1, nB
+    real(kind=wp), intent(out) :: Cols(nh1,nB)
+  end subroutine PCM_Cols
+end interface

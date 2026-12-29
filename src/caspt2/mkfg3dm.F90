@@ -151,7 +151,7 @@ iG3OFF = 0
 do issg1=1,nsym
   isp1 = Mul(issg1,CI_Lib_Space(iState)%STSym)
   !nsgm1 = CI_Lib_Space(istate)%nCSF(issg1)
-  !call H0DIAG_CASPT2(ISSG1,BUFD,nsgm1)
+  !call H0DIAG_CASPT2(istate,ISSG1,BUFD,nsgm1)
 
   !-SVC20100301: calculate number of larger tasks for this symmetry, this
   !-is basically the number of buffers we fill with SG_Epq_Psi vectors.

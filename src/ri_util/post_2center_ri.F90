@@ -32,6 +32,7 @@ subroutine Post_2Center_RI(A_Diag)
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas_Aux
 use RI_glob, only: Lu_A, Lu_Q, nChV
+use Rank0_Sync, only: Rank0_Bcast
 use Gateway_global, only: force_out_of_core
 use Symmetry_Info, only: nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -98,6 +99,16 @@ lScr = max(MaxMem2-(nScr/3),nScr)
 call mma_allocate(Scr,lScr,Label='Scr')
 
 call SORT_mat(irc,nDmA,nDmB,iDiag,nIrrep,Lu_A,'GePivot',lScr,Scr,A_Diag)
+! The pivot order is a discrete decision taken on rank-local data: every
+! process computes the whole A matrix itself, and Get_Pivot_idx takes the
+! largest diagonal element within a tie window of 1e-14, where near-ties
+! occur in practice (rounding differences between the processes then flip
+! the order). With different orders the Q matrices of the processes differ
+! by a finite rotation, and the 3-center integrals, distributed over the
+! processes, mix them. All processes use the order and the number of
+! linearly independent functions found on process 0.
+call Rank0_Bcast(iDiag)
+call Rank0_Bcast(nDmB)
 ichk = 0
 do iIrrep=0,nIrrep-1
   nChV(iIrrep) = nDmB(iIrrep)

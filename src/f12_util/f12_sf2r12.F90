@@ -105,8 +105,9 @@ type F12_MS_Data
   ! Goo(i,x,j,y) = (ix|jy) (x, y OBS), Gai(i,A,j,t) = (iA|jt) (A CABS,
   ! t internal): the slices of the Coulomb block used by the couplings
   real(kind=wp), allocatable :: Goo(:,:,:,:), Gai(:,:,:,:)
-  ! Y(i,j,k,l) = (ij|f12/r12|kl); hA(i,A) = h_iA (internal x CABS)
-  real(kind=wp), allocatable :: Y(:,:,:,:), hA(:,:)
+  ! Y(i,j,k,l) = (ij|f12/r12|kl); hA(i,A) = h_iA (internal x CABS),
+  ! hI(i,j) = h_ij (internal)
+  real(kind=wp), allocatable :: Y(:,:,:,:), hA(:,:), hI(:,:)
   ! RDMs of the state: D1(x,y), D2(p,q,r,s) (as G1, G2 above)
   real(kind=wp), allocatable :: D1(:,:), D2(:,:,:,:)
   ! Corr(i): orbital i generates geminals
@@ -1155,7 +1156,7 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
     call mma_allocate(MS%U,nI,nI,label='MSU')
     MS%U(:,:) = Uno(:,:)
   end if
-  ! h(y,A): internal x CABS one-electron integrals
+  ! h(y,A), h(y,z): internal x CABS and internal one-electron integrals
   call mma_allocate(hU,nUT,nUT,label='hU')
   call mma_allocate(hP,nP,nP,label='hP')
   hU(:,:) = TU(:,:)+VU(:,:)
@@ -1163,6 +1164,8 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
   call mma_allocate(MS%hA,nI,max(nP-nOrb,1),label='MShA')
   MS%hA(:,:) = Zero
   if (nP > nOrb) MS%hA(:,1:nP-nOrb) = hP(1:nI,nOrb+1:nP)
+  call mma_allocate(MS%hI,nI,nI,label='MShI')
+  MS%hI(:,:) = hP(1:nI,1:nI)
   if (size(Uno,1,kind=iwp) > 0) call Rot_Index(MS%hA,1,nI,max(nP-nOrb,1),nI,Uno)
   call mma_deallocate(hU)
   call mma_deallocate(hP)
@@ -1508,6 +1511,7 @@ subroutine F12_MS_Free(MS)
   call mma_deallocate(MS%Gai,safe='*')
   call mma_deallocate(MS%Y,safe='*')
   call mma_deallocate(MS%hA,safe='*')
+  call mma_deallocate(MS%hI,safe='*')
   call mma_deallocate(MS%D1,safe='*')
   call mma_deallocate(MS%D2,safe='*')
   call mma_deallocate(MS%Corr,safe='*')
@@ -1675,19 +1679,21 @@ end subroutine F12_MS_Coupling
 !   EDDi = 1/2 S_D.GamF - S_D(a,b,c,d) f_cn Gamma(a,b,n,d),  S_D = Sc + T_D.T_D - T.T,
 ! T^{pq}_{PQ} = t1 R(p,P,q,Q) + t2 R(q,P,p,Q) (geminal orbitals lCorr), T_D: P, Q
 ! external, not both OBS virtual; GamF(a,b,c,d) = <E^{ab}_{cd} (F-E0)> (absent:
-! zero, closed-shell determinants). For a closed-shell determinant psi_S = 0
-! and EBT1+EDDc+EDDi is the exact Hylleraas F12-F12 term (MP2-F12 with
+! zero, closed-shell determinants). fInt: the internal block f_cn of EDDi, the
+! same as in GamF, if it is not F(1:nI,1:nI) (absent: F); EDDc has the full F,
+! as EBT1 (the internal rows and columns of F cancel in their sum).
+! For a closed-shell determinant psi_S = 0 and EBT1+EDDc+EDDi is the exact Hylleraas F12-F12 term (MP2-F12 with
 ! Q12 = (1-o1)(1-o2) - v1 v2 and the full Fock matrix, no GBC/EBC).
-subroutine F12_ExactB_DD(nI,nOrb,nP,lCorr,G2,R,F,Sc,EDDc,EDDi,GamF)
+subroutine F12_ExactB_DD(nI,nOrb,nP,lCorr,G2,R,F,Sc,EDDc,EDDi,GamF,fInt)
   integer(kind=iwp), intent(in) :: nI, nOrb, nP
   logical(kind=iwp), intent(in) :: lCorr(nI)
   real(kind=wp), intent(in) :: G2(nI,nI,nI,nI), F(nP,nP), Sc(nI,nI,nI,nI)
   type(RPk_Type), intent(in) :: R
   real(kind=wp), intent(out) :: EDDc, EDDi
-  real(kind=wp), intent(in), optional :: GamF(nI,nI,nI,nI)
+  real(kind=wp), intent(in), optional :: GamF(nI,nI,nI,nI), fInt(nI,nI)
   integer(kind=iwp) :: a, b, c, d, g, iq, iR, iT, k, ldX, MaxMem, n2, nG_, nQ, nThr, Q, Q0, Q1, QA, QB, qHi, qLo, sR
   real(kind=wp) :: tw
-  real(kind=wp), allocatable :: Cs(:,:,:,:), Gm(:,:), SD(:,:), X(:,:), XD(:,:), XS(:), Z(:), ZD(:)
+  real(kind=wp), allocatable :: Cs(:,:,:,:), fC(:,:), Gm(:,:), SD(:,:), X(:,:), XD(:,:), XS(:), Z(:), ZD(:)
   ! Gram-type matrices over the pair space, per column Q of R (one pass over
   ! the packed block). With X = T, XD = T_D and XO = X - XD (support: the
   ! leading rows P = 1..s(Q), s = nP for Q internal, nOrb for Q OBS virtual,
@@ -1791,6 +1797,12 @@ subroutine F12_ExactB_DD(nI,nOrb,nP,lCorr,G2,R,F,Sc,EDDc,EDDi,GamF)
   EDDc = sum(Gm*reshape(G2,[n2,n2]))
   call mma_deallocate(Gm)
   SD(:,:) = SD(:,:)+reshape(Sc,[n2,n2])
+  call mma_allocate(fC,nI,nI,label='DDfC')
+  if (present(fInt)) then
+    fC(:,:) = fInt(:,:)
+  else
+    fC(:,:) = F(1:nI,1:nI)
+  end if
   EDDi = Zero
   do d=1,nI
     do c=1,nI
@@ -1798,12 +1810,13 @@ subroutine F12_ExactB_DD(nI,nOrb,nP,lCorr,G2,R,F,Sc,EDDc,EDDi,GamF)
         do a=1,nI
           tw = SD(a+nI*(b-1),c+nI*(d-1))
           if (tw == Zero) cycle
-          EDDi = EDDi-tw*sum(F(c,1:nI)*G2(a,b,:,d))
+          EDDi = EDDi-tw*sum(fC(c,:)*G2(a,b,:,d))
           if (present(GamF)) EDDi = EDDi+Half*tw*GamF(a,b,c,d)
         end do
       end do
     end do
   end do
+  call mma_deallocate(fC)
   call mma_deallocate(SD)
 
   contains

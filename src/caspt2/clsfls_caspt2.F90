@@ -27,6 +27,7 @@ use caspt2_global, only: iPrGlb, LUCIEX, LUDMAT, LUDRA, LUDRATOT, LUH0T, LUHLF1,
                          LUSOLV
 use caspt2_module, only: IfChol
 use InputData, only: Input
+use VecStore_Mod, only: VecStore_Free
 use Definitions, only: iwp
 
 implicit none
@@ -47,6 +48,8 @@ call DaClos(LUHLF3)
 call DaClos(LUDMAT)
 call DaClos(LUSOLV)
 call DaClos(LUSBT)
+! The RHS vectors kept in memory (keyword VECMem): label and free
+call VecStore_Free()
 do IVEC=1,8
   call DaClos(LURHS(IVEC))
 end do

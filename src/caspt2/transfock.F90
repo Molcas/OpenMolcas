@@ -14,8 +14,9 @@ subroutine TRANSFOCK(TORB,NTORB,F,NF,IDIR)
 ! one-electron matrix in storage format as e.g. FIFA and FIMO
 ! transform the matrix to use the new orbital basis.
 
+use Molcas, only: MxGAS
 use Index_Functions, only: nTri_Elem
-use caspt2_module, only: nIsh, nOMx, nRas1, nRas2, nRas3, nSsh, nSym
+use caspt2_module, only: nAPart, nAPOrb, nIsh, nOMx, nSsh, nSym
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -25,10 +26,10 @@ implicit none
 integer(kind=iwp), intent(in) :: NTORB, NF, IDIR
 real(kind=wp), intent(in) :: TORB(NTORB)
 real(kind=wp), intent(inout) :: F(NF)
-integer(kind=iwp) :: I, IJ, IJOFF, IOFF, ISYM, ITOFF, J, JJ, NI, NO, NR1, NR2, NR3, NS
+integer(kind=iwp) :: I, IJ, IJOFF, IOFF, ISYM, ITOFF, J, JJ, K, N, NB(MxGAS+2), NBLK, NO
 real(kind=wp), allocatable :: FSQ(:), TMP(:), TSQ(:)
 
-NOMX = maxval(NISH(1:NSYM)+NRAS1(1:NSYM)+NRAS2(1:NSYM)+NRAS3(1:NSYM)+NSSH(1:NSYM))
+NOMX = maxval(NISH(1:NSYM)+sum(NAPORB(1:NAPART,1:NSYM),dim=1)+NSSH(1:NSYM))
 
 call mma_allocate(FSQ,NOMX**2,LABEL='FSQ')
 call mma_allocate(TSQ,NOMX**2,LABEL='TSQ')
@@ -37,51 +38,28 @@ call mma_allocate(TMP,NOMX**2,LABEL='TMP')
 IJOFF = 0
 ITOFF = 0
 do ISYM=1,NSYM
-  NI = NISH(ISYM)
-  NR1 = NRAS1(ISYM)
-  NR2 = NRAS2(ISYM)
-  NR3 = NRAS3(ISYM)
-  NS = NSSH(ISYM)
-  NO = NI+NR1+NR2+NR3+NS
+  ! the diagonal blocks of TORB: inactive, the active partitions (RAS1,
+  ! RAS2, RAS3 or the GAS spaces), secondary
+  NBLK = NAPART+2
+  NB(1) = NISH(ISYM)
+  NB(2:NAPART+1) = NAPORB(1:NAPART,ISYM)
+  NB(NBLK) = NSSH(ISYM)
+  NO = sum(NB(1:NBLK))
   if (NO == 0) cycle
 
   ! Copy the matrices to square storage: first fill with zeroes.
   TSQ(1:NO**2) = Zero
-  ! Copy inactive TORB block to TSQ
+  ! Copy each TORB block to TSQ
   IOFF = 0
-  do J=1,NI
-    JJ = IOFF+J
-    TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+NI) = TORB(ITOFF+NI*(J-1)+1:ITOFF+NI*J)
+  do K=1,NBLK
+    N = NB(K)
+    do J=1,N
+      JJ = IOFF+J
+      TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+N) = TORB(ITOFF+N*(J-1)+1:ITOFF+N*J)
+    end do
+    ITOFF = ITOFF+N**2
+    IOFF = IOFF+N
   end do
-  ! Copy ras1 T block to TSQ, and so on..
-  ITOFF = ITOFF+NI**2
-  IOFF = IOFF+NI
-  do J=1,NR1
-    JJ = IOFF+J
-    TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+NR1) = TORB(ITOFF+NR1*(J-1)+1:ITOFF+NR1*J)
-  end do
-
-  ITOFF = ITOFF+NR1**2
-  IOFF = IOFF+NR1
-  do J=1,NR2
-    JJ = IOFF+J
-    TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+NR2) = TORB(ITOFF+NR2*(J-1)+1:ITOFF+NR2*J)
-  end do
-
-  ITOFF = ITOFF+NR2**2
-  IOFF = IOFF+NR2
-  do J=1,NR3
-    JJ = IOFF+J
-    TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+NR3) = TORB(ITOFF+NR3*(J-1)+1:ITOFF+NR3*J)
-  end do
-  ! Finally, the secondary orbitals (non-deleted, virtual).
-  ITOFF = ITOFF+NR3**2
-  IOFF = IOFF+NR3
-  do J=1,NS
-    JJ = IOFF+J
-    TSQ(IOFF+NO*(JJ-1)+1:IOFF+NO*(JJ-1)+NS) = TORB(ITOFF+NS*(J-1)+1:ITOFF+NS*J)
-  end do
-  ITOFF = ITOFF+NS**2
   ! Now transfer the Fock matrix block to square storage:
   IJ = 0
   do I=1,NO

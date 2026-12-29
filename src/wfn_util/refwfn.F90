@@ -14,9 +14,11 @@ module refwfn
 use UnixInfo, only: ProgName
 use Molcas, only: LenIn, MxAct, MxLev, MxOrb, MxRoot, MxSym
 use caspt2_global, only: CMO, CMO_Internal, IDCIEX, IDTCEX, LUCIEX, LUONEM, NCMO, Weight
-use caspt2_module, only: bName, DMRG, DoCumulant, header, iAd1m, IEOF1M, IFQCAN, iRoot, ISCF, lRoots, mState, nBas, nBSqt, nConf, &
-                         nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, nState, nSym, OrbIn, PotNuc, RefEne, Title
+use caspt2_module, only: bName, DMRG, DoCumulant, GASREF, header, iAd1m, IEOF1M, IFQCAN, iRoot, ISCF, lRoots, mState, nAPart, &
+                         nAPOrb, nBas, nBSqt, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, nState, nSym, OrbIn, &
+                         PotNuc, RefEne, Title
 use RASDim, only: MxIter, MxTit
+use CI_Lib_States, only: CI_No_GAS, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 use caspt2_module, only: nDet
@@ -31,9 +33,12 @@ private
 integer(kind=iwp) :: IADR15(30), iq, L2ACT(MXLEV) = [(1,iq=1,MXLEV)], LEVEL(MXLEV) = [(1,iq=1,MXLEV)], refwfn_id
 logical(kind=iwp) :: refwfn_active = .false., refwfn_is_h5
 character(len=128) :: refwfn_filename
+! the CI space of the reference (CI-space record; CASPT2: kept until its CI
+! state is set up from it, then freed)
+type(CI_Space) :: Ref_Space
 
-public :: IADR15, L2Act, Level, refwfn_active, refwfn_close, refwfn_data, refwfn_filename, refwfn_id, refwfn_info, refwfn_init, &
-          refwfn_is_h5
+public :: IADR15, L2Act, Level, Ref_Space, refwfn_active, refwfn_close, refwfn_data, refwfn_filename, refwfn_id, refwfn_info, &
+          refwfn_init, refwfn_is_h5
 
 contains
 
@@ -119,7 +124,6 @@ subroutine refwfn_info()
 # ifdef _HDF5_
   use qcmaquis_info, only: qcm_group_names
 # endif
-  use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_H5, CI_Space_Rd_JobIph
 
 # ifdef _HDF5_
   character, allocatable :: typestring(:)
@@ -196,13 +200,16 @@ subroutine refwfn_info()
 # ifdef _HDF5_
   end if
 # endif
-  ! the CI space of the reference (record of RASSCF; not yet used here)
+  ! the CI space of the reference (record of RASSCF): CASPT2 keeps it
+  ! (GAS references: GASPT2); the other programs stop on GAS
   if (refwfn_is_h5) then
-    call CI_Space_Rd_H5(refwfn_id,Found,GAS)
+    call CI_Space_Rd_H5(refwfn_id,Found,GAS,Ref_Space)
   else
-    call CI_Space_Rd_JobIph(refwfn_id,IADR15(19),Found,GAS)
+    call CI_Space_Rd_JobIph(refwfn_id,IADR15(19),Found,GAS,Ref_Space)
   end if
-  if (GAS) call CI_No_GAS(ProgName)
+  if (GAS .and. (ProgName(1:6) /= 'caspt2')) call CI_No_GAS(ProgName)
+  if (ProgName(1:6) /= 'caspt2') call CI_Space_Free(Ref_Space)
+  GASREF = GAS
   if (nSym /= ref_nSym) then
     write(u6,*) ' Number of irreps of the reference wavefunction'
     write(u6,*) ' does not match the data on the RunFile, abort!'
@@ -216,6 +223,26 @@ subroutine refwfn_info()
         call AbEnd()
       end if
     end do
+  end if
+
+  ! the active partitions of the reference: the blocks of the
+  ! pseudo-canonical orbitals and of the CI transformation
+  NAPORB(:,:) = 0
+  if (GASREF) then
+    ! GAS: the active orbitals count as RAS2 (as on HDF5, MO_TYPEINDICES),
+    ! the partitions come from the CI-space record
+    nRas1(1:nSym) = 0
+    nRas2(1:nSym) = nAsh(1:nSym)
+    nRas3(1:nSym) = 0
+    NAPART = Ref_Space%nPart
+    NAPORB(1:NAPART,1:nSym) = transpose(Ref_Space%nOrb(1:nSym,1:NAPART))
+    if (any(sum(NAPORB(1:NAPART,1:nSym),dim=1) /= nAsh(1:nSym))) &
+      call SysAbendMsg('refwfn_info','the GAS partitions of the CI-space record do not match the active orbitals','')
+  else
+    NAPART = 3
+    NAPORB(1,1:nSym) = nRas1(1:nSym)
+    NAPORB(2,1:nSym) = nRas2(1:nSym)
+    NAPORB(3,1:nSym) = nRas3(1:nSym)
   end if
 
   if (ProgName(1:6) == 'caspt2') then

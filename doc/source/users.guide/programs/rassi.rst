@@ -829,6 +829,28 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`NOGUard`
+  For each pair of :file:`JOBIPH` files with different orbitals, the CI vectors are transformed to biorthonormal
+  orbitals in a sequence of single-orbital steps. If the orbitals of the two files differ too much, digits are lost, and
+  small Hamiltonian matrix elements and transition moments between the two files are affected most. RASSI estimates the
+  loss as the larger of two numbers: the cancellation in a step (size of the terms over size of their sum), and
+  :math:`c/(135\,t^2)`, where :math:`c` is the largest element of the transformed CI vector and :math:`t` the smallest
+  diagonal element of the orbital transformation. The second number can be too high if the orbital with the small
+  :math:`t` is weakly occupied in both states. RASSI prints a warning when the loss exceeds :math:`10^6`, and stops when it
+  exceeds :math:`10^8` (an estimated error of the Hamiltonian matrix elements of about :math:`3\cdot10^{-8}` and
+  :math:`3\cdot10^{-6}` au).
+  The remedy is a common set of orbitals, e.g. one state-averaged RASSCF over the states, or the second job from the
+  orbitals of the first one with :kword:`CIONly`. The opposite order of the two files may also help.
+  With :kword:`NOGUard`, RASSI does not stop and only prints the warning.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="NOGUARD" APPEAR="No stop on digit loss" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: NOGUard <advanced>
+              <HELP>
+              Do not stop when digits are lost in the CI transformation to biorthonormal orbitals
+              (the orbitals of two JOBIPH files differ too much); print the warning only.
+              </HELP>
+              </KEYWORD>
+
 :kword:`ORBItals`
   Print out the Molecular Orbitals read from each
   :file:`JOBIPH` file.

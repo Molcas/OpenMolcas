@@ -12,13 +12,12 @@
 !#define _DEBUGPRINT_
 subroutine DrvPCM(h1,TwoHam,D,RepNuc,nh1,First,Dff,NonEq)
 
-use Basis_Info, only: DBSC, nBas, nCnttp
+use Basis_Info, only: DBSC, nCnttp
 use Center_Info, only: DC
-use PCM_arrays, only: C_Tessera, DiagScale, nTiles, PCMDM, PCMTess, Q_Tessera
-use Symmetry_Info, only: iChBas, nIrrep
+use PCM_arrays, only: DiagScale, PCMDM, PCMTess
+use Symmetry_Info, only: nIrrep
 use rctfld_module, only: Eps, EpsInf, nTs
 use Gateway_global, only: PrPrt
-use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Pi
 use Definitions, only: wp, iwp
@@ -28,18 +27,14 @@ integer(kind=iwp), intent(in) :: nh1
 real(kind=wp), intent(inout) :: h1(nh1), TwoHam(nh1), RepNuc
 real(kind=wp), intent(in) :: D(nh1)
 logical(kind=iwp), intent(in) :: First, Dff, NonEq
-integer(kind=iwp) :: i, ip(1), iTile, jCnt, jCnttp, jTile, kOper, lOper, MaxAto, mCnt, n_Int, nC, nComp, nDC, nOrdOp
-real(kind=wp) :: Dij, ENN, Fact, Origin(3), QInf, rHrmt, Rij, W_0_or_El, W_0_or_Inf, W_or_El, W_or_Inf, W_or_InfNuc, W_or_Nuc, Xi, &
-                 Xj, Yi, Yj, Z, Zi, Zj
+integer(kind=iwp) :: i, iTile, jCnt, jCnttp, jTile, MaxAto, mCnt, nC, nDC, nOrdOp
+real(kind=wp) :: Dij, ENN, Fact, QInf, Rij, W_0_or_El, W_0_or_Inf, W_or_El, W_or_Inf, W_or_InfNuc, W_or_Nuc, Xi, Xj, Yi, Yj, Z, &
+                 Zi, Zj
 logical(kind=iwp) :: Save_tmp
 character(len=8) :: Label
-integer(kind=iwp), allocatable :: lOper2(:)
-real(kind=wp), allocatable :: Chrg(:), Cord(:,:), FactOp(:), Integrals(:), PCM_charge(:,:), Q_Slow(:), V_Save(:,:), V_Slow(:), &
-                              V_Tile(:,:)
-procedure(int_kernel) :: PCMInt
-procedure(int_mem) :: NaMem
-integer(kind=iwp), external :: n2Tri
+real(kind=wp), allocatable :: Chrg(:), Cord(:,:), PCM_charge(:,:), Q_Fock(:), Q_Slow(:), V_Save(:,:), V_Slow(:), V_Tile(:,:)
 
+#include "pcm_cache_interface.fh"
 #include "macros.fh"
 unused_var(Dff)
 
@@ -89,12 +84,7 @@ call mma_allocate(V_Slow,nTs,Label='V_Slow')
 
 ! Set up some parameters.
 
-rHrmt = One
 nOrdOp = 0
-nComp = 1
-lOper = 255
-kOper = iChBas(1)
-Origin(:) = Zero
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -146,17 +136,11 @@ do iTile=1,nTs
   V_Tile(2,iTile) = Zero
 end do
 
-! Do the electronic contribution
+! Do the electronic contribution (cached tessera integrals where they
+! fit, PCM_Cache_Setup)
 
-call mma_allocate(FactOp,nTs,Label='FactOp')
-call mma_allocate(lOper2,nTs,Label='lOper2')
-FactOp(:) = One
-lOper2(:) = 255
-
-call Drv1_PCM(FactOp,nTs,D,nh1,PCMTess,lOper2,V_Tile,nOrdOp)
-
-call mma_deallocate(lOper2)
-call mma_deallocate(FactOp)
+call PCM_Cache_Setup(nh1)
+call PCM_Cache_Pot(nh1,D,V_Tile)
 
 ! Save the electrostatic potential
 
@@ -263,11 +247,7 @@ end if
 !                                                                    *
 ! Now add terms to h1 and TwoHam!
 
-call mma_allocate(C_Tessera,3,nTs,Label='C_Tessera')
-nTiles = nTs
-C_Tessera(:,:) = PCMTess(1:3,:)
-call mma_allocate(Q_Tessera,nTs,Label='Q_Tessera')
-Label = '<Q|V>'
+call mma_allocate(Q_Fock,nTs,Label='Q_Fock')
 
 if (First) then
 
@@ -275,15 +255,11 @@ if (First) then
   ! h1 + correction
 
   if (NonEq) then
-    Q_Tessera(:) = PCM_Charge(1,:)+Q_Slow(:)
+    Q_Fock(:) = PCM_Charge(1,:)+Q_Slow(:)
   else
-    Q_Tessera(:) = PCM_Charge(1,:)
+    Q_Fock(:) = PCM_Charge(1,:)
   end if
-  call OneEl_Integrals(PCMInt,NaMem,Label,ip,[lOper],nComp,Origin,nOrdOp,rHrmt,[kOper],Integrals)
-  n_Int = n2Tri(lOper)
-  call CmpInt(Integrals(ip(1)),n_Int,nBas,nIrrep,lOper)
-  h1(1:n_Int) = h1(1:n_Int)+Integrals(ip(1):ip(1)+n_Int-1)
-  call mma_deallocate(Integrals)
+  call PCM_Cache_Fock(nh1,Q_Fock,h1)
 
   ! Save the modified h1 matrix
 
@@ -296,17 +272,12 @@ end if
 ! PCM-integrals weighted by Q(2)
 ! TwoHam + correction
 
-Q_Tessera(:) = PCM_Charge(2,:)
-call OneEl_Integrals(PCMInt,NaMem,Label,ip,[lOper],nComp,Origin,nOrdOp,rHrmt,[kOper],Integrals)
-n_Int = n2Tri(lOper)
-call CmpInt(Integrals(ip(1)),n_Int,nBas,nIrrep,lOper)
-TwoHam(1:n_Int) = TwoHam(1:n_Int)+Integrals(ip(1):ip(1)+n_Int-1)
-call mma_deallocate(Integrals)
+Q_Fock(:) = PCM_Charge(2,:)
+call PCM_Cache_Fock(nh1,Q_Fock,TwoHam)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-call mma_deallocate(Q_Tessera)
-call mma_deallocate(C_Tessera)
+call mma_deallocate(Q_Fock)
 PrPrt = Save_tmp
 !                                                                      *
 !***********************************************************************

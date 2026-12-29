@@ -68,7 +68,8 @@ use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Spa
 use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_No_Reuse, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, &
                          CI_Space_Free, CI_Space_From_RAS, RAS_Bounds, RAS_Partitions
 use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk, CI_SG_ReOrd
-use CI_Space_Def, only: Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Print, Space_Removals, Space_Remove
+use CI_Space_Def, only: CI_Space, Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Pack, Space_Print, &
+                        Space_Rec_Len, Space_Removals, Space_Remove, Space_Unpack
 use CI_Verify_Options, only: CI_Verify
 use Faroald, only: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Free, Faro_CITrans_Init, Faro_conf_dets, Faro_conf_occ, &
                    Faro_csf2ras, Faro_csf2sd, Faro_Diag_Cnf_Avg, Faro_Free, Faro_Full, Faro_HDet, Faro_Init, Faro_n_ras, &
@@ -83,9 +84,9 @@ use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layo
                          MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
 use Molcas, only: MxAct, MxGAS, MxLev, MxSym
 use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
-use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_CSF_StepVec, &
-                 SG_Explicit_Block, SG_Free, SG_Level_Map, SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, &
-                 SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
+use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Box_Free, SG_Box_Gather, SG_Box_Setup, SG_Box_Type, &
+                 SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_CSF_StepVec, SG_Explicit_Block, SG_Free, SG_Level_Map, SG_Map_CSFs, &
+                 SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
 use SGUGA_Sigma_GPU, only: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Work_Begin, SG_GPU_Work_DMul, SG_GPU_Work_Dot, &
@@ -220,11 +221,22 @@ public :: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Dia
           CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
           CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Epq_Psi, CI_Lib_Faroald, &
           CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
-          CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGEX, &
-          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, &
-          CI_Lib_Transform, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, CI_Lib_Work_End, CI_Lib_Work_Epq, &
-          CI_Lib_Work_Put, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, &
-          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+          CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_Prod_Allowed, CI_Lib_Prod_Boxes, CI_Lib_Prod_Boxes_Free, &
+          CI_Lib_Prod_Embed, CI_Lib_Prod_Shifts, CI_Lib_Prod_State, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
+          CI_Lib_Setup_Space, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Space_Free, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
+          CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, &
+          CI_Lib_Work_End, CI_Lib_Work_Epq, CI_Lib_Work_Put, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, &
+          CI_No_Reuse, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File, &
+          SG_Box_Gather, SG_Box_Type
+
+! Private extensions to mma interfaces
+
+interface mma_allocate
+  module procedure :: box_mma_allo_2D, box_mma_allo_2D_lim
+end interface
+interface mma_deallocate
+  module procedure :: box_mma_free_2D
+end interface
 
 contains
 
@@ -539,8 +551,7 @@ end subroutine CI_Space_Setup
 !> every boundary), in which the CI interface evaluates the products.
 subroutine CI_Lib_Graph_Setup(iState)
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: iq, k, Level(MxLev), nLev, nP, NSM(MxLev)
-  integer(kind=iwp), allocatable :: MaxR(:), MinR(:), nRasG(:,:)
+  integer(kind=iwp) :: iq, Level(MxLev), nLev, NSM(MxLev)
 
   nLev = CI_Lib_Space(iState)%Space%nLev
   do iq=1,MxLev
@@ -549,34 +560,235 @@ subroutine CI_Lib_Graph_Setup(iState)
   NSM(:) = 0
   NSM(1:nLev) = CI_Lib_Space(iState)%Space%LevSym(1:nLev)
   if (iDoGAS) then
-    call mma_allocate(nRasG,MxSym,CI_Lib_Space(iState)%Space%nPart,Label='nRasG')
-    nRasG(:,:) = 0
-    nRasG(1:nSym,:) = CI_Lib_Space(iState)%Space%nOrb(1:nSym,1:CI_Lib_Space(iState)%Space%nPart)
-    call CI_Setup_SG(iState,nSym,nActEl,iSpin,STSym,nRasG,CI_Lib_Space(iState)%Space%MinEl,CI_Lib_Space(iState)%Space%nPart, &
-                     Level,Level,nLev,NSM,'FULL', &
-                     nRasMx=CI_Lib_Space(iState)%Space%MaxEl)
-    nP = CI_Lib_Space(iState)%Space%nPart
-    call mma_allocate(MinR,nP,Label='MinR')
-    call mma_allocate(MaxR,nP,Label='MaxR')
-    do k=1,nP
-      if (k < nP) then
-        MinR(k) = max(0,CI_Lib_Space(iState)%Space%MinEl(k)-1)
-        MaxR(k) = min(nActEl,CI_Lib_Space(iState)%Space%MaxEl(k)+1)
-      else
-        MinR(k) = CI_Lib_Space(iState)%Space%MinEl(k)
-        MaxR(k) = CI_Lib_Space(iState)%Space%MaxEl(k)
-      end if
-    end do
-    call CI_Setup_SG(CI_SG_Rel_Space,nSym,nActEl,iSpin,STSym,nRasG,MinR,nP,Level,Level,nLev,NSM,'FULL',nRasMx=MaxR)
-    CI_Lib_Space(iState)%iRel = CI_SG_Rel_Space
-    call mma_deallocate(MaxR)
-    call mma_deallocate(MinR)
-    call mma_deallocate(nRasG)
+    call CI_SG_Setup_Space(iState,CI_Lib_Space(iState)%Space,nSym,nActEl,iSpin,STSym,Level,Level,NSM,1)
   else
     call CI_Setup_RAS(iState,nSym,nActEl,iSpin,STSym,nRs1(1:nSym),nRs2(1:nSym),nRs3(1:nSym),nHole1,nElec3,.false.,nLev, &
                       Level(1:nLev),Level(1:nLev),NSM(1:nLev),'FULL')
   end if
 end subroutine CI_Lib_Graph_Setup
+
+!> GAS: the graph of the state iState from the CI space Space (upper bounds
+!> included), and the relaxed space CI_SG_Rel_Space (CI_Lib_Space(iState)%iRel):
+!> the cumulative bounds of every inner boundary widened by nWiden electrons.
+!> A product of excitation operators evaluated in the relaxed space, as
+!> (E_1..E_k |Bra>)^T (E_1..E_m |Ket>) with Bra, Ket in the GAS space P, is
+!> exact if nWiden >= max(k, max_{j=1..m} min(j,k+m-j)): one E_pq moves one
+!> electron, so it changes every cumulative count by at most 1; the distance
+!> of a vector from P (the largest violation of a bound) grows by at most 1
+!> per operator. The bra vector lies within distance k; the ket vector after
+!> j operators lies within distance j and is needed only within distance
+!> k+m-j (the remaining m-j operators cannot bring anything farther back to
+!> the bra), and P_d E_pq P_(d+1) = P_d E_pq. So: nWiden = 1 for the 2-RDM,
+!> G3/F3 (k = 1, m = 2) and the transition 3-RDM, 2 for products of four.
+subroutine CI_SG_Setup_Space(iState,Space,nS,nEl,iSp,LSym,Level,L2Act,NSM,nWiden)
+  integer(kind=iwp), intent(in) :: iState, nS, nEl, iSp, LSym, Level(MxLev), L2Act(MxLev), NSM(MxLev), nWiden
+  type(CI_Space), intent(in) :: Space
+  integer(kind=iwp) :: k, nP
+  integer(kind=iwp), allocatable :: MaxR(:), MinR(:), nRasG(:,:)
+
+  nP = Space%nPart
+  call mma_allocate(nRasG,MxSym,nP,Label='nRasG')
+  nRasG(:,:) = 0
+  nRasG(1:nS,:) = Space%nOrb(1:nS,1:nP)
+  call CI_Setup_SG(iState,nS,nEl,iSp,LSym,nRasG,Space%MinEl,nP,Level,L2Act,Space%nLev,NSM,'FULL',nRasMx=Space%MaxEl)
+  call mma_allocate(MinR,nP,Label='MinR')
+  call mma_allocate(MaxR,nP,Label='MaxR')
+  do k=1,nP
+    if (k < nP) then
+      MinR(k) = max(0,Space%MinEl(k)-nWiden)
+      MaxR(k) = min(nEl,Space%MaxEl(k)+nWiden)
+    else
+      MinR(k) = Space%MinEl(k)
+      MaxR(k) = Space%MaxEl(k)
+    end if
+  end do
+  call CI_Setup_SG(CI_SG_Rel_Space,nS,nEl,iSp,LSym,nRasG,MinR,nP,Level,L2Act,Space%nLev,NSM,'FULL',nRasMx=MaxR)
+  CI_Lib_Space(iState)%iRel = CI_SG_Rel_Space
+  call mma_deallocate(MaxR)
+  call mma_deallocate(MinR)
+  call mma_deallocate(nRasG)
+end subroutine CI_SG_Setup_Space
+
+!> A program's own GAS state (CASPT2): the graph of state iState from the CI
+!> space of its reference (the CI-space record), with the level maps of the
+!> program (Level: orbital -> level, L2Act: level -> orbital, NSM: symmetry
+!> of each level; both must follow Space%LevSym and Space%LevPart), and the relaxed space of
+!> width nWiden (see CI_SG_Setup_Space), in which the program applies its
+!> products (CI_Lib_Prod_State, CI_Lib_Prod_Embed). Only one such state per
+!> process (the relaxed space is a single slot). Freed by CI_Lib_Space_Free.
+subroutine CI_Lib_Setup_Space(iState,Space,LSym,Level,L2Act,NSM,nWiden)
+  integer(kind=iwp), intent(in) :: iState, LSym, Level(MxLev), L2Act(MxLev), NSM(MxLev), nWiden
+  type(CI_Space), intent(in) :: Space
+  integer(kind=iwp) :: iLev, iOrb, iSym, k, Rec(Space_Rec_Len)
+  logical(kind=iwp) :: GAS
+  if (CI_Lib_Space(CI_SG_Rel_Space)%Active) &
+    call SysAbendMsg('CI_Lib_Setup_Space','the relaxed space is already in use','(one GAS state per process)')
+  if (any(NSM(1:Space%nLev) /= Space%LevSym(1:Space%nLev))) &
+    call SysAbendMsg('CI_Lib_Setup_Space','the level symmetries differ from those of the CI space','')
+  if (Space%nRem > 0) call SysAbendMsg('CI_Lib_Setup_Space','HEXS/DEXS removals are not supported here','')
+  ! the orbital of every level (L2Act: active orbitals numbered symmetry by
+  ! symmetry, within a symmetry partition by partition) is in the partition
+  ! of the level
+  do iLev=1,Space%nLev
+    iOrb = L2Act(iLev)
+    iSym = 1
+    do while (iOrb > sum(Space%nOrb(iSym,1:Space%nPart)))
+      iOrb = iOrb-sum(Space%nOrb(iSym,1:Space%nPart))
+      iSym = iSym+1
+    end do
+    k = 1
+    do while (iOrb > sum(Space%nOrb(iSym,1:k)))
+      k = k+1
+    end do
+    if ((iSym /= Space%LevSym(iLev)) .or. (k /= Space%LevPart(iLev))) &
+      call SysAbendMsg('CI_Lib_Setup_Space','the level order differs from the partitions of the CI space','')
+  end do
+  ! a copy of the space with mma allocations (freed by CI_Lib_Space_Free)
+  call Space_Pack(Space,.true.,Space_Rec_Len,Rec)
+  call Space_Unpack(Space_Rec_Len,Rec,CI_Lib_Space(iState)%Space,GAS)
+  call CI_SG_Setup_Space(iState,Space,Space%nSym,Space%nActEl,Space%iSpin,LSym,Level,L2Act,NSM,nWiden)
+end subroutine CI_Lib_Setup_Space
+
+!> Free a state of CI_Lib_Setup_Space (or any state of the program: then the
+!> same as CI_Free_State): the relaxed space, its maps, the copy of the CI
+!> space and the state.
+subroutine CI_Lib_Space_Free(iState)
+  integer(kind=iwp), intent(in) :: iState
+  if (CI_Lib_Space(iState)%iRel > 0) then
+    call CI_Free_State(CI_Lib_Space(iState)%iRel)
+    CI_Lib_Space(iState)%iRel = 0
+    call CI_SG_Rel_Free()
+  end if
+  call Space_Free(CI_Lib_Space(iState)%Space)
+  call CI_Free_State(iState)
+end subroutine CI_Lib_Space_Free
+
+!> The state in which products of excitation operators of state iState are
+!> evaluated: its relaxed space for GAS, else the state itself.
+function CI_Lib_Prod_State(iState) result(iP)
+  integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp) :: iP
+  iP = iState
+  if (CI_Lib_Space(iState)%iRel > 0) iP = CI_Lib_Space(iState)%iRel
+end function CI_Lib_Prod_State
+
+!> XP = the vector X (symmetry LSM, length n) of state iState in the space of
+!> CI_Lib_Prod_State(iState) (length nP; zero outside the GAS space).
+subroutine CI_Lib_Prod_Embed(iState,LSM,n,X,nP,XP)
+  integer(kind=iwp), intent(in) :: iState, LSM, n, nP
+  real(kind=wp), intent(in) :: X(n)
+  real(kind=wp), intent(out) :: XP(nP)
+  if (CI_Lib_Space(iState)%iRel > 0) then
+    call CI_SG_Rel_Embed(iState,LSM,n,X,XP)
+  else
+    if (nP /= n) call SysAbendMsg('CI_Lib_Prod_Embed','vector lengths differ','')
+    XP(:) = X(:)
+  end if
+end subroutine CI_Lib_Prod_Embed
+
+!> GAS state iState: how E_pq changes the electron counts N(1..k) of its
+!> partitions (the inner boundaries k = 1..nPart-1). It moves one electron
+!> from the partition of level q to that of level p, so E_pq|Psi> lies in the
+!> box P + Shift(:,iShift(p,q)): the bounds of the GAS space P shifted by -1,
+!> 0 or 1 at each boundary. Shift(:,1) = 0: p and q in the same partition.
+!> nOver: the largest number of boxes P + s that one box P + s' + s" overlaps
+!> (1 if the electron numbers of the partitions are fixed).
+subroutine CI_Lib_Prod_Shifts(iState,iShift,Shift,nOver)
+  integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp), allocatable, intent(out) :: iShift(:,:), Shift(:,:)
+  integer(kind=iwp), intent(out) :: nOver
+  integer(kind=iwp) :: i, iP, iQ, j, k, kP, kQ, n, nLev, nP, nS
+  integer(kind=iwp), allocatable :: iPair(:,:)
+  nLev = CI_Lib_Space(iState)%Space%nLev
+  nP = CI_Lib_Space(iState)%Space%nPart
+  call mma_allocate(iPair,nP,nP,Label='iPair')
+  call mma_allocate(iShift,nLev,nLev,Label='iShift')
+  call mma_allocate(Shift,max(1,nP-1),1+nP*(nP-1),Label='Shift')
+  Shift(:,:) = 0
+  iPair(:,:) = 1
+  nS = 1
+  do kQ=1,nP
+    do kP=1,nP
+      if (kP == kQ) cycle
+      nS = nS+1
+      iPair(kP,kQ) = nS
+      if (kP < kQ) then
+        Shift(kP:kQ-1,nS) = 1
+      else
+        Shift(kQ:kP-1,nS) = -1
+      end if
+    end do
+  end do
+  do iQ=1,nLev
+    do iP=1,nLev
+      iShift(iP,iQ) = iPair(CI_Lib_Space(iState)%Space%LevPart(iP),CI_Lib_Space(iState)%Space%LevPart(iQ))
+    end do
+  end do
+  call mma_deallocate(iPair)
+  nOver = 1
+  do j=1,nS
+    do i=1,j
+      n = 0
+      do k=1,nS
+        if (CI_Lib_Prod_Allowed(iState,Shift(:,i)+Shift(:,j)-Shift(:,k))) n = n+1
+      end do
+      nOver = max(nOver,n)
+    end do
+  end do
+end subroutine CI_Lib_Prod_Shifts
+
+!> Can operators that change the electron counts of the partitions by Net
+!> (in total) connect two states of the GAS space P of state iState? If not,
+!> any product of them, in any order, has a zero matrix element there.
+!> P and P + Net share a value of every count.
+function CI_Lib_Prod_Allowed(iState,Net) result(OK)
+  integer(kind=iwp), intent(in) :: iState, Net(:)
+  logical(kind=iwp) :: OK
+  integer(kind=iwp) :: k
+  OK = .true.
+  do k=1,CI_Lib_Space(iState)%Space%nPart-1
+    if (abs(Net(k)) > CI_Lib_Space(iState)%Space%MaxEl(k)-CI_Lib_Space(iState)%Space%MinEl(k)) OK = .false.
+  end do
+end function CI_Lib_Prod_Allowed
+
+!> Box(s,iSym): the CSFs of symmetry iSym of CI_Lib_Prod_State(iState) in the
+!> box P + Shift(:,s) (CI_Lib_Prod_Shifts); %nCSF = 0 if there are none.
+!> SG_Box_Gather picks them from a CI vector. Free: CI_Lib_Prod_Boxes_Free.
+subroutine CI_Lib_Prod_Boxes(iState,Shift,Box)
+  integer(kind=iwp), intent(in) :: iState, Shift(:,:)
+  type(SG_Box_Type), allocatable, intent(out) :: Box(:,:)
+  integer(kind=iwp) :: iPrd, iSym, k, nB, nS, s
+  integer(kind=iwp), allocatable :: LevB(:)
+  nB = CI_Lib_Space(iState)%Space%nPart-1
+  nS = CI_Lib_Space(iState)%Space%nSym
+  iPrd = CI_Lib_Prod_State(iState)
+  call mma_allocate(LevB,max(1,nB),Label='LevB')
+  do k=1,nB
+    LevB(k) = count(CI_Lib_Space(iState)%Space%LevPart(1:CI_Lib_Space(iState)%Space%nLev) <= k,kind=iwp)
+  end do
+  call mma_allocate(Box,size(Shift,2,kind=iwp),nS,Label='Box')
+  do iSym=1,nS
+    do s=1,size(Shift,2,kind=iwp)
+      call SG_Box_Setup(iPrd,iSym,nB,LevB,CI_Lib_Space(iState)%Space%MinEl(1:nB)+Shift(1:nB,s), &
+                        CI_Lib_Space(iState)%Space%MaxEl(1:nB)+Shift(1:nB,s),Box(s,iSym))
+    end do
+  end do
+  call mma_deallocate(LevB)
+
+# include "macros.fh"
+  unused_proc(mma_allocate(Box,[0,0],[0,0]))
+end subroutine CI_Lib_Prod_Boxes
+
+subroutine CI_Lib_Prod_Boxes_Free(Box)
+  type(SG_Box_Type), allocatable, intent(inout) :: Box(:,:)
+  integer(kind=iwp) :: i, j
+  do j=1,size(Box,2,kind=iwp)
+    do i=1,size(Box,1,kind=iwp)
+      call SG_Box_Free(Box(i,j))
+    end do
+  end do
+  call mma_deallocate(Box)
+end subroutine CI_Lib_Prod_Boxes_Free
 
 !> HEXS/DEXS: is a configuration with nOcc(k) electrons in partition k of
 !> CI_Lib_Space(iState)%Space removed (the removal rules of the CI space)?
@@ -4342,5 +4554,21 @@ subroutine Check_Lib(Caller)
     call Abend()
   end if
 end subroutine Check_Lib
+
+! Private extensions to mma_interfaces, using preprocessor templates
+! (see mma_util/stdalloc.F90)
+
+! Define box_mma_allo_2D, box_mma_allo_2D_lim, box_mma_free_2D
+! (using _NO_GARBLE_ because all members are initialized)
+#define _TYPE_ type(SG_Box_Type)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ box_mma
+#  define _DIMENSIONS_ 2
+#  define _DEF_LABEL_ 'box_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#undef _TYPE_
 
 end module CI_Lib_Core
