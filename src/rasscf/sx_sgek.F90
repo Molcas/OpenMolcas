@@ -80,8 +80,9 @@
 !>            SO_Orbitals_Point [none]; conventional: SO_FI_AO, SO_Orbitals [none
 !>            in SO_FI_AO; SO_Orbitals' own]; then Bcast(Hd), Bcast(E_1),
 !>            Bcast(g_1), Bcast(Cap);
-!>   each micro step: GEK branch: Bcast(Fit_Failed) (soft failure: all leave
-!>            the loop here); then Bcast(dq) (GEK or BFGS step); the point:
+!>   each micro step: Bcast(RFO_Failed) (both branches) and, GEK branch,
+!>            Bcast(Fit_Failed) (soft failure: all leave the loop here on
+!>            process 0's verdict); then Bcast(dq) (GEK or BFGS step); the point:
 !>            SO_Point_Ints + SO_Orbitals_Point (Cholesky/RI) or SO_FI_AO +
 !>            SO_Orbitals as above, Bcast(E_n), Bcast(g_n);
 !>   end: Bcast(X) (kappa*); iBest, ELower and SX_SGEK_Defer then follow from
@@ -93,7 +94,7 @@ use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energ
                     SO_Model_Reason, SO_Orbitals, SO_Orbitals_Point, SO_Point_Avail, SO_Point_Ints
 use RAS_Solver, only: Solver_Deterministic_RDMs
 use SO_WMK_Step, only: Orb_Precond, Rotation_List
-use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
+use Kriging_mod, only: Fit_Failed, Fit_NoAbort, H_min_l, RFO_Failed, RFO_NoAbort, ThrGrd_GEK
 use rasscf_global, only: ITER, IXSYM, IZROT, NACPAR, NACPR2, THRE
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
@@ -111,7 +112,8 @@ private
 ! SX_SGEK_On: keyword SXSOlver = SGEK (proc_inp; two-step optimizer only).
 ! nUsed, nPass, nSoft: macro iterations of this run in which the S-GEK step
 ! was taken, was not used (not covered), or ended its loop on a singular GEK
-! fit (SX_SGEK_Finish); nDefer: convergence tests deferred by SX_SGEK_Defer.
+! fit or a failed RS-RFO step (SX_SGEK_Finish); nRFOFail: the latter alone;
+! nDefer: convergence tests deferred by SX_SGEK_Defer.
 ! SX_SGEK_Defer: the last S-GEK step lowers the exact fixed-CI energy by
 ! more than THRE and more than its round-off EpsE_Rel max(1,|E|) (ELower;
 ! below that the lowering is noise and would defer at random), so the
@@ -119,7 +121,7 @@ private
 ! stationary: RASSCF does not declare convergence (SX_SGEK_Deferred). Without
 ! it a run at a super-CI saddle passes the tests (DE, BLB, ROT < THRTE = 0.1)
 ! and then applies the escape step in the final iteration.
-integer(kind=iwp) :: nDefer = 0, nPass = 0, nSoft = 0, nUsed = 0
+integer(kind=iwp) :: nDefer = 0, nPass = 0, nRFOFail = 0, nSoft = 0, nUsed = 0
 real(kind=wp) :: ELower = Zero
 logical(kind=iwp) :: SX_SGEK_Defer = .false., SX_SGEK_On = .false.
 
@@ -145,6 +147,7 @@ subroutine SX_SGEK_Reset()
   SX_SGEK_Defer = .false.
   nDefer = 0
   nPass = 0
+  nRFOFail = 0
   nSoft = 0
   nUsed = 0
 end subroutine SX_SGEK_Reset
@@ -231,12 +234,14 @@ end function SGEK_Memory_Need
 
 !> End of the run (SXCTL, IFINAL = 1): for the verification tests, each only
 !> if it happened: the S-GEK step was taken (SXSGEK_USED), was not used in an
-!> iteration (SXSGEK_PASS), a loop ended on a singular GEK fit (SXSGEK_SOFT)
+!> iteration (SXSGEK_PASS), a loop ended on a singular GEK fit or a failed
+!> RS-RFO step (SXSGEK_SOFT), on a failed RS-RFO step (SXSGEK_RFOFAIL)
 subroutine SX_SGEK_Finish()
   if (.not. SX_SGEK_On) return
   if (nUsed > 0) call Add_Info('SXSGEK_USED',[One],1,8)
   if (nPass > 0) call Add_Info('SXSGEK_PASS',[One],1,8)
   if (nSoft > 0) call Add_Info('SXSGEK_SOFT',[One],1,8)
+  if (nRFOFail > 0) call Add_Info('SXSGEK_RFOFAIL',[One],1,8)
   if (nDefer > 0) call Add_Info('SXSGEK_DEFER',[One],1,8)
 end subroutine SX_SGEK_Finish
 
@@ -347,22 +352,38 @@ subroutine SX_SGEK_Step(C0,D,P,nX,X)
   nNoise = 0
   do k=1,MaxMicro
     Noise = (nPt >= 2) .and. (maxval(abs(Ep(1:nPt)-E1)) < EpsE)
+    ! a failed RS-RFO step (RS_RFO, also inside GEK_Optimizer) is handled here (see Kriging_mod), like a singular fit
+    RFO_NoAbort = .true.
+    RFO_Failed = .false.
     if (Noise) then
       call BFGS_Step(nPar,nPt,Qp,Gp,Hd,dq)
+      RFO_NoAbort = .false.
+      call Rank0_Bcast(RFO_Failed)
       nNoise = nNoise+1
     else
       Fit_NoAbort = .true.
       Fit_Failed = .false.
       call GEK_Step(nPar,nPt,Qp,Gp,Ep,Hd,dq)
       Fit_NoAbort = .false.
+      RFO_NoAbort = .false.
+      call Rank0_Bcast(RFO_Failed)
       call Rank0_Bcast(Fit_Failed)
       if (Fit_Failed) then
         Fit_Failed = .false.
+        RFO_Failed = .false.
         nSoft = nSoft+1
         write(u6,'(6X,A,I4,A,I3,A)') 'S-GEK orbital step, iteration',ITER,': singular GEK fit at',nPt, &
                                      ' points, best point taken'
         exit
       end if
+    end if
+    if (RFO_Failed) then
+      RFO_Failed = .false.
+      nSoft = nSoft+1
+      nRFOFail = nRFOFail+1
+      write(u6,'(6X,A,I4,A,I3,A)') 'S-GEK orbital step, iteration',ITER,': RS-RFO failure at',nPt, &
+                                   ' points, best point taken'
+      exit
     end if
     if (nPt == 1) then
       ! the first step (prior Newton) not larger than the super-CI step (max norm)
@@ -672,7 +693,8 @@ end subroutine Step_Subspace
 !> 0.6 Hmed (10 s)^2)), Hmed the median of the projected prior diagonal,
 !> surrogate converged to 1e-2 of the RMS gradient. nPt = 1: the Newton step
 !> with the prior. A singular fit returns a zero step and Fit_Failed (the
-!> caller sets Fit_NoAbort).
+!> caller sets Fit_NoAbort), a failed RS-RFO step a zero step and RFO_Failed
+!> (the caller sets RFO_NoAbort).
 subroutine GEK_Step(nP,nPt,Q,Gr,E,Hd,dq)
   integer(kind=iwp), intent(in) :: nP, nPt
   real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), E(nPt), Hd(nP)
@@ -748,7 +770,8 @@ end subroutine GEK_Step
 !> Step when the energies of the points are round-off (they cannot fit a
 !> surrogate): in the step subspace of GEK_Step, BFGS updates of the projected
 !> prior with the pairs of consecutive points (a pair with s.y <= 0 skipped),
-!> one RS_RFO step with GEK_Optimizer's first step bound 0.1 SOFact.
+!> one RS_RFO step with GEK_Optimizer's first step bound 0.1 SOFact (a
+!> failed one: zero step and RFO_Failed; the caller sets RFO_NoAbort).
 !> nPt = 1: the Newton step with the prior.
 subroutine BFGS_Step(nP,nPt,Q,Gr,Hd,dq)
   integer(kind=iwp), intent(in) :: nP, nPt

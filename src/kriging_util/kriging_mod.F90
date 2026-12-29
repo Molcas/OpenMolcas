@@ -32,8 +32,13 @@ real(kind=wp) :: blavAI = Ten, blvAI = Zero, detR, sbmev, sbO, Thr_MicroIteratio
 ! GEK correlation matrix in kriging_model then sets Fit_Failed and returns, GEK_Optimizer returns a zero step (UpMeth
 ! 'KFAIL') instead of aborting; that caller clears Fit_Failed before each call. Defaults = the behaviour of all other
 ! callers (1e-7, abort).
+! RFO_NoAbort: set by a caller of RS_RFO (directly or through GEK_Optimizer) that handles a failed RS-RFO step itself (and
+! reset after the call); where RS_RFO would abort (no root with a nonzero last component, or a step element above its
+! check threshold, both only after an inaccurate Davidson or with an indefinite matrix) it then sets RFO_Failed and
+! returns a zero step (UpMeth 'RFAIL'), and GEK_Optimizer returns a zero step as well; that caller clears RFO_Failed
+! before each call. Defaults = the behaviour of all other callers (abort).
 real(kind=wp) :: ThrGrd_GEK = 1.0e-7_wp
-logical(kind=iwp) :: Fit_Failed = .false., Fit_NoAbort = .false.
+logical(kind=iwp) :: Fit_Failed = .false., Fit_NoAbort = .false., RFO_Failed = .false., RFO_NoAbort = .false.
 logical(kind=iwp) :: anMd = .true., &
                      blaAI = .true., &
                      blAI = .false., &
@@ -60,7 +65,7 @@ real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 !
 ! We will assume that nD >= 0
 
-public :: Fit_Failed, Fit_NoAbort, H_min_l, ThrGrd_GEK
+public :: Fit_Failed, Fit_NoAbort, H_min_l, RFO_Failed, RFO_NoAbort, ThrGrd_GEK
 public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, detR, dl, dy, eps, eps2, &
           full_R, full_R_Fac, gpred, h, hpred, Index_PGEK, ipiv_R, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
           Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, R_Chol, rl, &
