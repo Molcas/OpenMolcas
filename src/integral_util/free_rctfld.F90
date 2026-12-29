@@ -11,8 +11,8 @@
 
 subroutine Free_RctFld()
 
-use PCM_arrays, only: Centr, dCntr, dPnt, dRad, dTes, IntSph, NewSph, nVert, PCM_N, PCM_SQ, PCMDm, PCMiSph, PCMSph, PCMTess, SSph, &
-                      Vert
+use PCM_arrays, only: Centr, dCntr, dPnt, dRad, dTes, IntSph, iPCM_Cache, nCall_PCM, NewSph, nPCM_Cache, nVert, PCM_Cache, PCM_N, &
+                      PCM_SQ, PCMDm, PCMiSph, PCMSph, PCMTess, PCMTess_Cache, SSph, Vert
 use Langevin_arrays, only: Cavxyz, Davxyz, dField, Dip, DipEF, Field, Grid, PolEF, Ravxyz
 use rctfld_module, only: DoDeriv, lLangevin, MM, PCM
 use External_Centers, only: iXPolType
@@ -37,6 +37,12 @@ if (allocated(MM)) then
   end if
 
   if (PCM) then
+    ! the tessera-integral cache belongs to this cavity and basis
+    call mma_deallocate(PCM_Cache,safe='*')
+    call mma_deallocate(PCMTess_Cache,safe='*')
+    iPCM_Cache = 0
+    nCall_PCM = 0
+    nPCM_Cache = 0
     call mma_deallocate(NewSph)
     call mma_deallocate(IntSph)
     call mma_deallocate(NVert)
