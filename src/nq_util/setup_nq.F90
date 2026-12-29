@@ -37,6 +37,7 @@ use Grid_On_Disk, only: Final_Grid, G_S, Grid_Status, GridInfo, iDisk_Grid, iDis
                         Not_Specified, Old_Functional_Type, Regenerate, Use_Old
 use Index_Functions, only: nTri_Elem1, nTri3_Elem
 use Pack_mod, only: isPack, PkThrs
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
@@ -259,6 +260,22 @@ do iNQ=1,nNQ
   end if
 
 end do  ! iNQ
+!                                                                      *
+!***********************************************************************
+!                                                                      *
+! In a parallel run the coordinates of the processes can differ by
+! round-off after a geometry update. The processes share the subblocks
+! of one grid, so they must agree on the points and the box limits:
+! otherwise a point close to a box limit is lost or counted twice. From
+! here on all processes use the coordinates of rank 0. This has to come
+! after the comparisons with the local basis set centers above. The
+! principal axes, their derivatives and the box limits are computed below
+! from these coordinates, with the same arithmetic on every process.
+
+call Rank0_Bcast(Coor)
+do iNQ=1,nNQ
+  NQ_Data(iNQ)%Coor(:) = Coor(:,iNQ)
+end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
