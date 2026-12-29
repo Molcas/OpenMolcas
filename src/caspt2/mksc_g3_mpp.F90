@@ -32,7 +32,7 @@ use Definitions, only: wp, iwp, byte, MPIInt
 
 implicit none
 integer(kind=iwp), intent(in) :: ISYM, iLo, NAS, LDC, NG3
-real(kind=wp), intent(out) :: SC(LDC,NAS)
+real(kind=wp), intent(inout) :: SC(LDC,NAS)
 real(kind=wp), intent(in) :: G3(NG3)
 integer(kind=byte), intent(in) :: idxG3(6,NG3)
 integer(kind=iwp) :: I, IBLOCK, ICOL, iG3, IG3END, IG3STA, IOFFSET, IP, IROW, ISCAL, iST, iSU, ISUP, iSV, iSX, iSY, iSZ, iT, iTU, &

@@ -134,6 +134,22 @@ type SGCnfList
   integer(kind=iwp), allocatable :: iOff(:), iCSF(:), Key(:,:)
 end type SGCnfList
 
+! Box: the CSFs of one symmetry of a graph whose cumulative electron counts
+! at given levels lie within given bounds (SG_Box_Setup). A count at or below
+! the midlevel belongs to the lower half walk, one above it (with N of the
+! midvertex) to the upper one, so in each block of the split graph the box is
+! a set of upper walks times a set of lower walks.
+!   nCSF          : number of CSFs in the box
+!   nBlk          : number of blocks with CSFs in the box
+!   Blk(1:2,iBlk) : offset of the block in the CI vector, its number of upper walks
+!   Blk(3:4,iBlk) : number of the upper walks in the box, their offset in IUp
+!   Blk(5:6,iBlk) : the same for the lower walks and IDn
+!   IUp(:), IDn(:): the walks in the box
+type SG_Box_Type
+  integer(kind=iwp) :: nCSF = 0, nBlk = 0
+  integer(kind=iwp), allocatable :: Blk(:,:), IUp(:), IDn(:)
+end type SG_Box_Type
+
 ! Excitation operators, coupling coefficients,...
 !
 ! NOCP(:,:,:): number of compressed coupling coefficients in each operator/symmetry/midvertex block
@@ -441,12 +457,13 @@ public :: Allocate_CDCInfo, ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iS
           Decode_ME, EXS, EXStruct, IBVPT, IC1, IC2, Index_Coup_Block, iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, &
           iSegTWBeg, iSegTWEnd, ISVC, ITVPT, Keep_Occ, ME_HD, ME_HD_Occ, ME_HD_Valid, ME_HW, ME_HW_ab, ME_HW_Occ, ME_HW_Valid, &
           ME_iState, ME_LSM, Mk_Coup_Index, MK_FLAT_Epq, NCP_Max, nOO_Cache, nSeg, nSegCat, nSegTot, OO_Key, OO_MaxLev, &
-          OO_MaxState, OO_MinN, OO_Val, Path_Value, Reset_Decode_ME, Reset_MatEl_H, SG_Checks, SG_CSF_Occ, SG_CSF_StepVec, &
-          SG_Free, SG_Free_CDC, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_HPsi_Proc, SG_HW_Build, SG_HW_Dir, &
-          SG_HW_Find, SG_HW_Free, SG_HW_Key, SG_Init_Light, SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, &
-          SG_No_Reuse, SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, SGS, SGStruct, Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, &
-          TR_OPEN, TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, &
-          TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, TRStruct, Walk_B
+          OO_MaxState, OO_MinN, OO_Val, Path_Value, Reset_Decode_ME, Reset_MatEl_H, SG_Box_Free, SG_Box_Gather, SG_Box_Setup, &
+          SG_Box_Type, SG_Checks, SG_CSF_Occ, SG_CSF_StepVec, SG_Free, SG_Free_CDC, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, &
+          SG_Grp_Spin, SG_HPsi_Proc, SG_HW_Build, SG_HW_Dir, SG_HW_Find, SG_HW_Free, SG_HW_Key, SG_Init_Light, SG_Level_Ints, &
+          SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, SG_No_Reuse, SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, SGS, SGStruct, &
+          Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, TR_OPEN, TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, TRP_Free, TRP_Half, &
+          TRP_HW, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, &
+          TRP_V, TRStruct, Walk_B
 
 ! Private extensions to mma interfaces
 
@@ -1148,6 +1165,113 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   call mma_deallocate(Step)
 
 end subroutine SG_Map_CSFs
+
+!> The box (SG_Box_Type) of the CSFs of symmetry ISY of state iState with
+!> MnB(k) <= N(LevB(k)) <= MxB(k), k = 1..nB, where N(L) is the number of
+!> electrons in the levels 1..L.
+subroutine SG_Box_Setup(iState,ISY,nB,LevB,MnB,MxB,Box)
+  integer(kind=iwp), intent(in) :: iState, ISY, nB, LevB(nB), MnB(nB), MxB(nB)
+  type(SG_Box_Type), intent(inout) :: Box
+  integer(kind=iwp) :: iW, MV, nBMax, nD, nDn, nU, nUp, SD, SU
+  call SG_Box_Free(Box)
+  if (.not. allocated(CIS(iState)%ICase)) call CSFG_MkCOT(SGS(iState),CIS(iState))
+  nBMax = CIS(iState)%nMidV*SGS(iState)%nSym
+  call mma_allocate(Box%Blk,6,max(1,nBMax),Label='Box%Blk')
+  call mma_allocate(Box%IUp,max(1,sum(CIS(iState)%NOW(1,:,:))),Label='Box%IUp')
+  call mma_allocate(Box%IDn,max(1,sum(CIS(iState)%NOW(2,:,:))),Label='Box%IDn')
+  nUp = 0
+  nDn = 0
+  do MV=1,CIS(iState)%nMidV
+    do SU=1,SGS(iState)%nSym
+      SD = Mul(SU,ISY)
+      if (CIS(iState)%NOCSF(SU,MV,ISY) == 0) cycle
+      nU = 0
+      do iW=1,CIS(iState)%NOW(1,SU,MV)
+        if (.not. In_Box(1,SU,iW)) cycle
+        nU = nU+1
+        Box%IUp(nUp+nU) = iW
+      end do
+      if (nU == 0) cycle
+      nD = 0
+      do iW=1,CIS(iState)%NOW(2,SD,MV)
+        if (.not. In_Box(2,SD,iW)) cycle
+        nD = nD+1
+        Box%IDn(nDn+nD) = iW
+      end do
+      if (nD == 0) cycle
+      Box%nBlk = Box%nBlk+1
+      Box%Blk(:,Box%nBlk) = [CIS(iState)%IOCSF(SU,MV,ISY),CIS(iState)%NOW(1,SU,MV),nU,nUp,nD,nDn]
+      Box%nCSF = Box%nCSF+nU*nD
+      nUp = nUp+nU
+      nDn = nDn+nD
+    end do
+  end do
+
+  contains
+
+  !> Are the counts of half walk iWlk (iHalf = 1: upper, 2: lower; symmetry
+  !> iSW, midvertex MV) within the bounds?
+  function In_Box(iHalf,iSW,iWlk)
+    logical(kind=iwp) :: In_Box
+    integer(kind=iwp), intent(in) :: iHalf, iSW, iWlk
+    integer(kind=iwp) :: iLev, iPack, iPos, k, L1, L2, N
+    In_Box = .false.
+    ! the levels L1+1..L2 of the half walk, N electrons up to the level L1
+    if (iHalf == 1) then
+      L1 = SGS(iState)%MidLev
+      L2 = SGS(iState)%nLev
+      N = SGS(iState)%DRT(SGS(iState)%MVSta+MV-1,CSFG_NTab)
+    else
+      L1 = 0
+      L2 = SGS(iState)%MidLev
+      N = 0
+      do k=1,nB
+        if ((LevB(k) == 0) .and. ((MnB(k) > 0) .or. (MxB(k) < 0))) return
+      end do
+    end if
+    iPos = CIS(iState)%IOW(iHalf,iSW,MV)+(iWlk-1)*CIS(iState)%nIpWlk
+    do iLev=L1+1,L2
+      iPack = CIS(iState)%ICase(iPos+1+(iLev-L1-1)/CSFG_nPack)
+      N = N+(1+mod(iPack/4**mod(iLev-L1-1,CSFG_nPack),4))/2
+      do k=1,nB
+        if ((LevB(k) == iLev) .and. ((N < MnB(k)) .or. (N > MxB(k)))) return
+      end do
+    end do
+    In_Box = .true.
+  end function In_Box
+
+end subroutine SG_Box_Setup
+
+!> XB = the components of the CI vector X in the box.
+subroutine SG_Box_Gather(Box,X,XB)
+  type(SG_Box_Type), intent(in) :: Box
+  real(kind=wp), intent(in) :: X(*)
+  real(kind=wp), intent(_OUT_) :: XB(*)
+  integer(kind=iwp) :: iBlk, iD, iOffD, iOffU, iU, iX, n, nU
+  n = 0
+  do iBlk=1,Box%nBlk
+    nU = Box%Blk(3,iBlk)
+    iOffU = Box%Blk(4,iBlk)
+    iOffD = Box%Blk(6,iBlk)
+    do iD=1,Box%Blk(5,iBlk)
+      iX = Box%Blk(1,iBlk)+(Box%IDn(iOffD+iD)-1)*Box%Blk(2,iBlk)
+      do iU=1,nU
+        XB(n+iU) = X(iX+Box%IUp(iOffU+iU))
+      end do
+      n = n+nU
+    end do
+  end do
+end subroutine SG_Box_Gather
+
+!> Free a box (also one that was never set up).
+subroutine SG_Box_Free(Box)
+  type(SG_Box_Type), intent(inout) :: Box
+  Box%nCSF = 0
+  Box%nBlk = 0
+  call mma_deallocate(Box%Blk,safe='*')
+  call mma_deallocate(Box%IUp,safe='*')
+  call mma_deallocate(Box%IDn,safe='*')
+end subroutine SG_Box_Free
 
 !> SG_Map_CSFs for two states with the same levels and midlevel: a CSF is a
 !> pair of half walks at a midvertex, so the midvertices are mapped by
