@@ -139,6 +139,11 @@ type InputTable
   ! SGSP  with the Schur solver: precondition its PCG by a symmetric Gauss-Seidel sweep over cases 1-11 in case order
   !       (Eisenstat's trick) instead of the diagonal; falls back to the diagonal if that is not positive
   logical(kind=iwp) :: SchurSGS = .false.
+  ! VECM  the default: cases 1-11 (A-G) of the RHS vectors in memory instead of on disk, as many whole vectors as fit
+  !       (per process, its own columns; VecStore_Mod); the keyword only adds the label CASPT2_VECSTORE
+  logical(kind=iwp) :: VecMem = .false.
+  ! VECD  keep all RHS vectors on disk (the vector store is not used); not together with VECMem
+  logical(kind=iwp) :: VecDisk = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -486,6 +491,12 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('SGSP')
         Input%SchurSGS = .true.
+
+      case ('VECM')
+        Input%VecMem = .true.
+
+      case ('VECD')
+        Input%VecDisk = .true.
 
       case ('HDMA')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
@@ -900,6 +911,12 @@ subroutine readin_CASPT2(LuIn,nSym)
       call Quit_OnUserError()
     end if
     Input%Schur = .false.
+  end if
+
+  ! The vector store: VECMem and VECDisk exclude each other
+  if (Input%VecMem .and. Input%VecDisk) then
+    call WarningMessage(2,'VECMem and VECDisk cannot be used together')
+    call Quit_OnUserError()
   end if
 
   ! The DMRG code must be compiled in

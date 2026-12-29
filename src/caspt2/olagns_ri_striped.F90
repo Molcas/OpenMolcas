@@ -25,13 +25,13 @@ use Cholesky_Vectors, only: Gather_Cholesky_Vectors, Get_Cholesky_Vectors, Get_C
 use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2, IVECC2
 use GA_Wrapper, only: DBL_MB, GA_NNodes, GA_NodeId
-use caspt2_global, only: do_csf, iPrGlb, LURHS
+use caspt2_global, only: do_csf, iPrGlb
 use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: NASH
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
-use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASHT, NASUP, NBAS, NBTCH, NBTCHES, NFRO, NIES, &
-                         NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, &
-                         NTU, NTUES, NTUV, NTUVES
+use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASHT, NASUP, NBAS, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, &
+                         NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
+                         NTUES, NTUV, NTUVES
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
 use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -53,6 +53,16 @@ real(kind=wp), allocatable, target :: WRK(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3, ITYK(4) = [Inactive,Active,Active,Inactive], &
                                 ITYQ(4) = [Active,Active,Virtual,Virtual], tAA = 2, tAV = 3, tIA = 1, tIV = 4
 real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ32 = sqrt(OneHalf), SQH = sqrt(Half)
+
+interface
+  subroutine RHS_Slot_IO( &
+#                        define _CALLING_
+#                        include "rhs_slot_io_interface.fh"
+                        )
+    import :: wp, iwp
+#   include "rhs_slot_io_interface.fh"
+  end subroutine RHS_Slot_IO
+end interface
 
 ! Striped version of OLagNS_RI, selected with PRHS = 4 or STRIPED (iParRHS = 4).
 !
@@ -384,7 +394,7 @@ subroutine Get_Stripe(iCase,iSym,iVec,T_Stripe,JLO,JHI)
   integer(kind=iwp), intent(in) :: iCase, iSym, iVec
   real(kind=wp), allocatable, intent(inout) :: T_Stripe(:,:)
   integer(kind=iwp), intent(out) :: JLO, JHI
-  integer(kind=iwp) :: IDISK, IHI, IHI2, ILO, ILO2, JHI2, JLO2, lg_H, MW, NAS, NLOCT
+  integer(kind=iwp) :: IHI, IHI2, ILO, ILO2, JHI2, JLO2, lg_H, MW, NAS, NLOCT
 
   ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS.
   ! With direct case H (HDIRect) case H is not on LURHS: the columns are those of the local part of its in-memory
@@ -406,8 +416,7 @@ subroutine Get_Stripe(iCase,iSym,iVec,T_Stripe,JLO,JHI)
     call RHS_RELEASE(lg_H,ILO2,IHI2,JLO2,JHI2)
     return
   end if
-  IDISK = IOFFRHS(iSym,iCase)
-  if (NLOCT > 0) call DDAFILE(LURHS(iVec),2,T_Stripe,NLOCT,IDISK)
+  if (NLOCT > 0) call RHS_Slot_IO(iVec,2,T_Stripe,NLOCT,iSym,iCase)
 
 end subroutine Get_Stripe
 

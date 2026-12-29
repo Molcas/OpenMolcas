@@ -27,8 +27,6 @@ subroutine RHS_READ(NIN,NIS,lg_W,iCASE,iSYM,iVEC)
 !SVC: this routine reads an RHS array in SR format from disk
 
 use fake_GA, only: GA_Arrays
-use caspt2_global, only: LURHS
-use caspt2_module, only: IOFFRHS
 use IO_Stamp_Mod, only: IO_Count_H
 use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
 use Schur_Solver, only: Schur_H_Read
@@ -37,14 +35,23 @@ use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
 use Definitions, only: u6
 #endif
-use Definitions, only: iwp
+use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NIN, NIS, lg_W, iCASE, iSYM, iVEC
-integer(kind=iwp) :: IDISK, NWPROC
+integer(kind=iwp) :: NWPROC
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: IEND, ISTA, JEND, JSTA, LDW, mpt_W, myRank
 #endif
+interface
+  subroutine RHS_Slot_IO( &
+#                        define _CALLING_
+#                        include "rhs_slot_io_interface.fh"
+                        )
+    import :: wp, iwp
+#   include "rhs_slot_io_interface.fh"
+  end subroutine RHS_Slot_IO
+end interface
 
 ! With the direct-H option (HDIRect) case H is never written on disk: the block is copied from memory
 ! (Schur_H_Read aborts if the vector has no case H in memory)
@@ -66,16 +73,14 @@ if (Is_Real_Par()) then
       call AbEnd()
     end if
     NWPROC = NIN*(JEND-JSTA+1)
-    IDISK = IOFFRHS(ISYM,ICASE)
-    call DDAFILE(LURHS(IVEC),2,DBL_MB(mpt_W),NWPROC,IDISK)
+    call RHS_Slot_IO(IVEC,2,DBL_MB(mpt_W),NWPROC,ISYM,ICASE)
     call GA_Release_Update(lg_W,ISTA,IEND,JSTA,JEND)
   end if
   call GA_Sync()
 else
 #endif
   NWPROC = NIN*NIS
-  IDISK = IOFFRHS(ISYM,ICASE)
-  call DDAFILE(LURHS(IVEC),2,GA_Arrays(lg_W)%A,NWPROC,IDISK)
+  call RHS_Slot_IO(IVEC,2,GA_Arrays(lg_W)%A,NWPROC,ISYM,ICASE)
 #ifdef _MOLCAS_MPP_
 end if
 #endif

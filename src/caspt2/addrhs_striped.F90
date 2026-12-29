@@ -24,8 +24,8 @@ module ADDRHS_STRIPED
 
 #include "macros.fh"
 
-use caspt2_module, only: IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, &
-                         NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, NTUES, NTUV, NTUVES
+use caspt2_module, only: NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, &
+                         NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, NTUES, NTUV, NTUVES
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use SC_NEVPT2, only: Do_SC
 use Orbital_Spaces, only: NASH
@@ -69,6 +69,15 @@ integer(kind=iwp), parameter :: NAMXCAP = 32
 
 ! weights of the symmetrized combinations, as in the replicated MKRHS routines
 real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ32 = sqrt(OneHalf), SQH = sqrt(Half)
+interface
+  subroutine RHS_Slot_IO( &
+#                        define _CALLING_
+#                        include "rhs_slot_io_interface.fh"
+                        )
+    import :: wp, iwp
+#   include "rhs_slot_io_interface.fh"
+  end subroutine RHS_Slot_IO
+end interface
 
 public :: ADDRHSA_STRIPED, ADDRHSB_STRIPED, ADDRHSC_STRIPED, ADDRHSD1_STRIPED, ADDRHSD2_STRIPED, ADDRHSE_STRIPED, ADDRHSF_STRIPED, &
           ADDRHSG_STRIPED, ADDRHSH_STRIPED, IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP_F, IGRP_G, IGRP_H, &
@@ -236,13 +245,12 @@ end subroutine RHSLOC_SAVE
 
 subroutine RHSLOC_IO(IVEC,ISYM,ICASE,IOPT,IOFF,NBLK)
 
-  use caspt2_global, only: LURHS
   use EQSOLV, only: iCaseH1, iCaseH2
   use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
   use GA_Wrapper, only: DBL_MB
 
   integer(kind=iwp), intent(in) :: IVEC, ISYM, ICASE, IOPT, IOFF, NBLK
-  integer(kind=iwp) :: IDISK, IHI, ILO, JHI, JLO, lg_W, MW
+  integer(kind=iwp) :: IHI, ILO, JHI, JLO, lg_W, MW
 
   ! One block of RHSLoc to (IOPT = 1) or from (IOPT = 2) its slot on LURHS.
   ! With direct case H (iVecHLoc = iVecHCore) the case-H blocks go to (or come from) the columns this process owns of
@@ -264,8 +272,7 @@ subroutine RHSLOC_IO(IVEC,ISYM,ICASE,IOPT,IOFF,NBLK)
     return
   end if
 
-  IDISK = IOFFRHS(ISYM,ICASE)
-  call DDAFILE(LURHS(IVEC),IOPT,RHSLoc(IOFF),NBLK,IDISK)
+  call RHS_Slot_IO(IVEC,IOPT,RHSLoc(IOFF),NBLK,ISYM,ICASE)
 
 end subroutine RHSLOC_IO
 
