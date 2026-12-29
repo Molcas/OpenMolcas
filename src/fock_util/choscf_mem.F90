@@ -43,7 +43,7 @@ integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nD, ALGO
 logical(kind=iwp), intent(in) :: DoExchange(*), REORD
 type(Integer_Pointer), intent(in) :: pNocc(*)
 integer(kind=iwp), intent(out) :: MinMem(nSym), lOff1
-integer(kind=iwp) :: i, iSymp, j, jSym, ksym, Mabmx(nSym), Moccmx(nSym), MxBas(nSym), Nab, nDen, Nmax, NSab
+integer(kind=iwp) :: i, iSymp, j, jSym, ksym, LScr, Mabmx(nSym), Moccmx(nSym), MxBas(nSym), Nab, nDen, Nmax, NSab
 logical(kind=iwp) :: xToDo
 
 !*************************************************
@@ -137,17 +137,22 @@ do jSym=1,nSym
 
     else  ! nSym > 1   jSym=1
 
+      ! scratch after the blocks, per vector: L(r,J,s) of the largest occupied irrep and,
+      ! without REORD, one vector in the reduced set read from disk (the larger one)
+      LScr = Nmax**2
+      if (.not. REORD) LScr = max(LScr,nDimRS(jSym,1))
+
       if (ALGO == 2) then
         if (lOff1 > nTri_Elem(nBas(1))) then
-          MinMem(jSym) = Nab-nTri_Elem(nBas(1))+lOff1+Nmax**2
+          MinMem(jSym) = Nab-nTri_Elem(nBas(1))+lOff1+LScr
         else
-          MinMem(jSym) = Nab+Nmax**2
+          MinMem(jSym) = Nab+LScr
           lOff1 = nTri_Elem(nBas(1))
         end if
       else
 
-        ! block 1 holds L(11) and X(p,Js), the other diagonal blocks, scratch L(r,J,s)
-        MinMem(jSym) = max(nTri_Elem(nBas(1)),Nmax**2)+(Nab-nTri_Elem(nBas(1)))+Nmax**2
+        ! block 1 holds L(11) and X(p,Js), the other diagonal blocks, the scratch
+        MinMem(jSym) = max(nTri_Elem(nBas(1)),Nmax**2)+(Nab-nTri_Elem(nBas(1)))+LScr
         lOff1 = Nmax**2
 
       end if
