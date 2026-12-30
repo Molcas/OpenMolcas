@@ -36,12 +36,13 @@ integer(kind=iwp), intent(in) :: IFF, nCONF, NLEV, NG3
 real(kind=wp), intent(in) :: CI(nCONF), DG3(NG3), DF3(NG3), G1(NLEV,NLEV), G2(NLEV,NLEV,NLEV,NLEV)
 real(kind=wp), intent(inout) :: CLAG(NCONF), DG1(NLEV,NLEV), DG2(NLEV,NLEV,NLEV,NLEV), DF1(NLEV,NLEV), DF2(NLEV,NLEV,NLEV,NLEV), &
                                 DEPSA(NLEV,NLEV)
-integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3BK, IG3OFF, IOFFSET, IP1, IP1END, ip1loc, IP1MN, IP1MX, &
-                     IP1STA, IP2, IP3, IP3MX, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, iTask_loc, ITLEV, &
-                     IU, IULEV, IVEC, IVLEV, IXLEV, IXLEV0, IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MXTASK, MYBUFFER, MyRank, &
-                     MYTASK, NB, NBTOT, NBUF1, NBUFX, NCOL, NDAB, NDTU, nFlushed, NLEV2, nProcs, NSGM1, NSGM2, NSUBTASKS, NTASKS, &
-                     NTRI1, NTRI2, NVEC, TAG_BUF2, TAG_CI, TAG_DAB
+integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3BK, IG3OFF, IOFFSET, IP1, IP1END, ip1loc, IP1STA, IP3, IP3MX, &
+                     IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISYZ, IT, ITASK, iTask_loc, ITLEV, IU, IULEV, IVEC, IVLEV, IXLEV0, &
+                     IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MXTASK, MYBUFFER, MyRank, MYTASK, NB, NBTOT, NBUF1, NBUFX, NCOL, NDAB, &
+                     NDTU, nFlushed, NLEV2, nProcs, NSGM1, NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2, NVEC, NVEC0, TAG_BUF2, TAG_CI, &
+                     TAG_DAB
 real(kind=wp) :: SCAL, ScalF, ScalG
+logical(kind=iwp) :: GPU
 integer(kind=iwp), allocatable :: ib_tmp(:,:), ICNJ(:), ICOL_tmp(:), IDX2IJ(:,:), iG3Off_tmp(:), IJ2IDX(:,:), IP1_BUF(:), &
                                   IVLEV_tmp(:), IXLEV_tmp(:), TASKLIST(:,:)
 real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFF(:,:), BUFX(:,:), CF(:,:), CG(:,:), DAB(:,:), DTU(:,:), DYZ(:)
@@ -293,6 +294,7 @@ call mma_allocate(ip1_buf,nlev2,Label='ip1_buf')
 
 iG3OFF = 0
 iTask_loc = 1
+GPU = .true.
 MyRank = 0
 nProcs = 1
 #ifdef _MOLCAS_MPP_
@@ -364,6 +366,17 @@ do issg1=1,nsym
       write(u6,'("DEBUG> ",A8,1X,A12,1X,A4,1X,A9)') 'task ID ',' ip1 range  ','ip3 ','#elements'
       write(u6,'("DEBUG> ",A8,1X,A12,1X,A4,1X,A9)') '--------','------------','----','---------'
       call xFlush(u6)
+    end if
+  end if
+
+  ! the block on the GPU (one process, no symmetry); if it cannot be done
+  ! there, here on the CPU and the GPU is not tried again
+  if (GPU) then
+    call DERFG3_GPU(IFF,NLEV,NG3,NCONF,CI,BUFD,DG1,DG2,DG3,DF1,DF2,DF3,IDX2IJ,ICNJ,MXTASK,TASKLIST,NTASKS,NSUBTASKS,NBUF1,NBUFX, &
+                    IG3OFF,CLAG,DEPSA,GPU)
+    if (GPU) then
+      iTask_loc = iTask_loc+nSubTasks
+      cycle
     end if
   end if
 
@@ -531,46 +544,10 @@ do issg1=1,nsym
     NVEC = 0
     do ixlev0=1,nlev
       iG3OFF = iG3bk
-      do ip2=ip3,ntri2
-        ivlev = idx2ij(1,ip2)
-        ixlev = idx2ij(2,ip2)
-        isvx = Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(ixlev))
-        if (isvx /= Mul(issg1,issg2)) cycle
-        !-----------
-        ! Max and min values of index p1:
-        ip1mx = ntri2
-        if (ip3 <= ntri1) then
-          ip1mx = nlev2
-          if (ip2 > ntri1) ip1mx = iq1
-        end if
-        ip1mn = max(ip2,ip1sta)
-        ip1mx = min(ip1mx,ip1end)
-        ! The corresponding locations in the Sgm1 buffer:
-        ibmn = 999999
-        ibmx = -999999
-        do ib=ibuf1,1,-1
-          ip1 = ip1_buf(ib)
-          if (ip1 >= ip1mn) ibmn = ib
-        end do
-        do ib=1,ibuf1
-          ip1 = ip1_buf(ib)
-          if (ip1 <= ip1mx) ibmx = ib
-        end do
-        nb = ibmx-ibmn+1
-        if (nb <= 0) cycle
-        if (ixlev == ixlev0) then
-          NVEC = NVEC+1
-          IVLEV_tmp(NVEC) = ivlev
-          IXLEV_tmp(NVEC) = ixlev
-          ICOL_tmp(NVEC) = ivlev
-          if (IFF /= 1) ICOL_tmp(NVEC) = NVEC
-          iG3Off_tmp(NVEC) = iG3OFF
-          ib_tmp(1,NVEC) = ibmn
-          ib_tmp(2,NVEC) = ibmx
-          nbtot = nbtot+nb
-        end if
-        iG3OFF = iG3OFF+nb
-      end do
+      NVEC0 = NVEC
+      call DERFG3_MEMBERS(IFF,ixlev0,nlev,ip3,ip1sta,ip1end,iq1,Mul(issg1,issg2),idx2ij,ibuf1,ip1_buf,nbufx,NVEC,IVLEV_tmp, &
+                          IXLEV_tmp,ICOL_tmp,iG3Off_tmp,ib_tmp,iG3OFF)
+      nbtot = nbtot+sum(ib_tmp(2,NVEC0+1:NVEC)-ib_tmp(1,NVEC0+1:NVEC)+1)
       ! For IFF=0, the members of the next x (at most ixlev0+1) are added to BUFX if they fit
       if ((IFF /= 1) .and. (ixlev0 < nlev)) then
         if (NVEC+ixlev0+1 <= nbufx) cycle
@@ -596,21 +573,7 @@ do issg1=1,nsym
       ! Construct DG3 and DF3 matrices that are convenient for DGEMM
       ! CG(v,tu) = DG3(tuvxyz)-EPSA(v)*DF3(tuvxyz) (v is the column of BUFX)
       ! CF(v,tu) = DF3(tuvxyz)
-      ibmn = minval(ib_tmp(1,1:NVEC))
-      ibmx = maxval(ib_tmp(2,1:NVEC))
-      CG(1:NCOL,ibmn:ibmx) = Zero
-      if (IFF == 1) CF(1:nlev,ibmn:ibmx) = Zero
-      do IVEC=1,NVEC
-        ivlev = IVLEV_tmp(IVEC)
-        iG3 = iG3Off_tmp(IVEC)
-        nb = ib_tmp(2,IVEC)-ib_tmp(1,IVEC)+1
-        CG(ICOL_tmp(IVEC),ib_tmp(1,IVEC):ib_tmp(2,IVEC)) = DG3(iG3+1:iG3+nb)
-        if (IFF == 1) then
-          CF(ivlev,ib_tmp(1,IVEC):ib_tmp(2,IVEC)) = DF3(iG3+1:iG3+nb)
-          CG(ivlev,ib_tmp(1,IVEC):ib_tmp(2,IVEC)) = CG(ivlev,ib_tmp(1,IVEC):ib_tmp(2,IVEC)) &
-                                                    -EPSA(CI_Lib_Space(istate)%L2Act(ivlev))*CF(ivlev,ib_tmp(1,IVEC):ib_tmp(2,IVEC))
-        end if
-      end do
+      call DERFG3_CGCF(IFF,nlev,NG3,DG3,DF3,nbufx,NVEC,IVLEV_tmp,ICOL_tmp,iG3Off_tmp,ib_tmp,NCOL,nbuf1,CG,CF,ibmn,ibmx)
       nb = ibmx-ibmn+1
 
       ! ----- left derivative

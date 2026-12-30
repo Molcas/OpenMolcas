@@ -203,7 +203,8 @@ NCOL = 1
 if (mkF) NCOL = 2
 
 ! The E_pq products on the GPU (if the CI library may use it): one process,
-! no gradient (derfg3 repeats the tasks of this routine on the CPU). BUF1 and
+! no gradient (the densities of gradient runs stay on the CPU, only their CI
+! derivatives use the GPU, see DERFG3). BUF1 and
 ! BUFT are then not needed on the host (only if the GPU fails, GPU_Off)
 GPU = .not. (do_grad .or. (nStpGrd == 2))
 ! (not for a GAS reference: the products in its relaxed space stay on the CPU)

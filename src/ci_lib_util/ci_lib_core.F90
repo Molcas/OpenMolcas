@@ -90,7 +90,7 @@ use sguga, only: CIS, CSF_Det_Expand, EXS, SG_ap_Psi, SG_Block_H, SG_Box_Free, S
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
 use SGUGA_Sigma_GPU, only: SG_Check_Rec_Replay, SG_GPU_Config, SG_GPU_Work_Begin, SG_GPU_Work_DMul, SG_GPU_Work_Dot, &
-                           SG_GPU_Work_End, SG_GPU_Work_Epq, SG_GPU_Work_Put
+                           SG_GPU_Work_End, SG_GPU_Work_Epq, SG_GPU_Work_Epq_Acc, SG_GPU_Work_Gemm, SG_GPU_Work_Get, SG_GPU_Work_Put
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_rel, sg_h_psi_sq, sg_hdiag_fast, &
                        SG_Sigma_Free
 use Symmetry_Info, only: Mul
@@ -225,9 +225,9 @@ public :: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Dia
           CI_Lib_Prod_Embed, CI_Lib_Prod_Shifts, CI_Lib_Prod_State, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
           CI_Lib_Setup_Space, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Space_Free, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
           CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, &
-          CI_Lib_Work_End, CI_Lib_Work_Epq, CI_Lib_Work_Put, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, &
-          CI_No_Reuse, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File, &
-          SG_Box_Gather, SG_Box_Type
+          CI_Lib_Work_End, CI_Lib_Work_Epq, CI_Lib_Work_Epq_Acc, CI_Lib_Work_Gemm, CI_Lib_Work_Get, CI_Lib_Work_Put, &
+          CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, CI_SG_Rel_Embed, &
+          CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File, SG_Box_Gather, SG_Box_Type
 
 ! Private extensions to mma interfaces
 
@@ -948,6 +948,37 @@ subroutine CI_Lib_Work_Epq(iState,iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
   logical(kind=iwp), intent(out) :: OK
   call SG_GPU_Work_Epq(SGS(iState),CIS(iState),EXS(iState),iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
 end subroutine CI_Lib_Work_Epq
+
+!> V(:,iDst) += sum_{k=k1..k2} E_{IP(k),IQ(k)} V(:,iSrc+k-k1)
+!> (CI_Lib_Work_Begin), the operator list as in CI_Lib_Work_Epq (the same
+!> list under the same iList, ISYCI and ijSym), V(:,iSrc..) of symmetry
+!> ISYCI; iDst is not one of the source columns.
+subroutine CI_Lib_Work_Epq_Acc(iState,iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
+  integer(kind=iwp), intent(in) :: iState, iList, ISYCI, ijSym, nE, IP(nE), IQ(nE), k1, k2, iSrc, iDst
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Epq_Acc(SGS(iState),CIS(iState),EXS(iState),iList,ISYCI,ijSym,nE,IP,IQ,k1,k2,iSrc,iDst,OK)
+end subroutine CI_Lib_Work_Epq_Acc
+
+!> V(1:n,iC:iC+nC-1) = Beta V(1:n,iC:iC+nC-1) + V(1:n,iA:iA+k-1) op(M)
+!> (CI_Lib_Work_Begin): op(M) = M (k x nC), or with TransM M^T (M of nC x
+!> k), M on the host; k = 0: only the scaling by Beta (Beta = 0: zero; pass
+!> TransM = .true. there, M of size zero). The columns iC.. do not overlap the
+!> columns iA.. .
+subroutine CI_Lib_Work_Gemm(n,iA,k,TransM,M,ldM,nC,Beta,iC,OK)
+  integer(kind=iwp), intent(in) :: n, iA, k, ldM, nC, iC
+  logical(kind=iwp), intent(in) :: TransM
+  real(kind=wp), intent(in) :: M(ldM,merge(k,nC,TransM)), Beta
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Gemm(n,iA,k,TransM,M,ldM,nC,Beta,iC,OK)
+end subroutine CI_Lib_Work_Gemm
+
+!> X = V(1:n,iCol) (CI_Lib_Work_Begin).
+subroutine CI_Lib_Work_Get(iCol,n,X,OK)
+  integer(kind=iwp), intent(in) :: iCol, n
+  real(kind=wp), intent(inout) :: X(n)
+  logical(kind=iwp), intent(out) :: OK
+  call SG_GPU_Work_Get(iCol,n,X,OK)
+end subroutine CI_Lib_Work_Get
 
 !> V(1:n,iDst+j) = (V(1:n,iDiag)-Shift(j+1)) V(1:n,iSrc+j), j = 0..nCol-1
 !> (CI_Lib_Work_Begin; iSrc = iDst or the columns apart).
