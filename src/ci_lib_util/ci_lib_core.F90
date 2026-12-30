@@ -329,7 +329,7 @@ subroutine CI_Lib_Close(iState)
   if (CI_Lib_Space(CI_SG_VB_Space)%Active) call CI_Free_State(CI_SG_VB_Space)
   if (Lucia_Active) call Lucia_Util('Close')
   if (CI_Lib_Space(iState)%iRel > 0) then
-    call SG_Free(CI_Lib_Space(iState)%iRel)
+    call CI_Free_State(CI_Lib_Space(iState)%iRel)
     CI_Lib_Space(iState)%iRel = 0
   end if
   call CI_SG_Rel_Free()
