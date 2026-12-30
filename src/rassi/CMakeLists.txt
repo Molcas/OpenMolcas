@@ -100,6 +100,7 @@ set (sources
      rassi_ci_lib.F90
      rassi.F90
      rassi_global_arrays.F90
+     rassi_guard.F90
      rassiwfn.F90
      rdcmo_cmplt.F90
      rdcmo_rassi.F90

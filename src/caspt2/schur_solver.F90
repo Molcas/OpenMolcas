@@ -243,9 +243,9 @@ logical(kind=iwp), protected :: DirectH = .false., DirectH_Chunks = .false., Dir
 
 public :: DirectH, DirectH_Chunks, DirectH_Grad, DirectH_Keep, MSComb, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, &
           Schur_Finish, Schur_H_Add_Lambda, Schur_H_Chunk, Schur_H_Chunk_Vec, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Get, &
-          Schur_H_Get_Begin, Schur_H_Get_Free, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_nBatch, Schur_H_Read, Schur_H_Scale, &
-          Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_SGS_Apply, Schur_SGS_Begin, &
-          Schur_SGS_End, Schur_SGS_True, Schur_Sigma, Schur_XH_Regen, Sigder_Acc_Size
+          Schur_H_Get_Begin, Schur_H_Get_Free, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_nBatch, Schur_H_Read, Schur_H_Reserve, &
+          Schur_H_Scale, Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_SGS_Apply, &
+          Schur_SGS_Begin, Schur_SGS_End, Schur_SGS_True, Schur_Sigma, Schur_XH_Regen, Sigder_Acc_Size
 
 contains
 
@@ -1910,6 +1910,23 @@ subroutine Schur_Print_Sizes()
   write(u6,'(1x,a,i14,a,i3,a)') '  Largest remaining case:                 ',nBig,'  (case',iCaseBig,')'
 
 end subroutine Schur_Print_Sizes
+
+function Schur_H_Reserve() result(n)
+  ! Memory (reals, per process) that HDIRect needs to keep case H in memory as whole blocks (Schur_DirectH_Begin),
+  ! bounded from above with nASup for nInDep, which is known only after SBDIAG. The vector store (VecStore_Init) leaves
+  ! it free, so that the vectors kept in memory never move case H to disk.
+
+  integer(kind=iwp) :: n
+  integer(kind=iwp) :: NH, NPr
+
+  NH = sum(nASup(1:nSym,iCaseH1:iCaseH2)*nISup(1:nSym,iCaseH1:iCaseH2))
+  NPr = 1
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) NPr = nProcs
+# endif
+  n = DirectH_MemFactor*NCopy*((NH+NPr-1)/NPr)
+
+end function Schur_H_Reserve
 
 function Case_Size(iCaseLo,iCaseHi)
   ! Number of amplitudes (SR basis, all symmetries) in cases iCaseLo..iCaseHi.

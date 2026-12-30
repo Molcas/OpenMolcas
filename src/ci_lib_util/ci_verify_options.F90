@@ -20,7 +20,9 @@
 !>                  RASSCF keyword FARO; no SGUGA cross-checks or sanity
 !>                  checks
 !>   YES    coupling-coefficient test of <I|Epq|J> and <I|EpqErs|J>
-!>          (SG_Test_EpqErs_Ref)
+!>          (SG_Test_EpqErs_Ref); CASPT2 with a GAS reference: compare the
+!>          density matrices from the blocked products (MKFG3, MKTG3) with
+!>          those from the products in the whole relaxed space
 !>   EPQ    coupling-coefficient test of <I|Epq|J> only
 !>   SIGMA  cross-check the CI back end against SGUGA: sigma vectors, CI
 !>          transformation and density matrices (the SGUGA sigma vector is

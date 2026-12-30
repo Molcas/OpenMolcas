@@ -37,7 +37,7 @@ subroutine Export1(iFinal,CMO,DA,PA,DAO,Focc)
 !***********************************************************************
 
 use CI_Input, only: iDoGAS, NACTEL, NELEC3, NHOLE1
-use rasscf_global, only: DoDMRG, iRLXRoot, KSDFT, NAC, NACPAR, NACPR2, nRoots, ThrSX, ThrTE, Weight
+use rasscf_global, only: DoDMRG, iRlxList, iRLXRoot, KSDFT, NAC, NACPAR, NACPR2, nRlxList, nRoots, ThrSX, ThrTE, Weight
 use Orbital_Spaces, only: NASH, NDEL, NFRO, NISH, NSYM, NTOT1, NTOT2
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -145,6 +145,13 @@ else
   call Put_iScalar('Relax Original root',irlxroot)
 end if
 call Put_iScalar('Relax CASSCF root',irlxroot)
+! the RLXRoot list (number of roots, root numbers) for multi-root MCLR; a single root otherwise,
+! so that a list of an earlier run does not survive
+if (nRlxList > 1) then
+  call Put_iArray('Relax roots',[nRlxList,iRlxList(1:nRlxList)],nRlxList+1)
+else
+  call Put_iArray('Relax roots',[1_iwp,irlxroot],2)
+end if
 !...  Remove overlaps (computed by rassi) .............................*
 call Put_darray('State Overlaps',Dum,0)
 call Put_lscalar('Track Done',.false.)

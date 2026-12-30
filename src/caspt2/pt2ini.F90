@@ -24,6 +24,7 @@ use Orbital_Spaces, only: NASH
 use caspt2_module, only: bName, DMRG, Header, ifChol, jState, nAshT, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
 use qcmaquis_interface_cfg, only: qcmaquis_param
 use PrintLevel, only: DEBUG
+use VecStore_Mod, only: VecStore_Init
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: iwp, u6
@@ -152,5 +153,9 @@ call mma_allocate(TAT,NTAT,Label='TAT')
 ! initialize quantities for gradient calculation
 iStpGrd = 1 !! Just in case
 if (do_grad) call GrdIni()
+
+! The RHS vectors kept in memory (keyword VECMem): allocated last, once for the whole run, so that every later query of
+! the free memory sees the same reduction
+call VecStore_Init()
 
 end subroutine PT2INI

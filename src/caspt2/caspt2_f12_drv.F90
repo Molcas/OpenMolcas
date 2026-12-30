@@ -30,8 +30,8 @@ use CASPT2_F12_Dress, only: DressOn, DressS, DressT, F12_Coul_Dress, F12_Exch_Dr
                             iCaseSav, IVECSAV, nIDr, nInac, offA, offFI, offS
 use EQSOLV, only: IVECC2, IVECW
 use caspt2_global, only: CMOPT2, DMIX, FIFA, FIMO, LUONEM, Weight
-use caspt2_module, only: EPSA, EPSE, EPSI, EREF, FockType, IAD1M, IFMSCOUP, IFSADREF, MState, NASHT, NASUP, NBAS, NDEL, NFRO, NG1, &
-                         NG2, NINDEP, NISH, NISUP, NLYROOT, NOMX, NSSH, NSTATE, NSYM, POTNUC
+use caspt2_module, only: EPSA, EPSE, EPSI, EREF, FockType, IAD1M, IFMSCOUP, IFSADREF, MState, NAPART, NAPORB, NASHT, NASUP, NBAS, &
+                         NDEL, NFRO, NG1, NG2, NINDEP, NISH, NISUP, NLYROOT, NOMX, NSSH, NSTATE, NSYM, POTNUC
 use F12_SF2R12, only: F12_MS_Free, F12_SF2R12_Cache_Free, F12_SF2R12_Driver
 use CASPT2_F12_ExB, only: CASPT2_F12_ExactB
 use Index_Functions, only: iTri, nTri_Elem
@@ -154,7 +154,7 @@ subroutine CASPT2_F12(JState,EF12S)
 
   integer(kind=iwp), intent(in) :: JState
   real(kind=wp), intent(out) :: EF12S
-  integer(kind=iwp) :: i, iEx12, iOff, iSym, j, m, nActOff, nC, nCABS, nDiff, nI, nS, t, u, v, x
+  integer(kind=iwp) :: i, iEx12, iOff, iSym, j, k, m, nActOff, nC, nCABS, nDiff, nI, nS, t, u, v, x
   real(kind=wp) :: EB, EBX, ED, Eel, EF12, ES, EV, EVc, EX, TC_, TW0, TW1, TW2
   logical(kind=iwp) :: Found12, MSCoup
   real(kind=wp), allocatable :: CI_(:,:), CS_(:,:), D1(:,:), D2(:,:,:,:), DFockU(:,:), FObs(:,:), G1(:), G2(:)
@@ -321,6 +321,9 @@ subroutine CASPT2_F12(JState,EF12S)
     call CWTime(TC_,TW2)
     write(u6,'(4x,a,2f10.2)') 'F12 wall times (s): exact V, exact B          :',TW1-TW0,TW2-TW1
     write(u6,'(4x,a,2f20.12)') 'B exact <psi1|F-E0|psi1>, B0+X+Delta:',EBX,EB+EX+ED
+    ! RAS and GAS references: two different Fock operators
+    if (count([(any(NAPORB(k,1:NSYM) > 0),k=1,NAPART)],kind=iwp) > 1) &
+      write(u6,'(4x,a)') '(B exact without, B0+X+Delta with the Fock elements between active partitions)'
     if (.not. MSCoup) call F12_MS_Free(F12MS)
     EF12 = EV+EBX
   else

@@ -24,11 +24,18 @@ subroutine PCMInt( &
 !             of Lund, Sweden, January '91                             *
 !                                                                      *
 !             Modified to PCM-integrals, by RL June '01, Napoli, Italy.*
+!                                                                      *
+! nComp == 1:      the tiles are summed with their charges into one    *
+!                  operator (the reaction-field operator).             *
+! nComp == nTiles: component iTile holds the operator of tile iTile    *
+!                  alone, weighted by its charge (tessera columns for  *
+!                  the cache in DrvPCM).                               *
 !***********************************************************************
 
 use PCM_arrays, only: C_Tessera, nTiles, q_Tessera
 use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
+use Symmetry_Info, only: nIrrep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -38,8 +45,8 @@ use Definitions, only: u6
 
 implicit none
 #include "int_interface.fh"
-integer(kind=iwp) :: iAnga(4), iDCRT(0:7), ipIn, iTile, jStab_(0:0), lDCRT, LmbdT, mabMax, mabMin, nDCRT, nFlop, nMem, nOp, NrOpr, &
-                     nStab_, nT
+integer(kind=iwp) :: iAnga(4), iDCRT(0:7), iIrrep, iOff, ipIn, iTile, jStab_(0:0), lDCRT, LmbdT, mabMax, mabMin, nDCRT, nFlop, &
+                     nIC_t, nMem, nOp, NrOpr, nStab_, nT
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ii
 #endif
@@ -59,6 +66,8 @@ unused_var(CoorO)
 unused_var(nOrdOp)
 unused_var(PtChrg)
 unused_var(iAddPot)
+
+if ((nComp /= 1) .and. (nComp /= nTiles)) call SysAbendMsg('PCMInt','nComp must be 1 or nTiles',' ')
 
 rFinal(:,:,:,:) = Zero
 
@@ -91,10 +100,17 @@ end if
 nStab_ = 1
 jStab_(:) = 0
 
-! Loop over tiles.
+! Loop over tiles. iOff: components of rFinal before those of tile iTile (nComp == nTiles).
 
+iOff = 0
 do iTile=1,nTiles
   QTessera = Q_Tessera(iTile)
+  nIC_t = 0
+  if (nComp /= 1) then
+    do iIrrep=0,nIrrep-1
+      if (btest(lOper(iTile),iIrrep)) nIC_t = nIC_t+1
+    end do
+  end if
   C(:) = C_Tessera(:,iTile)
 # ifdef _DEBUGPRINT_
   call RecPrt('C',' ',C,1,3)
@@ -137,7 +153,12 @@ do iTile=1,nTiles
     ! Accumulate contributions to the symmetry adapted operator
 
     nOp = NrOpr(iDCRT(lDCRT))
-    call SymAdO(Array(ipIn),nZeta,la,lb,nComp,rFinal,nIC,nOp,lOper,iChO,-Fact*QTessera)
+    if (nComp == 1) then
+      call SymAdO(Array(ipIn),nZeta,la,lb,nComp,rFinal,nIC,nOp,lOper,iChO,-Fact*QTessera)
+    else
+      call SymAdO(Array(ipIn),nZeta,la,lb,1,rFinal(:,:,:,iOff+1:iOff+nIC_t),nIC_t,nOp,lOper(iTile:iTile),iChO(iTile:iTile), &
+                  -Fact*QTessera)
+    end if
 #   ifdef _DEBUGPRINT_
     write(u6,*) Fact*QTessera
     call RecPrt('PCMInt: Array(ipIn)',' ',Array(ipIn),nZeta,nTri_Elem1(la)*nTri_Elem1(lb)*nComp)
@@ -145,6 +166,7 @@ do iTile=1,nTiles
 #   endif
 
   end do
+  iOff = iOff+nIC_t
 end do
 
 end subroutine PCMInt

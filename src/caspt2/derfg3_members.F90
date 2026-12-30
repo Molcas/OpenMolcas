@@ -19,6 +19,8 @@
 !> of IP3; ISYVX: the symmetry of the pairs (v,x); IP1_BUF: the pairs in the
 !> buffer. Per member: v, x, the column of BUFX (v for IFF = 1, else the
 !> number of the member), the offset in G3, and the first and last ip1.
+!> All elements are taken, as in MKFG3 without boxes: MKFG3 leaves out
+!> elements only for a GAS reference, where there are no analytic gradients.
 subroutine DERFG3_MEMBERS(IFF,IXLEV0,NLEV,IP3,IP1STA,IP1END,IQ1,ISYVX,IDX2IJ,IBUF1,IP1_BUF,NBUFX,NVEC,IVLEV_TMP,IXLEV_TMP, &
                           ICOL_TMP,IG3OFF_TMP,IB_TMP,IG3OFF)
 

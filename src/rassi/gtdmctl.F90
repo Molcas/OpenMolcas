@@ -19,10 +19,10 @@ use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
                         RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Check, RASSI_CI_Det_Label, RASSI_CI_Det_Out, &
                         RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, &
-                        RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Out_Setup, RASSI_CI_Overlap, RASSI_CI_Pair_Close, &
-                        RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, &
-                        RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, &
-                        RASSI_CI_Transform
+                        RASSI_CI_Dyson, RASSI_CI_Guard, RASSI_CI_nDet_RAS, RASSI_CI_Out_Setup, RASSI_CI_Overlap, &
+                        RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, &
+                        RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
+                        RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -45,7 +45,7 @@ use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half, auToEV
+use Constants, only: Zero, One, Half, auToEV
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -57,7 +57,8 @@ integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, iAug, IEMPTY, IGO, iGraph2, 
                      MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, NDET1, NDET2, &
                      nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, &
                      NTRAD, Tra_Lib
-real(kind=wp) :: BEi, BEij, BEj, DYNORM, DYSAMP, DysAmpRef, ECORE, fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, OVERLAP_RASSI, SIJ
+real(kind=wp) :: BEi, BEij, BEj, Cancel, DYNORM, DYSAMP, DysAmpRef, ECORE, fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, LossT, &
+                 OVERLAP_RASSI, SIJ, tMin
 logical(kind=iwp) :: Chk_CI_Lib, Chk_Out, DCH_Sides, Do_TDM2, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, &
                      mstate_dens, Need_SD, Out_Lib1, Out_Lib2, Out_Own, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, &
                      Use_R2_Lib, Use_Spn_Lib
@@ -508,6 +509,12 @@ end if
 if (Out_Lib1 .and. Out_Own) &
   call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
 
+! the loss of digits in the CI transformation to biorthonormal orbitals, over
+! the states of both JobIphs (RASSI_CI_Transform; Cancel -1: not measured)
+Cancel = -One
+LossT = Zero
+tMin = One
+
 ! Loop over the states of JOBIPH nr JOB1
 do IST=1,NSTAT(JOB1)
   DET1 => DETTOT1(1:NDET1,IST)
@@ -518,7 +525,7 @@ do IST=1,NSTAT(JOB1)
     call READCI(ISTATE,istate1,NCONF1,CI1)
     DET1(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call RASSI_CI_Transform(iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
+    if (TrOrb) call RASSI_CI_Transform(iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib,Cancel,LossT,tMin)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
     ! PREPSD fills only the determinants of configurations with CSFs (for
     ! M_S < S not the closed-shell ones): the rest stays blank and zero
@@ -588,7 +595,7 @@ do JST=1,NSTAT(JOB2)
     call READCI(JSTATE,istate2,NCONF2,CI2)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call RASSI_CI_Transform(iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
+    if (TrOrb) call RASSI_CI_Transform(iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib,Cancel,LossT,tMin)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
     ! PREPSD fills only the determinants of configurations with CSFs (for
     ! M_S < S not the closed-shell ones): the rest stays blank and zero
@@ -631,6 +638,8 @@ do JST=1,NSTAT(JOB2)
     call prepMPS(TRORB,lroot(JSTATE),LSYM2,MPLET2,MSPROJ2,NACTE2,TRA2,NTRA,NISH,NASH,NOSH,nIrrep,6,job2,jst)
   end if
 end do
+! digits lost in the CI transformation: warning or stop
+if (TrOrb .and. (.not. doDMRG)) call RASSI_CI_Guard(JOB1,JOB2,Cancel,LossT,tMin)
 
 ! Loop over the states of JOBIPH nr JOB2
 job2_loop: do JST=1,NSTAT(JOB2)

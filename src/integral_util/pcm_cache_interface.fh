@@ -1,0 +1,35 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+! Explicit interfaces of the externals of the PCM tessera-integral cache
+! called by DrvPCM (pcm_cache_setup.F90, pcm_cache_pot.F90,
+! pcm_cache_fock.F90). Include it in the declarations of every caller.
+interface
+  subroutine PCM_Cache_Setup(nh1)
+    use Definitions, only: iwp
+    integer(kind=iwp), intent(in) :: nh1
+  end subroutine PCM_Cache_Setup
+  subroutine PCM_Cache_Pot(nh1,D,V_Tile)
+    use rctfld_module, only: nTs
+    use Definitions, only: wp, iwp
+    integer(kind=iwp), intent(in) :: nh1
+    real(kind=wp), intent(in) :: D(nh1)
+    real(kind=wp), intent(inout) :: V_Tile(2,nTs)
+  end subroutine PCM_Cache_Pot
+  subroutine PCM_Cache_Fock(nh1,Q,F)
+    use rctfld_module, only: nTs
+    use Definitions, only: wp, iwp
+    integer(kind=iwp), intent(in) :: nh1
+    real(kind=wp), intent(in) :: Q(nTs)
+    real(kind=wp), intent(inout) :: F(nh1)
+  end subroutine PCM_Cache_Fock
+end interface

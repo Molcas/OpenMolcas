@@ -46,8 +46,9 @@ itself, up to the size of the corresponding CAS, which limits the size of GAS
 references in practice: for GAS spaces built from fragments it was 2.5 to 13
 times the GAS space and 46 to 81 % of the full CAS, so these densities cost
 about as much as with a CAS reference of that size. Only energies
-(single-state and multi-state) are available with GAS references; analytic gradients, properties (:kword:`PROPerties`,
-:kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2, F12 corrections
+(single-state and multi-state, also with F12 corrections) are available with
+GAS references; analytic gradients, properties (:kword:`PROPerties`,
+:kword:`DENSity`), transition moments (:kword:`TRDM`), NEVPT2
 and references with HEXS/DEXS removals stop with an input error. For CASSCF
 references, the CASPT2 method has been tested in a large number
 of applications :cite:`Roos:95a,Roos:96b`. Here follows a brief summary of
@@ -1164,6 +1165,38 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`VECMem`
+  The default; the keyword has no further effect. The right-hand side and solution vectors of cases A--G (files
+  :file:`RHS_01`, ..., :file:`RHS_10`) are kept in memory instead of on disk. Only the vectors the run uses are kept
+  (six; two more for analytic gradients and nonadiabatic couplings, two more with :kword:`SGSPrec`), as whole vectors,
+  as many as fit into a quarter of the memory available after the setup, the most read ones first; the others stay on
+  disk. With :kword:`HDIRect` the memory that case H needs is left free first. Case H stays where it is (on disk, or in
+  memory with :kword:`HDIRect`). In parallel runs each process keeps the part of the vectors it owns, and all processes
+  keep the same vectors. The results are the same as with :kword:`VECDisk`, up to the small differences that a change
+  of the available memory can cause elsewhere. The output gives the number of vectors kept in memory. It helps when the
+  disk is slow or shared, or when the operating system has little memory left to cache the files. Not together with
+  :kword:`VECDisk`.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="VECMEM" APPEAR="Vectors in memory" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="VECDISK">
+              %%Keyword: VECMem <advanced>
+              <HELP>
+              Default: the RHS/solution vectors of cases A-G are kept in memory instead of on disk, as many whole
+              vectors as fit into a quarter of the available memory. Same results; helps with slow or shared disks.
+              </HELP>
+              </KEYWORD>
+
+:kword:`VECDisk`
+  Keep all right-hand side and solution vectors on disk (files :file:`RHS_01`, ...); this turns off the default
+  :kword:`VECMem`, for runs where the memory is needed elsewhere.
+  Not together with :kword:`VECMem`.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="VECDISK" APPEAR="Vectors on disk" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="VECMEM">
+              %%Keyword: VECDisk <advanced>
+              <HELP>
+              Keep all RHS/solution vectors on disk (not in memory).
+              </HELP>
+              </KEYWORD>
+
 :kword:`CONVergence`
   On next line, enter the convergence threshold for the procedure described above.
   The iterative procedure is repeated until the norm of the residual
@@ -1678,7 +1711,13 @@ Keywords
   Fock operator in :math:`H_0`); the geminal part is not affected by the
   :kword:`IPEA` shift. An empty (or nearly empty) active orbital makes
   [2]\ :sub:`S` (like conventional CASPT2) depend on its rotation with the
-  virtual orbitals. Analytic gradients are not available (numerical
+  virtual orbitals. RAS and GAS references can be used: as in the
+  zeroth-order Hamiltonian of CASPT2, the active Fock elements between
+  different RAS (GAS) spaces are left out of the geminal-geminal term, which
+  otherwise needs configurations outside the RAS (GAS) space. The [2]\ :sub:`S`
+  correction neglects :math:`\langle 0|E_{xy}(H-E)|0\rangle`, which vanishes for
+  a CAS (not for the rotated states of XMS); its largest active element is
+  printed, except with :kword:`F12NOThreshold` or :kword:`F12Cumulant`. Analytic gradients are not available (numerical
   gradients are used). :kword:`HDIRect` is ignored with F12 (case H stays
   on disk); :kword:`SCHUr` can be used.
 
@@ -1707,7 +1746,9 @@ Keywords
   Use the published SF-[2]\ :sub:`R12` approximations (cumulant 3-RDM in V,
   B0 + X + :math:`\Delta`) instead of the exact V and geminal-geminal
   terms. For comparison only; for open shells it is in error by several
-  percent of the F12 correction.
+  percent of the F12 correction. With RAS and GAS references these terms
+  include the Fock elements between the RAS (GAS) spaces, as published,
+  unlike the exact ones.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12CUMULANT" APPEAR="Published SF-[2]R12 V and B" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: F12Cumulant <advanced>

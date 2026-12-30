@@ -346,6 +346,7 @@ set (sources
      rhs_scal.F90
      rhs_scatter.F90
      rhs_sgmdia.F90
+     rhs_slot_io.F90
      rhs_sr2c.F90
      rhs_strans.F90
      rhs_zero.F90
@@ -393,6 +394,7 @@ set (sources
      trimul.F90
      two2onerdm.F90
      vec_backup.F90
+     vecstore_mod.F90
      v_scale.F90
      vvvo_drv.F90
      vvvox2.F90

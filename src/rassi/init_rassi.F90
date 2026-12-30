@@ -20,10 +20,11 @@ use Cntrl, only: AutoSel_GFac, BINA, CIH5, CILib, CILib_Kw, CITHR, DCHO, DCHS, D
                  HAVE_HEFF, HEFF_MISSING, HOP, HypF_rms_Req, IFArgU, IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, IFGTSHSA, IFHAM, &
                  IFHCOM, IFHDIA, IFHEFF, IFHEXT, IFMCAL, IFNTO, IFSHFT, IFSO, IFTDM, IFTRD1, IFTRD2, IFXCAL, JBNAME, L_Eff, LHAMI, &
                  LOOPDIVIDE, LOOPMAX, LPRPR, LuEig, LuExc, LuIph, LuMck, LuOne, LuOrd, LuTOM, MINAME, NATens_Calc, NATO, NBINA, &
-                 NCOUP, NJOB, NMass_set, NOHAM, NOSO, NPROP, NrNATO, NSOPR, NSOThr_Prt, NSpin_set, NSTATE, OCAN, ONLY_OVERLAPS, &
-                 OSThr_DipR, OSThr_QIPR, PNAME, PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, &
-                 PRXVR, PRXVS, PTYPE, QIALL, QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, SONTOSTATES, &
-                 SOPRNM, SOPRTP, SOThr_Prt, TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK, WriteSOWeights
+                 NCOUP, NJOB, NMass_set, NoGuard, NOHAM, NOSO, NPROP, NrNATO, NSOPR, NSOThr_Prt, NSpin_set, NSTATE, OCAN, &
+                 ONLY_OVERLAPS, OSThr_DipR, OSThr_QIPR, PNAME, PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, &
+                 PRWEIGHT, PRXVE, PRXVR, PRXVS, PTYPE, QIALL, QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, &
+                 SONTOSTATES, SOPRNM, SOPRTP, SOThr_Prt, TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK, &
+                 WriteSOWeights
 use hfc_logical, only: MagX2C_Avail
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -96,6 +97,8 @@ PRDIPVEC = .false.
 PRORB = .false.
 PRTRA = .false.
 PRCI = .false.
+! stop when the CI transformation loses too many digits (RASSI_CI_Guard)
+NoGuard = .false.
 CIH5 = .false.
 ! the CI library (keyword CILIbrary); for comparisons the default can be
 ! set with the environment variable MOLCAS_RASSI_CILIB

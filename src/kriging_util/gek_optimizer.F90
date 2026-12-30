@@ -32,7 +32,7 @@ subroutine GEK_Optimizer(mDiis,nDiis,Max_Iter,q_diis,g_diis,dq_diis,Energy,H_dii
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 use Index_Functions, only: iTri, nTri_Elem
-use Kriging_mod, only: blavAI, Fit_Failed, Fit_NoAbort, ThrGrd_GEK
+use Kriging_mod, only: blavAI, Fit_Failed, Fit_NoAbort, RFO_Failed, RFO_NoAbort, ThrGrd_GEK
 use Kriging_procedures, only: Setup_Kriging
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -189,6 +189,16 @@ do while (.not. Converged) ! Micro iterate on the surrogate model
     Step_Trunc_ = Step_Trunc
     dqHdq = Zero
     call RS_RFO(H_surr,g_Diis(:,Iteration),mDiis,dq_diis,UpMeth_,dqHdq,StepMax,Step_Trunc_,Thr_RS)
+    if (RFO_NoAbort .and. RFO_Failed) then
+      ! failed RS-RFO step and the caller handles it (see Kriging_mod): no step
+      call mma_deallocate(H_surr)
+      dq_diis(:) = Zero
+      dqdq = Zero
+      Step_Trunc = 'F'
+      UpMeth = 'RFAIL'
+      call Finish_Kriging()
+      return
+    end if
 
     dq_diis(:) = -dq_diis(:)
     q_diis(:,Iteration+1) = q_diis(:,Iteration)+dq_diis(:)

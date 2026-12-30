@@ -872,12 +872,29 @@ A list of these keywords is given below:
 
     will relax CI root number 4.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" MIN_VALUE="1" LEVEL="BASIC">
+    With more than one number, the first is the number of roots and the
+    others are the root numbers, e.g. ::
+
+      RLXRoot= 3 1 2 4
+
+    The relaxed root is then the first of them (here 1), and :program:`MCLR`
+    solves the response equations of the gradients of all listed roots and of
+    the nonadiabatic couplings of every pair of them together, in its first
+    call. The later :program:`ALASKA` calls for these roots and pairs
+    (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
+    densities without running :program:`MCLR` again. This applies to
+    state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
+    by one as before.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="STRING" LEVEL="BASIC">
               %%Keyword: RLXRoot <basic>
               <HELP>
               Specifies which root to be relaxed in a geometry optimization of a
               state average wave function. Thus, the key word has to be combined
-              with CIRO or STAV.
+              with CIRO or STAV. With more than one number, the first is the
+              number of roots and the others are the roots: MCLR then solves the
+              gradients of all of them and the nonadiabatic couplings of every
+              pair together.
               </HELP>
               </KEYWORD>
 
@@ -2899,10 +2916,11 @@ orbital optimization.
   there.
 
   With RAS or GAS spaces the rotations between active orbitals of different
-  spaces are optimized as well. With :kword:`SUPSym` the rotations between
-  orbitals of different supersymmetry classes are not optimized, as in the
-  super-CI step. The external CI solvers (QCMaquis, Block, CheMPS2, Dice) are
-  covered: the step needs only the density matrices. Fixed one-electron terms
+  spaces are optimized as well. With :kword:`SUPSym`, :kword:`ATOM` or
+  :kword:`LINEar` the rotations between orbitals of different supersymmetry
+  classes are not optimized, as in the super-CI step. The external CI
+  solvers (QCMaquis, Block, CheMPS2, Dice) are covered: the step needs only
+  the density matrices. Fixed one-electron terms
   are covered: a potential embedding (:kword:`EMBEdding` of :program:`SEWARD`),
   a reaction field of a previous calculation (:kword:`RFPErt`) and an ESPF
   potential of fixed external charges.
@@ -2910,8 +2928,7 @@ orbital optimization.
   The super-CI step is kept, with a line in the output, where ``SGEK`` is not
   available: with a self-consistent reaction field, ESPF with Tinker, CAS-DFT,
   orbital-free embedding or CASVB, with CI solvers whose density matrices are not deterministic (NECI,
-  the CC-CI solver), without active orbitals, with :kword:`ATOM` or
-  :kword:`LINEar`, and when its arrays do not fit into the available memory.
+  the CC-CI solver), and when its arrays do not fit into the available memory.
   Ignored, with a warning, with a second-order optimizer.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SXSOLVER" APPEAR="Orbital step solver" KIND="CHOICE" LIST="SX,SGEK" LEVEL="ADVANCED">

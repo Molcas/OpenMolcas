@@ -35,6 +35,7 @@ use mh5, only: mh5_put_dset
 #endif
 use OneDat, only: sNoNuc, sNoOri
 use BLAS_wrappers, only: dgemm_, dswap_
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
@@ -185,6 +186,8 @@ do iSym=1,nSym
     call NIdiag(T3,CMO(ijS),nS,nB)
     call goPickup(T3,Eps(ijL),nS)
     call goSort(Eps(ijL),CMO(ijS),nS,nB)
+    ! deleted orbitals
+    Eps(ijL+nS:ijL+nB-1) = 999.0_wp
 
     do i=1,nS
       call VecPhase(CMO(ijS+(i-1)*nB),nB)
@@ -300,7 +303,6 @@ if (iRc == 0) then
       call RecPrt('Virtual Orbitals',' ',CMO(ijS+nB*nC),nB,nS)
 #     endif
       Eps(ijL+nC:ijL+nB-nD-1) = Eps(ijL+nC:ijL+nB-nD-1)+Three
-      Eps(ijL+nB-nD:ijL+nB-1) = 999.0_wp
       do iBas=1,nB-nD
         if (Eps(ijL+iBas-1) > TThr) nDel(iSym) = nDel(iSym)+1
       end do
@@ -324,6 +326,18 @@ if (iRc == 0) then
     write(u6,*)
   end if
 end if
+!----------------------------------------------------------------------*
+! In a parallel run, use the orbitals of rank 0 on all processes.      *
+!----------------------------------------------------------------------*
+! Every process diagonalizes the matrices itself. For degenerate
+! orbitals, round-off is enough to give the processes different
+! eigenvectors. The programs that start from these orbitals share out
+! the work on the integrals, so all processes must have the same ones.
+! The number of deleted orbitals follows from the eigenvalues. All data
+! below (occupations, orbital files, density) come from these arrays.
+call Rank0_Bcast(CMO)
+call Rank0_Bcast(Eps)
+call Rank0_Bcast(nDel)
 !----------------------------------------------------------------------*
 ! Present data.                                                        *
 !----------------------------------------------------------------------*

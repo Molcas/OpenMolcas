@@ -38,8 +38,13 @@
 !   P1..P3 = <E..E>, P1F..P3F = <E..E F'>.
 ! <X F'> = <0|X|0'>, |0'> = (sum f_tu E_tu + 2 sum_i f_ii - E0)|0> (a CI
 ! vector, MKTG3 transition RDMs) + sum f_ti <X E_ti> (core -> active, by
-! Wick's theorem). Validated term by term against the RI-model brute force
-! (supplement f12int/tests/sf2r12_openshell_bf.py, option exactb).
+! Wick's theorem). With several active partitions (RAS and GAS references)
+! f_tu between different partitions is left out of F, as in the H0 of
+! CASPT2 (pseudo-canonical orbitals per partition): |0'> then stays in the
+! CI space of the reference, where GETSGM2 and MKTG3 are exact. Kept, it
+! would take |0'> out of that space. Validated term by term against the
+! RI-model brute force (supplement f12int/tests/sf2r12_openshell_bf.py,
+! option exactb).
 ! The three-E tables (3-RDM level) are kept as sparse lists in the CASPT2
 ! orbitals (core orbitals doubly occupied: only core-balanced index
 ! patterns), the six-index amplitude contractions are evaluated at their
@@ -59,9 +64,9 @@
 
 module CASPT2_F12_ExB
 
-use caspt2_module, only: ISCF, MxCI, NASHT, NCONF, NFRO, NISH, NSTATE, nSym
+use caspt2_module, only: ISCF, MxCI, NAPART, NAPORB, NASHT, NCONF, NFRO, NISH, NSTATE, nSym
 use BLAS_wrappers, only: ddot_, dgemm_
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -99,11 +104,11 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   real(kind=wp) :: E0, EBT1, EDDc, EDDi, EDS, ESS
   logical(kind=iwp) :: Diag, Rot
   integer(kind=iwp), allocatable :: I3(:,:), I3F(:,:), I3x(:,:)
-  real(kind=wp), allocatable :: CI(:), CIb(:), CIp(:), Cq(:,:,:), CRe(:,:,:,:), D1B(:,:), D2B(:,:,:,:), fI(:,:), GIJ(:,:,:,:), &
-                                Mm(:,:), Ms(:,:), MT(:,:), P1(:,:), P1F(:,:), P1Fn(:,:), P1n(:,:), P1x(:,:), P2(:,:,:,:), &
-                                P2F(:,:,:,:), P2Fn(:,:,:,:), P2n(:,:,:,:), P2x(:,:,:,:), Q1(:,:), Q2(:,:,:,:), Q2x(:,:,:,:), &
-                                sA(:,:), sB(:,:), SG(:), TAm(:,:), TRe(:,:,:), Um(:,:), UT(:,:), V3(:), V3F(:), V3x(:), W0(:,:), &
-                                Wb(:,:), Wk(:,:), YRe(:,:,:)
+  real(kind=wp), allocatable :: CI(:), CIb(:), CIp(:), Cq(:,:,:), CRe(:,:,:,:), D1B(:,:), D2B(:,:,:,:), fD(:,:), fI(:,:), &
+                                GIJ(:,:,:,:), Mm(:,:), Ms(:,:), MT(:,:), P1(:,:), P1F(:,:), P1Fn(:,:), P1n(:,:), P1x(:,:), &
+                                P2(:,:,:,:), P2F(:,:,:,:), P2Fn(:,:,:,:), P2n(:,:,:,:), P2x(:,:,:,:), Q1(:,:), Q2(:,:,:,:), &
+                                Q2x(:,:,:,:), sA(:,:), sB(:,:), SG(:), TAm(:,:), TRe(:,:,:), Um(:,:), UT(:,:), V3(:), V3F(:), &
+                                V3x(:), W0(:,:), Wb(:,:), Wk(:,:), YRe(:,:,:)
   real(kind=wp), parameter :: t1 = 0.375_wp, t2 = 0.125_wp
 
   EF = Zero
@@ -136,6 +141,22 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     fPC(:,:) = matmul_(Mm,MSt%U,'N','T')
     call mma_deallocate(Mm)
   end if
+  ! the elements between different active partitions are not part of H0
+  call mma_allocate(fD,nI,nI,label='fD')
+  call Part_Fock(fPC,fD)
+  if (any(fD(:,:) /= Zero)) then
+    if (Diag) write(u6,'(4x,a,es10.2)') 'F12 exact B: max |f_tu| between active partitions (not in H0):',maxval(abs(fD(:,:)))
+    fPC(:,:) = fPC(:,:)-fD(:,:)
+    if (Rot) then
+      ! in the natural orbitals: U^T fD U
+      call mma_allocate(Mm,nI,nI,label='Mm')
+      Mm(:,:) = matmul_(MSt%U,fD,'T','N')
+      fD(:,:) = matmul_(Mm,MSt%U,'N','N')
+      call mma_deallocate(Mm)
+    end if
+    fI(:,:) = fI(:,:)-fD(:,:)
+  end if
+  call mma_deallocate(fD)
 
   ! ---- active transition RDMs: set 0 <0|..|0>, set 1 <0|..|0'>
   nTG3 = max(1,nTri3_Elem(nAs**2))
@@ -257,6 +278,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   call mma_deallocate(A1)
   call mma_deallocate(A2)
   call mma_deallocate(A3)
+  if (Diag .and. (.not. Rot) .and. (nAs > 0)) call Check_Singles()
 
   ! NO copies for the doubly external part (F12_ExactB_DD works in the NOs)
   call mma_allocate(P1n,nI,nI,label='P1n')
@@ -293,10 +315,10 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     end do
   end do
   if (Diag) then
-    call F12_ExactB_DD(nI,nO,nP,MSt%Corr,MSt%D2,MSt%R,MSt%F,MSt%Sc,EDDc,EDDi,Q2)
+    call F12_ExactB_DD(nI,nO,nP,MSt%Corr,MSt%D2,MSt%R,MSt%F,MSt%Sc,EDDc,EDDi,Q2,fI)
     EBT1 = MSt%EBT1
   else
-    call F12_ExactB_DD(nI,nO,nP,MSt%Corr,GIJ,MSt%R,MSt%F,MSt%Sc,EDDc,EDDi,Q2)
+    call F12_ExactB_DD(nI,nO,nP,MSt%Corr,GIJ,MSt%R,MSt%F,MSt%Sc,EDDc,EDDi,Q2,fI)
     EBT1 = F12_TT(nI,MSt%Corr,MSt%T1,GIJ)
     call mma_deallocate(GIJ)
   end if
@@ -498,6 +520,66 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     call dgemm_(ta,tb,size(Aa,1,kind=iwp),size(Bb,2,kind=iwp),size(Aa,2,kind=iwp),One,Aa,size(Aa,1,kind=iwp),Bb, &
                 size(Bb,1,kind=iwp),Zero,Cc,size(Aa,1,kind=iwp))
   end function matmul_
+
+  ! The [2]_S correction (F12_Singles_MR) replaces <0|a+_x (H-E) a_y|0> by the
+  ! commutator <0|a+_x [H,a_y]|0>, i.e. it leaves out N(x,y) = <0|E_xy (H-E)|0>.
+  ! For active x, y N vanishes if |0> is an eigenvector of H in a space closed
+  ! under E_xy: a CAS, not RAS and GAS references (x, y in different
+  ! partitions) nor the rotated states of XMS. Print max |N|, in the CASPT2
+  ! orbitals, H = sum h_tu E_tu + 1/2 sum (tu|vw) (E_tu E_vw - d_uv E_tw)
+  subroutine Check_Singles()
+    integer(kind=iwp) :: ie, t, u, v
+    real(kind=wp) :: Eref
+    real(kind=wp), allocatable :: hE(:,:), xN(:,:)
+    ! hE(t,w) = h_tw - 1/2 sum_u (tu|uw)
+    call mma_allocate(hE,nI,nI,label='hE')
+    hE(:,:) = MSt%hI(:,:)
+    do u=1,nI
+      hE(:,:) = hE(:,:)-Half*MSt%Goo(:,u,u,1:nI)
+    end do
+    Eref = sum(hE(:,:)*P1(:,:))
+    do v=1,nI
+      do u=1,nI
+        do t=1,nI
+          Eref = Eref+Half*sum(MSt%Goo(t,u,v,1:nI)*P2(t,u,v,:))
+        end do
+      end do
+    end do
+    call mma_allocate(xN,nI,nI,label='xN')
+    xN(:,:) = -Eref*P1(:,:)
+    do v=1,nI
+      do u=1,nI
+        xN(:,:) = xN(:,:)+hE(u,v)*P2(:,:,u,v)
+      end do
+    end do
+    ! P3 entries: <E_o1o2 E_o3o4 E_o5o6>
+    do ie=1,size(V3,kind=iwp)
+      xN(I3(1,ie),I3(2,ie)) = xN(I3(1,ie),I3(2,ie))+Half*MSt%Goo(I3(3,ie),I3(4,ie),I3(5,ie),I3(6,ie))*V3(ie)
+    end do
+    write(u6,'(4x,a,es10.2)') '[2]_S: max |<0|E_xy (H-E)|0>| (active, neglected)  :',maxval(abs(xN(nCo+1:nI,nCo+1:nI)))
+    call mma_deallocate(hE)
+    call mma_deallocate(xN)
+  end subroutine Check_Singles
+
+  ! fOff(p,q) = fIn(p,q) for active p, q in different partitions of the
+  ! reference (RAS1/RAS2/RAS3 or the GAS spaces), else zero. The active
+  ! orbitals are ordered by symmetry, then by partition (NAPORB)
+  subroutine Part_Fock(fIn,fOff)
+    real(kind=wp), intent(in) :: fIn(nI,nI)
+    real(kind=wp), intent(out) :: fOff(nI,nI)
+    integer(kind=iwp) :: iSym, kP, n, n0, nS
+    fOff(:,:) = Zero
+    n0 = nCo
+    do iSym=1,nSym
+      nS = sum(NAPORB(1:NAPART,iSym))
+      fOff(n0+1:n0+nS,n0+1:n0+nS) = fIn(n0+1:n0+nS,n0+1:n0+nS)
+      do kP=1,NAPART
+        n = NAPORB(kP,iSym)
+        fOff(n0+1:n0+n,n0+1:n0+n) = Zero
+        n0 = n0+n
+      end do
+    end do
+  end subroutine Part_Fock
 
   ! Gm(a,b,c,d) = <E^{ab}_{cd}> = X2(a,c,b,d) - d_cb X1(a,d)
   subroutine Make_Gam(X1,X2,Gm)
