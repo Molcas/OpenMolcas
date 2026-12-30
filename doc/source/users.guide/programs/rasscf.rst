@@ -974,7 +974,9 @@ A list of these keywords is given below:
   active density of the start, and the starting active orbital it overlaps most. The
   check is done for every start, also without a restart, and only gives a warning: a
   nearly empty or nearly doubly occupied orbital can be
-  intended, e.g. near a dissociation limit. A threshold of 0 switches it off. The flags
+  intended, e.g. near a dissociation limit. With :kword:`CIONly` the table shows the
+  occupations of the computed states (their average) in the given orbitals. A
+  threshold of 0 switches it off. The flags
   are stored in the HDF5 file (attribute ``ACTIVE_SPACE_OCC_FLAGS``: 1 nearly doubly
   occupied, :math:`-1` nearly empty, 0 otherwise; with occupation numbers of the start
   also ``ACTIVE_SPACE_OCC_START``, the occupations in the active density of the start).
