@@ -186,7 +186,8 @@ do IXYZ=jLo,jHi
   if (is_real_par() .and. (IXYZ == iHiS) .and. (iRank /= NPROCS-1)) then
     irank = irank+1
     call GA_Distribution(lg_S,iRank,iLoS,iHiS,jLoS,jHiS)
-    call GA_GET(lg_S,jLoS,jHiS,iLoS,iHiS,SC2,NROW)
+    ! processes without rows come last (striped array)
+    if (iLoS > 0) call GA_GET(lg_S,jLoS,jHiS,iLoS,iHiS,SC2,NROW)
   end if
 # endif
 end do
