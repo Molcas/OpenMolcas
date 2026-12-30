@@ -10,7 +10,7 @@
 !***********************************************************************
 
 !> Multi-root response for SA-CASSCF/RASSCF: the Z-vector equations of the
-!> gradients of all roots of the RLXRoot list and of the nonadiabatic
+!> gradients of all roots of the RLXList and of the nonadiabatic
 !> couplings of every pair of them, solved together by block PCG.
 !>
 !> All targets share the operator A (the SA orbital-CI Hessian, TimesE2) and
@@ -73,7 +73,7 @@ public :: Multi_Finish, Multi_Solve
 
 contains
 
-!> Solve the responses of all targets of the RLXRoot list together, if this
+!> Solve the responses of all targets of the RLXList together, if this
 !> MCLR run is one for them.
 !> @param[in]    iSym    symmetry of the perturbation (only 1)
 !> @param[in]    Fancy   CI preconditioner data (as in WfCtl_SA)

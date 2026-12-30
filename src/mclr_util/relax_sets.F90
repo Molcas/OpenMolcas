@@ -12,7 +12,7 @@
 !> The runfile data that MCLR leaves for ALASKA after an SA gradient or NAC
 !> response ("relaxation set"), kept for several targets at once.
 !>
-!> With an RLXRoot list, MCLR solves the responses of all gradients and
+!> With an RLXList, MCLR solves the responses of all gradients and
 !> nonadiabatic couplings of the listed roots in one run (MCLR_Multi) and
 !> writes the set of every target to the file MCLRSETS. A later ALASKA call
 !> for one of these targets loads its set onto the runfile (RS_Load) and

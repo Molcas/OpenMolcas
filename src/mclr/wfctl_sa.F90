@@ -262,7 +262,7 @@ else
 
     iStpPCM = 2
 
-    ! With an RLXRoot list, the targets of all listed roots are solved together
+    ! With an RLXList, the targets of all listed roots are solved together
     ! (MCLR_Multi); this target then starts from its solution
     Multi = .false.
     if ((nDisp == 1) .and. CI) then

@@ -30,7 +30,7 @@ integer(kind=iwp) :: hRoots, IADR15(30), iAlphaBeta, IBLB(8), IBLBM, ICI(mxRoot,
                      JCJ(mxRoot,mxRef), KTIGHT, LOWMS, LROOTS, MALTER(MAXALTER,3), MAXIT, MAXJT, MAXORBOUT, n_Det, n_keep, NAC, &
                      NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, NDIMSX, NewFock, NFINT, NFR, NIN, NO2M, NORBT, NQUNE, NROOT, &
                      NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4
-! the roots of the RLXRoot list (root numbers; nRlxList = 0: no list given)
+! the roots of the RLXList (root numbers; nRlxList = 0: no list given)
 integer(kind=iwp) :: iRlxList(mxRoot) = 0, nRlxList = 0
 real(kind=wp) :: CBLB(8), CBLBM = Zero, CCI(mxRoot,mxRef), CMAX, CMSThreshold, CONV(6,mxIter+2), CoreShift, DE, E2act, &
                  ECAS = Zero, EMY, ENER(mxRoot,mxIter+2), ESX, ExFac, FDIAG(mxOrb) = Zero, HALFQ = Zero, HALFQ1 = Zero, LVSHFT, &

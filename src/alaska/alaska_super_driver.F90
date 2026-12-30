@@ -201,7 +201,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
 
   if (iRlxRoot == 0) iRlxRoot = 1
 
-  ! RLXRoot list (more than one root) and a plain &ALASKA: compute every
+  ! RLXList (more than one root) and a plain &ALASKA: compute every
   ! gradient and NAC of the list, one &ALASKA each, the current root last
   call Get_Rlx_List()
   if (DefRoot .and. (.not. isNAC) .and. (nRlx > 1) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
@@ -240,7 +240,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   mstate1(1:1) = mstate2(1:1)
   MCLR_Ready = (iGO == 1) .and. (mstate1 == mstate2)
 
-  ! A multi-root MCLR run (RLXRoot list) may already have left the densities
+  ! A multi-root MCLR run (RLXList) may already have left the densities
   ! of this target (Relax_Sets): then MCLR need not run again
   if ((.not. MCLR_Ready) .and. (iGo /= 2) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
     if (isNAC) then
@@ -307,7 +307,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
     call f_inquire(Filename,Exists)
 
     if (nRlx > 1) then
-      ! RLXRoot list: the same &ALASKA input with its target explicit, so that
+      ! RLXList: the same &ALASKA input with its target explicit, so that
       ! the next ALASKA does not start the loop over the list again
       call Write_Alaska_Section(LuInput,merge(0_iwp,iRlxRoot,isNAC),NACStates(1),NACStates(2))
     else if (Exists) then
@@ -562,7 +562,7 @@ call mma_deallocate(Grad)
 
 contains
 
-!> The RLXRoot list of RASSCF (runfile 'Relax roots': number, then the
+!> The RLXList of RASSCF (runfile 'Relax roots': number, then the
 !> roots) into nRlx, iRlx; nRlx = 0 if there is none.
 subroutine Get_Rlx_List()
   integer(kind=iwp) :: nData
@@ -580,7 +580,7 @@ subroutine Get_Rlx_List()
   call mma_deallocate(iData)
 end subroutine Get_Rlx_List
 
-!> The input of the loop over an RLXRoot list: the gradients of the listed
+!> The input of the loop over an RLXList: the gradients of the listed
 !> roots, the NACs of every pair (higher root first), and the gradient of the
 !> current root (iRlxRoot) last, so that GRAD and the relax root on the
 !> runfile end as with a single root. Each section is the user's &ALASKA
@@ -606,7 +606,7 @@ subroutine Write_Multi_Input()
   write(LuMulti,'(A)') '>export MOLCAS_TRAP=$AL_OLD_TRAP'
   write(LuMulti,'(A)') '>ECHO ON'
   close(LuMulti)
-  if (iPL >= 2) write(u6,'(A,I3,A)') ' Alaska: gradients and NACs of the',nRlx,' roots of the RLXRoot list requested'
+  if (iPL >= 2) write(u6,'(A,I3,A)') ' Alaska: gradients and NACs of the',nRlx,' roots of the RLXList requested'
 end subroutine Write_Multi_Input
 
 !> One &ALASKA section: the keywords of this ALASKA input without its ROOT

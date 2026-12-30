@@ -872,29 +872,43 @@ A list of these keywords is given below:
 
     will relax CI root number 4.
 
-    With more than one number, the first is the number of roots and the
-    others are the root numbers, e.g. ::
-
-      RLXRoot= 3 1 2 4
-
-    The relaxed root is then the first of them (here 1), and :program:`MCLR`
-    solves the response equations of the gradients of all listed roots and of
-    the nonadiabatic couplings of every pair of them together, in its first
-    call. The later :program:`ALASKA` calls for these roots and pairs
-    (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
-    densities without running :program:`MCLR` again. This applies to
-    state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
-    by one as before.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="STRING" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" MIN_VALUE="1" LEVEL="BASIC">
               %%Keyword: RLXRoot <basic>
               <HELP>
               Specifies which root to be relaxed in a geometry optimization of a
               state average wave function. Thus, the key word has to be combined
-              with CIRO or STAV. With more than one number, the first is the
-              number of roots and the others are the roots: MCLR then solves the
-              gradients of all of them and the nonadiabatic couplings of every
-              pair together.
+              with CIRO or STAV.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RLXList`
+  Specifies several roots of a state-averaged wave function for which gradients
+  and nonadiabatic couplings are wanted: the number of roots, followed by the
+  root numbers, e.g. ::
+
+    RLXList= 3 1 2 4
+
+  :program:`MCLR` then solves the response equations of the gradients of all
+  listed roots and of the nonadiabatic couplings of every pair of them together,
+  in its first call. The later :program:`ALASKA` calls for these roots and pairs
+  (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
+  densities without running :program:`MCLR` again. This applies to
+  state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
+  by one as with :kword:`RLXRoot`.
+
+  The relaxed root is the one given in :kword:`RLXRoot`, which must be one of the
+  listed roots, or the first root of the list if :kword:`RLXRoot` is not given.
+  A list of one root is the same as :kword:`RLXRoot`. :kword:`RLXList` cannot be
+  combined with :kword:`MDRLxroot`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXLIST" APPEAR="Roots for gradients and couplings" KIND="INTS_COMPUTED" SIZE="1" MIN_VALUE="1" LEVEL="ADVANCED" EXCLUSIVE="MDRL">
+              %%Keyword: RLXList <advanced>
+              <HELP>
+              Specifies the number of roots, followed by the root numbers, of a
+              state average wave function for which MCLR solves the gradients
+              and the nonadiabatic couplings of every pair together. The relaxed
+              root is that of RLXROOT, which must be in the list, or the first
+              of the list.
               </HELP>
               </KEYWORD>
 
