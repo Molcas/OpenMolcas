@@ -36,6 +36,7 @@ real(kind=wp) :: CumLen, E, E0, E1, E2, E_Prod, E_Reac, echng, eDiffMEP, Fabs, M
 logical(kind=iwp) :: BadConstraint, Conv1, Conv2, ConvTmp, eTest, Found, IRCRestart, Last_Energy, Saddle, Terminate, TSReg, TurnBack
 character(len=80) :: Point_Desc
 character(len=16) :: MEP_Text, StdIn
+character(len=4) :: MEP_Kind
 character(len=8) :: Temp
 character(len=5) :: ConLbl(5)
 integer(kind=iwp), allocatable :: Information(:)
@@ -639,6 +640,20 @@ IRC = 0
 call Qpg_iScalar('IRC',Found)
 if (Found) call Get_iScalar('IRC',IRC)
 
+! Orbitals of the path points are saved under a name that tells the kind of path
+
+if (rMEP) then
+  MEP_Kind = 'rmep'
+else if (IRC /= 0) then
+  MEP_Kind = 'irc'
+else
+  MEP_Kind = 'mep'
+end if
+
+! The starting point of the path (the transition state, for an IRC, is saved only at the start of the forward leg)
+
+if ((MEP .or. rMEP) .and. (iter == 1) .and. (IRC /= -1)) call Save_MEP_Orb(MEP_Kind,0,iPrint)
+
 TurnBack = .false.
 if (MEP .or. rMEP) then
   if (Conv1) then
@@ -646,6 +661,15 @@ if (MEP .or. rMEP) then
     ! Is this the first iteration or not?
 
     iMEP = iMEP+1
+
+    ! Save the orbitals of this point (a "turn back" is not a point and does not come here). For an IRC the sign of the point
+    ! number is the leg; IRC still has the value of the leg of this point
+
+    if (IRC == -1) then
+      call Save_MEP_Orb(MEP_Kind,-iMEP,iPrint)
+    else
+      call Save_MEP_Orb(MEP_Kind,iMEP,iPrint)
+    end if
 
     ! Save information for the current step
 
