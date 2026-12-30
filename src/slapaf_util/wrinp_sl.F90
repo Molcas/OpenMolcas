@@ -9,17 +9,18 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine WrInp_sl()
+subroutine WrInp_sl(Valu)
 
-use Slapaf_Info, only: Analytic_Hessian, AtomLbl, Baker, Beta, Beta_Disp, Coor, Cubic, Curvilinear, ddV_Schlegel, Delta, eMEPTest, &
-                       FindTS, GNrm_Threshold, Header, HWRS, iOptC, iOptH, IRC, iRow, Line_Search, lNmHss, lOld, MEP, MEP_Algo, &
-                       MEP_Type, Mode, MxItr, nMEP, nWndw, Redundant, rHidden, rMEP, ThrEne, ThrGrd
+use Slapaf_Info, only: Analytic_Hessian, AtomLbl, Baker, Beta, Beta_Disp, Coor, Cubic, Curvilinear, ddV_Schlegel, Delta, &
+                       dMEPStep, eMEPTest, FindTS, GNrm_Threshold, Header, HWRS, iOptC, iOptH, IRC, iRow, Line_Search, lNmHss, &
+                       lOld, MEP, MEP_Algo, MEP_Type, Mode, MxItr, nMEP, nWndw, Redundant, rHidden, rMEP, ThrEne, ThrGrd
 use kriging_mod, only: blaAI, blAI, blavAI, blvAI, Kriging, Max_Microiterations, mblAI, nD_In, set_l
 use PrintLevel, only: nPrint
 use Constants, only: Two, auTokJmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
+real(kind=wp), intent(in) :: Valu
 integer(kind=iwp) :: iPrint, iRout, nsAtom
 real(kind=wp) :: Value_l
 
@@ -124,6 +125,7 @@ if (iPrint >= 5) then
       else if (MEP_Type == 'TRANSVERSE') then
         write(u6,'(1X,A)') ' Type of constraint: Hyperplane'
       end if
+      call Write_MEP_Step()
     end if
 
     if (rMEP) then
@@ -135,6 +137,7 @@ if (iPrint >= 5) then
       else if (MEP_Type == 'TRANSVERSE') then
         write(u6,'(1X,A)') ' Type of constraint: Hyperplane'
       end if
+      call Write_MEP_Step()
     end if
 
     if (FindTS) then
@@ -343,5 +346,24 @@ end if
 !***********************************************************************
 !                                                                      *
 if (iPrint >= 5) call CollapseOutput(0,'      Slapaf input parameters:')
+
+contains
+
+! Print the MEP/IRC step and the value of the constraint, with their unit and meaning.
+! LDV: the kind of weights chosen in Gateway is not known to Slapaf, only the numbers (Weights), hence the generic wording.
+subroutine Write_MEP_Step()
+
+  write(u6,'(1X,A,ES10.3,A)') ' MEP/IRC step length:',dMEPStep,' bohr'
+  write(u6,'(1X,A)') '   root-mean-square displacement weighted by the Gateway WEIGhts (atomic masses by default),'
+  write(u6,'(1X,A)') '   divided by the square root of the total weight'
+  if (MEP_Type == 'SPHERE') then
+    write(u6,'(1X,A,ES10.3,A)') ' MEP/IRC constraint value:',Valu,' bohr, radius of the hypersphere about the reference point'
+  else
+    write(u6,'(1X,A,ES10.3,A)') ' MEP/IRC constraint value:',Valu,' bohr, distance from the hyperplane through the reference ' &
+                                                                  //'point'
+  end if
+  if (MEP .and. (MEP_Algo == 'GS')) write(u6,'(1X,A)') '   (half the step, because of the Gonzalez-Schlegel algorithm)'
+
+end subroutine Write_MEP_Step
 
 end subroutine WrInp_sl

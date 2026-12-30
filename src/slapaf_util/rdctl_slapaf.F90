@@ -16,8 +16,9 @@ use Slapaf_Info, only: Atom, Baker, Beta, Beta_Disp, CallLast, CnstWght, Coor, C
                        dMEPStep, eMEPTest, Fallback, FindTS, GNrm_Threshold, GradRef, Gx, HrmFrq_Show, HWRS, iOptC, iOptH, IRC, &
                        iRow, iRow_c, isFalcon, Iter, Lbl, lCtoF, lDoubleIso, Line_Search, lNmHss, lOld, lTherm, Max_Center, &
                        MaxItr, MEP, MEP_Algo, MEP_Type, MEPCons, MEPNum, MF, Mode, mRowH, MxItr, NADC, nBVec, nLambda, nMEP, &
-                       nsRot, nStab, nSup, nUserPT, nWndw, Redundant, RefGeo, Request_Alaska, rFuzz, rHidden, rMEP, RtRnc, &
-                       ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, User_Def, UserP, UserT, WeightedConstraints, Weights
+                       nsRot, nStab, nSup, nUserPT, nWndw, Redundant, RefGeo, Request_Alaska, Request_RASSI, rFuzz, rHidden, &
+                       rMEP, RtRnc, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, User_Def, UserP, UserT, &
+                       WeightedConstraints, Weights
 use kriging_mod, only: blavAI, Kriging, Max_Microiterations, nD_In
 use UnixInfo, only: SuperName
 use PrintLevel, only: nPrint
@@ -29,7 +30,7 @@ implicit none
 integer(kind=iwp), intent(in) :: LuSpool
 logical(kind=iwp), intent(in) :: Dummy_Call
 integer(kind=iwp) :: i, iAtom, iDum(1), iErr, iMEP, iNull, iOff_Iter, iPrint, iRout, istatus, iTmp, j, jStrt, kPrint, Lu_UDC, &
-                     Lu_UDCTMP, Lu_UDIC, LuRd, LuTS, mPrint, NewLine, nLbl, nRP, nRx, nSaddle, nsAtom, nSupSy
+                     Lu_UDCTMP, Lu_UDIC, LuRd, LuTS, mPrint, nMEPStepIn, NewLine, nLbl, nRP, nRx, nSaddle, nsAtom, nSupSy
 real(kind=wp) :: HSR, HSR0, Update, Valu, xWeight
 logical(kind=iwp) :: Expert, Explicit_IRC, External_UDC, FirstNum, Found, Manual_Beta, ThrInp
 character(len=180) :: Chr, Key
@@ -57,6 +58,7 @@ nsAtom = size(Coor,2,kind=iwp)
 call f_Inquire('UDC.Gateway',External_UDC)
 
 iMEP = 0
+Valu = Zero
 Explicit_IRC = .false.
 WeightedConstraints = .false.
 ThrInp = .false.
@@ -67,6 +69,7 @@ if (iMEP == 0) then
   call Put_iScalar('iOff_Iter',iOff_Iter)
 end if
 Manual_Beta = .false.
+nMEPStepIn = 0
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -618,6 +621,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         ! this step is used in the constraint
 
         if (index(Chr,'ANGSTROM',kind=iwp) /= 0) dMEPStep = dMEPStep/Angstrom
+        nMEPStepIn = nMEPStepIn+1
 
       case ('MEPT','IRCT')
         !                                                              *
@@ -1124,6 +1128,21 @@ if ((SuperName == 'slapaf') .and. (.not. FirstNum)) then
   call Process_Gradients()
 
 end if
+
+! Warnings about the input. The input is read at every call of Slapaf, so print them only once: at the first iteration of the
+! search (for an IRC, of its forward leg), and not in a call that only asks for the gradients or for the state overlaps and will
+! be repeated.
+if ((SuperName == 'slapaf') .and. (.not. Dummy_Call) .and. (Iter == 1) .and. (IRC /= -1) .and. &
+    (.not. (Request_Alaska .or. Request_RASSI))) then
+
+  ! MEPStep and IRCStep are the same keyword
+  if (nMEPStepIn > 1) then
+    call WarningMessage(1,'MEPStep/IRCStep given more than once')
+    write(u6,'(a,i0,a,f12.6,a)') ' MEPStep/IRCStep given ',nMEPStepIn,' times; they are the same keyword. The last value, ', &
+                                 dMEPStep,' bohr, is used.'
+  end if
+
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -1343,7 +1362,7 @@ end if
 ! Write out input parameters, No output if we didn't find the proper
 ! gradients on the runfile. We will come back!!!
 
-if ((SuperName == 'slapaf') .and. (.not. Request_Alaska)) call WrInp_sl()
+if ((SuperName == 'slapaf') .and. (.not. Request_Alaska)) call WrInp_sl(Valu)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
