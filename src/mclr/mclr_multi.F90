@@ -179,7 +179,8 @@ subroutine Multi_Solve(iSym,Fancy,nFancy,ipPre2,iPre,nPre_,ipST,ipS1,ipS2,ipCId,
   Op%ipCId = ipCId
   Op%reco = reco
 
-  ! the right-hand sides, then back to the current target (also its runfile data)
+  ! the right-hand sides, then back to the current target (Set_Target: only the module variables;
+  ! the runfile keeps the densities of the last target)
   call mma_allocate(TagB,3,nB,Label='MR_TagB')
   TagB(:,:) = Tag(:,Act(:))
   call mma_allocate(B,Op%L,nB,Label='MR_B')
@@ -215,6 +216,11 @@ subroutine Multi_Solve(iSym,Fancy,nFancy,ipPre2,iPre,nPre_,ipST,ipS1,ipS2,ipCId,
     Done = .true.
   else
     write(u6,'(A)') ' MCLR_Multi: the block was not solved; the targets are solved one by one.'
+    ! the runfile holds the densities of the last target: back to those of the current one, which
+    ! WfCtl_SA solves now
+    call Target_RHS(Op,Cur_Tag,B(:,1))
+    ! (recorded only here: it makes a test of the block solver fail, the results do not show it)
+    call Add_Info('MCLR_MULTI_FAILED',[One],1,0)
   end if
   call mma_deallocate(XB)
   call mma_deallocate(B)
