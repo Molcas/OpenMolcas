@@ -42,6 +42,7 @@ use cgs_mod, only: CGS
 use gcr_mod, only: GCR
 use PCM_grad, only: do_RF
 use ISRotation, only: InvSCF, ISR_Projection
+use Rank0_Sync, only: Rank0_Bcast
 use Relax_Sets, only: RS_Begin, RS_End, RS_Put
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: dgemm_
@@ -351,7 +352,9 @@ end subroutine Apply_A
 !> the eigen-decomposition of Z^T A Z, and every column gets the Galerkin
 !> update. A column is converged as in WfCtl_SA's PCG (iBreak, Eps) and
 !> leaves the block. Columns start from their stored solutions (ZVec_Guess)
-!> if the warm start is on and the guess lowers the residual.
+!> if the warm start is on and the guess lowers the residual. All
+!> processes take the step matrices, the convergence and the warm-start
+!> decisions of rank 0: they must do the same steps.
 !> @param[in]  Op      shared operator data
 !> @param[in]  nFancy  size of Fancy
 !> @param[in]  Fancy   CI preconditioner data
@@ -383,7 +386,9 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
   XB(:,:) = Zero
   L = Op%L
   ! R, Z, AZ, P, AP of the block (and B, XB of the caller)
+  ! (the smallest free memory of all processes: they decide alike)
   call mma_maxDBLE(MaxMem)
+  call GAIGOP_SCAL(MaxMem,'min')
   if (real(5*nB,kind=wp)*real(L,kind=wp) > 0.8_wp*real(MaxMem,kind=wp)) then
     write(u6,'(A)') ' MCLR_Multi: not enough memory for the block.'
     return
@@ -407,7 +412,9 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       call Apply_A(Op,XB(:,k),Z(:,k))
       nApp = nApp+1
       Z(:,k) = B(:,k)-Z(:,k)
-      if (norm2(Z(:,k)) < norm2(B(:,k))) then
+      Warm = norm2(Z(:,k)) < norm2(B(:,k))
+      call Rank0_Bcast(Warm)
+      if (Warm) then
         R(:,k) = Z(:,k)
       else
         XB(:,k) = Zero
@@ -432,6 +439,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
           ! (WfCtl_SA's default test uses only delta, too)
           Conv(k) = (abs(Dlt) < abs(Eps**2*Del0(k))) .or. (Dlt == Zero)
       end select
+      call Rank0_Bcast(Conv(k))
       if (.not. Conv(k)) nA = nA+1
     end do
     if (nA == 0) then
@@ -444,6 +452,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       call mma_allocate(Gs,m,nA,Label='MR_Gs')
       do j=1,2
         call dgemm_('T','N',m,nA,L,One,AP,L,Z,L,Zero,Gs,m)
+        call Rank0_Bcast(Gs)
         call dgemm_('N','N',L,nA,m,-One,P,L,Gs,m,One,Z,L)
       end do
       call mma_deallocate(Gs)
@@ -462,6 +471,8 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
     call mma_allocate(Wq,nWork,Label='MR_Wq')
     call dsyev_('V','L',nA,G,nA,Ev,Wq,nWork,Info)
     call mma_deallocate(Wq)
+    call Rank0_Bcast(G)
+    call Rank0_Bcast(Ev)
     Thr = 1.0e-12_wp*maxval(abs(Ev))
     nNew = 0
     do j=1,nA
@@ -476,6 +487,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       ! Galerkin update of every column
       call mma_allocate(C,m,nB,Label='MR_C')
       call dgemm_('T','N',m,nB,L,One,P,L,R,L,Zero,C,m)
+      call Rank0_Bcast(C)
       call dgemm_('N','N',L,nB,m,One,P,L,C,m,One,XB,L)
       call dgemm_('N','N',L,nB,m,-One,AP,L,C,m,One,R,L)
       call mma_deallocate(C)

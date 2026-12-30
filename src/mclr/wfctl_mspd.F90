@@ -23,6 +23,7 @@ use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: ipCI, ipDia, IRLXROOT, ISMECIMSPD, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, OVERRIDE, &
                      ResQaaLag2
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nRoots, StepType, TwoStep
+use Rank0_Sync, only: Rank0_Bcast
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -248,6 +249,8 @@ else
     deltaC = ddot_(nConf1*nroots,W(ipST)%A,1,W(ipS2)%A,1)
     call ipOut(ipcid)
     deltaK = ddot_(nDensC,Kappa,1,Sigma,1)
+    call Rank0_Bcast(deltaC)
+    call Rank0_Bcast(deltaK)
     Kappa(:) = Zero
     delta = deltac+deltaK
     delta0 = delta
@@ -273,6 +276,8 @@ else
       call ipIn(ipCId)
       rAlphaC = ddot_(nConf1*nroots,W(ipS1)%A,1,W(ipCId)%A,1)
       rAlpha = delta/(rAlphaK+rAlphaC)
+      ! (step lengths and convergence test with the numbers of rank 0: the same steps on all processes)
+      call Rank0_Bcast(rAlpha)
 
       !----------------------------------------------------------------*
 
@@ -323,6 +328,10 @@ else
       call ipOut(ipST)
 
       deltaK = ddot_(nDensC,Sigma,1,Sc2,1)
+      call Rank0_Bcast(deltaC)
+      call Rank0_Bcast(deltaK)
+      call Rank0_Bcast(resk)
+      call Rank0_Bcast(resci)
       if (.not. CI) then
         rBeta = deltaK/delta
         delta = deltaK
@@ -351,6 +360,7 @@ else
         if (abs(delta) < abs(Eps**2*delta0)) exit
       else if (iBreak == 2) then
         res = sqrt(resk**2+resci**2+ResQaaLag2)
+        call Rank0_Bcast(res)
         if (res < abs(Eps)) exit
       else
         if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit

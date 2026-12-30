@@ -19,6 +19,7 @@ subroutine CGS_x(nDensC,nConf1,nRoots,iSym,iter,ipCI,ipDia,ipS1,ipS2,ipST,ipCIT,
 use ipPage, only: ipIn, opOut, W
 use ISRotation, only: DMInvISR, InvSCF, ISR
 use cgs_mod, only: CGSvec, PCGS
+use Rank0_Sync, only: Rank0_Bcast
 use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
@@ -70,6 +71,8 @@ rAlphaK = ddot_(nDensC,CGSvec%R0,1,Temp4,1)
 rAlphaC = ddot_(nConf1*nroots,W(CGSvec%ipR0)%A,1,W(ipS1)%A,1)
 if (.not. InvSCF) rAlphaC = rAlphaC+ddot_(nRoots**2,ISR%R0,1,ISR%Ap,1)
 rAlpha = delta/(rAlphaK+rAlphaC)
+! (step lengths and convergence test with the numbers of rank 0: the same steps on all processes)
+call Rank0_Bcast(rAlpha)
 
 ! Algorithm 4: q_k = u_k - alpha*(A*K-1*p)
 ! Algorithm 5: q_k = u_k - alpha*(K-1*A*p)
@@ -144,6 +147,10 @@ end if
 deltaK = ddot_(nDensC,CGSvec%R0,1,Sigma,1)
 deltaC = ddot_(nConf1*nroots,W(CGSvec%ipR0)%A,1,W(ipST)%A,1)
 if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%R0,1,ISR%Rvec,1)
+call Rank0_Bcast(deltaC)
+call Rank0_Bcast(deltaK)
+call Rank0_Bcast(resk)
+call Rank0_Bcast(resci)
 rbeta = (deltaC+deltaK)/delta
 delta = deltac+deltaK
 

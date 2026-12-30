@@ -29,6 +29,7 @@ use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_final2, ISR_init, IS
 use cgs_mod, only: CGS, CGS_final, CGS_init
 use gcr_mod, only: GCR, GCR_final, GCR_init
 use MCLR_Multi, only: Multi_Solve
+use Rank0_Sync, only: Rank0_Bcast
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -303,6 +304,7 @@ else
           R2 = R2+sum((ISR%Rvec+ISR%Ap)**2)
         end if
         Warm = R2 < R1
+        call Rank0_Bcast(Warm)
         write(u6,'(A,2ES12.4,A)') ' ZVec_Guess: |b|, |b-Ax0|:',sqrt(R1),sqrt(R2),merge(' warm start ',' cold start ',Warm)
         if (Warm) then
           Sigma(:) = Sigma(:)+Temp4(:)
@@ -367,6 +369,8 @@ else
       if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%Rvec,1,ISR%prec,1)
       call ipOut(ipcid)
       deltaK = ddot_(nDensC,Kappa,1,Sigma,1)
+      call Rank0_Bcast(deltaC)
+      call Rank0_Bcast(deltaK)
       Kappa(:) = Zero
       delta = deltac+deltaK
     end if
@@ -414,6 +418,8 @@ else
         rAlphaC = ddot_(nConf1*nroots,W(ipS1)%A,1,W(ipCId)%A,1)
         if (.not. InvSCF) rAlphaC = rAlphaC+ddot_(nRoots**2,ISR%Ap,1,ISR%p,1)
         rAlpha = delta/(rAlphaK+rAlphaC)
+        ! (step lengths, convergence test and warm start with the numbers of rank 0: the same steps on all processes)
+        call Rank0_Bcast(rAlpha)
 
         !--------------------------------------------------------------*
 
@@ -478,6 +484,10 @@ else
         if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%Rvec,1,ISR%prec,1)
 
         deltaK = ddot_(nDensC,Sigma,1,Sc2,1)
+        call Rank0_Bcast(deltaC)
+        call Rank0_Bcast(deltaK)
+        call Rank0_Bcast(resk)
+        call Rank0_Bcast(resci)
         if (.not. CI) then
           rBeta = deltaK/delta
           delta = deltaK

@@ -18,6 +18,7 @@ subroutine CGS_pre(nDensC,nConf1,nRoots,Kappa,dKappa,Sigma,Fancy,Sc1,ipCI,ipCId,
 use ipPage, only: ipIn, opOut, W
 use ISRotation, only: DMInvISR, InvSCF, ISR
 use cgs_mod, only: CGSvec, PCGS
+use Rank0_Sync, only: Rank0_Bcast
 use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -73,6 +74,8 @@ deltaC = ddot_(nConf1*nroots,W(CGSvec%ipR0)%A,1,W(CGSvec%ipR0)%A,1)
 if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%R0,1,ISR%R0,1)
 deltaK = ddot_(nDensC,CGSvec%R0,1,CGSvec%R0,1)
 Kappa(1:nDensC) = Zero
+call Rank0_Bcast(deltaC)
+call Rank0_Bcast(deltaK)
 delta = deltaC+deltaK
 
 if (PCGS == 5) then
