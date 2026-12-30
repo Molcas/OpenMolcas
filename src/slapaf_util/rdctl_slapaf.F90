@@ -17,7 +17,7 @@ use Slapaf_Info, only: Atom, Baker, Beta, Beta_Disp, CallLast, CnstWght, Coor, C
                        iRow, iRow_c, isFalcon, Iter, Lbl, lCtoF, lDoubleIso, Line_Search, lNmHss, lOld, lTherm, Max_Center, &
                        MaxItr, MEP, MEP_Algo, MEP_Type, MEPCons, MEPNum, MF, Mode, mRowH, MxItr, NADC, nBVec, nLambda, nMEP, &
                        nsRot, nStab, nSup, nUserPT, nWndw, Redundant, RefGeo, Request_Alaska, Request_RASSI, rFuzz, rHidden, &
-                       rMEP, RtRnc, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, User_Def, UserP, UserT, &
+                       rMEP, RtRnc, StrictMaxStep, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, User_Def, UserP, UserT, &
                        WeightedConstraints, Weights
 use kriging_mod, only: blavAI, Kriging, Max_Microiterations, nD_In
 use UnixInfo, only: SuperName
@@ -642,6 +642,12 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
           call Quit_OnUserError()
         end if
 
+      case ('STRI')
+        !                                                              *
+        !***** STRI ****************************************************
+        !                                                              *
+        StrictMaxStep = .true.
+
       case ('MODE')
         !                                                              *
         !***** MODE ****************************************************
@@ -1096,7 +1102,8 @@ if (MEP .or. rMEP .or. (abs(IRC) == 1)) then
   write(Lu_UDCTMP,*) 'END'
   close(Lu_UDCTMP)
   call Merge_Constraints('UDC','UDCTMP','UDC',nLambda,iRow_c)
-  Beta = min(Beta,abs(Valu))
+  ! With StrictMaxStep MaxStep is the limit of every move, so it is not lowered to the constraint value
+  if (.not. StrictMaxStep) Beta = min(Beta,abs(Valu))
   MEPnum = nLambda
 end if
 
@@ -1140,6 +1147,11 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call) .and. (Iter == 1) .and. (IR
     call WarningMessage(1,'MEPStep/IRCStep given more than once')
     write(u6,'(a,i0,a,f12.6,a)') ' MEPStep/IRCStep given ',nMEPStepIn,' times; they are the same keyword. The last value, ', &
                                  dMEPStep,' bohr, is used.'
+  end if
+
+  if (StrictMaxStep .and. (.not. (MEP .or. rMEP .or. (abs(IRC) == 1)))) then
+    call WarningMessage(1,'StrictMaxStep has no effect')
+    write(u6,'(a)') ' StrictMaxStep only applies to MEP, rMEP and IRC searches; it is ignored.'
   end if
 
 end if

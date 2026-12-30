@@ -118,8 +118,8 @@ logical(kind=iwp) :: Analytic_Hessian = .false., ApproxNADC = .false., Baker = .
                      Line_Search = .true., lNmHss = .false., lOld = .false., lOld_Implicit = .false., lRP = .false., &
                      lSoft = .false., lTherm = .false., MEP = .false., MEPCons = .false., NADC = .false., Numerical = .false., &
                      PrQ = .false., Redundant = .false., Request_Alaska = .false., Request_RASSI = .false., rMEP = .false., &
-                     SlStop = .false., Track = .false., TSConstraints = .false., TwoRunFiles = .false., User_Def = .false., &
-                     WeightedConstraints = .false.
+                     SlStop = .false., StrictMaxStep = .false., Track = .false., TSConstraints = .false., TwoRunFiles = .false., &
+                     User_Def = .false., WeightedConstraints = .false.
 character(len=10) :: MEP_TYPE = 'SPHERE'
 character(len=8) :: GrdLbl = '', StpLbl = ''
 character(len=6) :: HUpMet = ' None', UpMeth = '  RF'
@@ -153,8 +153,8 @@ public :: Analytic_Hessian, ANr, ApproxNADC, Atom, AtomLbl, Baker, Beta, Beta_Di
           mB_Tot, mdB_Tot, MEP, MEP_Algo, MEP_TYPE, MEPCons, MEPNum, MF, Mode, mq, mRowH, mTROld, mTtAtm, MxItr, NAC, NADC, nBVec, &
           nDimBC, nFix, nLambda, nMEP, NmIter, nqBM, nsRot, nStab, NSup, Numerical, nUserPT, nWndw, PrQ, Q_nuclear, qInt, R12, &
           Redundant, RefGeo, Request_Alaska, Request_RASSI, rFuzz, rHidden, rMEP, RootMap, RtRnc, Shift, SlStop, Smmtrc, StpLbl, &
-          StpMax, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, TwoRunFiles, UpMeth, User_Def, UserP, UserT, vdW_Bond, &
-          WeightedConstraints, Weights
+          StpMax, StrictMaxStep, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, TwoRunFiles, UpMeth, User_Def, UserP, &
+          UserT, vdW_Bond, WeightedConstraints, Weights
 
 contains
 

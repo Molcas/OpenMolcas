@@ -13,7 +13,8 @@ subroutine WrInp_sl(Valu)
 
 use Slapaf_Info, only: Analytic_Hessian, AtomLbl, Baker, Beta, Beta_Disp, Coor, Cubic, Curvilinear, ddV_Schlegel, Delta, &
                        dMEPStep, eMEPTest, FindTS, GNrm_Threshold, Header, HWRS, iOptC, iOptH, IRC, iRow, Line_Search, lNmHss, &
-                       lOld, MEP, MEP_Algo, MEP_Type, Mode, MxItr, nMEP, nWndw, Redundant, rHidden, rMEP, ThrEne, ThrGrd
+                       lOld, MEP, MEP_Algo, MEP_Type, Mode, MxItr, nMEP, nWndw, Redundant, rHidden, rMEP, StrictMaxStep, ThrEne, &
+                       ThrGrd
 use kriging_mod, only: blaAI, blAI, blavAI, blvAI, Kriging, Max_Microiterations, mblAI, nD_In, set_l
 use PrintLevel, only: nPrint
 use Constants, only: Two, auTokJmol
@@ -363,6 +364,7 @@ subroutine Write_MEP_Step()
                                                                   //'point'
   end if
   if (MEP .and. (MEP_Algo == 'GS')) write(u6,'(1X,A)') '   (half the step, because of the Gonzalez-Schlegel algorithm)'
+  if (StrictMaxStep) write(u6,'(1X,A,ES10.3,A)') ' StrictMaxStep: no move of the path is larger than MaxStep =',Beta,' bohr'
 
 end subroutine Write_MEP_Step
 
