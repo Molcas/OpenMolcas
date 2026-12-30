@@ -1359,18 +1359,11 @@ else
       return
     end if
     ReadStatus = ' O.K. reading after keyword RLXR.'
-    ! One number: the root. More than one: the number of roots, then the roots
-    ! (gradients of all of them and the couplings of every pair, see MCLR).
-    read(LUInput,'(A)',iostat=istatus) Line
+    read(LUInput,*,iostat=istatus) IRLXROOT
     if (istatus < 0) then
       call Error(2)
       return
     else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    call Read_Rlx_List(Line,iRc)
-    if (iRc /= 0) then
       call Error(3)
       return
     end if
@@ -1379,18 +1372,69 @@ else
     if (DBG) then
       write(u6,*) ' RLXROOT command was given.'
       write(u6,*) ' State for SLAPAF to handle: ',IRLXROOT
-      if (nRlxList > 1) write(u6,*) ' Roots for gradients and couplings: ',iRlxList(1:nRlxList)
     end if
+    if (.not. any(iRoot(1:LROOTS) == IRLXROOT)) then
+      write(u6,*) ' The selected root is not among those available.'
+      call AbEnd()
+    end if
+  end if
+
+  !---  Process RLXL command (gradients of the listed roots and couplings of every pair, see MCLR)
+  nRlxList = 0
+  if (Key('RLXL')) then
+    if (Key('MDRL')) then
+      write(u6,*) ' RLXLIST and MDRLXROOT are mutually exclusive.'
+      ReadStatus = ' Please check the input and read the manual.'
+      call Error(4)
+      return
+    end if
+    call SetPos(LUInput,'RLXL',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the number of roots after keyword RLXL.'
+    read(LUInput,*,iostat=istatus) nRlxList
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if ((istatus > 0) .or. (nRlxList < 1) .or. (nRlxList > mxRoot)) then
+      call Error(3)
+      return
+    end if
+    backspace(LUInput)
+    ReadStatus = ' Failure reading the roots after keyword RLXL.'
+    read(LUInput,*,iostat=istatus) i,iRlxList(1:nRlxList)
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading after keyword RLXL.'
+    call ChkIfKey()
     do i=1,nRlxList
       if (.not. any(iRoot(1:LROOTS) == iRlxList(i))) then
-        write(u6,*) ' The selected root is not among those available.'
+        write(u6,*) ' A root of RLXLIST is not among those available.'
         call AbEnd()
       end if
       if (any(iRlxList(1:i-1) == iRlxList(i))) then
-        write(u6,*) ' A root is given twice after RLXRoot.'
+        write(u6,*) ' A root is given twice in RLXLIST.'
         call AbEnd()
       end if
     end do
+    ! the relaxed root: RLXROOT if given, otherwise the first of the list
+    if (.not. Key('RLXR')) then
+      IRLXROOT = iRlxList(1)
+    else if (.not. any(iRlxList(1:nRlxList) == IRLXROOT)) then
+      write(u6,*) ' The root of RLXROOT is not in RLXLIST.'
+      call AbEnd()
+    end if
+    if (DBG) then
+      write(u6,*) ' RLXLIST command was given.'
+      write(u6,*) ' Roots for gradients and couplings: ',iRlxList(1:nRlxList)
+    end if
   end if
 
   !IgorS 29-4-2010 Begin
@@ -4180,50 +4224,5 @@ subroutine Moved_Keywords(iRcM)
     iRcM = 1
   end do
 end subroutine Moved_Keywords
-
-!> The value line of RLXRoot: one number is the root (IRLXROOT, list of one);
-!> more than one number is the number of roots n followed by n root numbers
-!> (nRlxList, iRlxList; IRLXROOT is the first of them).
-!> @param[in]  RLine the line after the keyword
-!> @param[out] iRcL  0, or 1 if the line is not such a list of integers
-subroutine Read_Rlx_List(RLine,iRcL)
-  character(len=*), intent(in) :: RLine
-  integer(kind=iwp), intent(out) :: iRcL
-  integer(kind=iwp) :: iE, iStat, iVal, k, nTok, Tok(mxRoot+1)
-  character(len=len(RLine,kind=iwp)) :: Rest
-  iRcL = 1
-  Rest = RLine
-  do k=1,len(Rest,kind=iwp)
-    if (Rest(k:k) == ',') Rest(k:k) = ' '
-  end do
-  nTok = 0
-  do
-    Rest = adjustl(Rest)
-    if (len_trim(Rest,kind=iwp) == 0) exit
-    if (nTok == size(Tok,kind=iwp)) return
-    iE = index(Rest,' ',kind=iwp)
-    if (iE == 0) iE = len(Rest,kind=iwp)+1
-    read(Rest(1:iE-1),*,iostat=iStat) iVal
-    if (iStat /= 0) return
-    nTok = nTok+1
-    Tok(nTok) = iVal
-    if (iE > len(Rest,kind=iwp)) exit
-    Rest = Rest(iE:)
-  end do
-  if (nTok == 0) return
-  if (nTok == 1) then
-    nRlxList = 1
-    iRlxList(1) = Tok(1)
-  else
-    if (Tok(1) /= nTok-1) then
-      write(u6,*) ' RLXRoot: the first number must be the number of roots that follow.'
-      return
-    end if
-    nRlxList = nTok-1
-    iRlxList(1:nRlxList) = Tok(2:nTok)
-  end if
-  IRLXROOT = iRlxList(1)
-  iRcL = 0
-end subroutine Read_Rlx_List
 
 end subroutine proc_inp

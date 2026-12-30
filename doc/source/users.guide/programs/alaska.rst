@@ -208,14 +208,14 @@ Optional keywords for analytical gradients
   Note that this contribution is responsible for the translational and
   rotational non-invariance, and it has been suggested that not including
   it may give more physical results in dynamics simulations :cite:`Fatehi2012`.
-  With a plain ``&ALASKA`` after an RLXRoot list (see :kword:`ROOT`), it applies
+  With a plain ``&ALASKA`` after an :kword:`RLXList` (see :kword:`ROOT`), it applies
   to all the couplings of the list; it has no effect on gradients.
 
   .. xmldoc:: <KEYWORD MODULE="ALASKA" NAME="NOCSF" APPEAR="Do not compute CSF contribution" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: NOCSF <advanced>
               <HELP>
               In a NAC calculation, neglects the so-called CSF contribution.
-              After an RLXRoot list, without NAC, it applies to all the couplings
+              After an RLXList, without NAC, it applies to all the couplings
               of the list. It has no effect on gradients.
               </HELP>
               </KEYWORD>
@@ -432,7 +432,7 @@ Optional keywords for numerical gradients
   compute the gradient for the same root as is relaxed. In a MS-CASPT2 calculation, the
   default is to compute it for root 1. It can be used to override the default
   root in an analytical calculation too.
-  If the SA-CASSCF/RASSCF calculation gave a list of roots in :kword:`RLXRoot`
+  If the SA-CASSCF/RASSCF calculation gave a list of roots in :kword:`RLXList`
   (more than one root), ALASKA without :kword:`ROOT` and :kword:`NAC` computes the
   gradients of all listed roots and the nonadiabatic coupling vectors of every pair
   of them (higher root first), with the relaxed root last; the other keywords of
@@ -444,7 +444,7 @@ Optional keywords for numerical gradients
               Specifies which root to compute the gradient the geometry for, if there is more than
               one root to choose from. In a RASSCF optimization, the default is to
               compute the gradient for the same root as is relaxed. In a MS-CASPT2 calculation, the
-              default is to compute it for root 1. After a list of roots in RLXRoot (SA-CASSCF/RASSCF),
+              default is to compute it for root 1. After a list of roots in RLXList (SA-CASSCF/RASSCF),
               ALASKA without ROOT and NAC computes the gradients of all listed roots and the
               nonadiabatic couplings of every pair of them.
               </HELP>

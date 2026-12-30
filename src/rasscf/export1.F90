@@ -145,7 +145,7 @@ else
   call Put_iScalar('Relax Original root',irlxroot)
 end if
 call Put_iScalar('Relax CASSCF root',irlxroot)
-! the RLXRoot list (number of roots, root numbers) for multi-root MCLR; a single root otherwise,
+! the RLXList (number of roots, root numbers) for multi-root MCLR; a single root otherwise,
 ! so that a list of an earlier run does not survive
 if (nRlxList > 1) then
   call Put_iArray('Relax roots',[nRlxList,iRlxList(1:nRlxList)],nRlxList+1)
