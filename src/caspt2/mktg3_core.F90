@@ -558,8 +558,10 @@ subroutine Box_Sections()
                   iC2 = max(iC2,iCol(iP1_))
                 end do
                 if (iC2 == 0) cycle
-                call DGEMM_('T','N',iC2-iC1+1,nK,Box(iBra,iSymT)%nCSF,One,Buf1(:,iC1),LDB,BufT(:,(jBra-1)*nV+1),LDB,Zero, &
-                            TG3BUF,iC2-iC1+1)
+                ! (all columns that DGEMM reads: from a single one, ifort 13 may pass a copy)
+                k = (jBra-1)*nV
+                call DGEMM_('T','N',iC2-iC1+1,nK,Box(iBra,iSymT)%nCSF,One,Buf1(:,iC1:iC2),LDB,BufT(:,k+1:k+nK),LDB,Zero,TG3BUF, &
+                            iC2-iC1+1)
                 do k=1,nK
                   call Act_Orb(iList(k0+k),IV,IX)
                   do iP1_=max(iP1S,iList(k0+k)),iP1E

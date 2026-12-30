@@ -915,7 +915,7 @@ end subroutine Box_Dot
 !>   element stays in the list: its delta terms need not be zero.
 subroutine Box_Kets()
 
-  integer(kind=iwp) :: ib_, iBra, idx_, ip1mn_, ip1mx_, ip2_, iVX_, iYZ_, nBra, nKet, nS
+  integer(kind=iwp) :: ib_, iBra, idx_, ip1mn_, ip1mx_, ip2_, iVX_, iYZ_, k, n, nBra, nKet, nS
   integer(kind=iwp), allocatable :: iBras(:), iKets(:), KOff(:)
   logical(kind=iwp), allocatable :: InList(:,:)
 
@@ -979,10 +979,10 @@ subroutine Box_Kets()
       call CI_Lib_Epq_Psi(iPrd,idx2ij(1,ip2_),idx2ij(2,ip2_),One,issg2,BUF2,BUFK,TAG_BUF2)
       do ib_=1,nBra
         iBra = iBras(ib_)
-        associate(n => BOX(iBra,issg1)%nCSF,k => NCOL*((ib_-1)*NBATMX+nKet-1)+1)
-          call SG_Box_Gather(BOX(iBra,issg1),BUFK,BUFT(:,k))
-          if (mkF) BUFT(1:n,k+1) = (BUFDB(1:n,iBra)-EPSA(CI_Lib_Space(istate)%L2Act(idx2ij(1,ip2_))))*BUFT(1:n,k)
-        end associate
+        n = BOX(iBra,issg1)%nCSF
+        k = NCOL*((ib_-1)*NBATMX+nKet-1)+1
+        call SG_Box_Gather(BOX(iBra,issg1),BUFK,BUFT(:,k))
+        if (mkF) BUFT(1:n,k+1) = (BUFDB(1:n,iBra)-EPSA(CI_Lib_Space(istate)%L2Act(idx2ij(1,ip2_))))*BUFT(1:n,k)
       end do
       if (nKet == NBATMX) call Box_Flush(nBra,iBras,nKet,iKets,KOff,InList(:,iVX_))
     end do
@@ -1022,8 +1022,10 @@ subroutine Box_Flush(nBra,iBras,nKet,iKets,KOff,InList_)
       end do
     end do
     if (jmx == 0) cycle
-    call DGEMM_('T','N',jmx-jmn+1,NCOL*nKet,BOX(iBra,issg1)%nCSF,One,BUF1(:,jmn),LDB,BUFT(:,NCOL*(jBra-1)*NBATMX+1),LDB, &
-                Zero,bufr,nlev2)
+    ! (all columns that DGEMM reads: from a single one, ifort 13 may pass a copy)
+    k = NCOL*(jBra-1)*NBATMX
+    call DGEMM_('T','N',jmx-jmn+1,NCOL*nKet,BOX(iBra,issg1)%nCSF,One,BUF1(:,jmn:jmx),LDB,BUFT(:,k+1:k+NCOL*nKet),LDB,Zero,bufr, &
+                nlev2)
     do k=1,nKet
       call ip1_Range(iKets(k),ip1mn_,ip1mx_)
       jcol = NCOL*(k-1)+1
@@ -1087,7 +1089,7 @@ subroutine Flush_Batch()
     if (.not. GPU_OK) return
   else
     ! form <0| E_zy E_xv * E_ut|0> (and <0| E_zy E_xv (H0 -e_v) E_ut|0>)
-    call DGEMM_('T','N',nrow,NCOL*nbat,nsgm1,One,BUF1(:,iblo),mxci,BUFT,mxci,Zero,bufr,nlev2)
+    call DGEMM_('T','N',nrow,NCOL*nbat,nsgm1,One,BUF1(:,iblo:ibhi),mxci,BUFT,mxci,Zero,bufr,nlev2)
   end if
   do ibat=1,nbat
     nb_ = bat_idx(2,ibat)
