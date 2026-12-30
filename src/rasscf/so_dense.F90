@@ -1287,32 +1287,16 @@ subroutine SO_Exp_Rotate(C0,nR,R,Fac,C)
   end do
 end subroutine SO_Exp_Rotate
 
-!> U = exp(Fac A) for the n x n matrix A (Taylor series, 40 terms; for the
-!> rotation generators here, |Fac A| <~ 1)
+!> U = exp(Fac A) for the antisymmetric n x n matrix A (Exp_eig: from the eigenvalues of A A^T, no series,
+!> so that the size of the rotation does not matter). Zero elements of A may give elements of about 1e-16
+!> in U instead of exact zeros; they do not grow with the iterations.
 subroutine SO_Exp_Matrix(n,A,Fac,U)
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: A(n,n), Fac
   real(kind=wp), intent(out) :: U(n,n)
-  integer(kind=iwp) :: k
-  real(kind=wp), allocatable :: B(:,:), T(:,:), W(:,:)
-  call mma_allocate(B,n,n,Label='B')
-  call mma_allocate(T,n,n,Label='T')
-  call mma_allocate(W,n,n,Label='W')
-  B(:,:) = Fac*A(:,:)
-  U(:,:) = Zero
-  T(:,:) = Zero
-  do k=1,n
-    U(k,k) = One
-    T(k,k) = One
-  end do
-  do k=1,40
-    call DGEMM_('N','N',n,n,n,One/real(k,kind=wp),T,n,B,n,Zero,W,n)
-    T(:,:) = W(:,:)
-    U(:,:) = U(:,:)+T(:,:)
-  end do
-  call mma_deallocate(B)
-  call mma_deallocate(T)
-  call mma_deallocate(W)
+  real(kind=wp) :: MaxTheta
+  U(:,:) = Fac*A(:,:)
+  call Exp_eig(n,U,MaxTheta)
 end subroutine SO_Exp_Matrix
 
 function SO_Energy() result(E)

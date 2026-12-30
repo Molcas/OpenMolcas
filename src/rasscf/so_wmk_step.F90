@@ -34,9 +34,10 @@
 module SO_WMK_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t, SO_COUPLED, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
-use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient, SO_Gradient_T, SO_Hess_Diag, &
-                    SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, &
-                    SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, Typ, Typ_Act, Typ_Inact
+use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Exp_Matrix, SO_Gradient, SO_Gradient_T, &
+                    SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, &
+                    SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, Typ, Typ_Act, Typ_Inact
+use SO_Integrals, only: nOrbSO
 use rasscf_global, only: CBLBM, ECAS, IADR15, iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, ROTMAX, TMIN, &
                          Weight
 use RAS_Solver, only: Problem, Solver_CI_HDiag, Solver_CI_Length, Solver_Has_CI_Vectors, Solver_Put_CI, Solver_Restore_State, &
@@ -56,8 +57,6 @@ private
 
 !> L-BFGS memory of SO-SCI (KKW-II Sec. III: m = 10 pairs)
 integer(kind=iwp), parameter :: LB_Max = 10
-!> Terms of the Taylor series of exp(X) in Mat_Expm (|X| <= trust radius <= 1)
-integer(kind=iwp), parameter :: nTaylor = 40
 !> Hybrid start: super-CI steps until max|BLB| (largest Brillouin element of
 !> the super-CI step) is below this value, then second-order steps. The
 !> super-CI path then selects the solution as in the two-step optimizer
@@ -1623,27 +1622,28 @@ subroutine OS_Flat_Project(v)
 end subroutine OS_Flat_Project
 
 !> Y = exp(X) for an antisymmetric, irrep-blocked X (n = nOrbT of SO_Dense),
-!> by the Taylor series (nTaylor terms; |X| is limited by the trust radii)
+!> irrep by irrep (SO_Exp_Matrix), so that the other blocks of Y are exactly zero
 subroutine Mat_Expm(n,X,Y)
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: X(n,n)
   real(kind=wp), intent(out) :: Y(n,n)
-  integer(kind=iwp) :: m
-  real(kind=wp), allocatable :: Term(:,:), Tmp(:,:)
-  call mma_allocate(Term,n,n,Label='Expm_Term')
-  call mma_allocate(Tmp,n,n,Label='Expm_Tmp')
-  Term(:,:) = Zero
-  do m=1,n
-    Term(m,m) = One
+  integer(kind=iwp) :: iOff, iSym, nO
+  real(kind=wp), allocatable :: Xb(:,:), Yb(:,:)
+  Y(:,:) = Zero
+  iOff = 0
+  do iSym=1,nSym
+    nO = nOrbSO(iSym)
+    if (nO > 0) then
+      call mma_allocate(Xb,nO,nO,Label='Expm_Xb')
+      call mma_allocate(Yb,nO,nO,Label='Expm_Yb')
+      Xb(:,:) = X(iOff+1:iOff+nO,iOff+1:iOff+nO)
+      call SO_Exp_Matrix(nO,Xb,One,Yb)
+      Y(iOff+1:iOff+nO,iOff+1:iOff+nO) = Yb(:,:)
+      call mma_deallocate(Xb)
+      call mma_deallocate(Yb)
+    end if
+    iOff = iOff+nO
   end do
-  Y(:,:) = Term(:,:)
-  do m=1,nTaylor
-    call SO_SymGemm('BB','N','N',One/real(m,kind=wp),Term,X,Zero,Tmp)
-    Term(:,:) = Tmp(:,:)
-    Y(:,:) = Y(:,:)+Term(:,:)
-  end do
-  call mma_deallocate(Term)
-  call mma_deallocate(Tmp)
 end subroutine Mat_Expm
 
 !> New orbitals CMO = C0 W per irrep (W: n x n over the global orbital index of
@@ -1665,7 +1665,6 @@ function Max_Abs_Diff(n,A,B) result(XMx)
 end function Max_Abs_Diff
 
 subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
-  use SO_Integrals, only: nOrbSO
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: C0(nTot2), W(n,n)
   real(kind=wp), intent(out) :: CMO(nTot2), THMAX
