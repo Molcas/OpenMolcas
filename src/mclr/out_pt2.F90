@@ -29,7 +29,7 @@ implicit none
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
 integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, iSym, j, &
                      jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, nBuf, nDLMO, nG1, &
-                     nG2, nLCMO, nNac, nPLMO, nTot1
+                     nG2, nLCMO, nNac, nPLMO, nRts, nTot1
 real(kind=wp) :: DM(3), rdum(1), Val
 logical(kind=iwp) :: CI, Is_Roots_Set
 character(len=80) :: Note
@@ -478,19 +478,20 @@ else
 
   Is_Roots_Set = .false.
   call Qpg_iScalar('Number of roots',Is_Roots_Set)
-  nRoots = 1
-  if (Is_Roots_Set) call Get_iScalar('Number of roots',nRoots)
+  ! all roots of the CI (nRoots, the roots of the average, must stay)
+  nRts = 1
+  if (Is_Roots_Set) call Get_iScalar('Number of roots',nRts)
 
-  if (nRoots /= 1) then
+  if (nRts /= 1) then
     !write(u6,*) 'iR=',iR
-    call mma_allocate(DMs,3,nROOTS,Label='DMs')
-    call Get_dArray('Last Dipole Moments',DMs,3*nRoots)
-    !call RecPrt('Last Dipole Moments',' ',DMS,3,nRoots)
+    call mma_allocate(DMs,3,nRts,Label='DMs')
+    call Get_dArray('Last Dipole Moments',DMs,3*nRts)
+    !call RecPrt('Last Dipole Moments',' ',DMS,3,nRts)
     call Get_dArray('Dipole Moment',DM,3)
     !call RecPrt('Dipole Moment',' ',DM,1,3)
     DMs(:,iR) = DM(:)
-    !call RecPrt('Last Dipole Moments',' ',DMs,3,nRoots)
-    call Put_dArray('Last Dipole Moments',DMs,3*nRoots)
+    !call RecPrt('Last Dipole Moments',' ',DMs,3,nRts)
+    call Put_dArray('Last Dipole Moments',DMs,3*nRts)
     call mma_deallocate(DMs)
   end if
   !*********************************************************************
