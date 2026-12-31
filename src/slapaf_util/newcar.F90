@@ -38,8 +38,6 @@ logical(kind=iwp) :: BSet_Save, Converged, HSet_Save, lOld_Save
 real(kind=wp), allocatable :: DFC(:,:), dss(:), rInt(:)
 integer(kind=iwp), parameter :: NRHS = 1
 
-#include "warnings.h"
-
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -229,7 +227,7 @@ if (.not. Converged) then
     if (.not. User_Def) call RecPrt('NewCar: rInt  ','(10F15.10)',rInt,nQQ,1)
     if (.not. User_Def) call RecPrt('NewCar: qInt','(10F15.10)',qInt(:,Iter+1),nQQ,1)
     write(u6,*)
-    call Quit(_RC_NOT_CONVERGED_)
+    call Step_Check(.true.)
   end if
 end if
 !                                                                      *

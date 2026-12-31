@@ -25,6 +25,7 @@ use Slapaf_Info, only: BMx, BSet, Coor, Curvilinear, Free_Slapaf, HSet, iRef, it
                        nWndw, PrQ, qInt, Shift
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint
+use Rank0_Sync, only: Rank0_Bcast
 use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -72,6 +73,10 @@ nPrint(30) = nPrint(30)-1
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+! The displaced energies are divided between the processes: all have to
+! use the displacements of rank 0, and the matrices that belong to them
+
+call Rank0_Bcast(BMx)
 call Put_dArray('BMtrx',BMx,size(Coor,kind=iwp)*mInt)
 call Put_iScalar('No of Internal coordinates',mInt)
 !                                                                      *
@@ -107,6 +112,7 @@ if (Found .and. (.not. TSC)) call Merge_Constraints('','','UDC',nLambda,iRow_c)
 
 call mma_allocate(TMx,mInt**2,Label='TMx')
 call TMatrix(TMx,mInt)
+call Rank0_Bcast(TMx)
 call Put_iScalar('nLambda',nLambda)
 call Put_dArray('T-matrix',TMx,mInt**2)
 !call RecPrt('T-matrix',' ',TMx,mInt,mInt)
@@ -197,6 +203,9 @@ call mma_deallocate(TMx)
 
 !call RecPrt('DList',' ',DList,1,mInt)
 !call RecPrt('CList',' ',CList,SIZE(Coor),2*mInt)
+
+call Step_Check(.false.)
+call Rank0_Bcast(CList)
 
 ! Save the lists on the runfile. To be used in the
 ! numerical gradient module.
