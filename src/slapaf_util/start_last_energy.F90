@@ -59,7 +59,7 @@ if (Saddle) then
   end if
 
   if ((Method == 'CASSCF') .or. (Method == 'RASSCF') .or. (Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. &
-      (Method == 'CASPT2') .or. (Method == 'RASPT2')) then
+      (Method == 'GASSCF') .or. (Method == 'GASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'RASPT2')) then
 
     write(LuInput,'(A)') '>COPY $Project$SubProject.JobIph $Project.JobIph'
     write(LuInput,'(A)') '>RM $Project.Reac.JobIph'

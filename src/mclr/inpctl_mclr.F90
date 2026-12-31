@@ -22,7 +22,8 @@ subroutine InpCtl_MCLR(iPL)
 
 use ipPage, only: ipget, ipin, ipopen, ipout, W
 use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
-use MCLR_procedures, only: RdJobIph, RdJobIph_td
+use MCLR_procedures, only: RdJobIph, RdJobIph_td, SG_Setup_MCLR
+use MCLR_RAS, only: Set_Orb_Types
 use CI_Input, only: iSpin, nActEl, STSym
 use CI_Lib_Core, only: CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Defs, only: CI_Lib_Set_GPU
@@ -154,6 +155,8 @@ else
   iSpin = 1
   call SG_Setup_MCLR('NONE')
 end if
+! the active spaces, between which the orbitals are rotated
+call Set_Orb_Types(iState_CI)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

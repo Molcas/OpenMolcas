@@ -108,7 +108,8 @@ if ((Do_DF .or. (Do_Cholesky .and. Do_1CCD .and. (nSym == 1)))) then
 
   if ((Method == 'KS-DFT') .or. (Method == 'UHF-SCF') .or. (Method == 'RHF-SCF') .or. (Method == 'CASSCF') .or. &
       (Method == 'RASSCF') .or. (Method == 'GASSCF') .or. (Method == 'DMRGSCF') .or. (Method == 'CASSCFSA') .or. &
-      (Method == 'RASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
+      (Method == 'RASSCFSA') .or. (Method == 'GASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'MCPDFT') .or. &
+      (Method == 'MSPDFT')) then
     Do_Numerical_Cholesky = .false.
   else if ((Method == 'MBPT2') .and. (iMp2Prpt == 2)) then
     Do_Numerical_Cholesky = .false.
@@ -131,7 +132,7 @@ if (Method == 'DMRGSCFS') call Get_iScalar('SA ready',iGo)
 ! regardless of mp2prpt.  For ROMP2 the numerical-gradient driver reruns
 ! the determinant RASSCF reference before every displaced MBPT2 evaluation.
 ! The MBPT2 analytic-density branches above remain unchanged.
-if (Numerical .or. Do_Numerical_Cholesky .or. (Method == 'GASSCFSA') .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
+if (Numerical .or. Do_Numerical_Cholesky .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
     ((Method == 'CASPT2') .and. (iMp2Prpt /= 2)) .or. ((Method == 'MBPT2') .and. (iMp2Prpt /= 2)) .or. &
     (Method == 'UMP2') .or. (Method == 'ROMP2') .or. (Method == 'CCSDT') .or. (Method == 'EXTERNAL')) then
   if (isNAC) then
@@ -189,8 +190,8 @@ else if (Do_Cholesky .and. (Method == 'MBPT2') .and. (nProcs > 1)) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
-         (Method == 'CASPT2')) then
+else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. (Method == 'GASSCFSA') .or. &
+         ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. (Method == 'CASPT2')) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -204,7 +205,8 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   ! RLXList (more than one root) and a plain &ALASKA: compute every
   ! gradient and NAC of the list, one &ALASKA each, the current root last
   call Get_Rlx_List()
-  if (DefRoot .and. (.not. isNAC) .and. (nRlx > 1) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
+  if (DefRoot .and. (.not. isNAC) .and. (nRlx > 1) .and. &
+      ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. (Method == 'GASSCFSA'))) then
     call Write_Multi_Input()
     call mma_deallocate(iRlx)
     call Finish(_RC_INVOKED_OTHER_MODULE_)
@@ -242,7 +244,8 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
 
   ! A multi-root MCLR run (RLXList) may already have left the densities
   ! of this target (Relax_Sets): then MCLR need not run again
-  if ((.not. MCLR_Ready) .and. (iGo /= 2) .and. ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA'))) then
+  if ((.not. MCLR_Ready) .and. (iGo /= 2) .and. &
+      ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. (Method == 'GASSCFSA'))) then
     if (isNAC) then
       RS_Tag(:) = [1_iwp,NACStates(1),NACStates(2)]
     else

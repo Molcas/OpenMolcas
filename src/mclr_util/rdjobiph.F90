@@ -32,14 +32,15 @@ use MckDat, only: sNew
 use MCLR_Data, only: CMO, FnJob, FnMck, G1t, G2t, IRLXROOT, ISNAC, ISTATE, LuJob, LuMck, nA, NACSTATES, nNA, NSSA, OVERRIDE, SA
 use Orbital_Spaces, only: nAsh, nIsh, nOrb_CI => nOrb, nSym
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_Core, only: CI_Lib_Graph_Mode
+use CI_Lib_Core, only: CI_Lib_Graph_Mode, CI_Lib_Selected, CI_Lib_SGUGA
 use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRS1, nRS2, nRS3, STSym
 use input_mclr, only: Debug, ERASSCF, Headerjp, iMCPD, iMSPD, iPT2, iRoot, iTOC, iTocIph, lRoots, McKinley, nBas, nCOnf, nCSF, &
                       nDel, nFro, nIrrep, nOrb, nRoots, ntAsh, ntASqr, ntATri, ntBas, ntBSqr, ntBTri, ntIsh, ntISqr, ntITri, PT2, &
                       TitleJP, Weight
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
-use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
+use CI_Lib_States, only: CI_No_GAS, CI_Space_Free, CI_Space_Rd_JobIph
+use CI_Space_Def, only: CI_Space
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -53,6 +54,7 @@ integer(kind=iwp) :: i, iDisk, iDum(1), iDummer, iGo, iOpt, iRC, iS, iSym, Iter,
 real(kind=wp) :: PotNuc0, rdum(1), Temp
 logical(kind=iwp) :: Found, FoundSpace, GAS
 character(len=8) :: Method
+type(CI_Space) :: Space
 real(kind=wp), allocatable :: Tmp2(:)
 character, allocatable :: TempTxt(:)
 integer(kind=iwp), parameter :: iState_CI = 1
@@ -78,8 +80,14 @@ call DaName(LuJob,FnJob)
 iDisk = 0
 call iDaFile(LuJob,2,iToc,iTOCIPH,iDisk)
 ! the CI space of the wave function (record of RASSCF)
-call CI_Space_Rd_JobIph(LuJob,iToc(19),FoundSpace,GAS)
-if (GAS) call CI_No_GAS('MCLR')
+call CI_Space_Rd_JobIph(LuJob,iToc(19),FoundSpace,GAS,Space)
+call Get_cArray('Relax Method',Method,8)
+if (GAS) then
+  ! GAS: gradients and couplings of state-averaged GASSCF, with SGUGA
+  if (Method /= 'GASSCFSA') call CI_No_GAS('MCLR','other than the gradients of state-averaged GASSCF')
+  if (CI_Lib_Selected /= CI_Lib_SGUGA) call CI_No_GAS('MCLR','with a CI library other than SGUGA')
+  if (Space%nRem > 0) call CI_No_GAS('MCLR','with HEXS or DEXS')
+end if
 !----------------------------------------------------------------------*
 !     Read the the system description                                  *
 !----------------------------------------------------------------------*
@@ -90,7 +98,14 @@ call WR_RASSCF_Info(LuJob,2,iDisk,nActEl,iSpin,nSym,STSym,nFro,nIsh,nAsh,nDel,nB
                     144,TitleJP,4*18*mxTit,PotNuc0,lRoots,nRoots,iRoot,mxRoot,nRs1,nRs2,nRs3,nHole1,nElec3,iPt2,Weight)
 
 ! the CI state of MCLR for the whole run (CI_Lib_Info)
-call SG_Setup_MCLR(CI_Lib_Graph_Mode())
+if (GAS) then
+  call SG_Setup_MCLR('FULL',Space)
+  if (CI_Lib_Space(iState_CI)%nCSF(STSym) /= nConf) &
+    call SysAbendMsg('RdJobIph','the GAS graph does not reproduce the CI length of the reference','')
+else
+  call SG_Setup_MCLR(CI_Lib_Graph_Mode())
+end if
+call CI_Space_Free(Space)
 !do i=1,8
 !  write(u6,*) i,'-irrep',nIsh(i),nAsh(i),nRs1(i),nRs2(i),nRs3(i)
 !  call xflush(u6)
@@ -150,7 +165,6 @@ call Get_CMO_MCLR(CMO,Length)
 ! Read state for geo opt
 
 call Get_iScalar('Relax CASSCF root',irlxroot)
-call Get_cArray('Relax Method',Method,8)
 iMCPD = .false.
 iMSPD = .false.
 if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
@@ -160,7 +174,7 @@ if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
     if (iroot(i) == irlxroot) istate = i
   end do
 end if
-if ((Method == 'CASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'RASSCFSA')) then
+if ((Method == 'CASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'GASSCFSA') .or. (Method == 'RASSCFSA')) then
   call Get_iScalar('SA ready',iGo)
   if (iGo /= 2) SA = .true.
   Found = .true.

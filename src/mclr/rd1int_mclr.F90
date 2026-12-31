@@ -38,9 +38,9 @@ character(len=8) :: Method
 call Get_cArray('Relax Method',Method,8)
 if (Method == 'RHF-SCF') then
   iMethod = 1
-else if ((Method == 'RASSCF') .or. (Method == 'CASSCF')) then
+else if ((Method == 'RASSCF') .or. (Method == 'CASSCF') .or. (Method == 'GASSCF')) then
   iMethod = 2
-else if ((Method == 'RASSCFSA') .or. (Method == 'CASSCFSA')) then
+else if ((Method == 'RASSCFSA') .or. (Method == 'CASSCFSA') .or. (Method == 'GASSCFSA')) then
   iMethod = 2
 else if (Method == 'CASPT2') then
   !iMethod = 3

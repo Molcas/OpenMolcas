@@ -44,7 +44,6 @@ set (sources
      reload.F90
      sa_prec.F90
      sa_prec2.F90
-     sg_setup_mclr.F90
      tcmo.F90
 )
 

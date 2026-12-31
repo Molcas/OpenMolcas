@@ -11,10 +11,10 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-!> RAS-specific parts of the MCLR response: the orbital types (Orb_Type,
-!> Num_Orb_Type, Num_Orb_Below) and whether active-active rotations exist
-!> (Has_RAS_Rotations), and the orbital-CI block of the metric S[2] of the
-!> time-dependent (TD) linear response.
+!> RAS- and GAS-specific parts of the MCLR response: the orbital types
+!> (Set_Orb_Types, Orb_Type, Num_Orb_Type, Num_Orb_Below) and whether
+!> active-active rotations exist (Has_RAS_Rotations), and the orbital-CI
+!> block of the metric S[2] of the time-dependent (TD) linear response.
 !>
 !> The TD response solves (E[2] - omega S[2]) x = b, x = (kappa, c, cbar),
 !> with the orbital rotations kappa_pq (both p,q orders, see Compress) and
@@ -42,29 +42,73 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nA, nDens, nNA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRs1, nRs2, nRs3
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Space_Def, only: Space_Binding
 use input_mclr, only: nBas
+use Molcas, only: MxGAS, MxSym
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-! the orbital types of Orb_Type: inactive, the active spaces 1..nAct_Types
-! (RAS1, RAS2, RAS3), secondary. The rotations between orbitals of the same
-! type are redundant.
-integer(kind=iwp), parameter :: nAct_Types = 3, Orb_Inact = 0, Orb_Sec = nAct_Types+1
+! the orbital types of Orb_Type: inactive, the active spaces 1..nAct_Types,
+! secondary. The rotations between orbitals of the same type are redundant.
+! The active spaces (Set_Orb_Types; nOrb_Act(iS,iT): the orbitals of
+! symmetry iS): RAS1, RAS2, RAS3, or for GAS the partitions of the CI space.
+integer(kind=iwp), parameter :: Orb_Inact = 0
+integer(kind=iwp), protected :: nAct_Types = 0, Orb_Sec = 1
+! Act_Rot: see Has_RAS_Rotations
+integer(kind=iwp) :: nOrb_Act(MxSym,MxGAS) = 0
+logical(kind=iwp) :: Act_Rot = .false.
 
-public :: Has_RAS_Rotations, nAct_Types, Num_Orb_Below, Num_Orb_Type, Orb_Inact, Orb_Sec, Orb_Type, TD_RAS_Act_Kappa, &
-          TD_RAS_Metric_Kappa
+public :: Has_RAS_Rotations, nAct_Types, Num_Orb_Below, Num_Orb_Type, Orb_Inact, Orb_Sec, Orb_Type, Set_Orb_Types, &
+          TD_RAS_Act_Kappa, TD_RAS_Metric_Kappa
 
 contains
 
-!> .true. if some symmetry has RAS1 or RAS3 orbitals, i.e. if rotations
-!> between active orbitals (of different RAS spaces) are part of the
-!> orbital response (static and TD).
+!> The active spaces of the CI state iState, once after the reference has
+!> been read: RAS1, RAS2 and RAS3, or for GAS (CI_Lib_Space(iState)%Space
+!> filled by SG_Setup_MCLR) the partitions of the CI space. Partitions with
+!> a boundary that removes no CSF are one space: the rotations between them
+!> are redundant and would make the orbital Hessian singular.
+subroutine Set_Orb_Types(iState)
+  integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp) :: k, nPart
+  real(kind=wp) :: nCSF
+  logical(kind=iwp), allocatable :: Binding(:)
+  nOrb_Act(:,:) = 0
+  nPart = CI_Lib_Space(iState)%Space%nPart
+  if (nPart == 0) then
+    nAct_Types = 3
+    nOrb_Act(1:nSym,1) = nRs1(1:nSym)
+    nOrb_Act(1:nSym,2) = nRs2(1:nSym)
+    nOrb_Act(1:nSym,3) = nRs3(1:nSym)
+    Act_Rot = any(nRs1(1:nSym) /= 0) .or. any(nRs3(1:nSym) /= 0)
+  else
+    call mma_allocate(Binding,nPart,Label='Binding')
+    call Space_Binding(CI_Lib_Space(iState)%Space,CI_Lib_Space(iState)%STSym,Binding,nCSF)
+    if (nint(nCSF,kind=iwp) /= CI_Lib_Space(iState)%nCSF(CI_Lib_Space(iState)%STSym)) &
+      call SysAbendMsg('Set_Orb_Types','the count of the CSFs differs from the CI length','')
+    nAct_Types = 1
+    do k=1,nPart
+      nOrb_Act(1:nSym,nAct_Types) = nOrb_Act(1:nSym,nAct_Types)+CI_Lib_Space(iState)%Space%nOrb(1:nSym,k)
+      if (Binding(k) .and. (k < nPart)) nAct_Types = nAct_Types+1
+    end do
+    call mma_deallocate(Binding)
+    Act_Rot = (nAct_Types > 1)
+  end if
+  Orb_Sec = nAct_Types+1
+end subroutine Set_Orb_Types
+
+!> .true. if rotations between active orbitals (of different active spaces)
+!> are part of the orbital response (static and TD): for RAS if some
+!> symmetry has RAS1 or RAS3 orbitals, for GAS if there is more than one
+!> space (Set_Orb_Types).
 function Has_RAS_Rotations() result(RAS)
   logical(kind=iwp) :: RAS
-  RAS = any(nRs1(1:nSym) /= 0) .or. any(nRs3(1:nSym) /= 0)
+  RAS = Act_Rot
 end function Has_RAS_Rotations
 
 !> The type of orbital iOrb (1..nOrb, inactive orbitals first) of symmetry
@@ -86,19 +130,14 @@ end function Orb_Type
 function Num_Orb_Type(iS,iT) result(n)
   integer(kind=iwp), intent(in) :: iS, iT
   integer(kind=iwp) :: n
-  select case (iT)
-    case (Orb_Inact)
-      n = nIsh(iS)
-    case (1)
-      n = nRs1(iS)
-    case (2)
-      n = nRs2(iS)
-    case (3)
-      n = nRs3(iS)
-    case default
-      n = 0
-      call SysAbendMsg('Num_Orb_Type','not an occupied orbital type',' ')
-  end select
+  if (iT == Orb_Inact) then
+    n = nIsh(iS)
+  else if ((iT > Orb_Inact) .and. (iT <= nAct_Types)) then
+    n = nOrb_Act(iS,iT)
+  else
+    n = 0
+    call SysAbendMsg('Num_Orb_Type','not an occupied orbital type',' ')
+  end if
 end function Num_Orb_Type
 
 !> The number of orbitals of symmetry iS with a type lower than iT (they

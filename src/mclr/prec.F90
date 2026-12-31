@@ -36,7 +36,6 @@ subroutine Prec(rpre,ipre,idsym)
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: F0SQMO, FAMO, FIMO, ipCM, nrec
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRS1, nRS3
 use input_mclr, only: iMethod, nBas, NewCho, nOrb, ntAsh
 use MCLR_RAS, only: Has_RAS_Rotations, Num_Orb_Below, Num_Orb_Type, Orb_Type
 use LAPACK_wrappers, only: dgetrf_
@@ -64,8 +63,8 @@ nmm = nmm**2
 call mma_allocate(JA,n2,Label='JA')
 call mma_allocate(KA,n2,Label='KA')
 call mma_allocate(Scr,n2,Label='Scr')
-! the active integrals of Precaaa, if any symmetry has RAS1 or RAS3
-! orbitals (Precaaa is called for every such symmetry iS)
+! the active integrals of Precaaa, needed if there are rotations between
+! active orbitals
 if (Has_RAS_Rotations()) then
   call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
   call Precaaa_Pre(ActInt)
@@ -193,8 +192,9 @@ do iS=1,nSym
 
       end if
 
-      ! Eq. (C.12e), also for iS /= jS (see Precaaa)
-      if ((nRs1(iS) /= 0) .or. (nRs3(iS) /= 0)) &
+      ! Eq. (C.12e), also for iS /= jS (see Precaaa): the rows of the active
+      ! orbitals of jS outside the space of ib
+      if (nAsh(jS) > Num_Orb_Type(jS,iR)) &
         call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn, &
                      Scr,n2,ActInt) ! OK
       !                                                                *

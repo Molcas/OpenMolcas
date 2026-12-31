@@ -425,15 +425,18 @@ subroutine CI_Space_Free(Space)
   call Space_Free(Space)
 end subroutine CI_Space_Free
 
-!> Stop a program that cannot yet treat a GAS reference wave function.
-subroutine CI_No_GAS(ProgName)
+!> Stop a program that cannot yet treat a GAS reference wave function; What:
+!> the calculations it cannot do ('with ...', 'other than ...'), if not all.
+subroutine CI_No_GAS(ProgName,What)
   character(len=*), intent(in) :: ProgName
+  character(len=*), intent(in), optional :: What
   character(len=len(ProgName)) :: Name
   Name = ProgName
   call UpCase(Name)
   call WarningMessage(2,trim(Name)//': GAS reference wave functions are not supported yet.')
   write(u6,'(1X,A)') 'The reference wave function was optimized with GASSCF (CI space with general'
   write(u6,'(1X,A)') 'active-space partitions), which '//trim(Name)//' cannot yet use.'
+  if (present(What)) write(u6,'(1X,A)') 'This holds for calculations '//What//'.'
   call Quit_OnUserError()
 end subroutine CI_No_GAS
 

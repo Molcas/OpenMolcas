@@ -120,8 +120,10 @@ if ((Method == 'RHF-SCF') .or. &
   end if
 else if ((Method == 'RASSCF') .or. &
          (Method == 'CASSCF') .or. &
+         (Method == 'GASSCF') .or. &
          (Method == 'CASDFT') .or. &
          (Method == 'CASSCFSA') .or. &
+         (Method == 'GASSCFSA') .or. &
          (Method == 'CASPT2') .or. &
          (Method == 'RASSCFSA')) then
   call RdVec('TMPORB',Lu,Lbl,nIrrep,nBas,nBas,Vec(:,1),Occ(:,1),Dummy,iDummy,note,0,iError)

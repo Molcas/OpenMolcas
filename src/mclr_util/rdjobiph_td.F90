@@ -64,7 +64,7 @@ iDisk = 0
 call iDaFile(LuJob,2,iToc,iTOCIPH,iDisk)
 ! the CI space of the wave function (record of RASSCF)
 call CI_Space_Rd_JobIph(LuJob,iToc(19),FoundSpace,GAS)
-if (GAS) call CI_No_GAS('MCLR')
+if (GAS) call CI_No_GAS('MCLR','other than the gradients of state-averaged GASSCF')
 !----------------------------------------------------------------------*
 !     Read the the system description                                  *
 !----------------------------------------------------------------------*

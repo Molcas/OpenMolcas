@@ -103,7 +103,7 @@ subroutine Multi_Solve(iSym,Fancy,nFancy,ipPre2,iPre,nPre_,ipST,ipS1,ipS2,ipCId,
   X0c(:) = Zero
   if ((iSym /= 1) .or. PT2 .or. do_RF .or. (.not. InvSCF) .or. CGS .or. GCR .or. TwoStep) return
   call Get_cArray('Relax Method',Method,8)
-  if ((Method /= 'CASSCFSA') .and. (Method /= 'RASSCFSA')) return
+  if ((Method /= 'CASSCFSA') .and. (Method /= 'GASSCFSA') .and. (Method /= 'RASSCFSA')) return
   call Qpg_iArray('Relax roots',Found,nT)
   if ((.not. Found) .or. (nT < 3)) return
   call mma_allocate(List,nT,Label='MR_List')

@@ -1056,6 +1056,7 @@ Optional miscellaneous keywords
   Tries to follow electronic states during an optimization, by computing state overlaps with :program:`RASSI`
   at each step. Root numbers selected with :kword:`RlxRoot` in :program:`RASSCF` or with the "EDiff" constraint
   are only fixed in the first iteration, then the best-matching states are chosen.
+  Not available for GASSCF wave functions, which :program:`RASSI` does not support.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="TRACK" APPEAR="Track states" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: Track <basic>

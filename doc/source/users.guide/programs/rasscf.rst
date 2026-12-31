@@ -893,7 +893,7 @@ A list of these keywords is given below:
   in its first call. The later :program:`ALASKA` calls for these roots and pairs
   (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
   densities without running :program:`MCLR` again. This applies to
-  state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
+  state-averaged CASSCF/RASSCF/GASSCF with equal weights; other cases are solved one
   by one as with :kword:`RLXRoot`.
 
   The relaxed root is the one given in :kword:`RLXRoot`, which must be one of the

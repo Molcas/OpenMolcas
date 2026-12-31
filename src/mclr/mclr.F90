@@ -48,8 +48,7 @@ use PCM_grad, only: PCM_grad_final
 use ISRotation, only: ISR_final2
 use MCLR_Multi, only: Multi_Finish
 use Orbital_Spaces, only: nAsh, nSym
-use CI_Lib_States, only: CI_Free_State
-use CI_Lib_Core, only: CI_Lib_Close
+use CI_Lib_Core, only: CI_Lib_Close, CI_Lib_Space_Free
 use input_mclr, only: double, Fail, iMCPD, iMethod, iMSPD, LuAChoVec, LuChoInt, LuIChoVec, McKinley, nDisp, NewCho, ntAsh, ntASqr, &
                       ntAtri, PT2, RASSI, StepType, TimeDep, TwoStep
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -335,7 +334,7 @@ call mma_deallocate(SS,safe='*')
 ! The CI state of the run (SG_Setup_MCLR) and the files
 
 call CI_Lib_Close(iState_CI)
-call CI_Free_State(iState_CI)
+call CI_Lib_Space_Free(iState_CI)
 call ClsFls_MCLR()
 if (RF_On() .and. (SA .or. PT2)) then
   call Free_RctFld()
