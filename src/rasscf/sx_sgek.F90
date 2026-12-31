@@ -101,7 +101,7 @@ use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSsh, nSym, nTot1, nTot2
 use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
-use BLAS_wrappers, only: dgemm_
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -642,8 +642,9 @@ end subroutine Remove_Forbidden
 
 !> Orthonormal basis eb(:,1:mD) of the step subspace of the points 1..nPt:
 !> the gradient and coordinate differences of consecutive points, the last
-!> gradient and the last gradient over the prior diagonal (normalized, Gram-
-!> Schmidt twice, vectors below 1e-17 in squared norm dropped)
+!> gradient and the last gradient over the prior diagonal, normalized; Gram-
+!> Schmidt, each vector twice against the kept ones (in blocks), a vector
+!> that is below 1e-17 in squared norm after a projection is dropped
 subroutine Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
   integer(kind=iwp), intent(in) :: nP, nPt
   real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), Hd(nP)
@@ -651,6 +652,7 @@ subroutine Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
   integer(kind=iwp), intent(out) :: mD
   integer(kind=iwp) :: i, j, k, l, nExp
   real(kind=wp) :: gg
+  real(kind=wp), allocatable :: Ovl(:)
   nExp = 2*(nPt-1)+2
   j = 0
   do k=1,nPt-1
@@ -669,22 +671,38 @@ subroutine Step_Subspace(nP,nPt,Q,Gr,Hd,eb,mD)
       eb(:,i) = eb(:,i)/gg
     end if
   end do
-  do l=1,2
-    j = 1
-    do i=2,nExp
-      do k=1,j
-        gg = dot_product(eb(:,i),eb(:,k))
-        eb(:,i) = eb(:,i)-gg*eb(:,k)
-      end do
+  call mma_allocate(Ovl,nExp,Label='SG_Ovl')
+  j = 1
+  do i=2,nExp
+    do l=1,2
+      call dgemv_('T',nP,j,One,eb,nP,eb(:,i),1,Zero,Ovl,1)
+      call dgemv_('N',nP,j,-One,eb,nP,Ovl,1,One,eb(:,i),1)
       gg = dot_product(eb(:,i),eb(:,i))
-      if (gg > 1.0e-17_wp) then
-        j = j+1
-        eb(:,j) = eb(:,i)/sqrt(gg)
-      end if
+      if (gg <= 1.0e-17_wp) exit
+      eb(:,i) = eb(:,i)/sqrt(gg)
     end do
+    if (gg <= 1.0e-17_wp) cycle
+    j = j+1
+    if (j < i) eb(:,j) = eb(:,i)
   end do
+  call mma_deallocate(Ovl)
   mD = j
 end subroutine Step_Subspace
+
+!> The diagonal matrix Hd in the basis eb: Hp = eb^T Hd eb
+subroutine Project_Diag(nP,mD,eb,Hd,Hp)
+  integer(kind=iwp), intent(in) :: nP, mD
+  real(kind=wp), intent(in) :: eb(nP,mD), Hd(nP)
+  real(kind=wp), intent(out) :: Hp(mD,mD)
+  integer(kind=iwp) :: i
+  real(kind=wp), allocatable :: Tmp(:,:)
+  call mma_allocate(Tmp,nP,mD,Label='SG_HdEb')
+  do i=1,mD
+    Tmp(:,i) = Hd(:)*eb(:,i)
+  end do
+  call dgemm_('T','N',mD,mD,nP,One,eb,nP,Tmp,nP,Zero,Hp,mD)
+  call mma_deallocate(Tmp)
+end subroutine Project_Diag
 
 !> One S-GEK step from the points Q, gradients Gr, energies E (nPt, all in the
 !> frame of C0, the reference is the last point) with the prior diagonal Hd:
@@ -699,11 +717,11 @@ subroutine GEK_Step(nP,nPt,Q,Gr,E,Hd,dq)
   integer(kind=iwp), intent(in) :: nP, nPt
   real(kind=wp), intent(in) :: Q(nP,nPt), Gr(nP,nPt), E(nPt), Hd(nP)
   real(kind=wp), intent(out) :: dq(nP)
-  integer(kind=iwp) :: i, k, mD
+  integer(kind=iwp) :: i, mD
   real(kind=wp) :: BiasK, cS, dqdq, gg, gRms, Hmed, s, Save_H, SOFact
   character(len=6) :: UpMeth
   character :: Trunc
-  real(kind=wp), allocatable :: dq_d(:), E_w(:), eb(:,:), g_d(:,:), H_d(:,:), q_d(:,:), rr(:)
+  real(kind=wp), allocatable :: dq_d(:), E_w(:), eb(:,:), g_d(:,:), H_d(:,:), q_d(:,:), rr(:), Tmp(:,:)
 
   if (nPt == 1) then
     dq(:) = -Gr(:,1)/Hd(:)
@@ -719,16 +737,15 @@ subroutine GEK_Step(nP,nPt,Q,Gr,E,Hd,dq)
   call mma_allocate(rr,mD,Label='SG_rr')
   q_d(:,:) = Zero
   g_d(:,:) = Zero
+  call mma_allocate(Tmp,nP,nPt,Label='SG_Tmp')
   do i=1,nPt
-    do k=1,mD
-      q_d(k,i) = sum((Q(:,i)-Q(:,nPt))*eb(:,k))
-      g_d(k,i) = sum(Gr(:,i)*eb(:,k))
-    end do
+    Tmp(:,i) = Q(:,i)-Q(:,nPt)
   end do
+  call dgemm_('T','N',mD,nPt,nP,One,eb,nP,Tmp,nP,Zero,q_d,mD)
+  call dgemm_('T','N',mD,nPt,nP,One,eb,nP,Gr,nP,Zero,g_d,mD)
+  call mma_deallocate(Tmp)
+  call Project_Diag(nP,mD,eb,Hd,H_d)
   do i=1,mD
-    do k=1,mD
-      H_d(i,k) = sum(eb(:,i)*Hd(:)*eb(:,k))
-    end do
     rr(i) = H_d(i,i)
   end do
   call Sort_Ascending(mD,rr)
@@ -795,10 +812,8 @@ subroutine BFGS_Step(nP,nPt,Q,Gr,Hd,dq)
   call mma_allocate(Bs,mD,Label='SG_Bs')
   call mma_allocate(gd,mD,Label='SG_g')
   call mma_allocate(dqd,mD,Label='SG_dqd')
+  call Project_Diag(nP,mD,eb,Hd,B)
   do ii=1,mD
-    do kk=1,mD
-      B(ii,kk) = sum(eb(:,ii)*Hd(:)*eb(:,kk))
-    end do
     gd(ii) = sum(Gr(:,nPt)*eb(:,ii))
   end do
   do kk=1,nPt-1
