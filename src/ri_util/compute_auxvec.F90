@@ -267,7 +267,7 @@ if (DoExchange .or. DoCAS) then
 
   do i=1,nKdens
     call Rank0_Bcast(nChOrb(:,i))
-    call Rank0_Bcast(ChM(i)%A0)
+    call Rank0_Bcast(ChM(i)%A00)
   end do
   if (lSA) then
     do i=1,2
