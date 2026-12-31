@@ -289,7 +289,8 @@ if (do_grad .or. (nStpGrd == 2)) then
     nTasks_grad = nTasks_grad+nSubTasks
   end do
   call mma_deallocate(iTasks_grad,safe='*')
-  call mma_allocate(iTasks_grad,max(1,nTasks_grad),Label='Tasks_grad')
+  !! (one more for the zero that ends the list, also if one process executes all of them)
+  call mma_allocate(iTasks_grad,nTasks_grad+1,Label='Tasks_grad')
   iTasks_grad(:) = 0
   nTasks_grad = 0
 end if
