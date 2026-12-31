@@ -19,7 +19,7 @@ subroutine WfCtl_SA(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iPL)
 !***********************************************************************
 
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_Core, only: CI_Lib_File_To_Basis
+use CI_Lib_Core, only: CI_HEXS_Keep, CI_HEXS_Proj, CI_Lib_File_To_Basis
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, NROOTS, PT2, STEPTYPE, &
@@ -196,6 +196,8 @@ else
       do iR=1,nRoots
         wrk(:) = W(ipST)%A(nConf1*(iR-1)+1:nConf1*iR)
         call CI_Lib_File_To_Basis(iState,CI_Lib_Space(iState)%STSym,nConf1,wrk)
+        ! HEXS/DEXS: CASPT2 has the derivatives for the removed CSFs as well
+        call CI_HEXS_Proj(CI_HEXS_Keep,wrk)
         W(ipST)%A(nConf1*(iR-1)+1:nConf1*iR) = wrk(:)
       end do
       call mma_deallocate(wrk)

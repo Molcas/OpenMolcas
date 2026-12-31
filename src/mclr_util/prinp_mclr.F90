@@ -120,7 +120,8 @@ if (iMethod == 2) then
     write(u6,*)
     write(u6,Fmt2//'A,T47,I6)') 'Number of closed shell electrons',2*ntIsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of electrons in active shells',CI_Lib_Space(iState_CI)%nActEl
-    nGAS = CI_Lib_Space(iState_CI)%Space%nPart
+    nGAS = 0
+    if (CI_Lib_Space(iState_CI)%iRel > 0) nGAS = CI_Lib_Space(iState_CI)%Space%nPart
     if (nGAS == 0) then
       write(u6,Fmt2//'A,T47,I6)') 'Max number of holes in RAS1 space',nHole1
       write(u6,Fmt2//'A,T47,I6)') 'Max number of electrons in RAS3 space',nElec3

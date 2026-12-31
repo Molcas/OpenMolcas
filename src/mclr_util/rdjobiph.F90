@@ -32,14 +32,14 @@ use MckDat, only: sNew
 use MCLR_Data, only: CMO, FnJob, FnMck, G1t, G2t, IRLXROOT, ISNAC, ISTATE, LuJob, LuMck, nA, NACSTATES, nNA, NSSA, OVERRIDE, SA
 use Orbital_Spaces, only: nAsh, nIsh, nOrb_CI => nOrb, nSym
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_Core, only: CI_Lib_Graph_Mode, CI_Lib_Selected, CI_Lib_SGUGA
+use CI_Lib_Core, only: CI_Lib_Graph_Mode, CI_Lib_MCLR_Lucia, CI_Lib_Selected, CI_Lib_Set_Space, CI_Lib_SGUGA
 use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRS1, nRS2, nRS3, STSym
 use input_mclr, only: Debug, ERASSCF, Headerjp, iMCPD, iMSPD, iPT2, iRoot, iTOC, iTocIph, lRoots, McKinley, nBas, nCOnf, nCSF, &
                       nDel, nFro, nIrrep, nOrb, nRoots, ntAsh, ntASqr, ntATri, ntBas, ntBSqr, ntBTri, ntIsh, ntISqr, ntITri, PT2, &
                       TitleJP, Weight
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
-use CI_Lib_States, only: CI_No_GAS, CI_Space_Free, CI_Space_Rd_JobIph
+use CI_Lib_States, only: CI_No_GAS, CI_No_Removals, CI_Space_Free, CI_Space_Rd_JobIph
 use CI_Space_Def, only: CI_Space
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -86,7 +86,6 @@ if (GAS) then
   ! GAS: gradients and couplings of state-averaged GASSCF, with SGUGA
   if (Method /= 'GASSCFSA') call CI_No_GAS('MCLR','other than the gradients of state-averaged GASSCF')
   if (CI_Lib_Selected /= CI_Lib_SGUGA) call CI_No_GAS('MCLR','with a CI library other than SGUGA')
-  if (Space%nRem > 0) call CI_No_GAS('MCLR','with HEXS or DEXS')
 end if
 !----------------------------------------------------------------------*
 !     Read the the system description                                  *
@@ -104,6 +103,20 @@ if (GAS) then
     call SysAbendMsg('RdJobIph','the GAS graph does not reproduce the CI length of the reference','')
 else
   call SG_Setup_MCLR(CI_Lib_Graph_Mode())
+end if
+! HEXS/DEXS: the CSFs that RASSCF removed from the CI space, for the
+! state-averaged response with a CI library that can leave them out
+! (CI_HEXS_Setup in InpCtl_MCLR)
+if (FoundSpace .and. (Space%nRem > 0)) then
+  select case (Method)
+    case ('CASSCFSA','RASSCFSA','GASSCFSA','CASPT2')
+      if (CI_Lib_Selected == CI_Lib_MCLR_Lucia) call CI_No_Removals('MCLR','with the CI library LUCIA')
+    case ('MCPDFT','MSPDFT')
+      call CI_No_Removals('MCLR','with MC-PDFT or MS-PDFT')
+    case default
+      call CI_No_Removals('MCLR','other than gradients and couplings of state-averaged wave functions')
+  end select
+  if (.not. GAS) call CI_Lib_Set_Space(iState_CI,Space)
 end if
 call CI_Space_Free(Space)
 !do i=1,8

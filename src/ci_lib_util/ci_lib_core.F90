@@ -112,6 +112,8 @@ private
 ! input in the same process must close that one first, or the input-state
 ! checks and HEXS projections would apply to the wrong state.
 integer(kind=iwp) :: iState_Input = 0
+! the CI state of the HEXS/DEXS masks (CI_HEXS_Setup)
+integer(kind=iwp) :: iState_HEXS = 0
 
 ! Faroald: its orbitals are the levels of the split graph (by RAS
 ! partition, within each by symmetry); CI_Faro_Lev(iLev) is the
@@ -216,18 +218,18 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
 public :: CI_Chk_Report_Dev, CI_Chk_Tra_Thr, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_Det_Ready, CI_Faro_G, CI_Faro_H, &
-          CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, &
-          CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, CI_Lib_Det_Dens, &
-          CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, CI_Lib_Det_Phase, CI_Lib_Diag, &
-          CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_Epq_Psi, CI_Lib_Faroald, &
-          CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, CI_Lib_Lucia, &
-          CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_Prod_Allowed, CI_Lib_Prod_Boxes, CI_Lib_Prod_Boxes_Free, &
-          CI_Lib_Prod_Embed, CI_Lib_Prod_Shifts, CI_Lib_Prod_State, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
-          CI_Lib_Setup_Space, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Space_Free, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, &
-          CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, &
-          CI_Lib_Work_End, CI_Lib_Work_Epq, CI_Lib_Work_Put, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, &
-          CI_No_Reuse, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File, &
-          SG_Box_Gather, SG_Box_Type
+          CI_Faro_Ints_Act, CI_Faro_Lev, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_HEXS_Setup, CI_Lib_Basis_To_File, &
+          CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, CI_Lib_DCHS, CI_Lib_Dens, CI_Lib_Det_Ann, CI_Lib_Det_Close, &
+          CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Find, CI_Lib_Det_Init, CI_Lib_Det_List, CI_Lib_Det_nDet, &
+          CI_Lib_Det_Phase, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, &
+          CI_Lib_Epq_Psi, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, &
+          CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_Prod_Allowed, CI_Lib_Prod_Boxes, &
+          CI_Lib_Prod_Boxes_Free, CI_Lib_Prod_Embed, CI_Lib_Prod_Shifts, CI_Lib_Prod_State, CI_Lib_PSel, CI_Lib_PSpace, &
+          CI_Lib_Select, CI_Lib_Selected, CI_Lib_Set_Space, CI_Lib_Setup_Space, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, &
+          CI_Lib_Space_Free, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, &
+          CI_Lib_Work_Begin, CI_Lib_Work_DMul, CI_Lib_Work_Dot, CI_Lib_Work_End, CI_Lib_Work_Epq, CI_Lib_Work_Put, &
+          CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_New_Tag, CI_No_Reuse, CI_Rel_Map, CI_SG_Rel_Embed, &
+          CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File, SG_Box_Gather, SG_Box_Type
 
 ! Private extensions to mma interfaces
 
@@ -335,8 +337,7 @@ subroutine CI_Lib_Close(iState)
   call CI_SG_Rel_Free()
   call SG_Free(iState)
   CI_Lib_Space(iState)%Active = .false.
-  call mma_deallocate(CI_HEXS_Keep,safe='*')
-  call mma_deallocate(CI_HEXS_Keep_SG,safe='*')
+  call CI_HEXS_Free()
   call Space_Free(CI_Lib_Space(iState)%Space)
   iState_Input = 0
 end subroutine CI_Lib_Close
@@ -619,13 +620,11 @@ end subroutine CI_SG_Setup_Space
 subroutine CI_Lib_Setup_Space(iState,Space,LSym,Level,L2Act,NSM,nWiden)
   integer(kind=iwp), intent(in) :: iState, LSym, Level(MxLev), L2Act(MxLev), NSM(MxLev), nWiden
   type(CI_Space), intent(in) :: Space
-  integer(kind=iwp) :: iLev, iOrb, iSym, k, Rec(Space_Rec_Len)
-  logical(kind=iwp) :: GAS
+  integer(kind=iwp) :: iLev, iOrb, iSym, k
   if (CI_Lib_Space(CI_SG_Rel_Space)%Active) &
     call SysAbendMsg('CI_Lib_Setup_Space','the relaxed space is already in use','(one GAS state per process)')
   if (any(NSM(1:Space%nLev) /= Space%LevSym(1:Space%nLev))) &
     call SysAbendMsg('CI_Lib_Setup_Space','the level symmetries differ from those of the CI space','')
-  if (Space%nRem > 0) call SysAbendMsg('CI_Lib_Setup_Space','HEXS/DEXS removals are not supported here','')
   ! the orbital of every level (L2Act: active orbitals numbered symmetry by
   ! symmetry, within a symmetry partition by partition) is in the partition
   ! of the level
@@ -643,11 +642,21 @@ subroutine CI_Lib_Setup_Space(iState,Space,LSym,Level,L2Act,NSM,nWiden)
     if ((iSym /= Space%LevSym(iLev)) .or. (k /= Space%LevPart(iLev))) &
       call SysAbendMsg('CI_Lib_Setup_Space','the level order differs from the partitions of the CI space','')
   end do
-  ! a copy of the space with mma allocations (freed by CI_Lib_Space_Free)
-  call Space_Pack(Space,.true.,Space_Rec_Len,Rec)
-  call Space_Unpack(Space_Rec_Len,Rec,CI_Lib_Space(iState)%Space,GAS)
+  call CI_Lib_Set_Space(iState,Space)
   call CI_SG_Setup_Space(iState,Space,Space%nSym,Space%nActEl,Space%iSpin,LSym,Level,L2Act,NSM,nWiden)
 end subroutine CI_Lib_Setup_Space
+
+!> CI_Lib_Space(iState)%Space := a copy of Space with mma allocations (freed
+!> by CI_Lib_Space_Free). Called directly for a CAS or RAS state that the
+!> program has set up itself, if it has HEXS/DEXS removals (CI_HEXS_Setup).
+subroutine CI_Lib_Set_Space(iState,Space)
+  integer(kind=iwp), intent(in) :: iState
+  type(CI_Space), intent(in) :: Space
+  integer(kind=iwp) :: Rec(Space_Rec_Len)
+  logical(kind=iwp) :: GAS
+  call Space_Pack(Space,.true.,Space_Rec_Len,Rec)
+  call Space_Unpack(Space_Rec_Len,Rec,CI_Lib_Space(iState)%Space,GAS)
+end subroutine CI_Lib_Set_Space
 
 !> Free a state of CI_Lib_Setup_Space (or any state of the program: then the
 !> same as CI_Free_State): the relaxed space, its maps, the copy of the CI
@@ -659,6 +668,7 @@ subroutine CI_Lib_Space_Free(iState)
     CI_Lib_Space(iState)%iRel = 0
     call CI_SG_Rel_Free()
   end if
+  if (iState == iState_HEXS) call CI_HEXS_Free()
   call Space_Free(CI_Lib_Space(iState)%Space)
   call CI_Free_State(iState)
 end subroutine CI_Lib_Space_Free
@@ -845,19 +855,22 @@ subroutine CI_HEXS_Mask_Faro(iState,nLev,Keep)
   end do
 end subroutine CI_HEXS_Mask_Faro
 
-!> HEXS/DEXS: the masks of the kept CSFs (end of CI_Lib_Setup_Input). Without
+!> HEXS/DEXS: the masks of the kept CSFs (end of CI_Lib_Setup_Input; by the
+!> program after CI_Lib_Initialize if it has set up the state itself). Without
 !> Lucia the number of kept CSFs (CI_Lib_Space%nCSF_Kept) comes from here (the
 !> program caps its explicit subspace with it); with Lucia they are compared.
 subroutine CI_HEXS_Setup(iState)
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: nCSF, nKeep
-  call mma_deallocate(CI_HEXS_Keep,safe='*')
-  call mma_deallocate(CI_HEXS_Keep_SG,safe='*')
+  call CI_HEXS_Free()
   ! the removals are part of the CI space (CI_Space_Setup)
   if (CI_Lib_Space(iState)%Space%nRem <= 0) return
+  iState_HEXS = iState
   nCSF = CI_Lib_Space(iState)%nCSF(CI_Lib_Space(iState)%STSym)
-  ! (SGUGA covers CAS and RAS directly, GAS through the relaxed space)
-  if ((.not. iDoGAS) .or. (CI_Lib_Space(iState)%iRel > 0)) then
+  ! (SGUGA covers CAS and RAS directly, GAS through the relaxed space; a
+  ! state of the program has its tables only if SGUGA is the library)
+  if (((iState == iState_Input) .or. (CI_Lib_Selected == CI_Lib_SGUGA)) .and. &
+      ((.not. iDoGAS) .or. (CI_Lib_Space(iState)%iRel > 0))) then
     call mma_allocate(CI_HEXS_Keep_SG,nCSF,Label='CI_HEXS_Keep_SG')
     call CI_HEXS_Mask_SG(iState,CI_HEXS_Keep_SG)
   end if
@@ -876,12 +889,19 @@ subroutine CI_HEXS_Setup(iState)
     return
   end if
   write(u6,'(1X,A,I0,A,I0,A)') 'HEXS/DEXS: ',nKeep,' of ',nCSF,' CSFs kept'
-  if (.not. Lucia_Active) then
+  if ((iState /= iState_Input) .or. (.not. Lucia_Active)) then
     CI_Lib_Space(iState)%nCSF_Kept = nKeep
   else if (nKeep /= CI_Lib_Space(iState)%nCSF_Kept) then
     write(u6,'(1X,A,I0)') 'HEXS/DEXS: Lucia keeps (nCSF_HEXS) ',CI_Lib_Space(iState)%nCSF_Kept
   end if
 end subroutine CI_HEXS_Setup
+
+!> Free the HEXS/DEXS masks (safe to call in any case).
+subroutine CI_HEXS_Free()
+  call mma_deallocate(CI_HEXS_Keep,safe='*')
+  call mma_deallocate(CI_HEXS_Keep_SG,safe='*')
+  iState_HEXS = 0
+end subroutine CI_HEXS_Free
 
 !> HEXS/DEXS: v := P v (zero on the removed CSFs), if the mask is set and
 !> matches v.
@@ -1016,7 +1036,7 @@ subroutine CI_Lib_Sigma(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX
   ! HEXS/DEXS (the state from the CI input, its symmetry): P H P, the vector
   ! and the result projected on the kept CSFs (CI_HEXS_Keep; Lucia does it
   ! itself, its mask is not allocated)
-  if ((iState == iState_Input) .and. allocated(CI_HEXS_Keep) .and. (iCSym == CI_Lib_Space(iState)%STSym) .and. &
+  if ((iState == iState_HEXS) .and. allocated(CI_HEXS_Keep) .and. (iCSym == CI_Lib_Space(iState)%STSym) .and. &
       (iSSym == CI_Lib_Space(iState)%STSym)) then
     call mma_allocate(CM,nC,Label='CI_HEXS_CM')
     CM(:) = C(:)
@@ -1516,7 +1536,7 @@ subroutine CI_Lib_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
   end select
   ! HEXS/DEXS (the state from the CI input): zero for the removed CSFs, as
   ! Lucia's (which does it itself)
-  if ((iState == iState_Input) .and. (iSym == CI_Lib_Space(iState)%STSym) .and. &
+  if ((iState == iState_HEXS) .and. (iSym == CI_Lib_Space(iState)%STSym) .and. &
       ((CI_Lib_Selected == CI_Lib_SGUGA) .or. (CI_Lib_Selected == CI_Lib_Faroald))) call CI_HEXS_Proj(CI_HEXS_Keep,Diag)
 end subroutine CI_Lib_Diag
 

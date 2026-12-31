@@ -48,7 +48,7 @@ use input_mclr, only: nBas
 use Molcas, only: MxGAS, MxSym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -69,18 +69,20 @@ public :: Has_RAS_Rotations, nAct_Types, Num_Orb_Below, Num_Orb_Type, Orb_Inact,
 contains
 
 !> The active spaces of the CI state iState, once after the reference has
-!> been read: RAS1, RAS2 and RAS3, or for GAS (CI_Lib_Space(iState)%Space
-!> filled by SG_Setup_MCLR) the partitions of the CI space. Partitions with
-!> a boundary that removes no CSF are one space: the rotations between them
-!> are redundant and would make the orbital Hessian singular.
+!> been read: RAS1, RAS2 and RAS3, or for GAS and for HEXS/DEXS
+!> (CI_Lib_Space(iState)%Space filled) the partitions of the CI space.
+!> Partitions with a boundary that removes no CSF are one space: the
+!> rotations between them are redundant and would make the orbital Hessian
+!> singular. Stops if two partitions that are not neighbours are equivalent.
 subroutine Set_Orb_Types(iState)
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: k, nPart
   real(kind=wp) :: nCSF
+  logical(kind=iwp) :: Apart
   logical(kind=iwp), allocatable :: Binding(:)
   nOrb_Act(:,:) = 0
   nPart = CI_Lib_Space(iState)%Space%nPart
-  if (nPart == 0) then
+  if ((CI_Lib_Space(iState)%iRel == 0) .and. (CI_Lib_Space(iState)%Space%nRem == 0)) then
     nAct_Types = 3
     nOrb_Act(1:nSym,1) = nRs1(1:nSym)
     nOrb_Act(1:nSym,2) = nRs2(1:nSym)
@@ -88,7 +90,13 @@ subroutine Set_Orb_Types(iState)
     Act_Rot = any(nRs1(1:nSym) /= 0) .or. any(nRs3(1:nSym) /= 0)
   else
     call mma_allocate(Binding,nPart,Label='Binding')
-    call Space_Binding(CI_Lib_Space(iState)%Space,CI_Lib_Space(iState)%STSym,Binding,nCSF)
+    call Space_Binding(CI_Lib_Space(iState)%Space,CI_Lib_Space(iState)%STSym,Binding,nCSF,Apart)
+    if (Apart) then
+      call WarningMessage(2,'MCLR: equivalent active spaces, separated only by HEXS or DEXS of a space between them.')
+      write(u6,'(1X,A)') 'The rotations between their orbitals are redundant, which MCLR cannot treat in this case.'
+      write(u6,'(1X,A)') 'Reorder the spaces, or use the keyword NUMErical of ALASKA for the gradient.'
+      call Quit_OnUserError()
+    end if
     if (nint(nCSF,kind=iwp) /= CI_Lib_Space(iState)%nCSF(CI_Lib_Space(iState)%STSym)) &
       call SysAbendMsg('Set_Orb_Types','the count of the CSFs differs from the CI length','')
     nAct_Types = 1

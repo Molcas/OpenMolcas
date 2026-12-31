@@ -36,7 +36,8 @@ use input_mclr, only: ERASSCF, Headerjp, iPT2, iRoot, iTOC, iTocIph, lRoots, nBa
                       ntAsh, ntASqr, ntATri, ntBas, ntBSqr, ntBTri, ntIsh, ntISqr, ntITri, TitleJP, Weight
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
-use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
+use CI_Lib_States, only: CI_No_GAS, CI_No_Removals, CI_Space_Free, CI_Space_Rd_JobIph
+use CI_Space_Def, only: CI_Space
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -48,6 +49,7 @@ integer(kind=iwp) :: i, iB, iDij, iDij2, iDisk, iDkl, iDkl2, iIJKL, iIJKL2, iS, 
                      lS, nAct, nAct2, nAct4, nG1, nG2
 real(kind=wp) :: Fact, Fact2, Factij, Factkl, PotNuc0, rdum(1), Temp
 logical(kind=iwp) :: FoundSpace, GAS
+type(CI_Space) :: Space
 real(kind=wp), allocatable :: G2tta(:), G2tts(:), Tmp2(:)
 character, allocatable :: TempTxt(:)
 integer(kind=iwp), parameter :: iState_CI = 1
@@ -63,8 +65,10 @@ call DaName(LuJob,FnJob)
 iDisk = 0
 call iDaFile(LuJob,2,iToc,iTOCIPH,iDisk)
 ! the CI space of the wave function (record of RASSCF)
-call CI_Space_Rd_JobIph(LuJob,iToc(19),FoundSpace,GAS)
+call CI_Space_Rd_JobIph(LuJob,iToc(19),FoundSpace,GAS,Space)
 if (GAS) call CI_No_GAS('MCLR','other than the gradients of state-averaged GASSCF')
+if (Space%nRem > 0) call CI_No_Removals('MCLR','other than gradients and couplings of state-averaged wave functions')
+call CI_Space_Free(Space)
 !----------------------------------------------------------------------*
 !     Read the the system description                                  *
 !----------------------------------------------------------------------*

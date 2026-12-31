@@ -70,9 +70,18 @@ For state-averaged GASSCF wave functions :program:`MCLR` computes the response f
 nonadiabatic couplings, with SGUGA as the CI library. Rotations between two GAS spaces are left out if
 the limits on the number of electrons between them remove no configuration. The CI response is
 evaluated in a space with these limits widened by one electron, which can be much larger than the GASSCF
-CI space; if the memory does not suffice, use the keyword :kword:`NUMErical` of :program:`ALASKA`. All other calculations with GASSCF
-wave functions (Hessians, time-dependent response, wave functions with :kword:`HEXS` or
-:kword:`DEXS`) are not supported yet and stop with an input error.
+CI space; if the memory does not suffice, use the keyword :kword:`NUMErical` of :program:`ALASKA`.
+All other calculations with GASSCF wave functions (Hessians, time-dependent response) are not supported
+yet and stop with an input error.
+
+Configurations that :program:`RASSCF` removed with :kword:`HEXS` or :kword:`DEXS` are left out of the
+CI response of state-averaged wave functions as well, with the CI libraries SGUGA and Faroald (not
+for MC-PDFT and MS-PDFT). If the removal does not change the :program:`RASSCF` energy, the orbitals are
+not unique, and neither are the :program:`CASPT2` energy and its gradient.
+
+The keyword :kword:`SUPSym` of :program:`RASSCF` is not considered: the response is only correct if the
+rotations that it forbids vanish by the symmetry of the molecule. Otherwise the gradient is wrong
+without a warning.
 
 .. _UG\:sec\:mclr_files:
 
