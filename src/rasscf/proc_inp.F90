@@ -83,7 +83,7 @@ integer(kind=iwp) :: i, i1, i2, i_All, iad19, IADR19(15), iAlter, iChng1, iChng2
                      nItems, nNUc, NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, &
                      nT, nTrN, nU, nW, start, step
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
-logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
+logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxAll, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=AS_Line_Len) :: Extra_Lines(2)
 character(len=256) :: myTitle
@@ -1394,23 +1394,38 @@ else
       return
     end if
     ReadStatus = ' Failure reading the number of roots after keyword RLXL.'
-    read(LUInput,*,iostat=istatus) nRlxList
+    uppercased = ''
+    read(LUInput,*,iostat=istatus) uppercased
     if (istatus < 0) then
       call Error(2)
-      return
-    else if ((istatus > 0) .or. (nRlxList < 1) .or. (nRlxList > mxRoot)) then
-      call Error(3)
       return
     end if
-    backspace(LUInput)
-    ReadStatus = ' Failure reading the roots after keyword RLXL.'
-    read(LUInput,*,iostat=istatus) i,iRlxList(1:nRlxList)
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
+    call UpCase(uppercased)
+    RlxAll = (uppercased == 'ALL')
+    if (RlxAll) then
+      ! all roots of the state average
+      nRlxList = NROOTS
+      iRlxList(1:nRlxList) = iRoot(1:NROOTS)
+    else
+      backspace(LUInput)
+      read(LUInput,*,iostat=istatus) nRlxList
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if ((istatus > 0) .or. (nRlxList < 1) .or. (nRlxList > mxRoot)) then
+        call Error(3)
+        return
+      end if
+      backspace(LUInput)
+      ReadStatus = ' Failure reading the roots after keyword RLXL.'
+      read(LUInput,*,iostat=istatus) i,iRlxList(1:nRlxList)
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if (istatus > 0) then
+        call Error(3)
+        return
+      end if
     end if
     ReadStatus = ' O.K. reading after keyword RLXL.'
     call ChkIfKey()
@@ -1424,9 +1439,9 @@ else
         call AbEnd()
       end if
     end do
-    ! the relaxed root: RLXROOT if given, otherwise the first of the list
+    ! the relaxed root: RLXROOT if given, otherwise the first of the list (ALL: the default root, selected below)
     if (.not. Key('RLXR')) then
-      IRLXROOT = iRlxList(1)
+      if (.not. RlxAll) IRLXROOT = iRlxList(1)
     else if (.not. any(iRlxList(1:nRlxList) == IRLXROOT)) then
       write(u6,*) ' The root of RLXROOT is not in RLXLIST.'
       call AbEnd()

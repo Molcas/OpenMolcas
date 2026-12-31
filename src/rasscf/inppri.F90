@@ -41,6 +41,7 @@ use rasscf_global, only: cCI, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iR
                          ThrE, ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
 use RAS_Solver, only: Solver_Has_CI_Vectors, Solver_Label, Solver_Print_Settings
 use PrintLevel, only: SILENT, USUAL
+use input_ras, only: Key
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT1
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order
@@ -226,7 +227,7 @@ if (IPRLEV > SILENT) then
     if (KSDFT == 'ROKS') n_Det = 1
 
     write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
-    if (irlxroot /= 0) write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
+    call Print_Relaxed_Root()
     if (ICICH == 0) then
 
       if (nRoots == 1) then
@@ -258,7 +259,7 @@ if (IPRLEV > SILENT) then
     call CollapseOutput(1,Line)
     write(u6,Fmt1) '----------------------------'
     write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
-    if (irlxroot /= 0) write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
+    call Print_Relaxed_Root()
     if (ICICH == 0) then
       if (nRoots == 1) then
         write(u6,Fmt2//'A,(T45,10I6))') 'CI root used',IROOT(1)
@@ -468,5 +469,19 @@ call XFlush(u6)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
+
+contains
+
+!> The root whose gradient is computed (geometry optimization), with a note
+!> if the input does not name it. iRlxRoot = 0: RASSCF takes the first root.
+subroutine Print_Relaxed_Root()
+  integer(kind=iwp) :: iR
+  logical(kind=iwp) :: Chosen
+  Chosen = (NROOTS > 1) .and. (.not. (Key('RLXR') .or. Key('MDRL')))
+  iR = iRlxRoot
+  if (Chosen .and. (iR == 0)) iR = iRoot(1)
+  if (iR /= 0) write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',iR
+  if (Chosen) write(u6,Fmt2//'A)') '(this root was chosen by the program; use RLXROOT to select another one)'
+end subroutine Print_Relaxed_Root
 
 end subroutine InpPri

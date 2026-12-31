@@ -933,8 +933,9 @@ Keywords
 
 :kword:`RLXRoot`
   Specifies which root to be relaxed in a geometry optimization of a
-  multi-state CASPT2 wave function. Defaults to the root defined by the same keyword in the :program:`RASSCF`
-  module, else the last CASPT2 state. The root is numbered as in :program:`RASSCF` (not by its position in the
+  multi-state CASPT2 wave function. Defaults to the relaxed root of the :program:`RASSCF` module (the root of
+  :kword:`RLXRoot` or :kword:`RLXList` there, or the root that :program:`RASSCF` chooses without them), else the last
+  CASPT2 state. The root is numbered as in :program:`RASSCF` (not by its position in the
   :kword:`MULTistate` list). It must be one of the CASPT2 states when it is given here, and for gradients,
   nonadiabatic couplings and geometry optimizations; otherwise the input is rejected (in an energy calculation, an
   inherited root that is not a CASPT2 state gives a warning and the last state is used). If the CASPT2 states are not
@@ -944,8 +945,9 @@ Keywords
               %%Keyword: RLXRoot <advanced>
               <HELP>
               Which root to use in a geometry optimization of a
-              multi-state CASPT2 wave function. Default: root
-              defined by RLXROOT in the RASSCF module, if any,
+              multi-state CASPT2 wave function. Default: the
+              relaxed root of the RASSCF module, if any (RLXROOT
+              there, or the root that RASSCF chooses),
               else the last CASPT2 state. The root is numbered as
               in RASSCF, not by its position in the MULTistate list,
               and must be one of the CASPT2 states when given here,

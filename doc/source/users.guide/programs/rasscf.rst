@@ -862,53 +862,81 @@ A list of these keywords is given below:
 :kword:`RLXRoot`
   .. compound::
 
-    Specifies which root to be relaxed in a geometry optimization of a
-    state average wave function. Thus, the keyword has to be combined
-    with :kword:`CIRO` or :kword:`STAV`.
-    In a geometry optimization the following input ::
+    Specifies the relaxed root of a state-average wave function: the root whose
+    gradient :program:`ALASKA` computes, and which a geometry optimization
+    therefore optimizes. The keyword has to be combined with :kword:`CIROot` or
+    :kword:`STAVerage`, and the root must be one of the averaged roots. It is a root
+    number, not a position in the list of :kword:`CIROot`. In a geometry optimization
+    the following input ::
 
       CIRoot= 3 5; 2 4 5; 1 1 3
       RLXRoot= 4
 
     will relax CI root number 4.
 
+  Without :kword:`RLXRoot` (and without a list of roots in :kword:`RLXList`) the program
+  chooses the relaxed root, and the output says so. If only one of the averaged roots has
+  a nonzero weight, it is that root. Otherwise it is the last root of the average, normally
+  the highest state, if the CI computes no other roots (LROOTS = NROOTS in
+  :kword:`CIROot`), and the first root of the average if the CI computes more roots
+  (LROOTS > NROOTS). It is safer to give :kword:`RLXRoot` in every state-average
+  calculation of a gradient. :kword:`RLXRoot` selects one gradient and no nonadiabatic
+  couplings; see :kword:`RLXList` for several.
+
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXROOT" APPEAR="Relaxed root" KIND="INT" MIN_VALUE="1" LEVEL="BASIC">
               %%Keyword: RLXRoot <basic>
               <HELP>
-              Specifies which root to be relaxed in a geometry optimization of a
-              state average wave function. Thus, the key word has to be combined
-              with CIRO or STAV.
+              Specifies the root of a state average wave function whose gradient
+              is computed, and which is relaxed in a geometry optimization. Thus,
+              the keyword has to be combined with CIRO or STAV. Default: chosen by
+              the program (see the output), normally the last root of the average;
+              the first one if the CI computes more roots than are averaged.
               </HELP>
               </KEYWORD>
 
 :kword:`RLXList`
   Specifies several roots of a state-averaged wave function for which gradients
   and nonadiabatic couplings are wanted: the number of roots, followed by the
-  root numbers, e.g. ::
+  root numbers, or the word ``all`` for all roots of the average (:kword:`CIROot` or
+  :kword:`STAVerage`), e.g. ::
 
     RLXList= 3 1 2 4
 
-  :program:`MCLR` then solves the response equations of the gradients of all
-  listed roots and of the nonadiabatic couplings of every pair of them together,
-  in its first call. The later :program:`ALASKA` calls for these roots and pairs
+  or ::
+
+    RLXList= all
+
+  With ``all``, the roots of the average are those listed in :kword:`CIROot`, also the ones
+  with a weight of zero. Other roots that the CI computes (LROOTS > NROOTS) are not included.
+
+  An :program:`ALASKA` input without :kword:`ROOT` and :kword:`NAC` then computes the
+  gradients of all these roots and the nonadiabatic couplings of every pair of them.
+  Without :kword:`RLXList` it computes only the gradient of the relaxed root.
+
+  :program:`MCLR` solves the response equations of all these gradients and couplings
+  together, in its first call. The later :program:`ALASKA` calls for these roots and pairs
   (:kword:`ROOT`, and :kword:`NAC` with the higher root first) take their
   densities without running :program:`MCLR` again. This applies to
   state-averaged CASSCF/RASSCF with equal weights; other cases are solved one
   by one as with :kword:`RLXRoot`.
 
-  The relaxed root is the one given in :kword:`RLXRoot`, which must be one of the
-  listed roots, or the first root of the list if :kword:`RLXRoot` is not given.
+  There is still only one relaxed root, which a geometry optimization follows. It is the
+  one given in :kword:`RLXRoot`, which must be one of the listed roots. If :kword:`RLXRoot`
+  is not given, it is the first root of the list, but with ``all`` it is the same root as
+  without :kword:`RLXList` (see :kword:`RLXRoot`).
   A list of one root is the same as :kword:`RLXRoot`. :kword:`RLXList` cannot be
   combined with :kword:`MDRLxroot`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="RLXLIST" APPEAR="Roots for gradients and couplings" KIND="INTS_COMPUTED" SIZE="1" MIN_VALUE="1" LEVEL="ADVANCED" EXCLUSIVE="MDRL">
+              <ALTERNATE KIND="CHOICE" LIST="all" />
               %%Keyword: RLXList <advanced>
               <HELP>
               Specifies the number of roots, followed by the root numbers, of a
-              state average wave function for which MCLR solves the gradients
-              and the nonadiabatic couplings of every pair together. The relaxed
-              root is that of RLXROOT, which must be in the list, or the first
-              of the list.
+              state average wave function for which ALASKA computes the gradients
+              and the nonadiabatic couplings of every pair, or "all" for all roots
+              of the average. MCLR solves their equations together. The relaxed
+              root is that of RLXROOT, which must be in the list. Without RLXROOT
+              it is the first of the list, or, with "all", the default of RLXROOT.
               </HELP>
               </KEYWORD>
 
