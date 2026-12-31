@@ -51,8 +51,10 @@
 module Active_Space_Check
 
 use Index_Functions, only: nTri_Elem
-use rasscf_global, only: BName, IADR15, iRoot, nRoots, Weight
-use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
+use CI_Input, only: iSpin, nActEl, STSym
+use rasscf_files, only: JOBIPH
+use rasscf_global, only: BName, IADR15, iRoot, lRoots, NACPAR, NACPR2, nRoots, Weight
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_
 use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -82,8 +84,8 @@ logical(kind=iwp) :: Restart = .false.
 ! start)
 real(kind=wp), allocatable :: CMO_Start(:), Occ_Start(:)
 
-public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, &
-          ActStop, ThrAct, ThrOcc
+public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_NatOrb, Act_Same_WF, Act_Set_Restart, &
+          Act_Warn_SCF, ActStop, ThrAct, ThrOcc
 
 contains
 
@@ -124,7 +126,6 @@ end subroutine Act_Set_Restart
 !> restart): the same number of active electrons, spin, state symmetry,
 !> active orbitals per irrep, and the same roots with the same weights.
 function Act_Same_WF(nActEl_f,iSpin_f,LSym_f,nAsh_f,nRoots_f,iRoot_f,Weight_f) result(Same)
-  use CI_Input, only: iSpin, nActEl, STSym
   logical(kind=iwp) :: Same
   integer(kind=iwp), intent(in) :: nActEl_f, iSpin_f, LSym_f, nAsh_f(*), nRoots_f, iRoot_f(*)
   real(kind=wp), intent(in) :: Weight_f(*)
@@ -181,21 +182,22 @@ end subroutine Act_Check_Start
 !> total deficit exceeds ThrAct); always (ThrOcc > 0), the occupation check of the
 !> converged active natural orbitals. Both use the average natural orbitals
 !> and their occupation numbers on JOBIPH (OUTCTL leaves those of the
-!> single roots in the arrays of RASSCF). The results are stored on the
-!> HDF5 file, if open.
-subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
+!> single roots in the arrays of RASSCF). With CIONLY no orbitals are
+!> written there, JOBIPH still holds those of the start; the natural
+!> orbitals are then made here. The results are stored on the HDF5 file,
+!> if open.
+subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
 
-  use rasscf_files, only: JOBIPH
 # ifdef _HDF5_
   use mh5, only: mh5_init_attr
 # endif
 
   integer(kind=iwp), intent(in) :: nCMO, nOcc, H5Id
-  logical(kind=iwp), intent(in) :: Have_H5
+  logical(kind=iwp), intent(in) :: CIOnly, Have_H5
   logical(kind=iwp), intent(out) :: Lost
   integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
   real(kind=wp) :: Def, Def_Irr(8), W
-  logical(kind=iwp) :: Do_Match, Have_S
+  logical(kind=iwp) :: Do_Match, Do_Occ, Found, Have_S
   integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iOrb_A(:), iSym_A(:)
   real(kind=wp), allocatable :: CIn(:,:), CMO(:), Cos_All(:), COut(:,:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), Ovl(:), S1(:), &
                                 SC(:,:), Sq(:,:), SV(:)
@@ -221,7 +223,6 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
     write(u6,'(/,6X,A)') 'Active-space check skipped: no AO overlap on ONEINT'
     Do_Cos = .false.
   end if
-  Do_Match = Have_S .and. Have_Occ_Start
 
   ! the average natural orbitals and their occupation numbers
   call mma_allocate(CMO,nCMO,Label='CMO')
@@ -229,6 +230,14 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   iAd = IADR15(2)
   call DDaFile(JOBIPH,2,CMO,nCMO,iAd)
   call DDaFile(JOBIPH,2,Occ,nOcc,iAd)
+  Do_Occ = (ThrOcc > Zero)
+  if (CIOnly) then
+    call Average_NatOrb(nCMO,nOcc,CMO,Occ,Found)
+    if (Do_Occ .and. (.not. Found)) &
+      write(u6,'(/,6X,A)') 'Occupation check skipped: no densities of the roots on JOBIPH'
+    Do_Occ = Do_Occ .and. Found
+  end if
+  Do_Match = Do_Occ .and. Have_S .and. Have_Occ_Start
 
   call mma_allocate(Cos_All,nAct,Label='Cos_All')
   call mma_allocate(Flags,nAct,Label='Flags')
@@ -307,7 +316,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
         iSym_A(iA+j) = iS
         iOrb_A(iA+j) = nFro(iS)+nIsh(iS)+j
         Occ_Fin(iA+j) = Occ(k)
-        if (ThrOcc > Zero) then
+        if (Do_Occ) then
           if (Occ(k) > Two-ThrOcc) Flags(iA+j) = 1
           if (Occ(k) < ThrOcc) Flags(iA+j) = -1
         end if
@@ -390,7 +399,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
       call mh5_init_attr(H5Id,'ACTIVE_SPACE_DEFICIT_IRREP',1,[nSym],Def_Irr)
       call mh5_init_attr(H5Id,'ACTIVE_SPACE_COSINES',1,[nAct],Cos_All)
     end if
-    if (ThrOcc > Zero) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_FLAGS',1,[nAct],Flags)
+    if (Do_Occ) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_FLAGS',1,[nAct],Flags)
     if (Do_Match) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_START',1,[nAct],Occ_Match)
   end if
 # endif
@@ -406,6 +415,97 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   call Free_Start()
 
 end subroutine Act_Check_Final
+
+!> The natural orbitals (CMO) and occupation numbers (Occ) of the average
+!> density for a calculation with CIONLY. The densities of the roots are
+!> read from JOBIPH: the average one of RASSCF has been replaced by that of
+!> the root for the gradient (PutRlx). Found is false if they do not hold
+!> the active electrons, i.e. the CI solver has not written them. The result
+!> must not go to JOBIPH: its CI vectors belong to the starting orbitals.
+subroutine Average_NatOrb(nCMO,nOcc,CMO,Occ,Found)
+
+  integer(kind=iwp), intent(in) :: nCMO, nOcc
+  real(kind=wp), intent(inout) :: CMO(nCMO)
+  real(kind=wp), intent(out) :: Occ(nOcc)
+  logical(kind=iwp), intent(out) :: Found
+  integer(kind=iwp) :: iAd, iOff, iS, jRoot, kRoot
+  real(kind=wp) :: EAct
+  real(kind=wp), allocatable :: C(:), D(:), DAv(:)
+
+  call mma_allocate(D,max(NACPAR,NACPR2),Label='D')
+  call mma_allocate(DAv,NACPAR,Label='DAv')
+  DAv(:) = Zero
+  iAd = IADR15(3)
+  do jRoot=1,lRoots
+    call DDaFile(JOBIPH,2,D,NACPAR,iAd)
+    do kRoot=1,nRoots
+      if (iRoot(kRoot) == jRoot) DAv(:) = DAv(:)+Weight(kRoot)*D(1:NACPAR)
+    end do
+    ! skip the spin density and the two-body densities
+    call DDaFile(JOBIPH,0,D,NACPAR,iAd)
+    call DDaFile(JOBIPH,0,D,NACPR2,iAd)
+    call DDaFile(JOBIPH,0,D,NACPR2,iAd)
+  end do
+  call mma_deallocate(D)
+  call mma_allocate(C,nCMO,Label='C')
+  C(:) = CMO(:)
+  call Act_NatOrb(DAv,C,CMO,Occ)
+  call mma_deallocate(C)
+  call mma_deallocate(DAv)
+
+  EAct = Zero
+  iOff = 0
+  do iS=1,nSym
+    EAct = EAct+sum(Occ(iOff+nFro(iS)+nIsh(iS)+1:iOff+nFro(iS)+nIsh(iS)+nAsh(iS)))
+    iOff = iOff+nBas(iS)
+  end do
+  Found = (abs(EAct-real(nActEl,kind=wp)) < 0.1_wp)
+
+end subroutine Average_NatOrb
+
+!> Natural orbitals and occupation numbers of an active density matrix.
+!> D: the density, triangular over all active orbitals (destroyed); CMOO:
+!> the orbitals of the density; CMON: the same with the active orbitals
+!> replaced by the natural ones; Occ: 2, the occupation numbers, 0.
+subroutine Act_NatOrb(D,CMOO,CMON,Occ)
+
+  real(kind=wp), intent(inout) :: D(NACPAR)
+  real(kind=wp), intent(in) :: CMOO(nTot2)
+  real(kind=wp), intent(out) :: CMON(nTot2), Occ(nTot)
+  integer(kind=iwp) :: i, iB, iD, iS, iStMO, iStMO1, nA, nB, nFI
+  real(kind=wp), allocatable :: U(:,:)
+
+  call DBLOCK(D)
+  Occ(:) = Zero
+  CMON(:) = CMOO(:)
+
+  iD = 0
+  iStMO1 = 0
+  iB = 0
+  do iS=1,nSym
+    nB = nBas(iS)
+    nFI = nFro(iS)+nIsh(iS)
+    nA = nAsh(iS)
+    iStMO = iStMO1+nB*nFI
+    ! frozen and inactive orbitals
+    Occ(iB+1:iB+nFI) = Two
+    if (nA > 0) then
+      ! diagonalize the density matrix and transform the orbitals
+      call mma_allocate(U,nA,nA,Label='U')
+      call unitmat(U,nA)
+      call JACOB(D(iD+1),U,nA,nA)
+      do i=1,nA
+        Occ(iB+nFI+i) = D(iD+nTri_Elem(i))
+      end do
+      call DGEMM_('N','N',nB,nA,nA,One,CMOO(iStMO+1),nB,U,nA,Zero,CMON(iStMO+1),nB)
+      call mma_deallocate(U)
+    end if
+    iD = iD+nTri_Elem(nA)
+    iStMO1 = iStMO1+nB**2
+    iB = iB+nB
+  end do
+
+end subroutine Act_NatOrb
 
 !> The text after a flagged orbital: nearly full or nearly empty, and its
 !> largest atomic contributions.

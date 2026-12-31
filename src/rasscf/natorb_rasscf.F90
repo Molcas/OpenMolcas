@@ -22,14 +22,12 @@ subroutine NatOrb_RASSCF(CMOO,SCR1,SCR2,SMAT,CMON,OCCN)
 !
 !      ****** IBM 3090 MOLCAS Release: 90 02 22 ******
 
-use Index_Functions, only: nTri_Elem
+use Active_Space_Check, only: Act_NatOrb
 use rasscf_global, only: iADR15, KSDFT, lRoots, NACPAR, NACPR2
 use PrintLevel, only: DEBUG, USUAL
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT, NTOT2
-use BLAS_wrappers, only: dgemm_
-use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
@@ -37,8 +35,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(in) :: CMOO(*)
 real(kind=wp), intent(_OUT_) :: SCR1(*), SCR2(*), SMAT(*), CMON(*), OCCN(*)
-integer(kind=iwp) :: I, IB, IBAS, ID, iDisk, IEND, II, IO, iOff, iPrLev, IST, iSTMO, ISTMO1, ISYM, J, jDisk, kRoot, NA1, NAO, NB, &
-                     NB2, NFI
+integer(kind=iwp) :: I, IB, IBAS, iDisk, IEND, iOff, iPrLev, IST, ISYM, J, jDisk, kRoot
 
 IPRLEV = IPRLOC(7)
 iDisk = IADR15(12)
@@ -53,48 +50,16 @@ do kRoot=1,lRoots
   call DDaFile(JOBIPH,0,SCR1,NACPAR,jDisk)
   call DDaFile(JOBIPH,0,SCR1,NACPR2,jDisk)
   call DDaFile(JOBIPH,0,SCR1,NACPR2,jDisk)
-  call DBLOCK(SCR1)
-
-  OCCN(1:NTOT) = Zero
-  CMON(1:NTOT2) = CMOO(1:NTOT2)
-
-  ID = 0
-  ISTMO1 = 0
-  IB = 0
-  do ISYM=1,NSYM
-    NB = NBAS(ISYM)
-    NFI = NFRO(ISYM)+NISH(ISYM)
-    NAO = NASH(ISYM)
-    NB2 = NB**2
-    NA1 = nTri_Elem(NAO)
-    IO = IB+NFI
-    ISTMO = ISTMO1+NB*NFI
-
-    ! set occupation number of frozen and inactive orbitals
-
-    OCCN(IB+1:IB+NFI) = Two
-
-    ! Diagonalize the density matrix and transform orbitals
-
-    if (NAO > 0) then
-      call unitmat(SCR2,NAO)
-      call JACOB(SCR1(ID+1),SCR2,NAO,NAO)
-      II = 0
-      do I=1,NAO
-        II = II+I
-        OCCN(IO+I) = SCR1(II+ID)
-      end do
-      IST = IO+1
-      IEND = IO+NAO
-      if ((KSDFT == 'SCF') .and. (IPRLEV >= USUAL)) &
-        write(u6,'(6X,A3,I2,A1,10F11.6,/,(12X,10F11.6))') 'sym',iSym,':',(OCCN(I),I=IST,IEND)
-      call DGEMM_('N','N',NB,NAO,NAO,One,CMOO(ISTMO+1),NB,SCR2,NAO,Zero,CMON(ISTMO+1),NB)
-    end if
-
-    ID = ID+NA1
-    ISTMO1 = ISTMO1+NB2
-    IB = IB+NB
-  end do
+  call Act_NatOrb(SCR1,CMOO,CMON,OCCN)
+  if ((KSDFT == 'SCF') .and. (IPRLEV >= USUAL)) then
+    IB = 0
+    do ISYM=1,NSYM
+      IST = IB+NFRO(ISYM)+NISH(ISYM)+1
+      IEND = IST+NASH(ISYM)-1
+      if (NASH(ISYM) > 0) write(u6,'(6X,A3,I2,A1,10F11.6,/,(12X,10F11.6))') 'sym',iSym,':',(OCCN(I),I=IST,IEND)
+      IB = IB+NBAS(ISYM)
+    end do
+  end if
 
   ! ORTHOGONALIZE NEW MO'S
 
