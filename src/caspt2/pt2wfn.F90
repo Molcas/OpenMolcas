@@ -18,8 +18,8 @@ module pt2wfn
 use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, &
                mh5_put_dset
 use caspt2_global, only: do_grad, IDCIEX, LUCIEX, LUONEM, NCMO
-use caspt2_module, only: DMRG, Energy, iAd1m, IfMix, IfMSCOUP, IfProp, jState, lRoots, mState, nBas, nBasT, nBSqT, nConf, nDel, &
-                         nDet, nFro, nIsh, nOrb, nRas1, nRas1T, nRas2, nRas3, nRas3T, nSsh, nState, nSym, RefEne, Root2State
+use caspt2_module, only: DMRG, Energy, GASREF, iAd1m, IfMix, IfMSCOUP, IfProp, jState, lRoots, mState, nBas, nBasT, nBSqT, nConf, &
+                         nDel, nDet, nFro, nIsh, nOrb, nRas1, nRas1T, nRas2, nRas3, nRas3T, nSsh, nState, nSym, RefEne, Root2State
 use stdalloc, only: mma_allocate, mma_deallocate
 #endif
 use Definitions, only: wp, iwp
@@ -81,7 +81,9 @@ subroutine pt2wfn_init()
     call one2h5_crtmom(pt2wfn_id,nsym,nbas)
 
     ! set wavefunction type
-    if (NRAS1T+NRAS3T == 0) then
+    if (GASREF) then
+      call mh5_init_attr(pt2wfn_id,'CI_TYPE','GAS')
+    else if (NRAS1T+NRAS3T == 0) then
       call mh5_init_attr(pt2wfn_id,'CI_TYPE','CAS')
     else
       call mh5_init_attr(pt2wfn_id,'CI_TYPE','RAS')
