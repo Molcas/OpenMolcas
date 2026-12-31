@@ -11,10 +11,10 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-!> RAS-specific parts of the MCLR response: the orbital types (Orb_Type)
-!> and whether active-active rotations exist (Has_RAS_Rotations), and the
-!> orbital-CI block of the
-!> metric S[2] of the time-dependent (TD) linear response.
+!> RAS-specific parts of the MCLR response: the orbital types (Orb_Type,
+!> Num_Orb_Type, Num_Orb_Below) and whether active-active rotations exist
+!> (Has_RAS_Rotations), and the orbital-CI block of the metric S[2] of the
+!> time-dependent (TD) linear response.
 !>
 !> The TD response solves (E[2] - omega S[2]) x = b, x = (kappa, c, cbar),
 !> with the orbital rotations kappa_pq (both p,q orders, see Compress) and
@@ -49,10 +49,13 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-! the orbital types of Orb_Type: inactive, RAS1, RAS2, RAS3, secondary
-integer(kind=iwp), parameter :: Orb_Inact = 0, Orb_RAS1 = 1, Orb_RAS2 = 2, Orb_RAS3 = 3, Orb_Sec = 4
+! the orbital types of Orb_Type: inactive, the active spaces 1..nAct_Types
+! (RAS1, RAS2, RAS3), secondary. The rotations between orbitals of the same
+! type are redundant.
+integer(kind=iwp), parameter :: nAct_Types = 3, Orb_Inact = 0, Orb_Sec = nAct_Types+1
 
-public :: Has_RAS_Rotations, Orb_Inact, Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Sec, Orb_Type, TD_RAS_Act_Kappa, TD_RAS_Metric_Kappa
+public :: Has_RAS_Rotations, nAct_Types, Num_Orb_Below, Num_Orb_Type, Orb_Inact, Orb_Sec, Orb_Type, TD_RAS_Act_Kappa, &
+          TD_RAS_Metric_Kappa
 
 contains
 
@@ -65,23 +68,50 @@ function Has_RAS_Rotations() result(RAS)
 end function Has_RAS_Rotations
 
 !> The type of orbital iOrb (1..nOrb, inactive orbitals first) of symmetry
-!> iS: Orb_Inact, Orb_RAS1, Orb_RAS2, Orb_RAS3 or Orb_Sec (secondary,
+!> iS: Orb_Inact, its active space (1..nAct_Types) or Orb_Sec (secondary,
 !> including any orbital beyond the active ones).
 function Orb_Type(iS,iOrb) result(iT)
   integer(kind=iwp), intent(in) :: iS, iOrb
-  integer(kind=iwp) :: iT
-  if (iOrb <= nIsh(iS)) then
-    iT = Orb_Inact
-  else if (iOrb <= nIsh(iS)+nRs1(iS)) then
-    iT = Orb_RAS1
-  else if (iOrb <= nIsh(iS)+nRs1(iS)+nRs2(iS)) then
-    iT = Orb_RAS2
-  else if (iOrb <= nIsh(iS)+nRs1(iS)+nRs2(iS)+nRs3(iS)) then
-    iT = Orb_RAS3
-  else
-    iT = Orb_Sec
-  end if
+  integer(kind=iwp) :: iT, n
+  n = 0
+  do iT=Orb_Inact,nAct_Types
+    n = n+Num_Orb_Type(iS,iT)
+    if (iOrb <= n) return
+  end do
+  iT = Orb_Sec
 end function Orb_Type
+
+!> The number of orbitals of type iT (Orb_Inact or an active space) in
+!> symmetry iS.
+function Num_Orb_Type(iS,iT) result(n)
+  integer(kind=iwp), intent(in) :: iS, iT
+  integer(kind=iwp) :: n
+  select case (iT)
+    case (Orb_Inact)
+      n = nIsh(iS)
+    case (1)
+      n = nRs1(iS)
+    case (2)
+      n = nRs2(iS)
+    case (3)
+      n = nRs3(iS)
+    case default
+      n = 0
+      call SysAbendMsg('Num_Orb_Type','not an occupied orbital type',' ')
+  end select
+end function Num_Orb_Type
+
+!> The number of orbitals of symmetry iS with a type lower than iT (they
+!> come first): 0 for the inactive orbitals, nIsh(iS) for the first active
+!> space.
+function Num_Orb_Below(iS,iT) result(n)
+  integer(kind=iwp), intent(in) :: iS, iT
+  integer(kind=iwp) :: jT, n
+  n = 0
+  do jT=Orb_Inact,iT-1
+    n = n+Num_Orb_Type(iS,jT)
+  end do
+end function Num_Orb_Below
 
 !> The active-active part of the orbital rotation matrix.
 !> dKappa(nDens) (in): kappa of symmetry iSym in the ipMat layout (full

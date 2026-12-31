@@ -28,8 +28,7 @@ use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: G1t, ipCM, ipMat, nA, nDens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRs1, nRs2, nRs3
-use MCLR_RAS, only: Orb_RAS1, Orb_RAS2, Orb_Type
+use MCLR_RAS, only: Num_Orb_Below, Num_Orb_Type, Orb_Type
 use input_mclr, only: nBas, Omega
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
@@ -114,17 +113,8 @@ do iS=1,nSym
   do k=1,nAsh(iS)
     ! the orbitals of the own RAS space of k in jS: nLo+1..nHi
     iR = Orb_Type(iS,nIsh(iS)+k)
-    select case (iR)
-      case (Orb_RAS1)
-        nLo = nIsh(jS)
-        nHi = nLo+nRs1(jS)
-      case (Orb_RAS2)
-        nLo = nIsh(jS)+nRs1(jS)
-        nHi = nLo+nRs2(jS)
-      case default
-        nLo = nIsh(jS)+nRs1(jS)+nRs2(jS)
-        nHi = nLo+nRs3(jS)
-    end select
+    nLo = Num_Orb_Below(jS,iR)
+    nHi = nLo+Num_Orb_Type(jS,iR)
     ! (ip1 and ip2 point at the next row of PreTd and the next element
     ! of Pre2, as after the inactive rows)
     do jB=1,nBas(jS)
