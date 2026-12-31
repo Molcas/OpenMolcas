@@ -978,6 +978,16 @@ A list of these keywords is given below:
   the deficits per irreducible representation (``ACTIVE_SPACE_DEFICIT_IRREP``) and the
   cosines (``ACTIVE_SPACE_COSINES``).
 
+  An orbital that is exchanged completely adds only 1 to the deficit, so the loss of a
+  single orbital can stay below the threshold. Therefore the largest :math:`\sin^2` of
+  the principal angles (1 minus the square of the smallest cosine) is tested as well.
+  Above 0.7, one orbital, or one combination of orbitals, has largely left the active
+  space, and a warning is printed. The calculation is not stopped, because an orbital
+  with an occupation number close to 2 or 0 can change that much while the active space
+  keeps its meaning: compare the orbitals and their occupation numbers with those of the
+  start. A threshold of 0 switches the warning off too. Orbitals carried over from a
+  distant geometry can give a deficit above 1 although the active space is kept.
+
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ACTTHRESHOLD" APPEAR="Active-space check threshold" KIND="REAL" DEFAULT_VALUE="1.0" LEVEL="ADVANCED">
               %%Keyword: ACTThreshold <advanced>
               <HELP>
@@ -985,9 +995,11 @@ A list of these keywords is given below:
               M = C_start^T S C_conv over the active orbitals: the orbitals' worth of the
               starting active space that left the active space (default 1.0). Above it, the
               active space counts as lost and the module stops with _RC_GENERAL_ERROR_ (130),
-              unless EXPERT is given. 0 switches the check off. Only checked in a restart (the
-              starting orbitals hold the same wave function: JOBIPH/JOBOLD, RASSCF HDF5,
-              later steps of a geometry optimization or molecular dynamics, MORT).
+              unless EXPERT is given. Below it, a warning is printed if a single orbital has
+              largely left the active space (largest sin^2 of the principal angles above 0.7).
+              0 switches the checks off. Only checked in a restart (the starting orbitals hold
+              the same wave function: JOBIPH/JOBOLD, RASSCF HDF5, later steps of a geometry
+              optimization or molecular dynamics, MORT).
               </HELP>
               </KEYWORD>
 

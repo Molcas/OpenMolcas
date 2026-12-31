@@ -26,6 +26,12 @@
 !> The active space counts as lost when the total deficit over all irreps
 !> exceeds ThrAct (keyword ACTThreshold, default 1.0; 0 switches the check
 !> off); RASSCF then ends with _RC_GENERAL_ERROR_, unless EXPERT is given.
+!> An orbital that is exchanged completely adds only 1 to D, and D is a sum
+!> over all active orbitals, so D alone does not see the loss of a single
+!> orbital. If D is below ThrAct, the largest sin^2 of the principal angles
+!> (1 minus the square of the smallest cosine) is tested too: above ThrSin
+!> one orbital has largely left the active space. This gives a warning only,
+!> as an orbital with an occupation close to 2 or 0 can relax that much.
 !> The check is done only in a restart, when the starting orbitals hold the
 !> wave function of this calculation (ReadVc, Act_Set_Restart, Act_Same_WF:
 !> the same active electrons, spin, symmetry, active orbitals per irrep,
@@ -66,22 +72,25 @@ private
 
 ! active orbitals per irrep of the start file (type indices; -1: unknown)
 integer(kind=iwp) :: nAct_File(8) = -1
-! whether a lost active space stops the calculation (not with EXPERT)
+! the threshold on the total deficit (ACTThreshold)
 real(kind=wp) :: ThrAct = One
 ! the threshold of the occupation check (OCCThreshold)
 real(kind=wp) :: ThrOcc = 0.005_wp
-! the threshold on the total deficit
+! the limit on the largest sin^2 of the principal angles (warning)
+real(kind=wp), parameter :: ThrSin = 0.7_wp
+! whether a lost active space stops the calculation (not with EXPERT)
 logical(kind=iwp) :: ActStop = .true.
 ! the cosines are computed (restart with the same active space)
 logical(kind=iwp) :: Do_Cos = .false.
 ! the starting orbitals carry occupation numbers
 logical(kind=iwp) :: Have_Occ_Start = .false.
+! the starting orbitals are kept in CMO_Start
 logical(kind=iwp) :: Have_Start = .false.
 ! the starting orbitals hold the active space of an earlier CASSCF/RASSCF
 logical(kind=iwp) :: Restart = .false.
-! copy of the starting orbitals (Act_Check_Start), the check applies
-! (kept for the cosines in a restart, or to match the occupations of the
-! start)
+! copy of the starting orbitals and their occupation numbers
+! (Act_Check_Start), kept for the cosines in a restart, or to match the
+! occupations of the start
 real(kind=wp), allocatable :: CMO_Start(:), Occ_Start(:)
 
 public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_NatOrb, Act_Same_WF, Act_Set_Restart, &
@@ -179,8 +188,10 @@ end subroutine Act_Check_Start
 
 !> At the end of the calculation: in a restart, the deficit and the cosines
 !> between the converged active space and the starting one (Lost if the
-!> total deficit exceeds ThrAct); always (ThrOcc > 0), the occupation check of the
-!> converged active natural orbitals. Both use the average natural orbitals
+!> total deficit exceeds ThrAct). If it does not, a warning is printed when
+!> the largest sin^2 of the principal angles is above ThrSin. Always
+!> (ThrOcc > 0), the occupation check of the converged active natural
+!> orbitals. Both use the average natural orbitals
 !> and their occupation numbers on JOBIPH (OUTCTL leaves those of the
 !> single roots in the arrays of RASSCF). With CIONLY no orbitals are
 !> written there, JOBIPH still holds those of the start; the natural
@@ -195,8 +206,8 @@ subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
   integer(kind=iwp), intent(in) :: nCMO, nOcc, H5Id
   logical(kind=iwp), intent(in) :: CIOnly, Have_H5
   logical(kind=iwp), intent(out) :: Lost
-  integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
-  real(kind=wp) :: Def, Def_Irr(8), W
+  integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, iSin2, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
+  real(kind=wp) :: Def, Def_Irr(8), Sin2, W
   logical(kind=iwp) :: Do_Match, Do_Occ, Found, Have_S
   integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iOrb_A(:), iSym_A(:)
   real(kind=wp), allocatable :: CIn(:,:), CMO(:), Cos_All(:), COut(:,:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), Ovl(:), S1(:), &
@@ -264,6 +275,8 @@ subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
   iA = 0
   iC = 0
   Def_Irr(:) = Zero
+  Sin2 = -One
+  iSin2 = 0
   do iS=1,nSym
     nB = nBas(iS)
     nA = nAsh(iS)
@@ -307,6 +320,11 @@ subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
         write(u6,'(6X,A)') 'cosines of the principal angles:'
         write(u6,'(6X,8F9.4)') (SV(k),k=1,nA)
         Cos_All(iC+1:iC+nA) = SV(:)
+        ! the last cosine is the smallest: the direction that left most
+        if (One-SV(nA)**2 > Sin2) then
+          Sin2 = One-SV(nA)**2
+          iSin2 = iS
+        end if
         iC = iC+nA
         call mma_deallocate(SV)
       end if
@@ -350,6 +368,7 @@ subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
   if (Do_Cos) then
     Def = sum(Def_Irr(1:nSym))
     write(u6,'(/,6X,A,F9.4,A,I4,A,F6.3,A)') 'Deficit of the active space',Def,' of',nAct,' orbitals (threshold',ThrAct,')'
+    write(u6,'(6X,A,F9.4,A,I2,A,F6.3,A)') 'Largest sin^2 of a principal angle',Sin2,' in irrep',iSin2,' (warning above',ThrSin,')'
     Lost = (Def > ThrAct)
     if (Lost) then
       call WarningMessage(2,'The active space of the starting orbitals was lost.')
@@ -360,6 +379,12 @@ subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
       else
         write(u6,'(6X,A)') 'or raise ACTThreshold. EXPERT is given: RASSCF continues.'
       end if
+    else if (Sin2 > ThrSin) then
+      call WarningMessage(1,'One orbital of the starting active space may have been lost.')
+      write(u6,'(6X,A,I2,A)') 'The deficit is below the threshold, but one orbital (or a combination) of irrep',iSin2,' has'
+      write(u6,'(6X,A)') 'largely left the active space. Compare the active orbitals and their occupation numbers with'
+      write(u6,'(6X,A)') 'those of the start. (Warning only; ACTThreshold 0 switches the check off.)'
+      call Add_Info('ACT_SIN2',[Sin2],1,4)
     end if
   end if
 
