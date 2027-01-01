@@ -667,6 +667,10 @@ end if
 
 if ((MEP .or. rMEP) .and. (iter == 1) .and. (IRC /= -1)) call Save_MEP_Orb(MEP_Kind,0,iPrint)
 
+! Keep the orbitals of the transition state, for the start of the backward leg of an IRC
+
+if ((MEP_Kind == 'irc') .and. (iter == 1) .and. (IRC == 1)) call IRC_TS_Orb('keep',iPrint)
+
 TurnBack = .false.
 NewPoint = .false.
 if (MEP .or. rMEP) then
@@ -896,6 +900,10 @@ if ((Conv1 .or. (iter == 1)) .and. (MEP .or. rMEP)) then
         IRCRestart = .true.
         IRC = -1
         call Put_iScalar('IRC',IRC)
+
+        ! The backward leg starts from the orbitals of the transition state, not from those of the last forward point
+
+        call IRC_TS_Orb('back',iPrint)
 
         ! Store away data for IRC molden file. Forward part.
 

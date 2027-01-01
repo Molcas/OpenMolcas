@@ -731,6 +731,11 @@ Optional optimization procedure keywords
   that of a transition state and that the reaction vector be specified explicitly
   (check the keyword :kword:`REACtion vector`) or implicitly if it can be found on :file:`RUNOLD`.
   Note that the user should not specify any explicit constraints!
+  The backward leg starts from the geometry of the transition state and, for the methods whose orbitals are saved
+  for each point (see :file:`$Project.mep.NNN.RasOrb` among the output files), also from its orbitals, whichever
+  way the :program:`RASSCF` input reads the orbitals of the previous step; a fixed orbital file in the input is used
+  as given. The exception is an input that changes :variable:`MOLCAS_OUTPUT` and reads :file:`$Project.RasOrb` or
+  :file:`$Project.rasscf.h5`: the copy that :program:`RASSCF` reads is then not replaced.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="IRC" APPEAR="IRC analysis" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: IRC <basic>
@@ -741,6 +746,8 @@ Optional optimization procedure keywords
               that of a transition state and that the reaction vector is specified explicitly
               (check the keyword "REACtion vector") or implicitly can be found on RUNOLD.
               Note that the user should not specify any explicit constraints!
+              The backward leg starts from the geometry of the transition state and, for the methods whose orbitals are
+              saved for each point, also from its orbitals.
               </HELP>
               </KEYWORD>
 
