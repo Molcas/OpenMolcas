@@ -8,13 +8,13 @@
 * Responsible person: Roland Lindh
 * Comments: With nSsh = 0 the Cholesky blocks in VVVOTRA_RI (vvvox2) had a leading dimension of 0,
 *           which BLAS rejects (OpenBLAS, reference BLAS) even for empty products.
-*           Serial only: in parallel, CLagD reads the case C S matrix also when
-*           case C has no vectors (NINDEP = 0, no secondary orbitals), which
-*           aborts with an invalid disk address; these gradients have never
-*           worked in parallel.
+*           At most 2 processes: the RI gradient of ALASKA needs a molecule that is large enough for the
+*           number of processes, and H2 in this basis is too small for 3 or more.
 *-------------------------------------------------------------------------------
 > IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
+>   IF ( $MOLCAS_NPROCS != 2 )
+>     EXIT 36
+>   ENDIF
 > ENDIF
 
 &GATEWAY

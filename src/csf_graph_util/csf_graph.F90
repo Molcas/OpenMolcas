@@ -555,8 +555,9 @@ subroutine CSFG_Make(SGS,CIS)
       do iSy=1,SGS%nSym
         Lev = Lev+SGS%nRas(iSy,iRO)
       end do
-      if (Lev > 0) Lim(Lev) = SGS%nRasEl(iRO)
-      if ((Lev > 0) .and. (SGS%nRasMx(iRO) >= 0)) LimMx(Lev) = SGS%nRasMx(iRO)
+      ! an empty partition ends at the level of the one before: both limits hold there
+      if (Lev > 0) Lim(Lev) = max(Lim(Lev),SGS%nRasEl(iRO))
+      if ((Lev > 0) .and. (SGS%nRasMx(iRO) >= 0)) LimMx(Lev) = min(LimMx(Lev),SGS%nRasMx(iRO))
     end do
 
     !-----------------------------------------

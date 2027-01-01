@@ -37,6 +37,7 @@ real(kind=wp), allocatable :: WRK(:)
 isym = 1
 do iRank=0,NPROCS-1
   call GA_Distribution(lg_S,iRank,ILO,IHI,JLO,JHI)
+  if (iLo <= 0) exit ! no rows on this process, nor on the next ones (striped array)
   NROW = iHi-iLo+1
   NCOL = jHi-jLo+1
   call mma_allocate(WRK,NROW*NCOL,Label='WRK')

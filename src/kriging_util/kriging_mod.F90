@@ -50,9 +50,9 @@ logical(kind=iwp) :: anMd = .true., &
                      set_l = .false.
 
 integer(kind=iwp), allocatable :: Index_PGEK(:), ipiv_R(:), Model_Type(:)
-real(kind=wp), allocatable :: cv(:,:,:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_R_Fac(:,:), &
-                              gpred(:,:), hpred(:,:,:), Kv(:,:), l(:), layer_U(:,:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), &
-                              sigma(:), variance(:), x0(:)
+real(kind=wp), allocatable :: cv(:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_R_Fac(:,:), gpred(:,:), &
+                              hpred(:,:,:), Kv(:,:), l(:), layer_U(:,:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), sigma(:), &
+                              variance(:), x0(:)
 real(kind=wp), allocatable, protected :: dy(:,:), x(:,:), y(:,:)
 real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 
