@@ -25,7 +25,7 @@ private
 public :: sguga_cuda_free_buffers, sguga_cuda_gram, sguga_cuda_hpsi_begin, sguga_cuda_hpsi_block, sguga_cuda_hpsi_end, &
           sguga_cuda_plan_find, sguga_cuda_plan_store, sguga_cuda_release, sguga_cuda_trans_begin, sguga_cuda_trans_block, &
           sguga_cuda_work_begin, sguga_cuda_work_dmul, sguga_cuda_work_dot, sguga_cuda_work_end, sguga_cuda_work_epq, &
-          sguga_cuda_work_put
+          sguga_cuda_work_epq_acc, sguga_cuda_work_gemm, sguga_cuda_work_get, sguga_cuda_work_put
 
 interface
 
@@ -112,6 +112,27 @@ interface
     integer(kind=c_int64_t) :: sguga_cuda_work_epq
     integer(kind=c_int64_t), value :: id, sym, phase, k1, k2, src, dst
   end function sguga_cuda_work_epq
+
+  function sguga_cuda_work_epq_acc(id,sym,phase,k1,k2,src,dst) bind(C,name='sguga_cuda_work_epq_acc')
+    import :: c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_epq_acc
+    integer(kind=c_int64_t), value :: id, sym, phase, k1, k2, src, dst
+  end function sguga_cuda_work_epq_acc
+
+  function sguga_cuda_work_gemm(n,a,k,transm,M,ldm,nc,beta,c) bind(C,name='sguga_cuda_work_gemm')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_gemm
+    integer(kind=c_int64_t), value :: n, a, k, transm, ldm, nc, c
+    real(kind=c_double), intent(in) :: M(ldm,merge(k,nc,transm == 1))
+    real(kind=c_double), value :: beta
+  end function sguga_cuda_work_gemm
+
+  function sguga_cuda_work_get(col,n,x) bind(C,name='sguga_cuda_work_get')
+    import :: c_double, c_int64_t
+    integer(kind=c_int64_t) :: sguga_cuda_work_get
+    integer(kind=c_int64_t), value :: col, n
+    real(kind=c_double), intent(inout) :: x(n)
+  end function sguga_cuda_work_get
 
   function sguga_cuda_work_dmul(diag,n,ncol,src,dst,shift) bind(C,name='sguga_cuda_work_dmul')
     import :: c_double, c_int64_t

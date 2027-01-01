@@ -23,6 +23,7 @@ use ipPage, only: ipIn, ipOut, opOut, W
 use MCLR_Data, only: FANCY_PRECONDITIONER, nDens
 use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_projection
 use gcr_mod, only: APold, iEnd, iSta, nGCR, Pold
+use Rank0_Sync, only: Rank0_Bcast
 use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -118,6 +119,8 @@ call mma_deallocate(Pvec)
 call ipIn(ipST)
 rAlpha = ddot_(nDensC,Temp4,1,Sigma,1)+ddot_(nCI,W(ipS1)%A,1,W(ipST)%A,1)
 if (.not. InvSCF) rAlpha = rAlpha+ddot_(nRoots**2,ISR%Ap,1,ISR%Rvec,1)
+! (step lengths and convergence test with the numbers of rank 0: the same steps on all processes)
+call Rank0_Bcast(rAlpha)
 
 ! x_k+1 = x_k + alpha*p
 Kappa(:) = Kappa(:)+rAlpha*dKappa(:)
@@ -160,6 +163,10 @@ deltaC = ddot_(nCI,W(ipST)%A,1,W(ipS2)%A,1)
 call ipOut(ipST)
 if (.not. InvSCF) deltaC = deltaC+ddot_(nRoots**2,ISR%Rvec,1,ISR%prec,1)
 deltaK = ddot_(nDensC,Sigma,1,dKappa,1)
+call Rank0_Bcast(deltaC)
+call Rank0_Bcast(deltaK)
+call Rank0_Bcast(resk)
+call Rank0_Bcast(resci)
 delta = deltaC+deltaK
 
 call ipIn(ipCId)

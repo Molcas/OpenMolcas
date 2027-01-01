@@ -26,6 +26,7 @@ module ZVec_Guess
 use MCLR_Data, only: CMO, ipMat, IRLXROOT, ISNAC, NACSTATES, nCMO, nConf1, nDens, nDensC
 use input_mclr, only: ColdStart, nBas, nOrb, nRoots, PT2
 use BLAS_wrappers, only: ddot_, dgemm_
+use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -131,7 +132,30 @@ subroutine ZG_Save(Kappa,CIT,Xvec,CI,Method)
   call DaClos(Lu)
 end subroutine ZG_Save
 
+!> The stored solution, mapped onto the present orbitals and states (Found
+!> = .false.: none, cold start). All processes get what rank 0 has: each
+!> looks for a file of its own, and they must start from the same vectors.
+!> @param[out] Kappa   orbital part
+!> @param[out] CIT     CI part
+!> @param[out] Xvec    state-rotation part
+!> @param[in]  CI      reference CI vectors
+!> @param[out] Found   a solution was found
+!> @param[in]  Method  as for ZG_Save
 subroutine ZG_Load(Kappa,CIT,Xvec,CI,Found,Method)
+  real(kind=wp), intent(out) :: Kappa(nDensC), CIT(nConf1*nRoots), Xvec(nRoots**2)
+  real(kind=wp), intent(in) :: CI(nConf1*nRoots)
+  logical(kind=iwp), intent(out) :: Found
+  integer(kind=iwp), intent(in), optional :: Method
+  call Load_Local(Kappa,CIT,Xvec,CI,Found,Method)
+  call Rank0_Bcast(Found)
+  ! also if nothing was found: the vectors of rank 0 are zero then
+  call Rank0_Bcast(Kappa)
+  call Rank0_Bcast(CIT)
+  call Rank0_Bcast(Xvec)
+end subroutine ZG_Load
+
+!> ZG_Load for the file of this process (arguments as there).
+subroutine Load_Local(Kappa,CIT,Xvec,CI,Found,Method)
   use Index_Functions, only: nTri_Elem
   use Orbital_Spaces, only: nSym
   use OneDat, only: sNoNuc, sNoOri
@@ -279,6 +303,6 @@ subroutine ZG_Load(Kappa,CIT,Xvec,CI,Found,Method)
   call mma_deallocate(CMOOld)
   Found = .true.
 
-end subroutine ZG_Load
+end subroutine Load_Local
 
 end module ZVec_Guess

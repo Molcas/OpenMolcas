@@ -12,7 +12,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine RInt_Generic(rkappa,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco)
+subroutine RInt_Generic(Kap,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco)
 !                          ~
 ! Constructs  F  = <0|[E  ,H]|0> (+ <0|[[E  , Kappa],H]|0>)
 !              pq       pq                pq
@@ -23,6 +23,7 @@ use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Cho_MCLR_Fock, only: MCLR_Fock_LK
 use MCLR_Data, only: CMO, CMO_Inv, FAMO, FIMO, G1t, G2t, ipCM, ipMat, ipMatBA, nA, nDens, nMBA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
+use Rank0_Sync, only: Rank0_Bcast
 use input_mclr, only: ChoNoCache, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
 #ifdef _DEBUGPRINT_
 use Spool, only: LuWr
@@ -38,7 +39,7 @@ implicit none
 ! non-ChoFock path (Pickmo_MCLR) writes only the symmetry-allowed elements, the others keep the
 ! callers' contents
 integer(kind=iwp), intent(in) :: nMOs, iDSym
-real(kind=wp), intent(in) :: rkappa(nDens), reco
+real(kind=wp), intent(in) :: Kap(nDens), reco
 real(kind=wp), intent(inout) :: rMOs(nMOs), Q(nDens), FockI(nDens), FockA(nDens)
 real(kind=wp), intent(out) :: Fock(nDens)
 integer(kind=iwp) :: iAsh, iB, iij, ijS, ikl, iOff, iOff2, iOff3, iOff4, iOff5, ip2, ipF, ipFI, ipGx, iRead, iS, iSym, jAsh, jB, &
@@ -47,7 +48,7 @@ real(kind=wp) :: Dij, Fact
 logical(kind=iwp) :: DoAct, Fake_CMO2
 character(len=40) :: Txt
 type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI(1), Kappa, QVec, WCMO, WCMO_Inv
-real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:)
+real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:), rkappa(:)
 
 !                                                                      *
 !***********************************************************************
@@ -56,6 +57,14 @@ real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:)
 write(LuWr,*) 'Focki=',DDot_(nDens,Focki,1,Focki,1)
 write(LuWr,*) 'Focka=',DDot_(nDens,Focka,1,Focka,1)
 #endif
+
+! ChoFock: the two-electron part is a sum over the processes (each has its own Cholesky vectors), the
+! products of kappa with FIMO and FAMO are added on every process. The result is A*kappa, with the
+! symmetric A that the PCG needs, only if all processes use the same kappa: otherwise a difference in
+! the last digits grows in every iteration until the PCG diverges. Use the kappa of rank 0.
+call mma_allocate(rkappa,nDens,Label='rkappa')
+rkappa(:) = Kap(:)
+if (NewCho) call Rank0_Bcast(rkappa)
 
 Fact = -One
 Fock(:) = Zero
@@ -381,6 +390,7 @@ if (.not. newCho) then
   call mma_deallocate(MT2)
   call mma_deallocate(MT1)
 end if
+call mma_deallocate(rkappa)
 #ifdef _DEBUGPRINT_
 write(LuWr,*) 'Exit RInt_Generic'
 #endif

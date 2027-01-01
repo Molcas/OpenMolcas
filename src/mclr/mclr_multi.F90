@@ -42,6 +42,7 @@ use cgs_mod, only: CGS
 use gcr_mod, only: GCR
 use PCM_grad, only: do_RF
 use ISRotation, only: InvSCF, ISR_Projection
+use Rank0_Sync, only: Rank0_Bcast
 use Relax_Sets, only: RS_Begin, RS_End, RS_Put
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: dgemm_
@@ -179,7 +180,8 @@ subroutine Multi_Solve(iSym,Fancy,nFancy,ipPre2,iPre,nPre_,ipST,ipS1,ipS2,ipCId,
   Op%ipCId = ipCId
   Op%reco = reco
 
-  ! the right-hand sides, then back to the current target (also its runfile data)
+  ! the right-hand sides, then back to the current target (Set_Target: only the module variables;
+  ! the runfile keeps the densities of the last target)
   call mma_allocate(TagB,3,nB,Label='MR_TagB')
   TagB(:,:) = Tag(:,Act(:))
   call mma_allocate(B,Op%L,nB,Label='MR_B')
@@ -215,6 +217,11 @@ subroutine Multi_Solve(iSym,Fancy,nFancy,ipPre2,iPre,nPre_,ipST,ipS1,ipS2,ipCId,
     Done = .true.
   else
     write(u6,'(A)') ' MCLR_Multi: the block was not solved; the targets are solved one by one.'
+    ! the runfile holds the densities of the last target: back to those of the current one, which
+    ! WfCtl_SA solves now
+    call Target_RHS(Op,Cur_Tag,B(:,1))
+    ! (recorded only here: it makes a test of the block solver fail, the results do not show it)
+    call Add_Info('MCLR_MULTI_FAILED',[One],1,0)
   end if
   call mma_deallocate(XB)
   call mma_deallocate(B)
@@ -343,9 +350,14 @@ end subroutine Apply_A
 !> preconditioned residuals is A-orthogonalized against the previous block
 !> only (short recurrence), near-dependent directions are dropped through
 !> the eigen-decomposition of Z^T A Z, and every column gets the Galerkin
-!> update. A column is converged as in WfCtl_SA's PCG (iBreak, Eps) and
-!> leaves the block. Columns start from their stored solutions (ZVec_Guess)
-!> if the warm start is on and the guess lowers the residual.
+!> update. A need not be positive definite (RAS, excited states):
+!> directions of negative curvature are kept, with P^T A P = Sgn = -1, as
+!> the PCG for one target takes them with a negative step. A column is
+!> converged as in WfCtl_SA's PCG (iBreak, Eps) and leaves the block.
+!> Columns start from their stored solutions (ZVec_Guess) if the warm
+!> start is on and the guess lowers the residual. All processes take the
+!> step matrices, the convergence and the warm-start decisions of rank 0:
+!> they must do the same steps.
 !> @param[in]  Op      shared operator data
 !> @param[in]  nFancy  size of Fancy
 !> @param[in]  Fancy   CI preconditioner data
@@ -368,7 +380,8 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
   integer(kind=iwp) :: Info, it, j, k, L, m, MaxMem, nA, nNew, nWork
   real(kind=wp) :: Dlt, Thr, Wq1(1)
   logical(kind=iwp) :: Warm
-  real(kind=wp), allocatable :: AP(:,:), AZ(:,:), C(:,:), Del0(:), Ev(:), G(:,:), Gs(:,:), P(:,:), R(:,:), Wq(:), Xs0(:), Z(:,:)
+  real(kind=wp), allocatable :: AP(:,:), AZ(:,:), C(:,:), Del0(:), Ev(:), G(:,:), Gs(:,:), P(:,:), R(:,:), Sgn(:), Wq(:), Xs0(:), &
+                                Z(:,:)
   logical(kind=iwp), allocatable :: Conv(:)
 
   OK = .false.
@@ -377,7 +390,9 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
   XB(:,:) = Zero
   L = Op%L
   ! R, Z, AZ, P, AP of the block (and B, XB of the caller)
+  ! (the smallest free memory of all processes: they decide alike)
   call mma_maxDBLE(MaxMem)
+  call GAIGOP_SCAL(MaxMem,'min')
   if (real(5*nB,kind=wp)*real(L,kind=wp) > 0.8_wp*real(MaxMem,kind=wp)) then
     write(u6,'(A)') ' MCLR_Multi: not enough memory for the block.'
     return
@@ -389,6 +404,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
   call mma_allocate(AP,L,nB,Label='MR_AP')
   call mma_allocate(Del0,nB,Label='MR_Del0')
   call mma_allocate(Conv,nB,Label='MR_Conv')
+  call mma_allocate(Sgn,nB,Label='MR_Sgn')
   R(:,:) = B(:,:)
   ! warm start of each column from its stored solution (geometry loops, MD)
   if (ZG_Active()) then
@@ -401,7 +417,9 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       call Apply_A(Op,XB(:,k),Z(:,k))
       nApp = nApp+1
       Z(:,k) = B(:,k)-Z(:,k)
-      if (norm2(Z(:,k)) < norm2(B(:,k))) then
+      Warm = norm2(Z(:,k)) < norm2(B(:,k))
+      call Rank0_Bcast(Warm)
+      if (Warm) then
         R(:,k) = Z(:,k)
       else
         XB(:,k) = Zero
@@ -426,6 +444,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
           ! (WfCtl_SA's default test uses only delta, too)
           Conv(k) = (abs(Dlt) < abs(Eps**2*Del0(k))) .or. (Dlt == Zero)
       end select
+      call Rank0_Bcast(Conv(k))
       if (.not. Conv(k)) nA = nA+1
     end do
     if (nA == 0) then
@@ -438,6 +457,10 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       call mma_allocate(Gs,m,nA,Label='MR_Gs')
       do j=1,2
         call dgemm_('T','N',m,nA,L,One,AP,L,Z,L,Zero,Gs,m)
+        call Rank0_Bcast(Gs)
+        do k=1,nA
+          Gs(:,k) = Sgn(1:m)*Gs(:,k)
+        end do
         call dgemm_('N','N',L,nA,m,-One,P,L,Gs,m,One,Z,L)
       end do
       call mma_deallocate(Gs)
@@ -456,12 +479,15 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
     call mma_allocate(Wq,nWork,Label='MR_Wq')
     call dsyev_('V','L',nA,G,nA,Ev,Wq,nWork,Info)
     call mma_deallocate(Wq)
+    call Rank0_Bcast(G)
+    call Rank0_Bcast(Ev)
     Thr = 1.0e-12_wp*maxval(abs(Ev))
     nNew = 0
     do j=1,nA
-      if (Ev(j) <= Thr) cycle
+      if (abs(Ev(j)) <= Thr) cycle
       nNew = nNew+1
-      G(:,nNew) = G(:,j)/sqrt(Ev(j))
+      G(:,nNew) = G(:,j)/sqrt(abs(Ev(j)))
+      Sgn(nNew) = sign(One,Ev(j))
     end do
     m = nNew
     if (m > 0) then
@@ -470,6 +496,10 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
       ! Galerkin update of every column
       call mma_allocate(C,m,nB,Label='MR_C')
       call dgemm_('T','N',m,nB,L,One,P,L,R,L,Zero,C,m)
+      call Rank0_Bcast(C)
+      do k=1,nB
+        C(:,k) = Sgn(1:m)*C(:,k)
+      end do
       call dgemm_('N','N',L,nB,m,One,P,L,C,m,One,XB,L)
       call dgemm_('N','N',L,nB,m,-One,AP,L,C,m,One,R,L)
       call mma_deallocate(C)
@@ -478,6 +508,7 @@ subroutine Block_PCG(Op,nFancy,Fancy,nPre_,iPre,nB,B,TagB,XB,nIt,nApp,OK)
     call mma_deallocate(Ev)
     if (m == 0) exit
   end do
+  call mma_deallocate(Sgn)
   call mma_deallocate(Conv)
   call mma_deallocate(Del0)
   call mma_deallocate(AP)

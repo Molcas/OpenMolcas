@@ -27,6 +27,7 @@ use MCLR_Data, only: Do_Hybrid, ipCI, ipDia, ipMat, IRLXROOT, ISNAC, LuTemp, nAc
 use MCLR_procedures, only: CISigma_sa
 use Orbital_Spaces, only: nAsh, nSym
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nBas, nCSF, nDisp, nIter, nRoots, ntAsh, Weight
+use Rank0_Sync, only: Rank0_Bcast
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -454,6 +455,7 @@ do iDisp=1,nDisp
       R2 = ddot_(nDensC,Sigma-Temp4,1,Sigma-Temp4,1)+ &
            ddot_(nConf1*nroots,W(ipST)%A-W(ipS1)%A,1,W(ipST)%A-W(ipS1)%A,1)
       Warm = R2 < R1
+      call Rank0_Bcast(Warm)
       write(u6,'(A,2ES12.4,A)') ' ZVec_Guess: |r0|, |r0-Ax0|:',sqrt(R1),sqrt(R2),merge(' warm start ',' cold start ',Warm)
       if (Warm) then
         Sigma(:) = Sigma(:)-Temp4(:)
@@ -502,6 +504,8 @@ do iDisp=1,nDisp
 
   call ipOut(ipcid)
   deltaK = ddot_(nDensC,dKappa,1,Sigma,1)
+  call Rank0_Bcast(deltaC)
+  call Rank0_Bcast(deltaK)
   delta = deltac+deltaK
   !write(u6,*) 'deltac and deltak',deltac,deltak
   delta0 = delta
@@ -540,6 +544,8 @@ do iDisp=1,nDisp
     rAlphaC = ddot_(nConf1*nroots,W(ipS1)%A,1,W(ipCId)%A,1)
 
     rAlpha = delta/(rAlphaK+rAlphaC)
+    ! (step lengths, convergence test and warm start with the numbers of rank 0: the same steps on all processes)
+    call Rank0_Bcast(rAlpha)
 
     !------------------------------------------------------------------*
 
@@ -593,6 +599,10 @@ do iDisp=1,nDisp
     call ipOut(ipST)
 
     deltaK = ddot_(nDensC,Sigma,1,Sc2,1)
+    call Rank0_Bcast(deltaC)
+    call Rank0_Bcast(deltaK)
+    call Rank0_Bcast(resk)
+    call Rank0_Bcast(resci)
     if (.not. CI) then
       rBeta = deltaK/delta
       delta = deltaK

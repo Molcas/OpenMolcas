@@ -18,6 +18,7 @@ use Gateway_global, only: force_out_of_core
 use RICD_Info, only: Chol => Cholesky, Do_RI
 use Symmetry_Info, only: Mul, nIrrep
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Rank0_Sync, only: Rank0_Bcast
 use RI_glob, only: DMLT, DoCholExch, iMP2prpt, nAdens, nAvec, nChOrb, nJdens, nKdens, nKvec
 use Cholesky, only: nSym, NumCho, timings
 use Etwas, only: ExFac, nASh
@@ -260,6 +261,19 @@ if (DoExchange .or. DoCAS) then
   end if
   call Deallocate_DT(DSQ)
   if (lSA) call mma_deallocate(TmpD)
+
+  ! The number of orbitals depends on a threshold, and the densities can
+  ! differ in the last digits between the processes: use those of rank 0.
+
+  do i=1,nKdens
+    call Rank0_Bcast(nChOrb(:,i))
+    call Rank0_Bcast(ChM(i)%A00)
+  end do
+  if (lSA) then
+    do i=1,2
+      call Rank0_Bcast(npos(:,i))
+    end do
+  end if
 end if
 !***********************************************************************
 !                                                                      *

@@ -45,6 +45,7 @@ real(kind=wp) :: ATUX, ATUXY, ATUY, ATYU, ATYX, BDERval, bsBDER, ET, EU, EX, EY,
 real(kind=wp), allocatable :: BDER(:), SDER(:), SMat(:)
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: ID, IHI, ILO, JHI, JLO, LDV, lg_S, lg_V1, lg_V2, mS, MYRANK
+real(kind=wp) :: Dummy(1)
 integer(kind=byte), allocatable :: idxG3(:,:)
 real(kind=wp), allocatable :: LBD(:), LID(:)
 #endif
@@ -176,19 +177,22 @@ if (is_real_par() .and. (HZERO /= 'DYALL')) then
   do iSym=1,nSym
     nAS = nASUP(iSym,iCase)
     call PSBMAT_GETMEM('S',lg_S,NAS)
-    call PSBMAT_READ('S',4,iSym,lg_S,NAS)
     call GA_Distribution(lg_S,myRank,ILO,IHI,JLO,JHI)
-    call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
     call mma_allocate(idxG3,6,NG3,label='idxG3')
     iLUID = 0
     call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
     !! DF3 is done after icase=4
-    !! construct G3 matrix in lg_S
-    call MKSC_G3_MPP(ISYM,DBL_MB(mS),ILO,NAS,LDV,NG3,G3,IDXG3)
-    call GA_Release_Update(lg_S,ILO,IHI,JLO,JHI)
+    !! construct G3 matrix in lg_S. It must hold G3 alone: elements that are not in the list are zero, so do not start
+    !! from the S matrix (which is not even on disk if NINDEP is 0 for case C, e.g. without secondary orbitals)
+    if ((ILO > 0) .and. (JLO > 0)) then
+      call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
+      call MKSC_G3_MPP(ISYM,DBL_MB(mS),ILO,NAS,LDV,NG3,G3,IDXG3)
+      call GA_Release_Update(lg_S,ILO,IHI,JLO,JHI)
+    else
+      call MKSC_G3_MPP(ISYM,Dummy,ILO,NAS,1,NG3,G3,IDXG3)
+    end if
+    call GA_Sync()
     call DF3_DEPSA_MPP(NG3,NASHT,DF3,DEPSA,lg_S,idxG3)
-
-    call GA_Release(lg_S,ILO,IHI,JLO,JHI)
     call mma_deallocate(idxG3)
     call PSBMAT_FREEMEM(lg_S)
   end do
@@ -1058,17 +1062,19 @@ subroutine CLagDX_MPP()
     idSD = idSDMat(iSym,iCase)
     call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
     call GA_Distribution(lg_WRK,myRank,ILO,IHI,JLO,JHI)
-    call GA_Access(lg_WRK,ILO,IHI,JLO,JHI,mSDER,LDV)
     NROW = IHI-ILO+1
     NCOL = JHI-JLO+1
-    do J=1,NCOL
-      ! can't use array statement because DBL_MB is out of bounds!
-      !DBL_MB(mSDER+NROW*(J-1):mSDER+NROW*J-1) = DBL_MB(mSDER+NROW*(J-1):mSDER+NROW*J-1)+WRK(ILO:ILO+NROW-1,J+JLO-1)*Half
-      do I=1,NROW
-        DBL_MB(mSDER+I-1+NROW*(J-1)) = DBL_MB(mSDER+I-1+NROW*(J-1))+WRK(I+ILO-1,J+JLO-1)*Half
+    if ((ILO > 0) .and. (JLO > 0)) then
+      call GA_Access(lg_WRK,ILO,IHI,JLO,JHI,mSDER,LDV)
+      do J=1,NCOL
+        ! can't use array statement because DBL_MB is out of bounds!
+        !DBL_MB(mSDER+NROW*(J-1):mSDER+NROW*J-1) = DBL_MB(mSDER+NROW*(J-1):mSDER+NROW*J-1)+WRK(ILO:ILO+NROW-1,J+JLO-1)*Half
+        do I=1,NROW
+          DBL_MB(mSDER+I-1+NROW*(J-1)) = DBL_MB(mSDER+I-1+NROW*(J-1))+WRK(I+ILO-1,J+JLO-1)*Half
+        end do
       end do
-    end do
-    call GA_Release_Update(lg_WRK,ILO,IHI,JLO,JHI)
+      call GA_Release_Update(lg_WRK,ILO,IHI,JLO,JHI)
+    end if
     if (King() .and. do_lindep .and. (nAS /= nIN)) then
       idSD = idSCMat(iSym,iCase)
       call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
@@ -1131,25 +1137,28 @@ subroutine CLagDX_MPP()
     call GA_Distribution(lg_BDER,myRank,ILO,IHI,JLO,JHI)
     call GA_Distribution(lg_SDER,myRank,ILO,IHI,JLO,JHI)
     call GA_Distribution(lg_S,myRank,ILO,IHI,JLO,JHI)
-    call GA_Access(lg_BDER,ILO,IHI,JLO,JHI,mBDER,LDV)
-    call GA_Access(lg_SDER,ILO,IHI,JLO,JHI,mSDER,LDV)
-    call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
-    NROW = iHi-iLo+1+1 !! 1 is added so that the work space is used
-    NCOL = jHi-jLo+1+1 !! for all procs
-    call mma_allocate(WRK,NROW,NCOL,Label='WRK')
-    if (iCase == 1) then
-      call CLagDXA_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
-                      DBL_MB(mS),WRK,lg_S)
-    else if (iCase == 4) then
-      call CLagDXC_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
-                      DBL_MB(mS),WRK,lg_S)
-    else
-      write(u6,*) 'Invalid iCase in ...'
-      call abend()
+    if ((ILO > 0) .and. (JLO > 0)) then
+      call GA_Access(lg_BDER,ILO,IHI,JLO,JHI,mBDER,LDV)
+      call GA_Access(lg_SDER,ILO,IHI,JLO,JHI,mSDER,LDV)
+      call GA_Access(lg_S,ILO,IHI,JLO,JHI,mS,LDV)
+      NROW = iHi-iLo+1+1 !! 1 is added so that the work space is used
+      NCOL = jHi-jLo+1+1 !! for all procs
+      call mma_allocate(WRK,NROW,NCOL,Label='WRK')
+      if (iCase == 1) then
+        call CLagDXA_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
+                        DBL_MB(mS),WRK,lg_S)
+      else if (iCase == 4) then
+        call CLagDXC_DP(iSym,nAS,nAshT,DBL_MB(mBDER),DBL_MB(mSDER),DG1,DG2,DF1,DF2,DEPSA,DEASUM,ILO,IHI,JLO,JHI,LDV,G1,G2, &
+                        DBL_MB(mS),WRK,lg_S)
+      else
+        write(u6,*) 'Invalid iCase in ...'
+        call abend()
+      end if
+      call mma_deallocate(WRK)
+      call GA_Release_Update(lg_BDER,ILO,IHI,JLO,JHI)
+      call GA_Release_Update(lg_SDER,ILO,IHI,JLO,JHI)
+      call GA_Release(lg_S,ILO,IHI,JLO,JHI)
     end if
-    call mma_deallocate(WRK)
-    call GA_Release_Update(lg_BDER,ILO,IHI,JLO,JHI)
-    call GA_Release_Update(lg_SDER,ILO,IHI,JLO,JHI)
 
     call ga_sync()
 
@@ -1171,7 +1180,6 @@ subroutine CLagDX_MPP()
       write(u6,*) 'Invalid iCase in ...'
       call abend()
     end if
-    call GA_Release(lg_S,ILO,IHI,JLO,JHI)
     call mma_deallocate(idxG3)
     call PSBMAT_FREEMEM(lg_S)
   end if

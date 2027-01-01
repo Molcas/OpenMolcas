@@ -26,6 +26,12 @@
 !> The active space counts as lost when the total deficit over all irreps
 !> exceeds ThrAct (keyword ACTThreshold, default 1.0; 0 switches the check
 !> off); RASSCF then ends with _RC_GENERAL_ERROR_, unless EXPERT is given.
+!> An orbital that is exchanged completely adds only 1 to D, and D is a sum
+!> over all active orbitals, so D alone does not see the loss of a single
+!> orbital. If D is below ThrAct, the largest sin^2 of the principal angles
+!> (1 minus the square of the smallest cosine) is tested too: above ThrSin
+!> one orbital has largely left the active space. This gives a warning only,
+!> as an orbital with an occupation close to 2 or 0 can relax that much.
 !> The check is done only in a restart, when the starting orbitals hold the
 !> wave function of this calculation (ReadVc, Act_Set_Restart, Act_Same_WF:
 !> the same active electrons, spin, symmetry, active orbitals per irrep,
@@ -51,8 +57,10 @@
 module Active_Space_Check
 
 use Index_Functions, only: nTri_Elem
-use rasscf_global, only: BName, IADR15, iRoot, nRoots, Weight
-use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
+use CI_Input, only: iSpin, nActEl, STSym
+use rasscf_files, only: JOBIPH
+use rasscf_global, only: BName, IADR15, iRoot, lRoots, NACPAR, NACPR2, nRoots, Weight
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_
 use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -64,26 +72,29 @@ private
 
 ! active orbitals per irrep of the start file (type indices; -1: unknown)
 integer(kind=iwp) :: nAct_File(8) = -1
-! whether a lost active space stops the calculation (not with EXPERT)
+! the threshold on the total deficit (ACTThreshold)
 real(kind=wp) :: ThrAct = One
 ! the threshold of the occupation check (OCCThreshold)
 real(kind=wp) :: ThrOcc = 0.005_wp
-! the threshold on the total deficit
+! the limit on the largest sin^2 of the principal angles (warning)
+real(kind=wp), parameter :: ThrSin = 0.7_wp
+! whether a lost active space stops the calculation (not with EXPERT)
 logical(kind=iwp) :: ActStop = .true.
 ! the cosines are computed (restart with the same active space)
 logical(kind=iwp) :: Do_Cos = .false.
 ! the starting orbitals carry occupation numbers
 logical(kind=iwp) :: Have_Occ_Start = .false.
+! the starting orbitals are kept in CMO_Start
 logical(kind=iwp) :: Have_Start = .false.
 ! the starting orbitals hold the active space of an earlier CASSCF/RASSCF
 logical(kind=iwp) :: Restart = .false.
-! copy of the starting orbitals (Act_Check_Start), the check applies
-! (kept for the cosines in a restart, or to match the occupations of the
-! start)
+! copy of the starting orbitals and their occupation numbers
+! (Act_Check_Start), kept for the cosines in a restart, or to match the
+! occupations of the start
 real(kind=wp), allocatable :: CMO_Start(:), Occ_Start(:)
 
-public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, &
-          ActStop, ThrAct, ThrOcc
+public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_NatOrb, Act_Same_WF, Act_Set_Restart, &
+          Act_Warn_SCF, ActStop, ThrAct, ThrOcc
 
 contains
 
@@ -124,7 +135,6 @@ end subroutine Act_Set_Restart
 !> restart): the same number of active electrons, spin, state symmetry,
 !> active orbitals per irrep, and the same roots with the same weights.
 function Act_Same_WF(nActEl_f,iSpin_f,LSym_f,nAsh_f,nRoots_f,iRoot_f,Weight_f) result(Same)
-  use CI_Input, only: iSpin, nActEl, STSym
   logical(kind=iwp) :: Same
   integer(kind=iwp), intent(in) :: nActEl_f, iSpin_f, LSym_f, nAsh_f(*), nRoots_f, iRoot_f(*)
   real(kind=wp), intent(in) :: Weight_f(*)
@@ -178,24 +188,27 @@ end subroutine Act_Check_Start
 
 !> At the end of the calculation: in a restart, the deficit and the cosines
 !> between the converged active space and the starting one (Lost if the
-!> total deficit exceeds ThrAct); always (ThrOcc > 0), the occupation check of the
-!> converged active natural orbitals. Both use the average natural orbitals
+!> total deficit exceeds ThrAct). If it does not, a warning is printed when
+!> the largest sin^2 of the principal angles is above ThrSin. Always
+!> (ThrOcc > 0), the occupation check of the converged active natural
+!> orbitals. Both use the average natural orbitals
 !> and their occupation numbers on JOBIPH (OUTCTL leaves those of the
-!> single roots in the arrays of RASSCF). The results are stored on the
-!> HDF5 file, if open.
-subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
+!> single roots in the arrays of RASSCF). With CIONLY no orbitals are
+!> written there, JOBIPH still holds those of the start; the natural
+!> orbitals are then made here. The results are stored on the HDF5 file,
+!> if open.
+subroutine Act_Check_Final(nCMO,nOcc,CIOnly,Have_H5,H5Id,Lost)
 
-  use rasscf_files, only: JOBIPH
 # ifdef _HDF5_
   use mh5, only: mh5_init_attr
 # endif
 
   integer(kind=iwp), intent(in) :: nCMO, nOcc, H5Id
-  logical(kind=iwp), intent(in) :: Have_H5
+  logical(kind=iwp), intent(in) :: CIOnly, Have_H5
   logical(kind=iwp), intent(out) :: Lost
-  integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
-  real(kind=wp) :: Def, Def_Irr(8), W
-  logical(kind=iwp) :: Do_Match, Have_S
+  integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, iSin2, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
+  real(kind=wp) :: Def, Def_Irr(8), Sin2, W
+  logical(kind=iwp) :: Do_Match, Do_Occ, Found, Have_S
   integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iOrb_A(:), iSym_A(:)
   real(kind=wp), allocatable :: CIn(:,:), CMO(:), Cos_All(:), COut(:,:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), Ovl(:), S1(:), &
                                 SC(:,:), Sq(:,:), SV(:)
@@ -221,7 +234,6 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
     write(u6,'(/,6X,A)') 'Active-space check skipped: no AO overlap on ONEINT'
     Do_Cos = .false.
   end if
-  Do_Match = Have_S .and. Have_Occ_Start
 
   ! the average natural orbitals and their occupation numbers
   call mma_allocate(CMO,nCMO,Label='CMO')
@@ -229,6 +241,14 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   iAd = IADR15(2)
   call DDaFile(JOBIPH,2,CMO,nCMO,iAd)
   call DDaFile(JOBIPH,2,Occ,nOcc,iAd)
+  Do_Occ = (ThrOcc > Zero)
+  if (CIOnly) then
+    call Average_NatOrb(nCMO,nOcc,CMO,Occ,Found)
+    if (Do_Occ .and. (.not. Found)) &
+      write(u6,'(/,6X,A)') 'Occupation check skipped: no densities of the roots on JOBIPH'
+    Do_Occ = Do_Occ .and. Found
+  end if
+  Do_Match = Do_Occ .and. Have_S .and. Have_Occ_Start
 
   call mma_allocate(Cos_All,nAct,Label='Cos_All')
   call mma_allocate(Flags,nAct,Label='Flags')
@@ -255,6 +275,8 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   iA = 0
   iC = 0
   Def_Irr(:) = Zero
+  Sin2 = -One
+  iSin2 = 0
   do iS=1,nSym
     nB = nBas(iS)
     nA = nAsh(iS)
@@ -298,6 +320,11 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
         write(u6,'(6X,A)') 'cosines of the principal angles:'
         write(u6,'(6X,8F9.4)') (SV(k),k=1,nA)
         Cos_All(iC+1:iC+nA) = SV(:)
+        ! the last cosine is the smallest: the direction that left most
+        if (One-SV(nA)**2 > Sin2) then
+          Sin2 = One-SV(nA)**2
+          iSin2 = iS
+        end if
         iC = iC+nA
         call mma_deallocate(SV)
       end if
@@ -307,7 +334,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
         iSym_A(iA+j) = iS
         iOrb_A(iA+j) = nFro(iS)+nIsh(iS)+j
         Occ_Fin(iA+j) = Occ(k)
-        if (ThrOcc > Zero) then
+        if (Do_Occ) then
           if (Occ(k) > Two-ThrOcc) Flags(iA+j) = 1
           if (Occ(k) < ThrOcc) Flags(iA+j) = -1
         end if
@@ -341,6 +368,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   if (Do_Cos) then
     Def = sum(Def_Irr(1:nSym))
     write(u6,'(/,6X,A,F9.4,A,I4,A,F6.3,A)') 'Deficit of the active space',Def,' of',nAct,' orbitals (threshold',ThrAct,')'
+    write(u6,'(6X,A,F9.4,A,I2,A,F6.3,A)') 'Largest sin^2 of a principal angle',Sin2,' in irrep',iSin2,' (warning above',ThrSin,')'
     Lost = (Def > ThrAct)
     if (Lost) then
       call WarningMessage(2,'The active space of the starting orbitals was lost.')
@@ -351,6 +379,12 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
       else
         write(u6,'(6X,A)') 'or raise ACTThreshold. EXPERT is given: RASSCF continues.'
       end if
+    else if (Sin2 > ThrSin) then
+      call WarningMessage(1,'One orbital of the starting active space may have been lost.')
+      write(u6,'(6X,A,I2,A)') 'The deficit is below the threshold, but one orbital (or a combination) of irrep',iSin2,' has'
+      write(u6,'(6X,A)') 'largely left the active space. Compare the active orbitals and their occupation numbers with'
+      write(u6,'(6X,A)') 'those of the start. (Warning only; ACTThreshold 0 switches the check off.)'
+      call Add_Info('ACT_SIN2',[Sin2],1,4)
     end if
   end if
 
@@ -390,7 +424,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
       call mh5_init_attr(H5Id,'ACTIVE_SPACE_DEFICIT_IRREP',1,[nSym],Def_Irr)
       call mh5_init_attr(H5Id,'ACTIVE_SPACE_COSINES',1,[nAct],Cos_All)
     end if
-    if (ThrOcc > Zero) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_FLAGS',1,[nAct],Flags)
+    if (Do_Occ) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_FLAGS',1,[nAct],Flags)
     if (Do_Match) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_START',1,[nAct],Occ_Match)
   end if
 # endif
@@ -406,6 +440,97 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   call Free_Start()
 
 end subroutine Act_Check_Final
+
+!> The natural orbitals (CMO) and occupation numbers (Occ) of the average
+!> density for a calculation with CIONLY. The densities of the roots are
+!> read from JOBIPH: the average one of RASSCF has been replaced by that of
+!> the root for the gradient (PutRlx). Found is false if they do not hold
+!> the active electrons, i.e. the CI solver has not written them. The result
+!> must not go to JOBIPH: its CI vectors belong to the starting orbitals.
+subroutine Average_NatOrb(nCMO,nOcc,CMO,Occ,Found)
+
+  integer(kind=iwp), intent(in) :: nCMO, nOcc
+  real(kind=wp), intent(inout) :: CMO(nCMO)
+  real(kind=wp), intent(out) :: Occ(nOcc)
+  logical(kind=iwp), intent(out) :: Found
+  integer(kind=iwp) :: iAd, iOff, iS, jRoot, kRoot
+  real(kind=wp) :: EAct
+  real(kind=wp), allocatable :: C(:), D(:), DAv(:)
+
+  call mma_allocate(D,max(NACPAR,NACPR2),Label='D')
+  call mma_allocate(DAv,NACPAR,Label='DAv')
+  DAv(:) = Zero
+  iAd = IADR15(3)
+  do jRoot=1,lRoots
+    call DDaFile(JOBIPH,2,D,NACPAR,iAd)
+    do kRoot=1,nRoots
+      if (iRoot(kRoot) == jRoot) DAv(:) = DAv(:)+Weight(kRoot)*D(1:NACPAR)
+    end do
+    ! skip the spin density and the two-body densities
+    call DDaFile(JOBIPH,0,D,NACPAR,iAd)
+    call DDaFile(JOBIPH,0,D,NACPR2,iAd)
+    call DDaFile(JOBIPH,0,D,NACPR2,iAd)
+  end do
+  call mma_deallocate(D)
+  call mma_allocate(C,nCMO,Label='C')
+  C(:) = CMO(:)
+  call Act_NatOrb(DAv,C,CMO,Occ)
+  call mma_deallocate(C)
+  call mma_deallocate(DAv)
+
+  EAct = Zero
+  iOff = 0
+  do iS=1,nSym
+    EAct = EAct+sum(Occ(iOff+nFro(iS)+nIsh(iS)+1:iOff+nFro(iS)+nIsh(iS)+nAsh(iS)))
+    iOff = iOff+nBas(iS)
+  end do
+  Found = (abs(EAct-real(nActEl,kind=wp)) < 0.1_wp)
+
+end subroutine Average_NatOrb
+
+!> Natural orbitals and occupation numbers of an active density matrix.
+!> D: the density, triangular over all active orbitals (destroyed); CMOO:
+!> the orbitals of the density; CMON: the same with the active orbitals
+!> replaced by the natural ones; Occ: 2, the occupation numbers, 0.
+subroutine Act_NatOrb(D,CMOO,CMON,Occ)
+
+  real(kind=wp), intent(inout) :: D(NACPAR)
+  real(kind=wp), intent(in) :: CMOO(nTot2)
+  real(kind=wp), intent(out) :: CMON(nTot2), Occ(nTot)
+  integer(kind=iwp) :: i, iB, iD, iS, iStMO, iStMO1, nA, nB, nFI
+  real(kind=wp), allocatable :: U(:,:)
+
+  call DBLOCK(D)
+  Occ(:) = Zero
+  CMON(:) = CMOO(:)
+
+  iD = 0
+  iStMO1 = 0
+  iB = 0
+  do iS=1,nSym
+    nB = nBas(iS)
+    nFI = nFro(iS)+nIsh(iS)
+    nA = nAsh(iS)
+    iStMO = iStMO1+nB*nFI
+    ! frozen and inactive orbitals
+    Occ(iB+1:iB+nFI) = Two
+    if (nA > 0) then
+      ! diagonalize the density matrix and transform the orbitals
+      call mma_allocate(U,nA,nA,Label='U')
+      call unitmat(U,nA)
+      call JACOB(D(iD+1),U,nA,nA)
+      do i=1,nA
+        Occ(iB+nFI+i) = D(iD+nTri_Elem(i))
+      end do
+      call DGEMM_('N','N',nB,nA,nA,One,CMOO(iStMO+1),nB,U,nA,Zero,CMON(iStMO+1),nB)
+      call mma_deallocate(U)
+    end if
+    iD = iD+nTri_Elem(nA)
+    iStMO1 = iStMO1+nB**2
+    iB = iB+nB
+  end do
+
+end subroutine Act_NatOrb
 
 !> The text after a flagged orbital: nearly full or nearly empty, and its
 !> largest atomic contributions.

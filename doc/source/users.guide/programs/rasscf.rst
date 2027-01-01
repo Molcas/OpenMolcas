@@ -978,6 +978,16 @@ A list of these keywords is given below:
   the deficits per irreducible representation (``ACTIVE_SPACE_DEFICIT_IRREP``) and the
   cosines (``ACTIVE_SPACE_COSINES``).
 
+  An orbital that is exchanged completely adds only 1 to the deficit, so the loss of a
+  single orbital can stay below the threshold. Therefore the largest :math:`\sin^2` of
+  the principal angles (1 minus the square of the smallest cosine) is tested as well.
+  Above 0.7, one orbital, or one combination of orbitals, has largely left the active
+  space, and a warning is printed. The calculation is not stopped, because an orbital
+  with an occupation number close to 2 or 0 can change that much while the active space
+  keeps its meaning: compare the orbitals and their occupation numbers with those of the
+  start. A threshold of 0 switches the warning off too. Orbitals carried over from a
+  distant geometry can give a deficit above 1 although the active space is kept.
+
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ACTTHRESHOLD" APPEAR="Active-space check threshold" KIND="REAL" DEFAULT_VALUE="1.0" LEVEL="ADVANCED">
               %%Keyword: ACTThreshold <advanced>
               <HELP>
@@ -985,9 +995,11 @@ A list of these keywords is given below:
               M = C_start^T S C_conv over the active orbitals: the orbitals' worth of the
               starting active space that left the active space (default 1.0). Above it, the
               active space counts as lost and the module stops with _RC_GENERAL_ERROR_ (130),
-              unless EXPERT is given. 0 switches the check off. Only checked in a restart (the
-              starting orbitals hold the same wave function: JOBIPH/JOBOLD, RASSCF HDF5,
-              later steps of a geometry optimization or molecular dynamics, MORT).
+              unless EXPERT is given. Below it, a warning is printed if a single orbital has
+              largely left the active space (largest sin^2 of the principal angles above 0.7).
+              0 switches the checks off. Only checked in a restart (the starting orbitals hold
+              the same wave function: JOBIPH/JOBOLD, RASSCF HDF5, later steps of a geometry
+              optimization or molecular dynamics, MORT).
               </HELP>
               </KEYWORD>
 
@@ -1005,7 +1017,9 @@ A list of these keywords is given below:
   active density of the start, and the starting active orbital it overlaps most. The
   check is done for every start, also without a restart, and only gives a warning: a
   nearly empty or nearly doubly occupied orbital can be
-  intended, e.g. near a dissociation limit. A threshold of 0 switches it off. The flags
+  intended, e.g. near a dissociation limit. With :kword:`CIONly` the table shows the
+  occupations of the computed states (their average) in the given orbitals. A
+  threshold of 0 switches it off. The flags
   are stored in the HDF5 file (attribute ``ACTIVE_SPACE_OCC_FLAGS``: 1 nearly doubly
   occupied, :math:`-1` nearly empty, 0 otherwise; with occupation numbers of the start
   also ``ACTIVE_SPACE_OCC_START``, the occupations in the active density of the start).
@@ -1971,11 +1985,14 @@ A list of these keywords is given below:
   cannot (no GPU, not enough device memory). With
   :kword:`NOGPu` the CI is done on the CPU only, also in a following
   :program:`MCLR` and :program:`CASPT2` (there: the three-particle
-  densities), which follow this choice. :program:`CASPT2` uses the GPU
-  only for energies (not with gradients, not in parallel runs), so an
-  energy and a gradient calculation of the same input agree to round-off,
-  not in the last digits. In builds without CUDA the keyword has no
-  effect.
+  densities), which follow this choice. :program:`CASPT2` does not use the
+  GPU in parallel runs. In energy calculations it computes the densities on
+  the GPU; in gradient calculations the densities are computed on the CPU and
+  only their CI derivatives on the GPU, so an energy and a gradient
+  calculation of the same input agree to round-off, not in the last digits.
+  The derivatives need more device memory the larger :variable:`MOLCAS_MEM`
+  is (for a CAS(14,14) about 2 GB with the default and at most about 7.5 GB);
+  if they do not fit, they are computed on the CPU. In builds without CUDA the keyword has no effect.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOGPU" APPEAR="No GPU in the CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: NOGPu <advanced>

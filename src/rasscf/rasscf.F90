@@ -1625,7 +1625,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     if (ITERM /= 99) call OUTCTL(CMO,OCCN,SMAT,lOPTO)
     ! how far the active space moved from the start, and the occupation
     ! numbers of the active natural orbitals
-    if (ifvb /= 2) call Act_Check_Final(NTOT2,NTOT,.true.,wfn_fileid,Act_Lost)
+    if (ifvb /= 2) call Act_Check_Final(NTOT2,NTOT,ICIONLY /= 0,.true.,wfn_fileid,Act_Lost)
 
     call mma_deallocate(SMAT)
 
