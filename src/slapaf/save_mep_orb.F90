@@ -41,10 +41,10 @@ use Definitions, only: iwp, u6
 implicit none
 character(len=*), intent(in) :: PathType
 integer(kind=iwp), intent(in) :: iPoint, iPrint
-integer(kind=iwp) :: iErr, iStat, lOut, nTmp
-logical(kind=iwp) :: Found, Save_It
+integer(kind=iwp) :: iErr, iStat, lOut
+logical(kind=iwp) :: Found
+logical(kind=iwp), external :: Save_Orb_Method
 character(len=1) :: Sgn
-character(len=8) :: Method
 character(len=16) :: Num, Txt
 character(len=64) :: Pnt
 character(len=256) :: OutDir, Project, Stem
@@ -52,22 +52,7 @@ character(len=512) :: Files, Msg
 
 if (.not. King()) return
 
-! LDV: the labels are those written by RASSCF (export1.F90: CASSCF, CASDFT, CASSCFSA, with the first letter R or G for RAS and
-! GAS, DMRGSCF, DMRGSCFS), by CASPT2 (pt2ini.F90: CASPT2) and by MC-PDFT (mcpdft.F90: MCPDFT, MCPDFT-R). MSPDFT and LPDFT are
-! not saved.
-
-Found = .false.
-call Qpg_cArray('Relax Method',Found,nTmp)
-if (.not. Found) return
-call Get_cArray('Relax Method',Method,8)
-select case (Method)
-  case ('CASSCF','CASDFT','CASSCFSA','RASSCF','RASDFT','RASSCFSA','GASSCF','GASDFT','GASSCFSA','DMRGSCF','DMRGSCFS','CASPT2', &
-        'MCPDFT','MCPDFT-R')
-    Save_It = .true.
-  case default
-    Save_It = .false.
-end select
-if (.not. Save_It) return
+if (.not. Save_Orb_Method()) return
 
 ! The folder is MOLCAS_OUTPUT, as set by the driver (it is in the environment of every module)
 
@@ -140,3 +125,32 @@ end if
 return
 
 end subroutine Save_MEP_Orb
+
+! Whether the energy and gradient come from a method whose RASSCF orbitals are saved for the points of a path
+
+function Save_Orb_Method()
+
+use Definitions, only: iwp
+
+implicit none
+logical(kind=iwp) :: Save_Orb_Method
+integer(kind=iwp) :: nTmp
+logical(kind=iwp) :: Found
+character(len=8) :: Method
+
+! LDV: the labels are those written by RASSCF (export1.F90: CASSCF, CASDFT, CASSCFSA, with the first letter R or G for RAS and
+! GAS, DMRGSCF, DMRGSCFS), by CASPT2 (pt2ini.F90: CASPT2) and by MC-PDFT (mcpdft.F90: MCPDFT, MCPDFT-R). MSPDFT and LPDFT are
+! not saved.
+
+Save_Orb_Method = .false.
+Found = .false.
+call Qpg_cArray('Relax Method',Found,nTmp)
+if (.not. Found) return
+call Get_cArray('Relax Method',Method,8)
+select case (Method)
+  case ('CASSCF','CASDFT','CASSCFSA','RASSCF','RASDFT','RASSCFSA','GASSCF','GASDFT','GASSCFSA','DMRGSCF','DMRGSCFS','CASPT2', &
+        'MCPDFT','MCPDFT-R')
+    Save_Orb_Method = .true.
+end select
+
+end function Save_Orb_Method

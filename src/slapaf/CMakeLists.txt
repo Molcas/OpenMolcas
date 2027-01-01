@@ -25,6 +25,7 @@ set (sources
      free_updmask.F90
      g_nrm.F90
      init_updmask.F90
+     irc_ts_orb.F90
      kriging_update.F90
      mep_dir.F90
      msp.F90
