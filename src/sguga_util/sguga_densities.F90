@@ -118,7 +118,8 @@ end subroutine sg_one_pdm
 !> N active electrons, n levels, D1MAT the spin-free density (sg_one_pdm).
 !> <E_pr E_rq> = (E_rp Psi).(E_rq Psi) is exact in a RAS graph (levels RAS1
 !> < RAS2 < RAS3) for r <= max(p,q); otherwise <E_rq E_pr> + D_pq -
-!> delta_pq D_rr = (E_qr Psi).(E_pr Psi) + ... is used, which is.
+!> delta_pq D_rr = (E_qr Psi).(E_pr Psi) + ... is used, which is. The terms
+!> D_pq - delta_pq D_rr count also if no CSF has the symmetry of E_qr Psi.
 subroutine sg_spin_pdm(SGS,CIS,EXS,CI,lCI,ISYCI,D1MAT,SDMAT,lD1MAT)
 
   type(SGStruct), intent(in) :: SGS
@@ -143,6 +144,15 @@ subroutine sg_spin_pdm(SGS,CIS,EXS,CI,lCI,ISYCI,D1MAT,SDMAT,lD1MAT)
   ! G = Sum_r <E_pr E_rq>, triangular
   call mma_allocate(G,lD1MAT,Label='SD_G')
   G(:) = Zero
+  ! the terms D_pq - delta_pq D_rr of the other order of the product (r > p)
+  do p=1,nL
+    do q=1,p
+      if (SGS%ISm(p) == SGS%ISm(q)) G(iTri(p,q)) = real(nL-p,kind=wp)*D1MAT(iTri(p,q))
+    end do
+    do r=p+1,nL
+      G(iTri(p,p)) = G(iTri(p,p))-D1MAT(iTri(r,r))
+    end do
+  end do
   do r=1,nL
     ! the levels q of one symmetry, in chunks of nC: A(:,k) = E_rq Psi,
     ! B(:,k) = E_qr Psi (all of the symmetry at once if they fit, otherwise
@@ -193,8 +203,7 @@ subroutine sg_spin_pdm(SGS,CIS,EXS,CI,lCI,ISYCI,D1MAT,SDMAT,lD1MAT)
               if (r <= p) then
                 X = dot_product(AP(:,i),AQ(:,j))
               else
-                X = dot_product(BQ(:,j),BP(:,i))+D1MAT(iTri(p,q))
-                if (p == q) X = X-D1MAT(iTri(r,r))
+                X = dot_product(BQ(:,j),BP(:,i))
               end if
               G(iTri(p,q)) = G(iTri(p,q))+X
             end do
