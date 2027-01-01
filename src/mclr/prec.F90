@@ -36,9 +36,8 @@ subroutine Prec(rpre,ipre,idsym)
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: F0SQMO, FAMO, FIMO, ipCM, nrec
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRS3
 use input_mclr, only: iMethod, nBas, NewCho, nOrb, ntAsh
-use MCLR_RAS, only: Has_RAS_Rotations, Orb_Type
+use MCLR_RAS, only: Has_RAS_Rotations, Num_Orb_Below, Num_Orb_Type, Orb_Type
 use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
@@ -64,8 +63,8 @@ nmm = nmm**2
 call mma_allocate(JA,n2,Label='JA')
 call mma_allocate(KA,n2,Label='KA')
 call mma_allocate(Scr,n2,Label='Scr')
-! the active integrals of Precaaa, if any symmetry has RAS1 or RAS3
-! orbitals (Precaaa is called for every such symmetry iS)
+! the active integrals of Precaaa, needed if there are rotations between
+! active orbitals
 if (Has_RAS_Rotations()) then
   call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
   call Precaaa_Pre(ActInt)
@@ -167,11 +166,9 @@ do iS=1,nSym
   !                                                                    *
   do iB=1,nAsh(iS)
     ibb = nOrb(is)*(nish(is)+ib-1)+nish(is)+ib-2
-    ! the RAS space (1..3) of the active orbital ib
+    ! the active space of the active orbital ib
     iR = Orb_Type(iS,nIsh(iS)+ib)
-    if (ir == 1) nD = nOrb(js)-nRs1(js)
-    if (ir == 2) nD = nOrb(js)-nRs2(js)
-    if (ir == 3) nD = nOrb(js)-nRs3(js)
+    nD = nOrb(js)-Num_Orb_Type(js,iR)
     if (nd /= 0) then
       Temp3(1:nD**2) = Zero
 
@@ -195,8 +192,9 @@ do iS=1,nSym
 
       end if
 
-      ! Eq. (C.12e), also for iS /= jS (see Precaaa)
-      if ((nRs1(iS) /= 0) .or. (nRs3(iS) /= 0)) &
+      ! Eq. (C.12e), also for iS /= jS (see Precaaa): the rows of the active
+      ! orbitals of jS outside the space of ib
+      if (nAsh(jS) > Num_Orb_Type(jS,iR)) &
         call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn, &
                      Scr,n2,ActInt) ! OK
       !                                                                *
@@ -209,7 +207,7 @@ do iS=1,nSym
       ! orbitals (Compress2 takes them from there). Coupling these rows to
       ! the others makes the preconditioner non-symmetric, which slows
       ! down or spoils the PCG; decouple them.
-      call Decouple_Dup(Temp3,nD,nIsh(js)+nLow(ir,js))
+      call Decouple_Dup(Temp3,nD,Num_Orb_Below(js,iR))
 
       call SQM(Temp3,rpre(ip),nD)
       irc = 0
@@ -239,20 +237,6 @@ call mma_deallocate(JA)
 !                                                                      *
 
 contains
-
-! number of active orbitals of symmetry jSym in RAS spaces below iRas
-function nLow(iRas,jSym)
-  integer(kind=iwp) :: nLow
-  integer(kind=iwp), intent(in) :: iRas, jSym
-  select case (iRas)
-    case (1)
-      nLow = 0
-    case (2)
-      nLow = nRs1(jSym)
-    case default
-      nLow = nRs1(jSym)+nRs2(jSym)
-  end select
-end function nLow
 
 ! decouple the rows/columns 1..nDup of the packed block (unit matrix there)
 subroutine Decouple_Dup(T,n,nDup)

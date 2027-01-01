@@ -50,6 +50,7 @@ static int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, str
 parnell_status_t parnell_unlink(char *fpath) {
   struct stat info, wrk_info;
   parnell_status_t status = PARNELL_OK;
+  char *tmp_name;
 
   if (stat(MyWorkDir, &wrk_info) != 0) {
     perror("cannot stat directory");
@@ -57,8 +58,15 @@ parnell_status_t parnell_unlink(char *fpath) {
     return PARNELL_ERROR;
   }
 
-  /* check if file is located in the work directory */
-  if (stat(dirname(fpath), &info) == 0) {
+  /* check if file is located in the work directory,
+     use a copy of the name because dirname may modify its argument */
+  tmp_name = (char *)malloc(strlen(fpath) + 1);
+  if (tmp_name == NULL) {
+    perror("parnell_unlink: cannot allocate memory");
+    return PARNELL_ERROR;
+  }
+  strcpy(tmp_name, fpath);
+  if (stat(dirname(tmp_name), &info) == 0) {
     if (!S_ISDIR(info.st_mode)) {
       status = PARNELL_ERROR;
     } else if (info.st_ino != wrk_info.st_ino) {
@@ -94,5 +102,6 @@ parnell_status_t parnell_unlink(char *fpath) {
   }
 
 exit:
+  free(tmp_name);
   return status;
 }

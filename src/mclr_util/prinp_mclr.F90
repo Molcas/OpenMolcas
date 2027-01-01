@@ -23,6 +23,7 @@ subroutine PrInp_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
+use CI_Lib_Core, only: CI_Lib_Prod_State
 use CI_Lib_Defs, only: CI_Lib_MCLR_Lucia, CI_Lib_Selected
 use CI_Lib_Info, only: CI_Lib_Space
 use MCLR_Data, only: ChDisp, DspVec, IRLXROOT, ISNAC, ISTATE, lDisp, NACSTATES, nexp_max, NSSA, SA, SwLbl
@@ -37,7 +38,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: i, iAT, iDisp, iSym, j, jDisp, Left, lLine, nLine, nTSsh
+integer(kind=iwp) :: i, iAT, iDisp, iSym, j, jDisp, Left, lLine, nGAS, nLine, nTSsh
 logical(kind=iwp) :: RICD
 character(len=100) :: Line
 character(len=8) :: Fmt1, Fmt2
@@ -119,8 +120,16 @@ if (iMethod == 2) then
     write(u6,*)
     write(u6,Fmt2//'A,T47,I6)') 'Number of closed shell electrons',2*ntIsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of electrons in active shells',CI_Lib_Space(iState_CI)%nActEl
-    write(u6,Fmt2//'A,T47,I6)') 'Max number of holes in RAS1 space',nHole1
-    write(u6,Fmt2//'A,T47,I6)') 'Max number of electrons in RAS3 space',nElec3
+    nGAS = 0
+    if (CI_Lib_Space(iState_CI)%iRel > 0) nGAS = CI_Lib_Space(iState_CI)%Space%nPart
+    if (nGAS == 0) then
+      write(u6,Fmt2//'A,T47,I6)') 'Max number of holes in RAS1 space',nHole1
+      write(u6,Fmt2//'A,T47,I6)') 'Max number of electrons in RAS3 space',nElec3
+    end if
+    do i=1,nGAS
+      write(u6,Fmt2//'A,I2,T47,2I6)') 'Min and max number of electrons up to GAS',i,CI_Lib_Space(iState_CI)%Space%MinEl(i), &
+                                      CI_Lib_Space(iState_CI)%Space%MaxEl(i)
+    end do
     write(u6,Fmt2//'A,T47,I6)') 'Number of inactive orbitals',ntIsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of active orbitals',ntAsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of secondary orbitals',ntSsh
@@ -135,13 +144,20 @@ if (iMethod == 2) then
     write(u6,Fmt2//'A,T47,8I6)') 'Frozen orbitals',(nFro(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Inactive orbitals',(nIsh(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Active orbitals',(nAsh(iSym),iSym=1,nSym)
-    write(u6,Fmt2//'A,T47,8I6)') 'RAS1 orbitals',(nRs1(iSym),iSym=1,nSym)
-    write(u6,Fmt2//'A,T47,8I6)') 'RAS2 orbitals',(nRs2(iSym),iSym=1,nSym)
-    write(u6,Fmt2//'A,T47,8I6)') 'RAS3 orbitals',(nRs3(iSym),iSym=1,nSym)
+    if (nGAS == 0) then
+      write(u6,Fmt2//'A,T47,8I6)') 'RAS1 orbitals',(nRs1(iSym),iSym=1,nSym)
+      write(u6,Fmt2//'A,T47,8I6)') 'RAS2 orbitals',(nRs2(iSym),iSym=1,nSym)
+      write(u6,Fmt2//'A,T47,8I6)') 'RAS3 orbitals',(nRs3(iSym),iSym=1,nSym)
+    end if
+    do i=1,nGAS
+      write(u6,Fmt2//'A,I2,A,T47,8I6)') 'GAS',i,' orbitals',CI_Lib_Space(iState_CI)%Space%nOrb(1:nSym,i)
+    end do
     write(u6,Fmt2//'A,T47,8I6)') 'Deleted orbitals',(nDel(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Number of basis functions',(nBas(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Number of orbitals',(nOrb(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Number of configurations',(ncsf(isym),isym=1,nsym)
+    if (nGAS > 0) write(u6,Fmt2//'A,T47,8I10)') 'Same with the limits widened by one', &
+                                                CI_Lib_Space(CI_Lib_Prod_State(iState_CI))%nCSF(1:nSym)
 
     ! the dimension of the determinant space of the Lucia copy (spin
     ! combinations); for SGUGA and Faroald the vectors are in the CSFs

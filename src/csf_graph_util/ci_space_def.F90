@@ -25,8 +25,10 @@
 module CI_Space_Def
 
 use Molcas, only: MxGAS, MxSym
+use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: iwp, u6
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -61,8 +63,8 @@ end type CI_Space_Input
 !   RemOcc(2*MxGAS)
 integer(kind=iwp), parameter :: Space_Rec_Len = 8+MxSym*MxGAS+6*MxGAS
 
-public :: CI_Space, CI_Space_Input, Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Pack, Space_Print, &
-          Space_Rec_Len, Space_Removals, Space_Remove, Space_Unpack
+public :: CI_Space, CI_Space_Input, Space_Allowed, Space_Binding, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Pack, &
+          Space_Print, Space_Rec_Len, Space_Removals, Space_Remove, Space_Unpack
 
 contains
 
@@ -203,6 +205,115 @@ pure function Space_Allowed(Space,Occ) result(Allowed)
   end do
   Allowed = .true.
 end function Space_Allowed
+
+!> Which inner boundaries of the space matter: Binding(k) = .false. if the
+!> CI space of symmetry iSym is invariant to rotations between the partitions
+!> k and k+1, that is, if the bounds on the electrons in the partitions 1..k
+!> remove no CSF (they follow from the orbitals, the spin and the other
+!> bounds) and no HEXS/DEXS removal that matters concerns k or k+1. The
+!> removals and boundaries are released one after the other, each only if the
+!> number of CSFs stays the same.
+!> nCSF: the number of CSFs of symmetry iSym in the space without removals.
+!> Apart: .true. if the space is also invariant to rotations between two
+!> partitions that are not neighbours: only the removals of a partition
+!> between them matter.
+subroutine Space_Binding(Space,iSym,Binding,nCSF,Apart)
+  type(CI_Space), intent(in) :: Space
+  integer(kind=iwp), intent(in) :: iSym
+  logical(kind=iwp), intent(out) :: Binding(Space%nPart), Apart
+  real(kind=wp), intent(out) :: nCSF
+  integer(kind=iwp) :: j, k, r
+  real(kind=wp) :: nKept
+  logical(kind=iwp), allocatable :: Rem(:), RemPart(:)
+  call mma_allocate(Rem,max(1,Space%nRem),Label='Space_Rem')
+  Binding(:) = .true.
+  Rem(:) = .false.
+  nCSF = Space_Count(Space,iSym,Binding,Rem)
+  Rem(1:Space%nRem) = .true.
+  nKept = Space_Count(Space,iSym,Binding,Rem)
+  do r=1,Space%nRem
+    Rem(r) = .false.
+    if (Space_Count(Space,iSym,Binding,Rem) > nKept) Rem(r) = .true.
+  end do
+  do k=1,Space%nPart-1
+    Binding(k) = .false.
+    if (Space_Count(Space,iSym,Binding,Rem) > nKept) Binding(k) = .true.
+  end do
+  ! the partitions with a removal that matters
+  call mma_allocate(RemPart,Space%nPart,Label='Space_RemPart')
+  RemPart(:) = .false.
+  do r=1,Space%nRem
+    if (Rem(r)) RemPart(Space%RemPart(r)) = .true.
+  end do
+  Apart = .false.
+  do k=3,Space%nPart
+    do j=1,k-2
+      if (RemPart(j) .or. RemPart(k) .or. any(Binding(j:k-1)) .or. (.not. any(RemPart(j+1:k-1)))) cycle
+      if (any((Space%nOrb(:,j) > 0) .and. (Space%nOrb(:,k) > 0))) Apart = .true.
+    end do
+  end do
+  do k=1,Space%nPart
+    if (RemPart(k)) Binding(max(1,k-1):k) = .true.
+  end do
+  call mma_deallocate(RemPart)
+  call mma_deallocate(Rem)
+end subroutine Space_Binding
+
+!> The number of CSFs of symmetry iSym with the bounds of the boundaries k
+!> with Binding(k) and the removals r with Rem(r) only. Counted level by
+!> level: C(b,n,s,m) CSFs with n electrons, spin b/2 and symmetry s, m
+!> electrons in the partition of the level. A real number, since a space
+!> without bounds may exceed the integer range.
+function Space_Count(Space,iSym,Binding,Rem) result(nCSF)
+  type(CI_Space), intent(in) :: Space
+  integer(kind=iwp), intent(in) :: iSym
+  logical(kind=iwp), intent(in) :: Binding(Space%nPart), Rem(max(1,Space%nRem))
+  real(kind=wp) :: nCSF
+  integer(kind=iwp) :: b, iLev, k, m, n, nEl, r, s, t
+  real(kind=wp), allocatable :: C(:,:,:,:), CNew(:,:,:,:)
+  nEl = Space%nActEl
+  nCSF = Zero
+  if (Space%iSpin-1 > nEl) return
+  call mma_allocate(C,[-1,nEl+1],[-2,nEl],[1,Space%nSym],[-2,nEl],Label='Space_C')
+  call mma_allocate(CNew,[-1,nEl+1],[-2,nEl],[1,Space%nSym],[-2,nEl],Label='Space_CNew')
+  C(:,:,:,:) = Zero
+  C(0,0,1,0) = One
+  do iLev=1,Space%nLev
+    CNew(:,:,:,:) = Zero
+    do m=0,nEl
+      do s=1,Space%nSym
+        t = Mul(s,Space%LevSym(iLev))
+        do n=0,nEl
+          do b=0,nEl
+            ! the level empty, doubly occupied, or singly occupied with the
+            ! spin raised or lowered
+            CNew(b,n,s,m) = C(b,n,s,m)+C(b,n-2,s,m-2)+C(b-1,n-1,t,m-1)+C(b+1,n-1,t,m-1)
+          end do
+        end do
+      end do
+    end do
+    C(:,:,:,:) = CNew(:,:,:,:)
+    k = Space%LevPart(iLev)
+    if (iLev < Space%nLev) then
+      if (Space%LevPart(iLev+1) == k) cycle
+    end if
+    ! the end of partition k
+    do r=1,Space%nRem
+      if (Rem(r) .and. (Space%RemPart(r) == k)) C(:,:,:,max(0,Space%RemOcc(r)):nEl) = Zero
+    end do
+    do m=1,nEl
+      C(:,:,:,0) = C(:,:,:,0)+C(:,:,:,m)
+      C(:,:,:,m) = Zero
+    end do
+    if (.not. Binding(k)) cycle
+    do n=0,nEl
+      if ((n < Space%MinEl(k)) .or. (n > Space%MaxEl(k))) C(:,n,:,:) = Zero
+    end do
+  end do
+  nCSF = C(Space%iSpin-1,nEl,iSym,0)
+  call mma_deallocate(CNew)
+  call mma_deallocate(C)
+end function Space_Count
 
 !> The maximum occupation of each partition, NMx(k) = maxa(k) + maxb(k):
 !> the largest numbers of alpha and beta electrons (M_S = S) in partition

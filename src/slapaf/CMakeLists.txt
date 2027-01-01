@@ -25,6 +25,7 @@ set (sources
      free_updmask.F90
      g_nrm.F90
      init_updmask.F90
+     irc_ts_orb.F90
      kriging_update.F90
      mep_dir.F90
      msp.F90
@@ -41,6 +42,7 @@ set (sources
      rotate_bp.F90
      rs_i_rfo.F90
      rs_p_rfo.F90
+     save_mep_orb.F90
      slapaf.F90
      slapaf_banner.F90
      slstatus.F90

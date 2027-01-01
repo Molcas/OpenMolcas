@@ -106,7 +106,7 @@ else if (Method == 'Corr. WF') then
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-else if ((Method == 'RASSCF') .or. (Method == 'CASSCF') .or. (Method == 'CASDFT')) then
+else if ((Method == 'RASSCF') .or. (Method == 'CASSCF') .or. (Method == 'GASSCF') .or. (Method == 'CASDFT')) then
 
   call Get_iArray('nAsh',nAsh,nIrrep)
   nAct = 0
@@ -127,7 +127,7 @@ else if ((Method == 'RASSCF') .or. (Method == 'CASSCF') .or. (Method == 'CASDFT'
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA')) then
+else if ((Method == 'CASSCFSA') .or. (Method == 'GASSCFSA') .or. (Method == 'RASSCFSA')) then
   call Get_iArray('nAsh',nAsh,nIrrep)
   nAct = 0
   do iIrrep=0,nIrrep-1

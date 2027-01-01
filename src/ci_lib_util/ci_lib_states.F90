@@ -36,8 +36,8 @@ private
 
 public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_Group, CI_Setup_RAS, &
           CI_Setup_SG, CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
-public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
-          CI_Space_To_Rec
+public :: CI_New_Tag, CI_No_GAS, CI_No_Removals, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, &
+          CI_Space_Rec_Len, CI_Space_To_Rec
 
 ! length of the CI-space record of JobIph (IADR15(19)) and HDF5 (CI_SPACE)
 integer(kind=iwp), parameter :: CI_Space_Rec_Len = Space_Rec_Len
@@ -425,16 +425,30 @@ subroutine CI_Space_Free(Space)
   call Space_Free(Space)
 end subroutine CI_Space_Free
 
-!> Stop a program that cannot yet treat a GAS reference wave function.
-subroutine CI_No_GAS(ProgName)
+!> Stop a program that cannot yet treat a GAS reference wave function; What:
+!> the calculations it cannot do ('with ...', 'other than ...'), if not all.
+subroutine CI_No_GAS(ProgName,What)
   character(len=*), intent(in) :: ProgName
+  character(len=*), intent(in), optional :: What
   character(len=len(ProgName)) :: Name
   Name = ProgName
   call UpCase(Name)
   call WarningMessage(2,trim(Name)//': GAS reference wave functions are not supported yet.')
   write(u6,'(1X,A)') 'The reference wave function was optimized with GASSCF (CI space with general'
   write(u6,'(1X,A)') 'active-space partitions), which '//trim(Name)//' cannot yet use.'
+  if (present(What)) write(u6,'(1X,A)') 'This holds for calculations '//What//'.'
   call Quit_OnUserError()
 end subroutine CI_No_GAS
+
+!> Stop a program that cannot treat a CI space with removed configurations
+!> (HEXS, DEXS of RASSCF) in the calculations What ('with ...', 'other than
+!> ...').
+subroutine CI_No_Removals(ProgName,What)
+  character(len=*), intent(in) :: ProgName, What
+  call WarningMessage(2,ProgName//': wave functions with HEXS or DEXS are not supported here.')
+  write(u6,'(1X,A)') 'RASSCF removed configurations from the CI space (keyword HEXS or DEXS), which '//ProgName
+  write(u6,'(1X,A)') 'cannot use in calculations '//What//'.'
+  call Quit_OnUserError()
+end subroutine CI_No_Removals
 
 end module CI_Lib_States

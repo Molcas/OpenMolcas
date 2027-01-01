@@ -30,8 +30,7 @@ use Symmetry_Info, only: Mul
 use Spool, only: LuWr
 use MCLR_Data, only: ipMat, nDens, nDensC
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRs1, nRs2, nRs3
-use MCLR_RAS, only: Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Type
+use MCLR_RAS, only: Num_Orb_Type, Orb_Type
 use input_mclr, only: kprint, nOrb
 use BLAS_wrappers, only: ddot_
 use LAPACK_wrappers, only: dgetrs_
@@ -95,16 +94,8 @@ do jS=1,nSym
   ! (of the occupied symmetry jS) the non-redundant rotations are to all
   ! orbitals of the general symmetry iS except those in RAS space k of iS.
   ! This holds for SA and single-state wave functions alike.
-  nD = 0 ! dummy initialize
   do iI=1,nAsh(js)
-    select case (Orb_Type(jS,nIsh(jS)+iI))
-      case (Orb_RAS1)
-        nD = nOrb(is)-nRs1(is)
-      case (Orb_RAS2)
-        nD = nOrb(is)-nRs2(is)
-      case (Orb_RAS3)
-        nD = nOrb(is)-nRs3(is)
-    end select
+    nD = nOrb(is)-Num_Orb_Type(is,Orb_Type(jS,nIsh(jS)+iI))
     if (nd /= 0) then
       ip2 = ipMat(is,js)+nOrb(is)*(iI-1+nIsh(js))
       irc = 0

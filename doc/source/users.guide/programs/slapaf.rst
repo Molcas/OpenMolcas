@@ -131,6 +131,19 @@ files.
 :file:`MD_IRC`
   Molden input file for intrinsic reaction coordinate analysis of a TS.
 
+:file:`$Project.mep.NNN.RasOrb`, :file:`$Project.mep.NNN.rasscf.h5` (and the same with :file:`rmep`, :file:`irc.+NNN`, :file:`irc.-NNN`, :file:`irc.000`)
+  Orbitals of each point of a MEP, reverse MEP or IRC search, written as soon as the point is optimized, to the
+  folder given by the environment variable :variable:`MOLCAS_OUTPUT` (by default the folder of the input), not at the end of the job.
+  They are copies of the :file:`RasOrb` file and, if it exists, of the :file:`rasscf.h5` file of the last
+  :program:`RASSCF` calculation at the geometry of the point. :file:`mep.NNN` is for a MEP, :file:`rmep.NNN` for
+  a reverse MEP, :file:`irc.+NNN` for the forward leg of an IRC, :file:`irc.-NNN` for the backward leg and
+  :file:`irc.000` for the transition state. :file:`NNN` is the number of the point, with at least three digits, counted
+  from 1 on each leg; the starting point is :file:`000`. The files are saved when the energy and gradient come from
+  :program:`CASSCF`, :program:`RASSCF`, :program:`GASSCF`, :program:`DMRGSCF`, :program:`CASDFT`/:program:`RASDFT`,
+  :program:`CASPT2` or :program:`MC-PDFT` (the :program:`RASSCF` orbitals are saved in the last two cases), never
+  for :program:`SCF` or :program:`KS-DFT`. In a state-averaged calculation the files hold the average orbitals.
+  Files of the same name from an earlier run are replaced.
+
 :file:`MD_FREQ`
   Molden input file for harmonic frequency analysis.
 
@@ -222,6 +235,10 @@ Optional convergence control keywords
   change of the internal coordinates which will be accepted. A
   change which is larger is reduced to the max value. The value is dynamically modified each iterations.
   The default value is 0.3 au or rad.
+  In a MEP, reverse MEP or IRC search the value limits the steps of the optimization of each point, and it is
+  lowered to the value of the constraint of the point (see :kword:`MEPStep`) when it is larger. It does **not**
+  limit the move from one point of the path to the start of the next, which is one full :kword:`MEPStep`
+  (half of it for the first step of an IRC) whatever :kword:`MaxStep`; use :kword:`StrictMaxStep` for that.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="MAXSTEP" APPEAR="Max step" KIND="REAL" MIN_VALUE="0.0" DEFAULT_VALUE="0.3" LEVEL="BASIC">
               %%Keyword: Maxstep <basic>
@@ -229,9 +246,40 @@ Optional convergence control keywords
               Enter the value which defines the seed of largest
               change of the internal coordinates which will be accepted. A
               change which is larger is reduced to the max value. The value is dynamically modified each iterations.
+              In a MEP, reverse MEP or IRC search the value limits the steps of the optimization of each point
+              and is lowered to the constraint value of the point when larger; it does not limit the move onto the
+              next point, unless StrictMaxStep is given.
               </HELP>
               The default
               value is 0.3 au or rad.
+              </KEYWORD>
+
+:kword:`StrictMaxStep`
+  In a MEP, reverse MEP or IRC search, makes :kword:`MaxStep` limit every move of the search, including the move
+  from one point of the path to the start of the next, which is otherwise a full :kword:`MEPStep`. The move is
+  done in equal straight-line sub-steps, each of at most :kword:`MaxStep` and each with its own energy and
+  gradient, and then the optimization of the point goes on from the end of the walk. The length of a step is
+  measured as for :kword:`MEPStep`, in bohr, as a root-mean-square displacement weighted by the Gateway
+  :kword:`WEIGhts` and divided by the square root of the total weight. The value of :kword:`MaxStep` is no longer
+  lowered to the constraint value, and any other step of the search larger than :kword:`MaxStep` in that measure is
+  scaled back to it. The keyword has no value. The extra cost is the energy and gradient calculations of the
+  sub-steps: for example, in a MEP of a small molecule with :kword:`MEPStep` = 0.1 and :kword:`MaxStep` = 0.02, the
+  search took about 2.6 times as many calculations as without the keyword. Without the keyword nothing changes. The
+  keyword has no effect (and a warning is printed) when no MEP, reverse MEP or IRC search is requested.
+  The return to the transition state at the start of the backward leg of an IRC is not a move of the path and is not
+  limited. During the sub-steps, the "Step Max" column of the energy statistics shows the step computed by the
+  optimizer, not the sub-step that is taken.
+
+  .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="STRICTMAXSTEP" APPEAR="Strict max step" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: StrictMaxStep <advanced>
+              <HELP>
+              In a MEP, reverse MEP or IRC search, makes MaxStep limit every move of the search, including the
+              move from one point of the path to the start of the next. The move is done in equal straight-line
+              sub-steps, each of at most MaxStep (same measure as MEPStep) and each with its own energy and
+              gradient. It costs more energy and gradient calculations. It has no effect outside a MEP,
+              reverse MEP or IRC search.
+              </HELP>
+              Without the keyword the move onto the next point is a full MEPStep, whatever MaxStep.
               </KEYWORD>
 
 :kword:`CNWEight`
@@ -683,6 +731,11 @@ Optional optimization procedure keywords
   that of a transition state and that the reaction vector be specified explicitly
   (check the keyword :kword:`REACtion vector`) or implicitly if it can be found on :file:`RUNOLD`.
   Note that the user should not specify any explicit constraints!
+  The backward leg starts from the geometry of the transition state and, for the methods whose orbitals are saved
+  for each point (see :file:`$Project.mep.NNN.RasOrb` among the output files), also from its orbitals, whichever
+  way the :program:`RASSCF` input reads the orbitals of the previous step; a fixed orbital file in the input is used
+  as given. The exception is an input that changes :variable:`MOLCAS_OUTPUT` and reads :file:`$Project.RasOrb` or
+  :file:`$Project.rasscf.h5`: the copy that :program:`RASSCF` reads is then not replaced.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="IRC" APPEAR="IRC analysis" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: IRC <basic>
@@ -693,6 +746,8 @@ Optional optimization procedure keywords
               that of a transition state and that the reaction vector is specified explicitly
               (check the keyword "REACtion vector") or implicitly can be found on RUNOLD.
               Note that the user should not specify any explicit constraints!
+              The backward leg starts from the geometry of the transition state and, for the methods whose orbitals are
+              saved for each point, also from its orbitals.
               </HELP>
               </KEYWORD>
 
@@ -713,15 +768,29 @@ Optional optimization procedure keywords
 
 :kword:`MEPStep` or :kword:`IRCStep`
   The keyword is used to specify the step length done in the MEP search or IRC analysis.
-  The step length can be followed with the unit BOHR or ANGSTROM. The default is 0.1 a.u.
+  The step length can be followed with the unit BOHR or ANGSTROM; without a unit it is in bohr. The default is 0.1 a.u.
   (in normalized mass-weighted coordinates).
+  With the default :kword:`MEPType` (SPHERE) the step is the distance between consecutive points of a straight path;
+  with the default algorithm the points of a curved path are slightly closer, and with :kword:`MEPType` = PLANE the
+  distance between points can be larger than the step. The step is measured as a root-mean-square
+  displacement, in bohr, weighted by the Gateway :kword:`WEIGhts` and divided by the square root of the total weight;
+  with the default weights (atomic masses) this is the distance in mass-weighted coordinates divided by the square
+  root of the total mass. For each new point the optimization is constrained to a hypersphere about a reference
+  structure (or, with :kword:`MEPType` = PLANE, to a distance from a hyperplane through it) of which the radius is
+  this value. With the default algorithm (Gonzalez-Schlegel) the reference structure is half a step ahead of the
+  previous point and the radius is half the step, so the first step of an IRC is half the step. The keywords
+  :kword:`MEPStep` and :kword:`IRCStep` are the same keyword: if both are given, or one is given twice, the last value
+  is used and a warning is printed. The step and the constraint value used are printed in the output.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="MEPSTEP" APPEAR="MEP Step" KIND="STRING" REQUIRE="MEP-SEARCH.OR.RMEP-SEARCH.OR.IRC" LEVEL="BASIC" ALSO="IRCSTEP">
               %%Keyword: MEPStep <basic>
               <HELP>
               The keyword is used to specify the step length done in the MEP search or IRC analysis.
-              The step length can be followed with the unit BOHR or ANGSTROM. The default is 0.1 a.u.
-              (in normalized mass-weighted coordinates).
+              The step length can be followed with the unit BOHR or ANGSTROM; without a unit it is in bohr. The default is 0.1 a.u.
+              (in normalized mass-weighted coordinates): a root-mean-square displacement in bohr, weighted by
+              the Gateway WEIGhts and divided by the square root of the total weight. With the default algorithm
+              the constraint radius of each point is half the step. MEPStep and IRCStep are the same keyword;
+              if both are given, the last value is used.
               </HELP>
               IRCStep is a valid synonym.
               </KEYWORD>
@@ -1056,6 +1125,7 @@ Optional miscellaneous keywords
   Tries to follow electronic states during an optimization, by computing state overlaps with :program:`RASSI`
   at each step. Root numbers selected with :kword:`RlxRoot` in :program:`RASSCF` or with the "EDiff" constraint
   are only fixed in the first iteration, then the best-matching states are chosen.
+  Not available for GASSCF wave functions, which :program:`RASSI` does not support.
 
   .. xmldoc:: <KEYWORD MODULE="SLAPAF" NAME="TRACK" APPEAR="Track states" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: Track <basic>

@@ -15,7 +15,7 @@ module MCLR_procedures
 implicit none
 private
 
-public :: CISigma, CISigma_sa, CISigma_td, RdJobIph, RdJobIph_td
+public :: CISigma, CISigma_sa, CISigma_td, RdJobIph, RdJobIph_td, SG_Setup_MCLR
 
 contains
 
@@ -25,5 +25,6 @@ contains
 #include "cisigma_td.F90"
 #include "rdjobiph.F90"
 #include "rdjobiph_td.F90"
+#include "sg_setup_mclr.F90"
 
 end module MCLR_procedures

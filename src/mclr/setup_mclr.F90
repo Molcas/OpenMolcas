@@ -16,15 +16,14 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipCM, ipMat, ipMatBA, ipMatLT, ipMO, n1Dens, n2Dens, nA, nB, nCMO, nDens, nDensC, nMBA, nNA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRs3
 use input_mclr, only: nBas, nDel, nFro, nOrb, PT2, TimeDep
+use MCLR_RAS, only: nAct_Types, Num_Orb_Below, Num_Orb_Type, Orb_Inact
 use caspt2_module, only: nBMx
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: dsym
-integer(kind=iwp) :: i, i1, iExt0, iExt1, iExt2, iExt3, iExt4, iInt0, iInt1, iInt2, iInt3, iInt4, ijS, ip, ipP, iS, jS, klS, kS, &
-                     lS, mATAB, nDensLT
+integer(kind=iwp) :: i, iExt, iInt, ijS, ip, ipP, iS, iT, jS, klS, kS, lS, mATAB, nDensLT
 integer(kind=iwp), external :: iPntSO
 
 !                                                                      *
@@ -76,23 +75,22 @@ do jS=1,nSym
       if (is < js) then
         ipMatLT(jS,iS) = ipntso(js-1,is-1,ibset(0,dsym-1),nBas)+1
         nDensLT = nDensLT+nBas(iS)*nBas(jS)
-        iExt0 = nOrb(is)-nIsh(is)
-        iExt1 = nOrb(iS)-nRs1(iS)
-        iExt2 = nOrb(iS)-nRs2(iS)
-        iExt3 = nOrb(iS)-nRs3(iS)
-        iInt4 = nOrb(js)-nish(js)-nAsh(js)
-        iExt4 = nIsh(is)+nAsh(is)
-        nDensC = nDensC+iExt0*nIsh(js)+iExt1*nRs1(js)+iExt2*nRs2(js)+iExt3*nRs3(js)+iExt4*iInt4
+        ! (iS,jS): an occupied orbital of jS with all orbitals of iS of
+        ! another type, and a secondary one with the occupied ones of iS
+        do iT=Orb_Inact,nAct_Types
+          nDensC = nDensC+(nOrb(iS)-Num_Orb_Type(iS,iT))*Num_Orb_Type(jS,iT)
+        end do
+        iInt = nOrb(js)-nish(js)-nAsh(js)
+        iExt = nIsh(is)+nAsh(is)
+        nDensC = nDensC+iExt*iInt
       end if
       if (is == js) then
-        i1 = nOrb(is)-nish(is)-nAsh(is)
         ipMatLT(jS,iS) = nDensLT+1
         nDensLT = nDensLT+nTri_Elem(nBas(iS))
-        iint0 = nOrb(is)-nIsh(is)
-        iint1 = i1+nRs2(is)+nRs3(is)
-        iint2 = i1+nRs3(is)
-        iint3 = i1
-        nDensC = nDensC+iint0*nIsh(is)+iint1*nRs1(is)+iint2*nRs2(is)+iint3*nRs3(is)
+        ! an occupied orbital with all orbitals of a higher type
+        do iT=Orb_Inact,nAct_Types
+          nDensC = nDensC+(nOrb(iS)-Num_Orb_Below(iS,iT)-Num_Orb_Type(iS,iT))*Num_Orb_Type(iS,iT)
+        end do
       end if
     end if
   end do

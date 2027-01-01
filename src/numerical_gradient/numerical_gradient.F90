@@ -1061,6 +1061,7 @@ if (nAtMM > 0) call mma_deallocate(MMGrd)
 ! Restore iRlxRoot if changed as set by the RASSCF module.
 
 if ((Method(1:6) == 'CASSCF') .or. &
+    (Method(1:6) == 'GASSCF') .or. &
     (Method(1:6) == 'RASSCF')) then
   call Get_iScalar('Relax CASSCF root',irlxroot1)
   call Get_iScalar('Relax Original root',irlxroot2)

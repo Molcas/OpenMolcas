@@ -13,7 +13,7 @@ subroutine Convrg(iter,kIter,nInter,iStop,MxItr,mIntEff,mTtAtm,GoOn,Step_Trunc,J
 
 use Slapaf_Info, only: Analytic_Hessian, ApproxNADC, Baker, Coor, Cx, dqInt, E_Delta, EDiffZero, eMEPTest, Energy, FindTS, GNrm, &
                        GrdMax, Gx, HUpMet, iNeg, iOptC, Lbl, MaxItr, MEP, NADC, nLambda, nMEP, Numerical, qInt, rMEP, SlStop, &
-                       ThrCons, ThrEne, ThrGrd, ThrMEP
+                       StrictMaxStep, ThrCons, ThrEne, ThrGrd, ThrMEP, Beta
 
 #ifdef _DEBUGPRINT_
 use Slapaf_Info, only: Shift
@@ -29,18 +29,21 @@ integer(kind=iwp), intent(in) :: iter, kIter, nInter, MxItr, mIntEff, mTtAtm
 integer(kind=iwp), intent(out) :: iStop
 logical(kind=iwp), intent(in) :: GoOn, Just_Frequencies
 character, intent(in) :: Step_Trunc
-integer(kind=iwp) :: i, iFile, iMEP, iOff_Iter, iPrint, IRC, iRout, iSaddle, iSaddle_p, iSaddle_r, iter_S, j, jSaddle, kkIter, &
-                     LuInput, nAtom, nBackward, nConst, nForward, nIRC, nSaddle, nSaddle_Max
+integer(kind=iwp) :: i, iFile, iMEP, iOff_Iter, iPrint, IRC, iRout, iSaddle, iSaddle_p, iSaddle_r, iter_S, iWalk, j, jSaddle, &
+                     kkIter, LuInput, nAtom, nBackward, nConst, nForward, nIRC, nSaddle, nSaddle_Max, nWalk, nWalkTot
 real(kind=wp) :: CumLen, E, E0, E1, E2, E_Prod, E_Reac, echng, eDiffMEP, Fabs, Maxed, MaxErr, prevDist, rDum(1,1,1,1), refDist, &
-                 ResGrad, RMS, RMSMax, Thr1, Thr2, Thr3, Thr4, Thr5, Val1, Val2, Val3, Val4, Val5
-logical(kind=iwp) :: BadConstraint, Conv1, Conv2, ConvTmp, eTest, Found, IRCRestart, Last_Energy, Saddle, Terminate, TSReg, TurnBack
+                 ResGrad, RMS, RMSMax, StepLen, Thr1, Thr2, Thr3, Thr4, Thr5, Val1, Val2, Val3, Val4, Val5
+logical(kind=iwp) :: BadConstraint, Conv1, Conv2, ConvTmp, eTest, Found, IRCRestart, Last_Energy, NewPoint, Saddle, Terminate, &
+                     TSReg, TurnBack, Walking
 character(len=80) :: Point_Desc
 character(len=16) :: MEP_Text, StdIn
+character(len=4) :: MEP_Kind
 character(len=8) :: Temp
 character(len=5) :: ConLbl(5)
 integer(kind=iwp), allocatable :: Information(:)
-real(kind=wp), allocatable :: C_IRC(:,:,:), C_P(:,:), C_R(:,:), C_S(:,:,:), Coor1(:,:), Coor2(:,:), Cu_MEP(:), E_IRC(:), E_MEP(:), &
-                              E_P(:), E_R(:), E_S(:), G_IRC(:,:,:), G_MEP(:,:,:), G_P(:,:), G_R(:,:), G_S(:,:,:), L_MEP(:), Tmp(:)
+real(kind=wp), allocatable :: Bf(:,:), C_IRC(:,:,:), C_P(:,:), C_R(:,:), C_S(:,:,:), Coor1(:,:), Coor2(:,:), Cu_MEP(:), E_IRC(:), &
+                              E_MEP(:), E_P(:), E_R(:), E_S(:), G_IRC(:,:,:), G_MEP(:,:,:), G_P(:,:), G_R(:,:), G_S(:,:,:), &
+                              L_MEP(:), Tmp(:), WalkTarget(:)
 real(kind=wp), allocatable, target :: C_MEP(:,:,:), OfRef(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -255,6 +258,17 @@ else
   end if
   Conv2 = Conv2 .or. ConvTmp
   Conv1 = Conv1 .and. Conv2
+end if
+
+! StrictMaxStep: while walking to a new point in sub-steps the current geometry is not yet the target of the walk, so no point can
+! be declared optimised here, whatever the thresholds say
+Walking = .false.
+if (StrictMaxStep .and. (MEP .or. rMEP)) then
+  iWalk = 0
+  call Qpg_iScalar('MaxStep Walk',Found)
+  if (Found) call Get_iScalar('MaxStep Walk',iWalk)
+  Walking = iWalk > 0
+  if (Walking) Conv1 = .false.
 end if
 
 SlStop = Conv1 .or. (kIter-iOff_Iter >= MxItr) ! CGG
@@ -639,13 +653,41 @@ IRC = 0
 call Qpg_iScalar('IRC',Found)
 if (Found) call Get_iScalar('IRC',IRC)
 
+! Orbitals of the path points are saved under a name that tells the kind of path
+
+if (rMEP) then
+  MEP_Kind = 'rmep'
+else if (IRC /= 0) then
+  MEP_Kind = 'irc'
+else
+  MEP_Kind = 'mep'
+end if
+
+! The starting point of the path (the transition state, for an IRC, is saved only at the start of the forward leg)
+
+if ((MEP .or. rMEP) .and. (iter == 1) .and. (IRC /= -1)) call Save_MEP_Orb(MEP_Kind,0,iPrint)
+
+! Keep the orbitals of the transition state, for the start of the backward leg of an IRC
+
+if ((MEP_Kind == 'irc') .and. (iter == 1) .and. (IRC == 1)) call IRC_TS_Orb('keep',iPrint)
+
 TurnBack = .false.
+NewPoint = .false.
 if (MEP .or. rMEP) then
   if (Conv1) then
 
     ! Is this the first iteration or not?
 
     iMEP = iMEP+1
+
+    ! Save the orbitals of this point (a "turn back" is not a point and does not come here). For an IRC the sign of the point
+    ! number is the leg; IRC still has the value of the leg of this point
+
+    if (IRC == -1) then
+      call Save_MEP_Orb(MEP_Kind,-iMEP,iPrint)
+    else
+      call Save_MEP_Orb(MEP_Kind,iMEP,iPrint)
+    end if
 
     ! Save information for the current step
 
@@ -696,8 +738,9 @@ if (MEP .or. rMEP) then
 
     ! Test for "turn back", i.e. when the trial structure
     ! is getting too close to the previous converged structure,
-    ! this may be an indication of an ill-behaved constraint
-    if (iMEP >= 1) then
+    ! this may be an indication of an ill-behaved constraint.
+    ! Not while walking to a new point in sub-steps (StrictMaxStep): the geometry is then close to the previous point on purpose
+    if ((iMEP >= 1) .and. (.not. Walking)) then
       call mma_allocate(C_MEP,3,nAtom,nMEP+1,Label='C_MEP')
       call mma_allocate(OfRef,3,nAtom,Label='OfRef')
       call mma_Allocate(Tmp,3*nAtom,Label='Tmp')
@@ -750,6 +793,7 @@ if ((Conv1 .or. (iter == 1)) .and. (MEP .or. rMEP)) then
   if (.not. Terminate) then
     BadConstraint = .false.
     call MEP_Dir(Cx,Gx,nAtom,iMEP,iOff_iter,iPrint,IRCRestart,ResGrad,BadConstraint)
+    NewPoint = .true.
     Coor(:,:) = Cx(:,:,iter+1)
     call Put_iScalar('iOff_Iter',iter)
   end if
@@ -856,6 +900,10 @@ if ((Conv1 .or. (iter == 1)) .and. (MEP .or. rMEP)) then
         IRCRestart = .true.
         IRC = -1
         call Put_iScalar('IRC',IRC)
+
+        ! The backward leg starts from the orbitals of the transition state, not from those of the last forward point
+
+        call IRC_TS_Orb('back',iPrint)
 
         ! Store away data for IRC molden file. Forward part.
 
@@ -980,6 +1028,71 @@ if (IRCRestart) then
   call Put_Coord_New(Cx,nAtom)
   Coor(:,:) = Cx(:,:,1)
   Cx(:,:,iter+1) = Cx(:,:,1)
+end if
+!                                                                      *
+!***********************************************************************
+!                                                                      *
+! StrictMaxStep: no move of a MEP, rMEP or IRC search is larger than MaxStep (Beta), in the weighted RMS measure of SphInt
+! (the measure of MEPStep, without alignment).
+! The geometry that MEP_Dir places for a new point is not used directly: it is the target of a walk, in n equal straight-line
+! sub-steps of at most MaxStep from the last optimised point (or the start), each with its own energy and gradient. The number of
+! sub-steps still to take is kept on the RunFile ('MaxStep Walk') and the target in 'MaxStep Target' (its last element is n).
+! At the target the optimiser takes over; any other step of the search that is larger than MaxStep is scaled back along its line.
+! Nothing is done when the IRC leg changes (the geometry is then the reset one).
+
+if (StrictMaxStep .and. (MEP .or. rMEP)) then
+  if (IRCRestart) then
+    call Put_iScalar('MaxStep Walk',0)
+  else if (.not. Terminate) then
+    call mma_allocate(Bf,3,nAtom,Label='Bf')
+    call mma_allocate(WalkTarget,3*nAtom+1,Label='WalkTarget')
+    nWalk = 0
+    nWalkTot = 0
+    if (NewPoint) then
+      call SphInt(Cx(:,:,iter+1),nAtom,Cx(:,:,iter),.true.,StepLen,Bf,.false.,'dummy   ',rDum,.false.)
+      nWalkTot = max(1_iwp,ceiling(StepLen/Beta,kind=iwp))
+      if (nWalkTot > 1) then
+        nWalk = nWalkTot
+        WalkTarget(1:3*nAtom) = reshape(Cx(:,:,iter+1),[3*nAtom])
+        WalkTarget(3*nAtom+1) = real(nWalkTot,kind=wp)
+        call Put_dArray('MaxStep Target',WalkTarget,3*nAtom+1)
+      end if
+    else
+      iWalk = 0
+      call Qpg_iScalar('MaxStep Walk',Found)
+      if (Found) call Get_iScalar('MaxStep Walk',iWalk)
+      if (iWalk > 0) then
+        call Get_dArray('MaxStep Target',WalkTarget,3*nAtom+1)
+        nWalk = iWalk
+        nWalkTot = nint(WalkTarget(3*nAtom+1),kind=iwp)
+      end if
+    end if
+
+    if (nWalk > 0) then
+      ! Next sub-step: the fraction 1/nWalk of the way from here to the target
+      Cx(:,:,iter+1) = Cx(:,:,iter)+(reshape(WalkTarget(1:3*nAtom),[3,nAtom])-Cx(:,:,iter))/real(nWalk,kind=wp)
+      if (nWalkTot > 1) then
+        call SphInt(Cx(:,:,iter+1),nAtom,Cx(:,:,iter),.true.,StepLen,Bf,.false.,'dummy   ',rDum,.false.)
+        if (iPrint >= 2) then
+          write(u6,'(A,I0,A,I0,A,I0,A,F10.6,A)') ' StrictMaxStep: sub-step ',nWalkTot-nWalk+1,' of ',nWalkTot,' towards point ', &
+                                                  iMEP+1,', ',StepLen,' bohr'
+        end if
+      end if
+      call Put_iScalar('MaxStep Walk',nWalk-1)
+    else
+      call Put_iScalar('MaxStep Walk',0)
+      call SphInt(Cx(:,:,iter+1),nAtom,Cx(:,:,iter),.true.,StepLen,Bf,.false.,'dummy   ',rDum,.false.)
+      if (StepLen > Beta) then
+        Cx(:,:,iter+1) = Cx(:,:,iter)+(Beta/StepLen)*(Cx(:,:,iter+1)-Cx(:,:,iter))
+        if (iPrint >= 2) then
+          write(u6,'(A,F10.6,A,F10.6,A)') ' StrictMaxStep: step of ',StepLen,' bohr scaled back to ',Beta,' bohr'
+        end if
+      end if
+    end if
+    Coor(:,:) = Cx(:,:,iter+1)
+    call mma_deallocate(WalkTarget)
+    call mma_deallocate(Bf)
+  end if
 end if
 !                                                                      *
 !***********************************************************************

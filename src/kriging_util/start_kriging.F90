@@ -115,7 +115,7 @@ call mma_allocate(gpred,nInter,nSet,label='gpred')
 call mma_allocate(hpred,nInter,nInter,nSet,label='hpred')
 call mma_allocate(l,nInter,label='l')
 
-call mma_allocate(cv,m_t,nInter,nInter,label='cv')
+call mma_allocate(cv,m_t,label='cv')
 call mma_allocate(cvMatFder,nPoints,label='cvMatFder')
 call mma_allocate(cvMatSder,nPoints,label='cvMatSder')
 call mma_allocate(cvMatTder,nPoints,label='cvMatTder')

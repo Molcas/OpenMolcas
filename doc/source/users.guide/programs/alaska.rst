@@ -31,14 +31,14 @@ utilized in order to reduce the number of used displacements.
 The :program:`Alaska` module compute analytic or for numerical gradients requests the execution of
 an alternative module.
 The :program:`Alaska` module figures out
-the method automatically. Analytic methods are implemented for the HF, MBPT2, KS-DFT, and
-RASSCF and SA-CASSCF method. Numerical methods are implemented for SCF, KS-DFT, RASSCF,
+the method automatically. Analytic methods are implemented for the HF, MBPT2, KS-DFT,
+RASSCF, SA-CASSCF, SA-RASSCF and SA-GASSCF methods. Numerical methods are implemented for SCF, KS-DFT, RASSCF,
 MBPT2, CCSDT, the CASPT2 and MS-CASPT2 methods, including the use of the Cholesky
 decomposition for the methods were that has been implemented.
 
 Both analytic and numerical procedures are parallelized.
 
-For SA-CASSCF gradient the :program:`Alaska` module will automatically
+For SA-CASSCF, SA-RASSCF and SA-GASSCF gradients the :program:`Alaska` module will automatically
 start up the :program:`MCLR` module if required.
 
 Analytic gradients
@@ -433,7 +433,7 @@ Optional keywords for numerical gradients
   :program:`RASSCF`, or the root that :program:`RASSCF` chooses without it). In a MS-CASPT2 calculation, the
   default is to compute it for root 1. It can be used to override the default
   root in an analytical calculation too.
-  If the SA-CASSCF/RASSCF calculation gave a list of roots in :kword:`RLXList`
+  If the SA-CASSCF/RASSCF/GASSCF calculation gave a list of roots in :kword:`RLXList`
   (more than one root, or ``all`` for all averaged roots), ALASKA without :kword:`ROOT` and :kword:`NAC` computes the
   gradients of all listed roots and the nonadiabatic coupling vectors of every pair
   of them (higher root first), with the relaxed root last; the other keywords of
@@ -445,7 +445,7 @@ Optional keywords for numerical gradients
               Specifies which root to compute the gradient the geometry for, if there is more than
               one root to choose from. In a RASSCF optimization, the default is to
               compute the gradient for the same root as is relaxed. In a MS-CASPT2 calculation, the
-              default is to compute it for root 1. After a list of roots in RLXList (SA-CASSCF/RASSCF),
+              default is to compute it for root 1. After a list of roots in RLXList (SA-CASSCF/RASSCF/GASSCF),
               ALASKA without ROOT and NAC computes the gradients of all listed roots and the
               nonadiabatic couplings of every pair of them.
               </HELP>

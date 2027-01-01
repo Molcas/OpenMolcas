@@ -34,6 +34,7 @@ subroutine ExplH_SA(iSym,DIAG)
 !                                                                      *
 !***********************************************************************
 
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use MCLR_Data, only: ExplE, ExplV, FIMO, INT2, iSel, nexp_max, nSel
 use input_mclr, only: nCSF, PotNuc, rIn_Ene
@@ -48,10 +49,13 @@ integer(kind=iwp) :: I, MXXSEL
 real(kind=wp) :: ECORE
 integer(kind=iwp), allocatable :: IdxP(:)
 real(kind=wp), allocatable :: EXHAM(:)
+integer(kind=iwp), parameter :: iState = 1
 
 call ExplH_SA_Free()
 
 MXXSEL = min(nexp_max,nCSF(iSym))
+! HEXS/DEXS: the removed CSFs (zero in DIAG) are never selected
+if (CI_Lib_Space(iState)%Space%nRem > 0) MXXSEL = min(MXXSEL,CI_Lib_Space(iState)%nCSF_Kept)
 if (MXXSEL <= 1) return
 
 ! CONSTRUCT THE EXPLICIT HAMILTONIAN

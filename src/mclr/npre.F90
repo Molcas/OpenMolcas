@@ -12,27 +12,22 @@
 function nPre(kS)
 
 use Symmetry_Info, only: Mul
-use Orbital_Spaces, only: nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRS3
+use Orbital_Spaces, only: nSym
 use input_mclr, only: nOrb
+use MCLR_RAS, only: nAct_Types, Num_Orb_Type, Orb_Inact
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: nPre
 integer(kind=iwp), intent(in) :: kS
-integer(kind=iwp) :: iS, jS, nRest
+integer(kind=iwp) :: iS, iT, jS
 
 nPre = 0
 do iS=1,nSym
   jS = Mul(iS,kS)
-  nRest = nOrb(jS)-nIsh(jS)
-  nPre = nPre+nIsh(iS)*nRest**2
-  nRest = nOrb(jS)-nRs1(jS)
-  nPre = nPre+nRs1(iS)*nRest**2
-  nRest = nOrb(jS)-nRs2(jS)
-  nPre = nPre+nRs2(iS)*nRest**2
-  nRest = nOrb(jS)-nRs3(jS)
-  nPre = nPre+nRs3(iS)*nRest**2
+  do iT=Orb_Inact,nAct_Types
+    nPre = nPre+Num_Orb_Type(iS,iT)*(nOrb(jS)-Num_Orb_Type(jS,iT))**2
+  end do
 end do
 
 end function nPre

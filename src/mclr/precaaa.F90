@@ -44,8 +44,8 @@ subroutine Precaaa(iC,is,js,nd,ir,rOut,nbai,focki_i,fock_i,nbaj,focki,fock,Sgn,S
 use Index_Functions, only: iTri, nTri_Elem
 use MCLR_Data, only: G1t, G2t, nA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRS3
 use input_mclr, only: ntAsh
+use MCLR_RAS, only: Num_Orb_Below, Num_Orb_Type
 use Constants, only: One, Two, Four
 use Definitions, only: wp, iwp
 
@@ -55,7 +55,7 @@ real(kind=wp), intent(inout) :: rout(nTri_Elem(nd))
 real(kind=wp), intent(in) :: Focki_i(nbai,nbai), Fock_i(nbai,nbai), Focki(nbaj,nbaj), Fock(nbaj,nbaj), Sgn, &
                              ActInt(ntAsh,ntAsh,ntAsh,ntAsh)
 real(kind=wp), intent(out) :: Scr(nScr)
-integer(kind=iwp) :: i, iA, iAA, iCC, j, jB, jBB, jD, jDD, jE, jEE, jF, jFF, jjB, jjD, kS, nTri
+integer(kind=iwp) :: i, iA, iAA, iCC, j, jB, jBB, jD, jDD, jE, jEE, jF, jFF, jjB, jjD, kS, nLow, nOwn, nTri
 real(kind=wp) :: rdac, rdad, rdbc, rdbd
 
 !                                                                      *
@@ -148,7 +148,8 @@ end do
 !                                                                      *
 ! Then, Scr -> rOut
 ! Scr is nAsh*(nAsh+1)/2 dimension
-! rOut is iOrb-nRASx space, where x is the space iC belongs to.
+! rOut is iOrb-nOwn dimension: all orbitals of jS except the nOwn orbitals
+! of the active space iR of iC, which come after nLow active orbitals.
 !nseq = 0
 !do i=1,5
 !  do j=1,5
@@ -160,46 +161,21 @@ end do
 !end do
 !call sqprt(a_j,5)
 !write(u6,*) 'ir = ',ir
-select case (iR)
-  case (1)
-    do jB=nRs1(jS)+1,nAsh(jS)
-      jBB = jB+nA(jS)
-      jjB = nd-(jB-nRs1(jS)+nIsh(jS))+1
-      do jD=nRs1(jS)+1,jB
-        jDD = jD+nA(jS)
-        jjD = nd-(jD-nRs1(jS)+nIsh(jS))+1
-        i = iTri(jBB,jDD)
-        j = nTri-iTri(jjB,jjD)+1
-        rOut(j) = rOut(j)+Scr(i)
-      end do
-    end do
-  case (2)
-    do jB=1,nRs1(jS)+nRs3(jS)
-      jBB = jB+nA(jS)
-      if (jB > nRs1(jS)) jBB = jBB+nRs2(jS)
-      jjB = nd-(jB+nIsh(jS))+1
-      do jD=1,jB
-        jDD = jD+nA(jS)
-        if (jD > nRs1(jS)) jDD = jDD+nRs2(jS)
-        jjD = nd-(jD+nIsh(jS))+1
-        i = iTri(jBB,jDD)
-        j = nTri-iTri(jjB,jjD)+1
-        rOut(j) = rOut(j)+Scr(i)
-      end do
-    end do
-  case (3)
-    do jB=1,nRs1(jS)+nRs2(jS)
-      jBB = jB+nA(jS)
-      jjB = nd-(jB+nIsh(jS))+1
-      do jD=1,jB
-        jDD = jD+nA(jS)
-        jjD = nd-(jD+nIsh(jS))+1
-        i = iTri(jBB,jDD)
-        j = nTri-iTri(jjB,jjD)+1
-        rOut(j) = rOut(j)+Scr(i)
-      end do
-    end do
-end select
+nLow = Num_Orb_Below(jS,iR)-nIsh(jS)
+nOwn = Num_Orb_Type(jS,iR)
+do jB=1,nAsh(jS)-nOwn
+  jBB = jB+nA(jS)
+  if (jB > nLow) jBB = jBB+nOwn
+  jjB = nd-(jB+nIsh(jS))+1
+  do jD=1,jB
+    jDD = jD+nA(jS)
+    if (jD > nLow) jDD = jDD+nOwn
+    jjD = nd-(jD+nIsh(jS))+1
+    i = iTri(jBB,jDD)
+    j = nTri-iTri(jjB,jjD)+1
+    rOut(j) = rOut(j)+Scr(i)
+  end do
+end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *

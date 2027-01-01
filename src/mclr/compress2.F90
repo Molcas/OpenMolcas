@@ -25,9 +25,8 @@ subroutine Compress2(ArrayIn,ArrayOut,dsym)
 
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nB, nDens, nDensC
-use Orbital_Spaces, only: nIsh, nSym
-use CI_Input, only: nRs1, nRs2, nRs3
-use MCLR_RAS, only: Orb_Inact, Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Type
+use Orbital_Spaces, only: nSym
+use MCLR_RAS, only: Num_Orb_Type, Orb_Type
 use input_mclr, only: nOrb, TimeDep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -44,8 +43,6 @@ real(kind=wp) :: Fact
 !                                                                      *
 
 indexC = 0
-jT = -1
-i1 = 0
 Fact = One
 if (dsym < 0) Fact = -Fact
 dsym = abs(dsym)
@@ -58,20 +55,8 @@ do iSym=1,nSym
 
     ! the type of jBas (an occupied orbital) and the number i1 of the
     ! orbitals of that type in iSym
-    select case (Orb_Type(jSym,jBas))
-      case (Orb_Inact)
-        jT = Orb_Inact
-        i1 = nIsh(isym)
-      case (Orb_RAS1)
-        jT = Orb_RAS1
-        i1 = nRs1(isym)
-      case (Orb_RAS2)
-        jT = Orb_RAS2
-        i1 = nRs2(isym)
-      case (Orb_RAS3)
-        jT = Orb_RAS3
-        i1 = nRs3(isym)
-    end select
+    jT = Orb_Type(jSym,jBas)
+    i1 = Num_Orb_Type(iSym,jT)
 
     do iBas=1,nOrb(iSym)
 

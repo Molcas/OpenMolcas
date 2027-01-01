@@ -35,9 +35,8 @@ subroutine Prec_dig(rpre,ipre,idsym)
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: F0SQMO, FAMO, FIMO, ipCM, nrec
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use CI_Input, only: nRS1, nRS2, nRS3
 use input_mclr, only: iMethod, nBas, ntAsh, TimeDep
-use MCLR_RAS, only: Has_RAS_Rotations, Orb_RAS1, Orb_RAS2, Orb_Type
+use MCLR_RAS, only: Has_RAS_Rotations, Num_Orb_Type, Orb_Type
 use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
@@ -147,16 +146,9 @@ do iS=1,nSym
   Temp4(1:ni) = Zero
   do iB=1,nAsh(iS)
     ibb = nBas(is)*(nish(is)+ib-1)+nish(is)+ib-2
-    ! the RAS space (1..3) of the active orbital ib
+    ! the active space of the active orbital ib
     iR = Orb_Type(iS,nIsh(iS)+ib)
-    select case (iR)
-      case (Orb_RAS1)
-        nD = nBas(js)-nRs1(js)
-      case (Orb_RAS2)
-        nD = nBas(js)-nRs2(js)
-      case default
-        nD = nBas(js)-nRs3(js)
-    end select
+    nD = nBas(js)-Num_Orb_Type(js,iR)
     if (nD /= 0) then
       Temp3(1:nD**2) = Zero
       if (nish(js) > 0) &
