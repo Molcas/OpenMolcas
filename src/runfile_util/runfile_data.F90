@@ -164,6 +164,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``Prev_Geom``'                Geometry at the previous time step, used by the Verlet integrator in DYNAMIX.
 !> - '``Exciton SAO``'              AO overlap matrix in the dimer basis (SEWARD keyword EXOE), for excitonic couplings in RASSI.
 !> - '``MaxStep Target``'           Target geometry and number of sub-steps of a MEP or IRC move (keyword StrictMaxStep)
+!> - '``IRC TS orbitals``'          Orbitals of the transition state of an IRC, kept by Slapaf for the backward leg
 
 character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'Analytic Hessian','Center of Charge','Center of Mass  ','CMO_ab          ', & !   1-  4
@@ -218,7 +219,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
                                 'F1_PDFT         ','F2_PDFT         ','FxyMS           ','SH_Ovlp_Save    ', & ! 297-200
                                 'Old_Phase       ','<rhoB|VnucA>    ','D1ao_PCM        ','SolventWeight   ', & ! 201-204
                                 'ExtFuncParams   ','LPDFT RCTFLD    ','Prev_Geom       ','Exciton SAO     ', & ! 205-208
-                                'MaxStep Target  ','                ','                ','                ', & ! 209-212
+                                'MaxStep Target  ','IRC TS orbitals ','                ','                ', & ! 209-212
                                 '                ','                ','                ','                ', & ! 213-216
                                 '                ','                ','                ','                ', & ! 217-220
                                 '                ','                ','                ','                ', & ! 221-224
