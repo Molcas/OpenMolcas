@@ -152,6 +152,7 @@ set (sources
      sphint.F90
      start_alaska.F90
      start_last_energy.F90
+     step_check.F90
      strtch.F90
      supsym.F90
      symdsp.F90

@@ -76,7 +76,7 @@ if (btest(iOptC,4) .or. btest(iOptC,5)) then
   call ThrdO(nInter,g(:,nIter),A,Error(:,nIter),Fail)
   if (Fail) then
     call WarningMessage(2,'C2Diis: ThrdO Failed!')
-    call Quit_OnConvError()
+    call Step_Check(.true.)
   end if
   do iIter=1,nIter-1
     Error(:,iIter) = Error(:,nIter)+q(:,nIter)-q(:,iIter)

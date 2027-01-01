@@ -14,13 +14,14 @@ subroutine RlxCtl(iStop)
 !     Program for determination of the new molecular geometry          *
 !***********************************************************************
 
-use Slapaf_Info, only: BMx, BSet, Coor, Cubic, Cx, dqInt, E_Delta, Fallback, Free_Slapaf, GNrm, HSet, HUpMet, iNeg, iRef, &
-                       isFalcon, iter, Lbl, lCtoF, lNmHss, lTherm, mRowH, mTROld, mTtAtm, MxItr, nDimBC, NmIter, Numerical, nWNdw, &
-                       PrQ, qInt, Request_Alaska, Request_RASSI, Shift, UpMeth, User_Def
+use Slapaf_Info, only: BMx, BSet, Coor, Cubic, Cx, dqInt, E_Delta, Energy, Fallback, Free_Slapaf, GNrm, GrdMax, HSet, HUpMet, &
+                       iNeg, iOptC, iRef, isFalcon, iter, Lbl, lCtoF, lNmHss, lTherm, mRowH, mTROld, mTtAtm, MxItr, nDimBC, &
+                       NmIter, Numerical, nWNdw, PrQ, qInt, Request_Alaska, Request_RASSI, Shift, SlStop, UpMeth, User_Def
 use Chkpnt, only: Chkpnt_close, Chkpnt_open, Chkpnt_update
 use kriging_mod, only: Kriging, nspAI
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -234,6 +235,12 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+! The same step on all processes, and the same data to judge it
+
+call Same_Step()
+!                                                                      *
+!***********************************************************************
+!                                                                      *
 ! Adjust some print levels
 
 if ((lNmHss .or. allocated(mRowH)) .and. (iter == NmIter)) then
@@ -259,6 +266,13 @@ if ((lNmHss .or. allocated(mRowH)) .and. (kIter == 1)) Cx(:,:,iter) = Cx(:,:,1)
 GoOn = (lNmHss .and. (iter < NmIter)) .or. (allocated(mRowH) .and. (iter < NmIter))
 Numerical = (lNmHss .or. allocated(mRowH)) .and. (iter <= NmIter)
 call Convrg(iter,kIter,nQQ,iStop,MxItr,mIntEff,mTtAtm,GoOn,Step_Trunc,Just_Frequencies)
+
+! Convrg can change the new geometry (reaction paths)
+
+call Rank0_Bcast(iStop)
+call Rank0_Bcast(SlStop)
+call Rank0_Bcast(Coor)
+call Rank0_Bcast(Cx(:,:,iter+1))
 
 !***********************************************************************
 !                                                                      *
@@ -354,5 +368,44 @@ call Chkpnt_close()
 call Free_Slapaf()
 
 ! Terminate the calculations.
+
+contains
+
+subroutine Same_Step()
+  ! Give all processes the step of rank 0 and what Convrg decides from.
+  !
+  ! Each process computes the step itself. The steps can differ: the
+  ! rounding in the linear algebra may depend on the memory alignment, and
+  ! the restricted-step iterations magnify the difference. The processes
+  ! would then compute the next energy at different geometries.
+
+  integer(kind=iwp) :: iTrunc
+  real(kind=wp) :: MaxErr
+
+  call Step_Check(.false.)
+  if (.not. Rank0_Active()) return
+
+  call Rank0_Bcast(Coor)
+  call Rank0_Bcast(Cx(:,:,iter+1))
+
+  call Rank0_Bcast(Energy(iter))
+  call Rank0_Bcast(E_Delta)
+  call Rank0_Bcast(GNrm(iter))
+  call Rank0_Bcast(GrdMax)
+  call Rank0_Bcast(mIntEff)
+  call Rank0_Bcast(iNeg)
+  call Rank0_Bcast(iOptC)
+  iTrunc = ichar(Step_Trunc,kind=iwp)
+  call Rank0_Bcast(iTrunc)
+  Step_Trunc = char(iTrunc)
+
+  call Qpg_dScalar('Max error',Found)
+  if (Found) then
+    call Get_dScalar('Max error',MaxErr)
+    call Rank0_Bcast(MaxErr)
+    call Put_dScalar('Max error',MaxErr)
+  end if
+
+end subroutine Same_Step
 
 end subroutine RlxCtl
