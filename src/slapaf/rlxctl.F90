@@ -15,12 +15,14 @@ subroutine RlxCtl(iStop)
 !***********************************************************************
 
 use Slapaf_Info, only: BMx, BSet, Coor, Cubic, Cx, dqInt, E_Delta, Energy, Fallback, Free_Slapaf, GNrm, GrdMax, HSet, HUpMet, &
-                       iNeg, iOptC, iRef, isFalcon, iter, Lbl, lCtoF, lNmHss, lTherm, mRowH, mTROld, mTtAtm, MxItr, nDimBC, &
-                       NmIter, Numerical, nWNdw, PrQ, qInt, Request_Alaska, Request_RASSI, Shift, SlStop, UpMeth, User_Def
+                       iNeg, iOptC, iRef, isFalcon, iter, Lbl, lCtoF, lNmHss, lTherm, MEP, mRowH, mTROld, mTtAtm, MxItr, nDimBC, &
+                       NmIter, Numerical, nWNdw, PrQ, qInt, Request_Alaska, Request_RASSI, rMEP, Shift, SlStop, StrictMaxStep, &
+                       UpMeth, User_Def
 use Chkpnt, only: Chkpnt_close, Chkpnt_open, Chkpnt_update
 use kriging_mod, only: Kriging, nspAI
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint
+use Para_Info, only: King
 use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -273,6 +275,7 @@ call Rank0_Bcast(iStop)
 call Rank0_Bcast(SlStop)
 call Rank0_Bcast(Coor)
 call Rank0_Bcast(Cx(:,:,iter+1))
+if (StrictMaxStep .and. (MEP .or. rMEP)) call Same_Walk()
 
 !***********************************************************************
 !                                                                      *
@@ -407,5 +410,37 @@ subroutine Same_Step()
   end if
 
 end subroutine Same_Step
+
+subroutine Same_Walk()
+  ! Give all processes the walk of rank 0 to the next point of the path
+  ! (StrictMaxStep): the number of sub-steps still to take and the target.
+  !
+  ! The number is the length of the move divided by MaxStep, rounded up. If
+  ! the quotient is close to an integer, rounding can make it differ. The
+  ! processes would then not reach the point in the same iteration.
+  ! The target goes with it: a process that found a single step has none.
+
+  integer(kind=iwp) :: nTarget, nWalk
+  real(kind=wp), allocatable :: WalkTarget(:)
+
+  if (.not. Rank0_Active()) return
+
+  nWalk = 0
+  call Qpg_iScalar('MaxStep Walk',Found)
+  if (Found) call Get_iScalar('MaxStep Walk',nWalk)
+  call Rank0_Bcast(nWalk)
+  call Put_iScalar('MaxStep Walk',nWalk)
+
+  if (nWalk > 0) then
+    nTarget = size(Coor,kind=iwp)+1
+    call mma_allocate(WalkTarget,nTarget,Label='WalkTarget')
+    WalkTarget(:) = Zero
+    if (King()) call Get_dArray('MaxStep Target',WalkTarget,nTarget)
+    call Rank0_Bcast(WalkTarget)
+    call Put_dArray('MaxStep Target',WalkTarget,nTarget)
+    call mma_deallocate(WalkTarget)
+  end if
+
+end subroutine Same_Walk
 
 end subroutine RlxCtl
